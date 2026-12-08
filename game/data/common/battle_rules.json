@@ -38,7 +38,7 @@
   "ai_think": 1.0,
   "ai_flee_ratio": 0.35,
   "ai_flank_distance": 14,
-  "ai_kite_distance": 9,
+  "ai_kite_distance": 7,
   "waver_fraction": 0.35,
   "waver_damage": 0.7,
   "waver_attack_time": 1.3,
@@ -51,5 +51,9 @@
   "brace_counter": 1.0,
   "fallback_time": 0.7,
   "recharge_time": 4,
-  "guard_radius": 10
+  "guard_radius": 10,
+  "defensive_missile": 0.7,
+  "defensive_melee": 0.85,
+  "defensive_morale": 0.75,
+  "defensive_brace": 1.5
 }

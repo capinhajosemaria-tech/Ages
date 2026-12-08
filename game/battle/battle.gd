@@ -11,7 +11,7 @@ const TEAM_COLORS := [Color(0.22, 0.4, 0.85), Color(0.78, 0.2, 0.14)]
 
 var data: GameData
 var sim: BattleSim
-var selected: Array[BattleGroup] = []
+var selected_soldiers: Array[BattleSoldier] = []
 ## pause, slow or normal
 var speed_mode := "normal"
 
@@ -27,6 +27,12 @@ var _mats: Dictionary = {}
 var _press_ground: Variant = null
 var _press_screen := Vector2.ZERO
 var _anim_time := 0.0
+var _mouse_ground: Variant = null
+## "" or "line"/"column" while the player draws a formation with two clicks.
+var _draw_mode := ""
+var _draw_from: Variant = null
+var _lines: MeshInstance3D
+var _draw_ball: MeshInstance3D
 
 
 func _ready() -> void:
@@ -51,7 +57,8 @@ func start_battle() -> void:
 	_views.clear()
 	_soldier_views.clear()
 	_projectiles.clear()
-	selected.clear()
+	selected_soldiers.clear()
+	_cancel_draw()
 	speed_mode = "normal"
 	sim = BattleSim.create(data, GameData.read_json(SETUP_PATH))
 	_world = Node3D.new()
@@ -79,14 +86,18 @@ func _process(delta: float) -> void:
 	for e in sim.events:
 		_on_event(e)
 	sim.events.clear()
-	selected.assign(selected.filter(func(g: BattleGroup) -> bool: return g.can_fight()))
+	selected_soldiers.assign(selected_soldiers.filter(func(s: BattleSoldier) -> bool: return s.on_field() and s.group.can_fight()))
 	_anim_time += sim_dt
 	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
-	_hud.refresh(sim, selected, speed_mode, _camera.camera)
+	_draw_overlay()
+	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, _draw_mode, _draw_from != null)
 
 
 # --- Input --------------------------------------------------------------------
+# Selection is a set of soldiers. Clicking a soldier or banner picks its whole group; a box picks
+# exactly the soldiers inside it. When an order is given, soldiers taken from several groups
+# become a new group per unit type (sim.regroup), so morale and flanks stay per group.
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -97,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_T:
 				_on_speed("normal" if speed_mode == "slow" else "slow")
 			KEY_H:
-				_on_order("hold")
+				_on_order("defend")
 			KEY_R:
 				_on_order("retreat")
 			KEY_L:
@@ -106,22 +117,35 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_order("column")
 			KEY_X:
 				_on_order("split")
+			KEY_I:
+				_hud.toggle_stats()
 			KEY_ESCAPE:
-				selected.clear()
+				if _draw_mode != "":
+					_cancel_draw()
+				else:
+					selected_soldiers.clear()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 				var i := int(key.keycode - KEY_1)
-				var mine := sim.groups_of(BattleSim.PLAYER)
+				var mine := _player_groups()
 				if i < mine.size():
-					_select(mine[i], key.shift_pressed)
-	elif event is InputEventMouseMotion and _press_ground != null:
+					_select_group(mine[i], key.shift_pressed)
+	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
-		if mm.position.distance_to(_press_screen) > DRAG_PIXELS:
+		_mouse_ground = _camera.ground_point(mm.position, sim.terrain.height)
+		if _press_ground != null and _draw_mode == "" and mm.position.distance_to(_press_screen) > DRAG_PIXELS:
 			_hud.set_box(Rect2(_press_screen, mm.position - _press_screen).abs())
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			selected.clear()
+			if _draw_mode != "":
+				_cancel_draw()
+			else:
+				selected_soldiers.clear()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if _draw_mode != "":
+				if mb.pressed:
+					_draw_click(_camera.ground_point(mb.position, sim.terrain.height))
+				return
 			if mb.pressed:
 				_press_screen = mb.position
 				_press_ground = _camera.ground_point(mb.position, sim.terrain.height)
@@ -142,42 +166,60 @@ func _left_release(mb: InputEventMouseButton) -> void:
 	if g != null:
 		_on_banner(g, mb.shift_pressed)
 		return
-	if not selected.is_empty():
-		_give_move(from, null)
+	if not selected_soldiers.is_empty():
+		_give_move(from)
 
 
 func _box_select(box: Rect2, add: bool) -> void:
-	## Every group of yours with a soldier inside the box.
+	## Exactly the soldiers of yours inside the box.
 	if not add:
-		selected.clear()
-	for g in sim.groups_of(BattleSim.PLAYER):
-		if not g.can_fight() or g in selected:
-			continue
+		selected_soldiers.clear()
+	for g in _player_groups():
 		for s in g.soldiers:
-			if s.on_field():
+			if s.on_field() and not s in selected_soldiers:
 				var world := _pos3(s.pos, 0.8)
 				if not _camera.camera.is_position_behind(world) and box.has_point(_camera.camera.unproject_position(world)):
-					selected.append(g)
-					break
+					selected_soldiers.append(s)
 
 
-func _give_move(from: Vector2, to: Variant) -> void:
-	var face := Vector2.ZERO
-	if to != null and (to as Vector2).distance_to(from) > 2.0:
-		face = ((to as Vector2) - from).normalized()
+func _player_groups() -> Array[BattleGroup]:
+	var out: Array[BattleGroup] = []
+	for g in sim.groups_of(BattleSim.PLAYER):
+		if g.can_fight():
+			out.append(g)
+	return out
+
+
+func selected_groups() -> Array[BattleGroup]:
+	## Groups that have at least one selected soldier (for display).
+	var out: Array[BattleGroup] = []
+	for s in selected_soldiers:
+		if s.group != null and not s.group in out:
+			out.append(s.group)
+	return out
+
+
+func _commit_selection() -> Array[BattleGroup]:
+	## Turn the selected soldiers into whole groups, ready for an order.
+	return sim.regroup(selected_soldiers)
+
+
+func _give_move(to: Vector2) -> void:
+	var gs := _commit_selection()
+	if gs.is_empty():
+		return
 	var avg := Vector2.ZERO
-	for g in selected:
+	for g in gs:
 		avg += g.anchor
-	avg /= selected.size()
-	var dir := face if face != Vector2.ZERO else (from - avg).normalized()
+	avg /= gs.size()
+	var dir := (to - avg).normalized()
 	if dir == Vector2.ZERO:
 		dir = Vector2(0, -1)
 	var right := Vector2(-dir.y, dir.x)
-	var ordered := selected.duplicate()
-	ordered.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.anchor.dot(right) < b.anchor.dot(right))
-	for i in ordered.size():
-		var offset := (i - (ordered.size() - 1) * 0.5) * GROUP_SPACING
-		sim.order_move(ordered[i], from + right * offset, face)
+	gs.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.anchor.dot(right) < b.anchor.dot(right))
+	for i in gs.size():
+		var offset := (i - (gs.size() - 1) * 0.5) * GROUP_SPACING
+		sim.order_move(gs[i], to + right * offset)
 
 
 func _group_at(p: Variant) -> BattleGroup:
@@ -198,23 +240,30 @@ func _group_at(p: Variant) -> BattleGroup:
 
 
 func _on_banner(g: BattleGroup, add: bool) -> void:
-	## Own group: select it. Enemy group: the selected groups attack it.
+	## Own group: select it. Enemy group: the selection charges it and follows it.
 	if g.team == BattleSim.PLAYER:
-		_select(g, add)
-	elif not selected.is_empty():
-		for mine in selected:
+		_select_group(g, add)
+	elif not selected_soldiers.is_empty():
+		for mine in _commit_selection():
 			sim.order_attack(mine, g)
 
 
-func _select(g: BattleGroup, add: bool) -> void:
+func _select_group(g: BattleGroup, add: bool) -> void:
 	if not g.can_fight():
 		return
+	var all_in := true
+	for s in g.soldiers:
+		if s.on_field() and not s in selected_soldiers:
+			all_in = false
 	if not add:
-		selected.clear()
-	if g in selected:
-		selected.erase(g)
-	else:
-		selected.append(g)
+		selected_soldiers.clear()
+	elif all_in:
+		for s in g.soldiers:
+			selected_soldiers.erase(s)
+		return
+	for s in g.soldiers:
+		if s.on_field() and not s in selected_soldiers:
+			selected_soldiers.append(s)
 
 
 func _on_speed(mode: String) -> void:
@@ -229,23 +278,84 @@ func _on_speed(mode: String) -> void:
 
 
 func _on_order(o: String) -> void:
+	if o == "stats":
+		_hud.toggle_stats()
+		return
+	if selected_soldiers.is_empty():
+		return
 	match o:
-		"hold":
-			for g in selected:
-				sim.order_hold(g)
+		"defend":
+			for g in _commit_selection():
+				sim.order_defend(g)
 		"retreat":
-			for g in selected:
+			for g in _commit_selection():
 				sim.order_retreat(g)
 		"line", "column":
-			for g in selected:
-				sim.set_formation(g, o)
+			_draw_mode = o
+			_draw_from = null
 		"split":
-			var added: Array[BattleGroup] = []
-			for g in selected:
-				var ng := sim.split_group(g)
-				if ng != null:
-					added.append(ng)
-			selected.append_array(added)
+			for g in _commit_selection():
+				sim.split_group(g)
+
+
+# --- Drawing a line or column: first click, guide line, second click ----------
+
+func _draw_click(p: Variant) -> void:
+	if p == null:
+		return
+	if _draw_from == null:
+		_draw_from = p
+		return
+	var a: Vector2 = _draw_from
+	var b: Vector2 = p
+	if a.distance_to(b) < 1.0:
+		_give_move(a)
+	else:
+		sim.order_formation(_commit_selection(), a, b, _draw_mode, _enemy_centre())
+	_cancel_draw()
+
+
+func _cancel_draw() -> void:
+	_draw_mode = ""
+	_draw_from = null
+
+
+func _enemy_centre() -> Vector2:
+	var c := Vector2.ZERO
+	var n := 0
+	for g in sim.groups_of(BattleSim.ENEMY):
+		if g.on_field():
+			c += g.centroid()
+			n += 1
+	return c / n if n > 0 else Vector2(0, -sim.terrain.half())
+
+
+func _draw_preview() -> Array[Vector2]:
+	## Where the selected soldiers would stand if the second click were at the mouse.
+	var out: Array[Vector2] = []
+	if _draw_from == null or _mouse_ground == null:
+		return out
+	var a: Vector2 = _draw_from
+	var b: Vector2 = _mouse_ground
+	var n := selected_soldiers.size()
+	if n == 0 or a.distance_to(b) < 0.5:
+		return out
+	var dir := (b - a).normalized()
+	if _draw_mode == "line":
+		var face := Vector2(-dir.y, dir.x)
+		if face.dot(_enemy_centre() - (a + b) * 0.5) < 0.0:
+			face = -face
+		var files := clampi(int(round(a.distance_to(b) / 1.4)) + 1, 1, n)
+		for i in n:
+			var rank := i / files
+			var f := i % files
+			var along := a.distance_to(b) * (f / float(maxi(files - 1, 1))) if files > 1 else a.distance_to(b) * 0.5
+			out.append(a + dir * along - face * rank * 1.4)
+	else:
+		var right := Vector2(-dir.y, dir.x)
+		for i in n:
+			out.append(b - dir * (i / 2) * 1.4 + right * ((i % 2) - 0.5) * 1.4)
+	return out
 
 
 # --- Building the scene ----------------------------------------------------------
@@ -288,21 +398,22 @@ func _build_environment() -> void:
 
 
 func _ground_color(p: Vector2, h: float) -> Color:
+	## Grass gets lighter and drier with height, so high ground reads at a glance.
 	var t := sim.terrain
-	var c := Color(0.42, 0.55, 0.27).lerp(Color(0.58, 0.6, 0.33), clampf(h / 4.0, 0.0, 1.0))
+	var c := Color(0.36, 0.52, 0.24).lerp(Color(0.62, 0.62, 0.36), clampf(h / 7.0, 0.0, 1.0))
 	if t.in_forest(p):
-		c = Color(0.27, 0.38, 0.18)
+		c = Color(0.25, 0.36, 0.17)
 	if h < 0.05 and t.has_river and absf(p.y - t.river_z) < t.river_hw + BattleTerrain.BANK:
 		c = Color(0.55, 0.48, 0.34)
 	var n := fposmod(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453, 1.0)
-	return c.darkened(n * 0.08)
+	return c.darkened(n * 0.05)
 
 
 func _build_terrain() -> void:
 	var t := sim.terrain
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cell := 1.0
+	var cell := 0.5
 	var n := int(t.size / cell)
 	var h0 := -t.half()
 	for iz in n:
@@ -313,11 +424,24 @@ func _build_terrain() -> void:
 			var d := a + Vector2(cell, cell)
 			# Front faces are clockwise seen from above: a, b, c then b, d, c.
 			for tri in [[a, b, c], [b, d, c]]:
+				var v3: Array[Vector3] = []
+				var lo := INF
+				var hi := -INF
+				for v: Vector2 in tri:
+					var hv := t.height(v)
+					v3.append(Vector3(v.x, hv, v.y))
+					lo = minf(lo, hv)
+					hi = maxf(hi, hv)
 				var centre: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
 				var col := _ground_color(centre, t.height(centre))
-				for v: Vector2 in tri:
+				# Slopes darker, and a contour line every metre of height.
+				var normal := (v3[1] - v3[0]).cross(v3[2] - v3[0]).normalized()
+				col = col.darkened(clampf((1.0 - absf(normal.y)) * 2.2, 0.0, 0.35))
+				if lo > 0.3 and floorf(lo) != floorf(hi):
+					col = col.darkened(0.22)
+				for v in v3:
 					st.set_color(col)
-					st.add_vertex(Vector3(v.x, t.height(v), v.y))
+					st.add_vertex(v)
 	st.generate_normals()
 	var mesh := st.commit()
 	var mat := StandardMaterial3D.new()
@@ -427,11 +551,17 @@ func _build_group(g: BattleGroup) -> void:
 		w.material_override = wood
 		w.position = Vector3(0.3, 0.95, -0.4 if not g.is_ranged() else -0.1)
 		pivot.add_child(w)
+		var sel := MeshInstance3D.new()
+		sel.mesh = _sel_mesh()
+		sel.material_override = _mat("ring", Color(1.0, 0.9, 0.3), true)
+		sel.position.y = 0.08
+		sel.visible = false
+		root.add_child(sel)
 		_world.add_child(root)
 		root.position = _pos3(s.pos)
 		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
 		_soldier_views[s] = {"root": root, "pivot": pivot, "body": b, "parts": [b, h, w], "weapon": w,
-			"rest_z": w.position.z, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
+			"rest_z": w.position.z, "sel": sel, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.92
@@ -470,7 +600,17 @@ func _build_group(g: BattleGroup) -> void:
 	dest.material_override = _mat("dest", Color(0.5, 1.0, 0.5), true)
 	dest.visible = false
 	_world.add_child(dest)
-	_views[g] = {"ring": ring, "banner": banner, "dest": dest}
+	var range_ring := MeshInstance3D.new()
+	var range_mesh := TorusMesh.new()
+	range_mesh.inner_radius = 0.985
+	range_mesh.outer_radius = 1.0
+	range_mesh.rings = 64
+	range_mesh.ring_segments = 3
+	range_ring.mesh = range_mesh
+	range_ring.material_override = _mat("range", Color(1.0, 0.95, 0.6, 0.6), true, 0.6)
+	range_ring.visible = false
+	_world.add_child(range_ring)
+	_views[g] = {"ring": ring, "banner": banner, "dest": dest, "range": range_ring}
 
 
 # --- Updating the scene ---------------------------------------------------------
@@ -483,10 +623,15 @@ func _update_views(delta: float, sim_dt: float) -> void:
 	var dead_mat := _mat("dead", Color(0.3, 0.27, 0.25))
 	var flash_mat := _mat("flash", Color(1, 0.95, 0.85), true)
 	var follow := clampf(delta * 14.0, 0.0, 1.0)
+	var chosen := {}
+	for s in selected_soldiers:
+		chosen[s] = true
+	var shown := selected_groups()
 	for s: BattleSoldier in _soldier_views:
 		var v: Dictionary = _soldier_views[s]
 		var root: Node3D = v["root"]
 		var pivot: Node3D = v["pivot"]
+		(v["sel"] as MeshInstance3D).visible = chosen.has(s)
 		if s.left:
 			root.visible = false
 			continue
@@ -527,16 +672,96 @@ func _update_views(delta: float, sim_dt: float) -> void:
 		var banner: Node3D = gv["banner"]
 		banner.visible = g.on_field()
 		banner.position = _pos3(c - g.facing * 1.6)
-		var ring: MeshInstance3D = gv["ring"]
-		ring.visible = g in selected
-		if ring.visible:
-			var r := g.width_m(1.4, 8, 2) * 0.5 + 1.6
-			ring.position = _pos3(c, 0.15)
-			ring.scale = Vector3(r, 1, r)
+		var is_shown := g in shown and g.on_field()
+		(gv["ring"] as MeshInstance3D).visible = false
+		var range_ring: MeshInstance3D = gv["range"]
+		range_ring.visible = is_shown and g.is_ranged() and g.ammo_left() > 0
+		if range_ring.visible:
+			var r := float(g.unit.get("range", 20))
+			range_ring.position = _pos3(c, 0.3)
+			range_ring.scale = Vector3(r, 1, r)
 		var dest: MeshInstance3D = gv["dest"]
-		dest.visible = ring.visible and not g.waypoints.is_empty() and g.order in ["move", "retreat"]
+		dest.visible = g.on_field() and g.team == BattleSim.PLAYER and not g.waypoints.is_empty() and g.order in ["move", "retreat"]
 		if dest.visible:
 			dest.position = _pos3(g.waypoints[-1], 0.15)
+
+
+func _sel_mesh() -> TorusMesh:
+	if not _mats.has("sel_mesh"):
+		var t := TorusMesh.new()
+		t.inner_radius = 0.38
+		t.outer_radius = 0.48
+		t.rings = 12
+		t.ring_segments = 3
+		_mats["sel_mesh"] = t
+	return _mats["sel_mesh"]
+
+
+func _draw_overlay() -> void:
+	## Movement lines for every group, and the guide while drawing a line or column.
+	if _lines == null or not is_instance_valid(_lines):
+		_lines = MeshInstance3D.new()
+		_lines.mesh = ImmediateMesh.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.no_depth_test = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_lines.material_override = m
+		_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_world.add_child(_lines)
+		_draw_ball = MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.35
+		ball.height = 0.7
+		_draw_ball.mesh = ball
+		_draw_ball.material_override = _mat("ring", Color(1.0, 0.9, 0.3), true)
+		_world.add_child(_draw_ball)
+	var im := _lines.mesh as ImmediateMesh
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	var any := false
+	for g in sim.groups:
+		if not g.on_field() or g.state == "routing":
+			continue
+		var pts: Array[Vector2] = [g.centroid()]
+		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
+			pts.append(g.target_group.centroid())
+		elif g.order in ["move", "retreat"]:
+			pts.append_array(g.waypoints)
+		if pts.size() < 2:
+			continue
+		var col := Color(1, 1, 1, 0.75) if g.team == BattleSim.PLAYER else Color(1, 0.45, 0.35, 0.6)
+		for i in pts.size() - 1:
+			any = _ground_line(im, pts[i], pts[i + 1], col) or any
+	_draw_ball.visible = _draw_from != null
+	if _draw_from != null:
+		_draw_ball.position = _pos3(_draw_from, 0.4)
+		if _mouse_ground != null:
+			any = _ground_line(im, _draw_from, _mouse_ground, Color(1, 0.9, 0.3, 0.95)) or any
+			for p in _draw_preview():
+				_ground_line(im, p + Vector2(-0.3, -0.3), p + Vector2(0.3, 0.3), Color(1, 0.9, 0.3, 0.9))
+				_ground_line(im, p + Vector2(-0.3, 0.3), p + Vector2(0.3, -0.3), Color(1, 0.9, 0.3, 0.9))
+				any = true
+	if not any:
+		# An ImmediateMesh surface needs at least one vertex pair.
+		im.surface_set_color(Color(0, 0, 0, 0))
+		im.surface_add_vertex(Vector3.ZERO)
+		im.surface_add_vertex(Vector3.ZERO)
+	im.surface_end()
+
+
+func _ground_line(im: ImmediateMesh, a: Vector2, b: Vector2, col: Color) -> bool:
+	## A line that follows the ground, in steps of about a metre.
+	var steps := maxi(1, int(a.distance_to(b)))
+	for i in steps:
+		var p := a.lerp(b, float(i) / steps)
+		var q := a.lerp(b, float(i + 1) / steps)
+		im.surface_set_color(col)
+		im.surface_add_vertex(_pos3(p, 0.25))
+		im.surface_set_color(col)
+		im.surface_add_vertex(_pos3(q, 0.25))
+	return true
 
 
 func _on_event(e: Dictionary) -> void:
@@ -545,6 +770,13 @@ func _on_event(e: Dictionary) -> void:
 		_build_group(ng)
 		_hud.add_group(ng)
 		_hud.rebuild_group(e["group"])
+		return
+	if e["type"] == "regroup":
+		var rg: BattleGroup = e["group"]
+		_build_group(rg)
+		_hud.add_group(rg)
+		for old: BattleGroup in e["from"]:
+			_hud.rebuild_group(old)
 		return
 	if e["type"] == "hit":
 		var v: Variant = _soldier_views.get(e["soldier"])

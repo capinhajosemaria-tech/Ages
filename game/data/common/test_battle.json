@@ -1,24 +1,84 @@
 {
-  "_note": "M1 test map: river with two fords, a hill on each side, two forests. +z is south (player side). 2 groups vs 2, 6 soldiers each.",
+  "_note": "M1 test map: river with two fords, high ground on both banks, a ridge in the east, two forests. +z is south (player side).",
   "seed": 7,
   "era": "tribal",
   "group_size": 6,
   "map": {
     "size": 80,
     "hills": [
-      { "x": -18, "z": 20, "r": 14, "h": 4 },
-      { "x": 20, "z": -22, "r": 12, "h": 3.5 }
+      {
+        "x": -18,
+        "z": 20,
+        "r": 16,
+        "h": 7
+      },
+      {
+        "x": -30,
+        "z": 32,
+        "r": 10,
+        "h": 4
+      },
+      {
+        "x": 22,
+        "z": -22,
+        "r": 14,
+        "h": 6
+      },
+      {
+        "x": 30,
+        "z": -6,
+        "r": 9,
+        "h": 3
+      },
+      {
+        "x": 32,
+        "z": 24,
+        "r": 11,
+        "h": 5
+      },
+      {
+        "x": 24,
+        "z": 32,
+        "r": 9,
+        "h": 3.5
+      },
+      {
+        "x": 0,
+        "z": -34,
+        "r": 10,
+        "h": 3
+      },
+      {
+        "x": -30,
+        "z": -30,
+        "r": 12,
+        "h": 5
+      }
     ],
     "forests": [
-      { "x": 20, "z": 11, "r": 8 },
-      { "x": -26, "z": -14, "r": 8 }
+      {
+        "x": 20,
+        "z": 11,
+        "r": 8
+      },
+      {
+        "x": -26,
+        "z": -14,
+        "r": 8
+      }
     ],
     "river": {
       "z": 0,
       "half_width": 3.5,
       "fords": [
-        { "x": -20, "half_width": 5 },
-        { "x": 12, "half_width": 4 }
+        {
+          "x": -20,
+          "half_width": 5
+        },
+        {
+          "x": 12,
+          "half_width": 4
+        }
       ]
     }
   },
@@ -26,15 +86,32 @@
     {
       "name": "Your tribe",
       "groups": [
-        { "unit": "spear_warrior", "x": -4, "z": 26 },
-        { "unit": "slinger", "x": -14, "z": 32 }
+        {
+          "unit": "spear_warrior",
+          "x": -4,
+          "z": 26
+        },
+        {
+          "unit": "slinger",
+          "x": -14,
+          "z": 32
+        }
       ]
     },
     {
       "name": "Raiders",
       "groups": [
-        { "unit": "spear_warrior", "x": -6, "z": -28, "hold_until": 8 },
-        { "unit": "hunter", "x": 10, "z": -32 }
+        {
+          "unit": "spear_warrior",
+          "x": -6,
+          "z": -28,
+          "hold_until": 8
+        },
+        {
+          "unit": "hunter",
+          "x": 10,
+          "z": -32
+        }
       ]
     }
   ]

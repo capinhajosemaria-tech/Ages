@@ -18,6 +18,8 @@ var rng := RandomNumberGenerator.new()
 var result := ""
 ## Things that happened, for the scene to show (shots, deaths, routs). The scene clears it.
 var events: Array[Dictionary] = []
+## Soldiers killed per team, for the result screen.
+var losses := [0, 0]
 var _pending_hits: Array[Dictionary] = []
 
 
@@ -106,6 +108,7 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 		return
 	to = terrain.clamp_to_map(to, 2.0)
 	g.order = "move"
+	g.stance = "normal"
 	g.target_group = null
 	g.waypoints = terrain.route(g.anchor, to)
 	g.end_facing = face.normalized()
@@ -115,6 +118,7 @@ func order_attack(g: BattleGroup, target: BattleGroup) -> void:
 	if not g.can_fight() or target == null or target.team == g.team or not target.on_field():
 		return
 	g.order = "attack"
+	g.stance = "normal"
 	g.target_group = target
 	g.waypoints.clear()
 
@@ -126,6 +130,103 @@ func order_hold(g: BattleGroup) -> void:
 	g.order = "hold"
 	g.target_group = null
 	g.waypoints.clear()
+
+
+func order_defend(g: BattleGroup) -> void:
+	## H: stand firm in defensive stance.
+	if not g.can_fight():
+		return
+	order_hold(g)
+	g.stance = "defensive"
+
+
+func order_formation(gs: Array[BattleGroup], a: Vector2, b: Vector2, formation: String, toward: Vector2) -> void:
+	## Lay the groups out on the segment a-b, as one line (facing the side of `toward`) or one column (marching a to b).
+	var live: Array[BattleGroup] = []
+	var total := 0
+	for g in gs:
+		if g.can_fight():
+			live.append(g)
+			total += g.alive_count()
+	if live.is_empty() or a.distance_to(b) < 0.5:
+		return
+	var dir := (b - a).normalized()
+	var length := a.distance_to(b)
+	var spacing := _r("spacing", 1.4)
+	live.sort_custom(func(x: BattleGroup, y: BattleGroup) -> bool: return x.anchor.dot(dir) < y.anchor.dot(dir))
+	if formation == "line":
+		var face := Vector2(-dir.y, dir.x)
+		if face.dot(toward - (a + b) * 0.5) < 0.0:
+			face = -face
+		var along := 0.0
+		for g in live:
+			var share := length * g.alive_count() / float(total)
+			g.formation = "line"
+			g.files = clampi(int(round(share / spacing)) + 1, 1, g.alive_count())
+			order_move(g, a + dir * (along + share * 0.5), face)
+			along += share
+	else:
+		live.reverse()
+		var back := 0.0
+		for g in live:
+			g.formation = "column"
+			g.files = 0
+			var depth := ceili(g.alive_count() / float(int(_r("column_width", 2)))) * spacing
+			order_move(g, b - dir * back, dir)
+			back += depth + spacing
+
+
+func regroup(chosen: Array[BattleSoldier]) -> Array[BattleGroup]:
+	## The chosen soldiers become groups of their own, one per unit type. A whole group chosen stays as it is.
+	var by_unit: Dictionary = {}
+	for s in chosen:
+		if s.on_field() and s.group != null and s.group.can_fight():
+			var key := String(s.group.unit.get("id", ""))
+			if not by_unit.has(key):
+				by_unit[key] = []
+			by_unit[key].append(s)
+	var out: Array[BattleGroup] = []
+	for key: String in by_unit:
+		var picked: Array = by_unit[key]
+		var first: BattleGroup = (picked[0] as BattleSoldier).group
+		var whole := true
+		for s: BattleSoldier in picked:
+			if s.group != first:
+				whole = false
+		if whole and picked.size() == first.alive_count():
+			out.append(first)
+			continue
+		var ng := BattleGroup.new()
+		ng.id = groups.size()
+		ng.team = first.team
+		ng.unit = first.unit
+		ng.formation = first.formation
+		ng.max_morale = first.max_morale
+		var morale_sum := 0.0
+		var facing_sum := Vector2.ZERO
+		var olds: Array[BattleGroup] = []
+		for s: BattleSoldier in picked:
+			var old := s.group
+			morale_sum += old.morale
+			facing_sum += old.facing
+			old.soldiers.erase(s)
+			old.start_size -= 1
+			if not old in olds:
+				olds.append(old)
+			s.group = ng
+			ng.soldiers.append(s)
+		ng.morale = morale_sum / picked.size()
+		ng.facing = facing_sum.normalized() if facing_sum.length() > 0.01 else -edge_dir(ng.team)
+		ng.desired_facing = ng.facing
+		ng.start_size = ng.soldiers.size()
+		ng.anchor = ng.centroid()
+		groups.append(ng)
+		for old in olds:
+			if old.alive_count() == 0:
+				old.state = "merged"
+		events.append({"type": "regroup", "group": ng, "from": olds})
+		out.append(ng)
+	return out
 
 
 func order_guard(g: BattleGroup) -> void:
@@ -180,6 +281,7 @@ func order_retreat(g: BattleGroup) -> void:
 		return
 	var exit := Vector2(g.anchor.x, edge_dir(g.team).y * (terrain.half() - 0.5))
 	g.order = "retreat"
+	g.stance = "normal"
 	g.target_group = null
 	g.waypoints = terrain.route(g.anchor, exit)
 
@@ -467,6 +569,8 @@ func _charge_blow(s: BattleSoldier, g: BattleGroup, enemy: BattleSoldier, dmg: f
 	var tg := enemy.group
 	if is_braced(tg, s.pos):
 		var counter := float(tg.unit.get("damage", 10)) * _r("brace_counter", 1.0)
+		if tg.stance == "defensive":
+			counter *= _r("defensive_brace", 1.5)
 		_apply_damage(enemy.pos, tg, s, counter)
 		events.append({"type": "braced", "group": tg, "charger": g})
 		return dmg
@@ -580,7 +684,7 @@ func _resolve_hits() -> void:
 			continue
 		var t: BattleSoldier = h["target"]
 		if h["hit"] and t.on_field():
-			_apply_damage(h["from"], h["group"], t, h["damage"])
+			_apply_damage(h["from"], h["group"], t, h["damage"], true)
 	_pending_hits = keep
 
 
@@ -599,17 +703,20 @@ func side_of_attack(target_group: BattleGroup, from: Vector2) -> int:
 	return 2
 
 
-func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base: float) -> void:
+func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base: float, missile := false) -> void:
 	var tg := t.group
 	var side := side_of_attack(tg, from)
 	var mult: float = [1.0, _r("flank_damage", 1.25), _r("rear_damage", 1.5)][side]
+	var defensive := tg.stance == "defensive" and tg.can_fight()
+	if defensive:
+		mult *= _r("defensive_missile", 0.7) if missile else _r("defensive_melee", 0.85)
 	if terrain.height(from) - terrain.height(t.pos) > _r("height_bonus_m", 1.5):
 		mult *= _r("height_damage", 1.2)
 	var dmg := maxf(1.0, base - float(tg.unit.get("armor", 0))) * mult
 	t.hp -= dmg
 	if tg.state == "ready":
 		var mm: float = [1.0, _r("flank_morale", 2.5), _r("rear_morale", 4.0)][side]
-		tg.morale -= _r("morale_per_hit", 0.6) * mm
+		tg.morale -= _r("morale_per_hit", 0.6) * mm * (_r("defensive_morale", 0.75) if defensive else 1.0)
 	tg.last_hit = time
 	if t.hp > 0.0:
 		var push := t.pos - from
@@ -621,6 +728,7 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 	if t.hp <= 0.0:
 		t.alive = false
 		t.hp = 0.0
+		losses[tg.team] += 1
 		attacker.kills += 1
 		if tg.state == "ready":
 			tg.morale -= _r("morale_per_death", 8)

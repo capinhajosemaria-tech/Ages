@@ -191,6 +191,19 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Carga dos Spear Warriors: correm para o inimigo, dão um golpe mais forte e recuam um pouco. Uma linha parada, de frente para a carga, aguenta-a melhor e castiga quem carrega, por isso carregar nem sempre é o melhor.
 - A seguir, com a parede de escudos: postura ofensiva ou defensiva por seleção, com bónus ligeiros, e a linha desenhada no mapa com dois cliques e uma linha-guia.
 
+**Segundo teste do protótipo (decidido a 2026-12-08)**
+
+- Seleção de soldados: arrastar uma caixa escolhe os soldados lá dentro. Ao dar uma ordem, os soldados tirados de vários grupos formam um grupo novo, um por tipo de tropa, e a moral e os flancos continuam a contar por grupo. Clicar num soldado ou num estandarte escolhe o grupo inteiro.
+- L e C: com soldados selecionados, clica-se num ponto (aparece uma bola) e depois noutro, vendo a linha-guia e onde cada soldado vai ficar. A linha fica virada para o inimigo, e a coluna marcha do primeiro ponto para o segundo.
+- H põe os selecionados em postura defensiva: ficam parados, aguentam melhor as cargas (contra-golpe mais forte) e os projéteis, perdem menos moral e não perseguem. Qualquer ordem de mover ou atacar acaba com a postura.
+- R retira para a borda de onde a tropa veio, pelo ponto mais próximo.
+- Clicar num inimigo é uma carga que segue o inimigo, mesmo que ele mude de lugar.
+- Alcance dos atiradores mais curto: 20 m. Ao selecionar atiradores vê-se um círculo com o alcance.
+- Painel pequeno com as stats das tropas (tecla I).
+- Durante toda a batalha veem-se linhas finas a mostrar para onde as tropas vão.
+- Terreno de teste com mais relevo, curvas de nível a cada metro e encostas mais escuras, para se ler a altura de relance.
+- Cada ronda sai também como Ages.exe para Windows.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.
