@@ -1,0 +1,89 @@
+{
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses.",
+  "units": [
+    {
+      "id": "iron_spearman",
+      "name": "Iron Spearmen",
+      "role": "infantry",
+      "hp": 125,
+      "damage": 15,
+      "attack_time": 1.2,
+      "range": 1.9,
+      "speed": 3.0,
+      "morale": 64,
+      "armor": 6,
+      "gear": [
+        "weapons",
+        "armor"
+      ],
+      "replaces": "bronze_spearman"
+    },
+    {
+      "id": "swordsman",
+      "name": "Swordsmen",
+      "role": "infantry",
+      "hp": 130,
+      "damage": 18,
+      "attack_time": 1.1,
+      "range": 1.5,
+      "speed": 3.1,
+      "morale": 66,
+      "armor": 6,
+      "gear": [
+        "weapons",
+        "armor"
+      ],
+      "replaces": "axeman"
+    },
+    {
+      "id": "archer",
+      "name": "Archers",
+      "role": "ranged",
+      "hp": 78,
+      "damage": 12,
+      "attack_time": 2.0,
+      "range": 40,
+      "speed": 3.2,
+      "morale": 48,
+      "armor": 0,
+      "gear": [
+        "weapons"
+      ],
+      "ammo": 20
+    },
+    {
+      "id": "horseman",
+      "name": "Horsemen",
+      "role": "cavalry",
+      "hp": 120,
+      "damage": 14,
+      "attack_time": 1.3,
+      "range": 1.8,
+      "speed": 8.0,
+      "morale": 58,
+      "armor": 3,
+      "gear": [
+        "weapons",
+        "armor"
+      ],
+      "replaces": "chariot"
+    },
+    {
+      "id": "javelineer",
+      "name": "Javelineers",
+      "role": "ranged",
+      "hp": 85,
+      "damage": 14,
+      "attack_time": 2.2,
+      "range": 20,
+      "speed": 3.6,
+      "morale": 52,
+      "armor": 1,
+      "gear": [
+        "weapons"
+      ],
+      "ammo": 8,
+      "replaces": "hunter"
+    }
+  ]
+}

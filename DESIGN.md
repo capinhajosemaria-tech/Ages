@@ -1,6 +1,6 @@
-# Novo jogo — Documento Base (rascunho 1)
+# Ages — Documento Base (cópia de https://claude.ai/artifact/9VxHi8xgZFWeW8n3JqSo8D)
 
-2026-12-08 · @zé
+Dec 8, 2026 · @zé
 
 ## Visão e pilares
 
@@ -40,13 +40,13 @@ O jogo tem 7 eras, do Tribal aos anos 1700. A cidade cresce e as defesas melhora
 
 | Era | Povoação | Defesas | Tropas típicas | Exército em batalha | Novidade principal |
 | --- | --- | --- | --- | --- | --- |
-| 1. Tribal | Pequeno aldeamento, ~30 pessoas | Paliçada de estacas | Guerreiros com lança, fundibulários, caçadores com arco | 3 grupos × 4 | Fundação, recolha, primeiro chefe |
-| 2. Bronze | Pequena vila, ~80 | Paliçada com fosso e talude | Lanceiros de bronze, arqueiros, carros de guerra | 4 × 5 | Bronze (cobre + estanho por comércio) |
-| 3. Ferro | Pequena cidade, ~200 | Muralha de pedra seca, portas | Espadachins com escudo, cavalaria ligeira, arqueiros | 5 × 6 | Ferro e carvão, primeiras rotas |
-| 4. Clássica | Cidade média, ~600 | Muralhas com torres, portas fortificadas | Infantaria pesada em formação, arqueiros, cavalaria, balistas | 6 × 10 | Salto grande no número de tropas, cercos, galeras de apoio |
-| 5. Medieval | Cidade grande, ~1500 | Muralhas altas, castelo ou fortaleza | Cavaleiros, besteiros, piqueiros, trabucos | 7 × 10 | Fortalezas, cavalaria pesada |
-| 6. Renascimento | Cidade maior, ~3000 | Baluartes em estrela | Arcabuzeiros com piques, canhões, naus armadas | 7 × 12 | Pólvora e outras descobertas |
-| 7. Anos 1700 | A maior cidade, ~6000 | Fortaleza abaluartada completa | Linha de mosquetes com baioneta, granadeiros, dragões, artilharia de campo, fragatas | 8 × 12 | Melhores armas, a capital do mundo |
+| 1. Tribal | Pequeno aldeamento, \~30 pessoas | Paliçada de estacas | Guerreiros com lança, fundibulários, caçadores com arco | 3 grupos × 4 | Fundação, recolha, primeiro chefe |
+| 2. Bronze | Pequena vila, \~80 | Paliçada com fosso e talude | Lanceiros de bronze, arqueiros, carros de guerra | 4 × 5 | Bronze (cobre + estanho por comércio) |
+| 3. Ferro | Pequena cidade, \~200 | Muralha de pedra seca, portas | Espadachins com escudo, cavalaria ligeira, arqueiros | 5 × 6 | Ferro e carvão, primeiras rotas |
+| 4. Clássica | Cidade média, \~600 | Muralhas com torres, portas fortificadas | Infantaria pesada em formação, arqueiros, cavalaria, balistas | 6 × 10 | Salto grande no número de tropas, cercos, galeras de apoio |
+| 5. Medieval | Cidade grande, \~1500 | Muralhas altas, castelo ou fortaleza | Cavaleiros, besteiros, piqueiros, trabucos | 7 × 10 | Fortalezas, cavalaria pesada |
+| 6. Renascimento | Cidade maior, \~3000 | Baluartes em estrela | Arcabuzeiros com piques, canhões, naus armadas | 7 × 12 | Pólvora e outras descobertas |
+| 7. Anos 1700 | A maior cidade, \~6000 | Fortaleza abaluartada completa | Linha de mosquetes com baioneta, granadeiros, dragões, artilharia de campo, fragatas | 8 × 12 | Melhores armas, a capital do mundo |
 
 Em todas as eras controlas no máximo 8 grupos. O que cresce é o número de soldados em cada grupo, o que mantém o controlo simples e faz as batalhas parecerem maiores. Os navios são sempre apoio, sem batalhas navais jogáveis.
 
@@ -86,7 +86,7 @@ Toda a campanha se joga numa única cidade. As batalhas passam-se em mapas próp
 **Defesas da cidade**
 
 - Os inimigos atacam a cidade nos capítulos e, de vez em quando, fora deles.
-- A batalha joga-se num mapa de cerco reduzido, gerado a partir das tuas muralhas, torres e portas reais, e não da cidade inteira. Melhorar as defesas na cidade muda o campo de batalha.
+- Os inimigos aparecem num canto do mapa ou chegam de barco e marcham visíveis no mapa da cidade. Raiders e bandidos vão à fonte de recursos mais próxima; exércitos inimigos vão ao centro. Quando as tuas tropas os alcançam, abre-se uma batalha detalhada gerada a partir desse sítio (terreno, paliçada do outpost ou muralhas). As tropas demoram conforme a distância, por isso Garrison Posts perto dos outposts importam; torres de vigia dão mais aviso. O saque é progressivo (primeiro bens, depois edifícios) e raiders apanhados carregados andam mais devagar (decidido a 2026-12-08).
 
 **Heróis (um por era)**
 
@@ -128,6 +128,105 @@ As batalhas jogam-se em tempo real com pausa, com no máximo 8 grupos às tuas o
 
 O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro protótipo (ver Âmbito e produção).
 
+### Combate em detalhe (decidido a 2026-12-08)
+
+**Fluxo de defesa**
+
+- Aviso de ataque iminente, mais cedo se houver torres de vigia no local que a IA escolheu atacar, com um marcador da direção geral.
+- O jogador vê todos os grupos disponíveis e onde estão, e mobiliza cada um para qualquer ponto do mapa. Os soldados saem dos seus postos e o resto da população vai para casa, por isso a produção pára e mesmo uma defesa ganha tem custo.
+- A IA vai ao seu alvo. Quando um grupo toca no inimigo abre a batalha detalhada (zoom mais próximo, controlo tático de grupos contra a IA, estilo Bad North com mais mecânicas). A cidade fica parada durante a batalha.
+- Reforços: os outros grupos entram a meio da batalha pela borda de onde vinham, conforme a distância, e só quando há lugar no limite de grupos.
+- Alvo sem defesa: o saque resolve-se automaticamente no mapa da cidade (torres e paliçada disparam sozinhas, saque progressivo). Se um grupo chega a meio, abre a batalha.
+
+**Unidades**
+
+- Um só tipo de unidade por grupo.
+- O limite de grupos por era (3, 4, 5, 6, 7, 7, 8) conta só para os grupos em campo numa batalha. A cidade pode ter mais grupos, limitados pela manutenção e pela população.
+
+| Era | Unidades (elite só de casas altas) |
+| --- | --- |
+| Tribal | Spear Warrior, Slinger, Hunter |
+| Bronze | Bronze Spearman, Archer, Axeman, Chariot, Hunter |
+| Iron | Iron Spearman, Swordsman, Archer, Horseman, Javelineer |
+| Classical | Hoplite, Legionary, Archer, Cavalry, Javelineer, Companion (elite) |
+| Medieval | Pikeman, Man-at-Arms, Longbowman, Crossbowman, Light Cavalry, Knight (elite) |
+| Renaissance | Pikeman, Arquebusier, Rodelero, Reiter, Gendarme (elite), Cannon |
+| 1700s | Line Infantry, Grenadier, Light Infantry, Dragoon, Cuirassier (elite), Field Artillery |
+
+- As unidades antigas melhoram com a pesquisa. Os cavalos não são recurso: o Stable treina a cavalaria e os carros com comida e madeira.
+
+**Treino, equipamento e manutenção**
+
+- Edifícios de treino por tipo: Barracks (infantaria), Archery Range e depois Shooting Range (atiradores), Stable (cavalaria, a partir do Bronze) e Foundry (artilharia, a partir do Renascimento). Os soldados saem das casas do tier certo.
+- Weaponsmith e Armorer fabricam Weapons e Armor, dois recursos genéricos a partir do Bronze. A receita muda com a era (bronze e madeira; ferro e madeira; a Armor medieval usa ferro e couro). Nos 1700s as Weapons dão lugar aos Mosquetes e a Armor aos Uniformes. No Tribal paga-se direto com pedra, madeira e peles. Nova curva de recursos: 4, 10, 11, 12, 15, 20, 24.
+- Manutenção: no Tribal só comida; a partir do Bronze, comida e ouro por minuto, com a elite mais cara. Sem ouro, a moral dos soldados desce e há deserção. A pólvora gasta-se em batalha como munição e é reposta do armazém; sem pólvora, o grupo só luta corpo a corpo. Weapons e Armor gastam-se ao treinar e ao repor baixas.
+
+**Heróis**
+
+- O primeiro é o Chieftain do Tribal, e ganha-se mais um em cada capítulo final, até 3 ao mesmo tempo. Cada herói junta-se a um grupo, dá uma aura de moral e tem uma habilidade ativa com recarga. Na cidade pode governar um outpost.
+- Morte permanente. Os heróis dos capítulos são únicos. Um grupo Elite pode promover o capitão a herói comum, pagando ouro, com uma habilidade genérica da era. A história não depende de nenhum herói estar vivo.
+
+**Cerco**
+
+- Antes da Clássica não há máquinas: as paliçadas são incendiadas ou partidas pela infantaria.
+- O Siege Workshop (Clássica em diante, madeira e ferro) faz aríete, escadas e balista (Clássica), trabuco e torre de cerco (Medieval). Do Renascimento em diante, os canhões fazem esse papel.
+- As máquinas não contam para o limite de grupos (máximo 2 a 3 por batalha), precisam de um grupo perto para operar e ocupam lugar nos barcos. Na defesa, as muralhas e torres disparam sozinhas e os atiradores podem subir às muralhas.
+
+**IA inimiga e ataques do jogador**
+
+- Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.
+- Os exércitos das cidades rivais vêm raramente e vão ao centro; dependem da diplomacia. Há 15 minutos de graça no início de cada era.
+- Alvos no mapa-mundo: aldeias e acampamentos de raiders, cidades rivais com muralhas e ruínas com tesouro. Ao vencer uma cidade rival escolhe-se Sack (saque grande, inimizade longa) ou Tribute (pagamentos periódicos, a cidade fica vassala). Não há conquista nem anexação: o jogador tem só uma cidade.
+
+## Mercado e diplomacia (decidido a 2026-12-08)
+
+**Comércio**
+
+- O Tribal não tem comércio. A única exceção é um mercador ambulante raro, que aparece como evento e troca peles por um item único (por exemplo, uma ferramenta que acelera um edifício).
+- O comércio abre com o porto no Bronze. Fazem-se rotas que se repetem com uma cidade parceira no mapa-mundo ("vende X, compra Y"). Os navios mercantes demoram conforme a distância e podem ser atacados por piratas.
+- Os recursos que só se compram vêm de parceiros específicos, por isso perder um parceiro pode cortar um recurso essencial.
+- Os preços mexem: vender muito faz baixar, comprar muito faz subir, e depois recuperam com o tempo.
+- O Market da cidade faz trocas rápidas e mais caras, sem rota, para emergências.
+
+**Diplomacia**
+
+- Há 4 a 6 facções. São as mesmas durante o jogo todo e evoluem de era em era como o jogador; aparecem algumas novas quando o mapa-mundo se abre (as cidades mais longe só mais tarde). Cada uma tem identidade inspirada numa cultura real, com nome fictício. As relações passam de era para era. Uma cresce como o grande rival e é o inimigo da batalha final.
+- Cada facção tem uma barra de relação de -100 a +100. Sobe com comércio, presentes e ajuda militar; desce com saques, recusas e ataques aos amigos dela. As facções também se relacionam entre si.
+- Estados: War, Neutral, Trade Partner, Ally, Vassal.
+- Ações: presente, acordo comercial, aliança, exigir tributo, declarar guerra, pedir paz pagando ouro.
+- Os aliados mandam grupos para defender ou atacar contigo e pedem-te o mesmo; recusar baixa a relação.
+
+## Campanha e enredo (decidido a 2026-12-08)
+
+**Premissa:** o povo do jogador chega à costa como uma pequena tribo exilada, expulsa pelo povo que vai ser o grande rival. A campanha é a subida de uma aldeia de refugiados até à capital do mundo, e a batalha final dos 1700s é o acerto de contas com quem os expulsou. A história conta-se com cenas curtas ilustradas entre as eras e com diálogos de conselheiros nas missões, sem cinemáticas caras.
+
+**Missões:** são sempre ataques com batalhas em terra. Os navios só levam soldados ou bombardeiam cidades a partir do mar. A missão a meio exige uma tecnologia militar e, ao ganhar, desbloqueia um nó da árvore. O capítulo final exige a árvore toda, abre a era seguinte e dá um herói.
+
+| Era | Missão a meio (exige → desbloqueia) | Capítulo final |
+| --- | --- | --- |
+| Tribal | Acampamento de caça dos raiders (Spears → Tracking) | Ataque a pé à aldeia vizinha, o primeiro saque |
+| Bronze | Relíquia das ilhas do sudoeste (Bronze Weapons → Navigation) | Destruir o acampamento dos piratas na costa |
+| Iron | Clãs da montanha junto à mina de ferro (Iron Weapons → Horsemanship) | Tomar um forte numa colina, só com infantaria e fogo |
+| Classical | Posto comercial do rival na rota do mármore (Legions → Monumental Architecture) | Primeiro cerco a uma cidade rival com muralhas |
+| Medieval | Castelo de fronteira do rival (Crossbows → Castles) | Grande batalha campal de cavaleiros |
+| Renaissance | Ilha fortificada, com bombardeamento naval (Cannons + Carracks → Star Forts) | Cerco a um forte em estrela |
+| 1700s | Fortaleza costeira do rival (Line Infantry + Frigates → Naval Supremacy) | Batalha final épica na capital do rival |
+
+**Derrota:** numa missão perdida, os soldados e os heróis mortos perdem-se. A missão pode repetir-se passados cerca de 10 minutos, com o inimigo um pouco mais preparado, e nunca fica perdida para sempre. Só há game over se o centro da cidade for destruído por um exército rival. Há gravação automática no início de cada missão e de cada era, e gravação manual livre; um modo ironman fica como opção de dificuldade.
+
+## Tempo, ritmo e dificuldade (decidido a 2026-12-08)
+
+- **Tempo:** 1 ano de jogo = 5 minutos a 1× (substitui a proposta de 1 ano por minuto da secção Tempo). Velocidades ½×, 1×, 2×, 4× e pausa. Impostos, manutenção e crises contam-se por ano; a comida estraga 10% por ano (3% com casa de salga). Ao passar de era, o calendário salta gerações com uma cena de transição.
+- **Duração por era:** Tribal 1,5–2 h, Bronze 2,5–3 h, Iron 3 h, Classical 3,5 h, Medieval 4 h, Renaissance 4,5 h, 1700s 5 h. Total de cerca de 25–27 h; a primeira versão (eras 1–3) dura cerca de 7–8 h.
+- **Dificuldade:** Chieftain (fácil), King (normal) e Emperor (difícil), mais a opção ironman em qualquer nível. Muda a frequência e a força dos raiders, a agressividade dos rivais, a inteligência da IA em batalha, os preços do mercado e a frequência das crises. Não muda a produção nem os custos de construção. No fácil as missões perdidas repetem-se logo.
+
+## Religião, política, música e nome (decidido a 2026-12-08)
+
+- **Religião:** leve e fictícia. Há um edifício religioso por era, que muda com ela (Shrine, Temple, Monastery, Cathedral...). É um serviço e, a partir de certa era, uma necessidade das casas médias e altas, e sobe a moral. Tem bênçãos ativas com recarga (festival, bênção da colheita) que custam ouro ou recursos. Não há fé como recurso, nem conversão, nem guerras religiosas.
+- **Política:** éditos em cartas. Há 1 lugar no Tribal, mais um a cada duas eras, até 4 nos 1700s. Cada édito tem uma vantagem e um custo (por exemplo Conscription, Free Trade, Martial Law, Patronage). Os novos desbloqueiam-se com a árvore e as eras, e trocar tem uma recarga de cerca de 2 anos de jogo.
+- **Música:** evolui com as eras: tambores e flautas no Tribal; liras, cordas e cornetas no Bronze e no Ferro; um ensemble na Clássica; alaúde, gaita e coro na Medieval; orquestra de câmara e depois barroca, com cravo, no fim. Um tema principal reaparece em cada era com os instrumentos da época. Cada era tem duas camadas, uma para a cidade e outra para a batalha, que entra com o aviso de ataque.
+- **Nome:** "Ages" fica como nome de trabalho; o nome final decide-se mais tarde. Ideias: Exiles to Empire, Hearth and Crown, The Long Ascent.
+
 ## Cidade e economia
 
 A cidade é o centro do jogo. Cada edifício tem uma função fixa e muda de modelo quando a era avança: o mercado tribal vira fórum, depois praça medieval e depois bolsa. Isto poupa muito trabalho de arte e mantém a cidade reconhecível. Construção (decidido a 2026-12-08): as estradas desenham-se livremente e a grelha de construção ajusta-se a cada estrada, como em Cities: Skylines; os edifícios encaixam nos lotes ao longo das estradas.
@@ -138,23 +237,27 @@ A cidade é o centro do jogo. Cada edifício tem uma função fixa e muda de mod
 - Só os heróis têm nome.
 - Os trabalhadores são distribuídos por prioridade. Os construtores são automáticos.
 
-**Recursos e cadeias por era** (cada era acrescenta 1–2 cadeias novas)
+**Recursos por era** (decidido a 2026-12-08). A economia começa simples e cresce depressa depois da Medieval. Alguns recursos saem quando deixam de ter uso, e vários recursos comprados passam a ser produzidos na era seguinte.
 
-| Era | Cadeias novas |
-| --- | --- |
-| Tribal | Comida (caça, bagas, peixe), madeira, pedra, peles |
-| Bronze | Cobre + estanho → bronze (estanho só por comércio), cevada → cerveja |
-| Ferro | Minério + carvão → ferro, tábuas |
-| Clássica | Mármore, vinho, azeite, moeda cunhada |
-| Medieval | Lã → tecido, aço |
-| Renascimento | Salitre + enxofre + carvão → pólvora, canhões de bronze |
-| Anos 1700 | Mosquetes, açúcar, especiarias, chá (luxos) |
+**Atualização do combate (2026-12-08):** a partir do Bronze juntam-se dois recursos militares, Weapons e Armor, fabricados pelo Weaponsmith e pelo Armorer. A receita muda com a era, e nos 1700s passam a Mosquetes e Uniformes. A curva fica 4, 10, 11, 12, 15, 20, 24.
+
+| Era | Ativos | Entram | Saem | Só por compra |
+| --- | --- | --- | --- | --- |
+| Tribal | 4 | Comida (coletores-caçadores: bagas e caça), Madeira, Pedra (armas e construção), Peles (subproduto da caça, usadas diretamente) | — | — |
+| Bronze | 8 | Roupa (de peles), Cobre (minado), Estanho, Bronze (guardado) | — | Estanho |
+| Ferro | 9 | Minério de ferro, Ferro (feito com madeira), Sal (salina no mar junto à cidade), Vinho | Bronze, Cobre, Estanho | Vinho |
+| Clássica | 10 | Mármore; o vinho passa a ser produzido (vinhas) | — | Mármore |
+| Medieval | 13 | Lã (faz a roupa), Papel (o edifício do conhecimento gasta-o e pesquisa mais depressa), Seda; o mármore passa a vir de pedreira própria; as peles passam a couro (armaduras, escudos, arreios) | — | Papel, Seda |
+| Renascimento | 18 | Salitre (minado), Carvão (madeira queimada), Pólvora (salitre + carvão + enxofre, guardada), Enxofre, Tabaco; o papel passa a ser produzido num moinho junto ao rio, com lã | — | Seda, Enxofre, Tabaco |
+| Anos 1700 | 24 | Mosquetes (ferro + madeira), Uniformes (lã + índigo), Índigo, Vidro (carvão + areia das praias), Açúcar, Chá | — | Seda, Enxofre, Tabaco, Índigo, Açúcar, Chá |
+
+Nos anos 1700 o exército principal depende de dois bens comprados (enxofre para a pólvora, índigo para os uniformes), o que torna o comércio e os bloqueios uma questão militar.
 
 **Necessidades e moral**
 
 - A cidade pede mais a cada era: comida variada, depois bebida, tecido e, por fim, luxos.
 - A moral sobe com necessidades satisfeitas, troféus e vitórias. Desce com fome, derrotas e impostos.
-- Um só armazém, ampliado ao longo das eras.
+- Sem limite de construção: minas e campos longe da cidade ligam-se por estradas e podem crescer até outposts de produção. Cada outpost tem um depósito próprio e carroças levam os bens pelas estradas. Casas no outpost são opcionais; sem elas os trabalhadores vêm da vila e produzem menos (decidido a 2026-12-08).
 - As secções de muralha, as torres e as portas constroem-se na cidade e definem o mapa de cerco.
 
 **Pressão (substitui o inverno)**
@@ -166,9 +269,228 @@ Sem inverno, a tensão tem de vir de outro lado. Proposta:
 - crises da cidade (seca, peste, incêndio, revolta) que pedem reservas;
 - recursos que só existem por comércio (estanho, especiarias).
 
+## Árvore tecnológica (decidido a 2026-12-08)
+
+- **Pesquisa** num edifício próprio, que muda com as eras (fogueira dos anciãos, escribas, biblioteca, academia, sociedade científica). Só custa tempo; o papel acelera a partir da Medieval.
+- **No jogo** a árvore é um gráfico de ramos que mostra a progressão; cada nó tem o nome da tecnologia e o edifício ou receita que desbloqueia. Ramos: Comida, Recursos, Cidade, Militar e Marítimo (este a partir do Bronze).
+- **Cada nó tem um requisito da cidade** (ter uma mina a funcionar, um número de casas), para a árvore pedir que se jogue e não só que se espere.
+- **Passar de era** exige pesquisar todos os nós da era, a missão do meio da era e o capítulo final. Ao passar, o centro muda logo de aspeto; as casas mudam em proporção aos edifícios melhorados.
+
+### Tribal
+
+No início já existem a cabana do chefe, a cabana básica, o acampamento de coletores-caçadores, o lenhador e a fogueira dos anciãos.
+
+| Ramo | Tecnologia | Desbloqueia | Requisito |
+| --- | --- | --- | --- |
+| Comida | Tracking | Acampamentos em florestas de caça +25% | 2 acampamentos |
+| Recursos | Stone Working | Pedreira | Batedor encontrou pedra |
+| Cidade | Storage Pits | Armazém | 15 pessoas |
+| Cidade | Wells | Poço (protege de incêndios) | 6 cabanas |
+| Militar | Spears | Campo de guerra, guerreiros com lança | Pedreira a funcionar |
+| Militar | Slings | Fundibulários | Campo de guerra |
+| Militar | Palisade | Paliçada e portão | Pedreira a funcionar |
+| Militar | Lookouts | Torre de vigia, posto de vigia | Paliçada |
+| Chave | Copper Lore | Abre o Bronze | Todas + missão do meio |
+
+### Bronze
+
+Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
+
+| Ramo | Tecnologia | Desbloqueia | Requisito |
+| --- | --- | --- | --- |
+| Comida | Agriculture | Campo de cultivo | 40 pessoas |
+| Comida | Fishing | Pescador | Porto |
+| Recursos | Copper Mining | Mina de cobre | Batedor encontrou cobre |
+| Recursos | Smelting | Fundição (cobre + estanho → bronze) | Mina de cobre + estanho comprado |
+| Recursos | Tailoring | Alfaiate (peles → roupa) | 20 peles guardadas |
+| Cidade | Mudbrick | Casa média | 50 pessoas |
+| Cidade | Trade | Mercado do porto | Primeira viagem de barco |
+| Cidade | Taxation | Impostos | Mercado |
+| Militar | Bronze Weapons | Oficina de armas de bronze, lanceiros de bronze | Fundição a funcionar |
+| Militar | Archery | Arqueiros | Oficina de armas |
+| Militar | Chariots | Carros de guerra | Primeiro saque por mar |
+| Marítimo | Shipbuilding | Estaleiro (mais barcos) | Porto + 1 ataque por mar |
+| Marítimo | Navigation | Mais costa no mapa-mundo | 3 viagens |
+| Chave | Iron Lore | Abre o Ferro | Todas + missão do meio |
+
+### Ferro
+
+| Ramo | Tecnologia | Desbloqueia | Requisito |
+| --- | --- | --- | --- |
+| Comida | Salt Works | Salina | Praia descoberta + porto |
+| Comida | Preservation | Casa de salga | Salina a funcionar |
+| Recursos | Iron Mining | Mina de ferro | Batedor encontrou ferro |
+| Recursos | Ironworking | Forja; a fundição converte-se | Mina de ferro |
+| Cidade | Taverns | Taberna | 10 casas médias |
+| Cidade | Stonemasonry | Armazéns e edifícios de pedra (resistem a incêndios) | 2 pedreiras |
+| Cidade | Law | Guarda da cidade (trava revoltas) | 150 pessoas |
+| Militar | Iron Weapons | A oficina de armas converte-se; espadachins | Forja a funcionar |
+| Militar | Horsemanship | Cavalaria ligeira | 3 carros de guerra |
+| Militar | Stone Walls | Muralha de pedra, portões, torres | Stonemasonry |
+| Marítimo | Larger Ships | Barcos levam mais 1 grupo | Estaleiro |
+| Marítimo | Sea Trade | Rotas automáticas por mar | 5 trocas no mercado |
+| Chave | Engineering | Abre a Clássica | Todas + missão do meio |
+
+### Clássica
+
+| Ramo | Tecnologia | Desbloqueia | Requisito |
+| --- | --- | --- | --- |
+| Comida | Viticulture | Vinha e lagar | Colinas a leste descobertas |
+| Comida | Irrigation | Campos +25% | 5 campos |
+| Recursos | Monumental Architecture | Fórum e basílica (mármore comprado) | 50 mármore comprado |
+| Cidade | Patricians | Casa alta | 20 casas médias |
+| Cidade | Baths | Termas | 3 casas altas |
+| Cidade | Aqueducts | Aqueduto (trava a peste) | Termas |
+| Cidade | Roman Roads | Estradas de pedra | Um outpost ligado |
+| Militar | Legions | Infantaria pesada em formação | 2 forjas |
+| Militar | Siege Engines | Balistas, aríetes, escadas | Engineering |
+| Marítimo | Galleys | Galeras de apoio | Estaleiro |
+| Marítimo | Lighthouse | Farol (vê raiders no mar mais cedo) | Porto |
+| Chave | Feudalism | Abre a Medieval | Todas + missão do meio |
+
+### Medieval
+
+| Ramo | Tecnologia | Desbloqueia | Requisito |
+| --- | --- | --- | --- |
+| Comida | Three-Field System | Campos +25% | 8 campos |
+| Recursos | Marble Quarrying | Pedreira de mármore | Montanhas do nordeste descobertas |
+| Recursos | Sheep Farming | Pastagem (lã) | Planícies a leste descobertas |
+| Recursos | Weaving | Tecelão (o alfaiate converte-se) | Pastagem a funcionar |
+| Recursos | Tanning | Curtidor (couro) | 30 peles |
+| Cidade | Scriptorium | A pesquisa gasta papel e acelera | Primeiro papel comprado |
+| Cidade | Charters | Mercado ou capela num outpost | Outpost com 30 pessoas |
+| Militar | Castles | Muralhas altas e castelo | Muralha de pedra completa |
+| Militar | Knights | Cavaleiros (casas altas) | Curtidor + 10 casas altas |
+| Militar | Crossbows | Besteiros | 2 forjas |
+| Militar | Pikes | Piqueiros | Infantaria pesada |
+| Militar | Trebuchets | Trabucos | Siege Engines |
+| Marítimo | Cogs | Navios de carga maiores | 3 rotas por mar |
+| Marítimo | Compass | Viagens mais rápidas | Farol |
+| Chave | Printing Press | Abre o Renascimento | Todas + missão do meio |
+
+### Renascimento
+
+| Ramo | Tecnologia | Desbloqueia | Requisito |
+| --- | --- | --- | --- |
+| Comida | New World Crops | Campos +25% | Terras além-mar descobertas |
+| Recursos | Saltpeter Mining | Mina de salitre | Grutas do leste descobertas |
+| Recursos | Charcoal Burning | Carvoeiro | Floresta de corte em uso |
+| Recursos | Gunpowder | Moinho de pólvora | Salitre + carvão + enxofre comprado |
+| Recursos | Paper Mills | Moinho de papel (junto ao rio, com lã) | Tecelão a funcionar |
+| Cidade | Theatre | Teatro | 20 casas altas |
+| Cidade | Academies | A pesquisa vira academia (mais rápida) | Imprensa + 30 papel gasto |
+| Cidade | Banking | Bolsa (melhores preços) | 5000 ouro acumulado |
+| Militar | Arquebus | Arcabuzeiros com piques | Moinho de pólvora |
+| Militar | Cannons | Fundição de canhões, canhões de ferro | Forja + pólvora |
+| Militar | Star Forts | Baluartes em estrela | Canhões |
+| Marítimo | Carracks | Naus armadas | Estaleiro + canhões |
+| Marítimo | Age of Discovery | Terras além-mar no mapa-mundo | Bússola + 2 naus |
+| Chave | Enlightenment | Abre os anos 1700 | Todas + missão do meio |
+
+### Anos 1700
+
+| Ramo | Tecnologia | Desbloqueia | Requisito |
+| --- | --- | --- | --- |
+| Comida | Agricultural Revolution | Campos +25% | 12 campos |
+| Recursos | Flintlocks | Fábrica de mosquetes | 3 forjas |
+| Recursos | Uniforms | Oficina de uniformes (lã + índigo) | Tecelão + índigo comprado |
+| Recursos | Glassmaking | Vidraria | Praias da baía + carvoeiro |
+| Cidade | Macadam | Calçada e macadame | 2 km de estrada de pedra |
+| Cidade | Fire Brigades | Bombeiros | 300 casas |
+| Cidade | Royal Society | Pesquisa mais rápida | Academia + 100 papel gasto |
+| Militar | Line Infantry | Infantaria de linha com baioneta | Mosquetes + uniformes |
+| Militar | Grenadiers | Granadeiros (casas altas) | Infantaria de linha |
+| Militar | Dragoons | Dragões | Cavalaria + mosquetes |
+| Militar | Field Artillery | Artilharia de campo | Canhões |
+| Militar | Vauban Fortress | Fortaleza abaluartada | Baluartes em estrela |
+| Marítimo | Frigates | Fragatas | Naus + 2 estaleiros |
+| Marítimo | Naval Supremacy | Bloquear o rival e quebrar bloqueios | Fragatas |
+
+Os anos 1700 não têm tecnologia-chave: acabam com o capítulo final da campanha, uma batalha final épica com um fim (provisório; o José quer expandir para lá dos 1700 mais tarde). Os bens só por compra (vinho, seda, tabaco, açúcar, chá) compram-se no mercado desde a entrada na sua era, sem nó próprio.
+
+## População e necessidades (decidido a 2026-12-08)
+
+- **Três tiers de casa**, que o jogador escolhe construir: básica (Tribal) para recolha, campos, minas, lenhadores, pescadores, caçadores e soldados; média (Bronze) para transformação básica e soldados; alta (Clássica) para transformação complexa, soldados e as únicas que dão unidades de elite. Um tier alto pode ocupar postos de baixo, nunca o contrário. O aspeto da casa muda sozinho com a era; o tier não.
+- **Limites**: casas altas conforme os bens de luxo e a proximidade ao mercado; casas médias conforme a proximidade ao centro. Bairros naturais: ricos à volta do mercado, classe média à volta do centro, casas básicas junto aos campos e outposts. A partir da Medieval um outpost grande pode ter mercado ou capela próprios, que contam como centro ou mercado.
+- **Crescimento**: chegam famílias quando há casa livre, comida a sobrar e moral acima de 50. Uma casa média ou alta só se ocupa se as necessidades do seu tier estiverem cumpridas. Com fome ou moral baixa, famílias vão-se embora, primeiro as das casas altas. Os soldados saem da população e voltam a ela; os mortos em batalha perdem-se. Sem nascimentos nem idades.
+- **Moral**: uma barra por tier, de 0 a 100. Vitórias, derrotas e impostos mexem nas três. Ricos descontentes saem e pagam menos; pobres descontentes trabalham pior e podem revoltar-se.
+- **Ouro**: a moeda é um contador à parte, que aparece no Bronze. Entra por comércio, saque, tributo e impostos (as casas altas pagam mais); sai em compras, manutenção do exército, melhorias e estradas de pedra. O nível de impostos mexe na moral.
+- **Armazém**: tem de ser construído; o número permitido sobe um pouco por era; não há limite de bens guardados. A comida estraga-se devagar (cerca de 10% por ano); um edifício de salga (era do Ferro) gasta sal e reduz a perda para cerca de 3%.
+
+| Tier | Bens que consome (acumula) | Serviço |
+| --- | --- | --- |
+| Básica | Comida; peles (Tribal) e depois roupa (Bronze); sal (Ferro) | — |
+| Média | O mesmo + vinho (Ferro), tabaco (Renascimento) | Taberna (Ferro) |
+| Alta | O mesmo + seda (Medieval); açúcar, chá e vidro (anos 1700) | Termas (Clássica), teatro (Renascimento) |
+
+| Crise | A partir de | Efeito | Prevenção |
+| --- | --- | --- | --- |
+| Incêndio | Tribal | Espalha-se entre edifícios de madeira encostados | Espaço entre casas, poços, casas de pedra |
+| Seca | Bronze | Campos e vinhas a metade durante 1–2 anos; comida mais cara | Reservas, compras fora |
+| Bloqueio | Bronze | O rival corta uma rota e um bem comprado deixa de chegar | Stock de reserva, outro fornecedor, atacar o bloqueio |
+| Revolta | Ferro | Um tier com moral muito baixa para ou ataca edifícios | Necessidades, impostos baixos, tropas |
+| Peste | Clássica | Mata parte da população nos bairros densos | Termas, aquedutos, médicos |
+
+Uma crise a cada 20–30 minutos de jogo, nunca duas juntas no início de uma era.
+
+## Edifícios e cadeias (decidido a 2026-12-08)
+
+- **Construção**: o custo sai ao colocar, do depósito mais próximo ligado por estrada. A obra demora conforme o tamanho. Os construtores são automáticos e a prioridade de cada obra ajusta-se.
+- **Trabalhadores** (como em Timberborn): cada edifício tem postos fixos, ocupados automaticamente por prioridade; dá para baixar os postos ou pausar. Meio pessoal, meia produção. Um painel mostra onde falta gente.
+- **Bónus por cadeia**: edifícios da mesma cadeia perto uns dos outros produzem mais (por exemplo +10% cada, até +30%), o que incentiva outposts especializados.
+- **Mudança de era**: o centro, o mercado, as muralhas e os edifícios de produção só mudam com melhoria paga; a melhoria de produção dá +25%. As casas mudam sozinhas, aos poucos, com a riqueza. Quando um recurso sai do jogo, os edifícios que dependiam dele param com aviso, e a melhoria converte-os (o bronzista passa a ferreiro).
+- **Transporte**: cada depósito envia os bens para a cidade sozinho, em carroças visíveis; o tempo depende da distância e da estrada. O jogador só decide quantas carroças e que estradas. Os raiders podem atacar carroças.
+- **Estradas**: de terra, gratuitas, desde o início e sempre disponíveis. A partir da Clássica há estradas de pedra (e depois melhores), pagas ao metro, que tornam as carroças mais rápidas.
+
+| Era | Edifícios de produção novos |
+| --- | --- |
+| Tribal | Acampamento de coletores-caçadores (comida e peles), Lenhador, Pedreira |
+| Bronze | Campo de cultivo, Pescador, Alfaiate (peles → roupa), Mina de cobre, Fundição (cobre + estanho → bronze) |
+| Ferro | Mina de ferro, Forja (minério + madeira → ferro), Salina; a fundição converte-se em forja |
+| Clássica | Vinha e Lagar |
+| Medieval | Pedreira de mármore, Pastagem de ovelhas, Tecelão (lã → roupa, substitui o alfaiate), Curtidor (peles → couro) |
+| Renascimento | Mina de salitre, Carvoeiro, Moinho de pólvora, Moinho de papel (junto ao rio, com lã) |
+| Anos 1700 | Fábrica de mosquetes, Oficina de uniformes, Vidraria |
+
+| Função | Tribal | Bronze | Ferro | Clássica | Medieval | Renascimento | Anos 1700 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Centro | Cabana do chefe | Casa longa | Salão fortificado | Basílica | Torre de menagem | Palácio | Palácio do governo |
+| Casa | Cabana | Casa de adobe | Casa de pedra | Domus | Casa de enxaimel | Casa burguesa | Casa de fachada |
+| Armazém central | Abrigo de provisões | Celeiro | Armazém | Horreum | Armazém | Alfândega | Entreposto |
+| Quartel | Campo de guerra | Campo de guerra | Quartel | Castra | Guarnição | Arsenal | Academia militar |
+| Garrison Post | Posto de vigia | Posto de guarda | Posto de guarda | Posto de guarda | Posto de guarda | Posto de guarda | Forte |
+| Mercado | — | Mercado do porto | Mercado | Fórum | Praça | Bolsa | Bolsa |
+| Porto | — | Cais (grátis) | Porto | Porto | Porto | Porto e estaleiro | Porto de guerra |
+
+Os edifícios do conhecimento, das necessidades, das muralhas e do equipamento militar decidem-se nos seus temas.
+
+## Mapa da cidade (decidido a 2026-12-08)
+
+A campanha joga-se sempre no mesmo mapa da cidade, feito à mão a partir do esboço do José: cerca de 4 × 2,5 km, com a zona inicial no centro-sul junto ao mar, montanhas a norte, oeste e leste, dois lagos ligados por um rio que desce até à baía a leste, e ilhas a sudoeste.
+
+- **Exploração**: no início só se vê a zona inicial. O jogador controla um batedor e o nevoeiro desfaz-se à passagem (o nevoeiro tem de ser bonito). Uma zona descoberta fica sempre visível; as unidades só se veem perto de edifícios, tropas e torres de vigia.
+- **Depósitos**: quanto mais avançada a era do recurso, mais longe da zona inicial.
+- **Florestas**: algumas são boas para caça, outras para corte. Renovam-se devagar; cortar ou caçar demais esgota-as.
+- **Minas e pedreiras** não se esgotam, mas cada depósito só aguenta um número limitado de edifícios. Salinas e campos produzem sempre, só onde o terreno deixa.
+- **Ilhas a sudoeste**: ruínas com um tesouro para o primeiro barco, e ponto frequente de desembarque de raiders.
+
+| Recurso | Onde |
+| --- | --- |
+| Pedra | Afloramentos perto da zona inicial, a oeste |
+| Cobre | Encosta sul das montanhas do oeste |
+| Sal | Praias da zona inicial |
+| Minério de ferro | Montanhas do norte, para lá da grande floresta |
+| Vinhas | Colinas abertas a leste da zona inicial |
+| Mármore | Montanhas do nordeste, junto ao lago de cima |
+| Lã (pastagens) | Planícies a leste, perto do rio |
+| Salitre | Grutas nas montanhas do leste, junto à baía |
+| Areia para vidro | Praias da baía a leste |
+
+**Mapa-mundo**: um menu à parte, em 2D, com cidades vizinhas e alvos. Não existe na era Tribal, que é só cidade e defesa e acaba com um ataque obrigatório a pé a uma povoação vizinha (o primeiro saque). Na era do Bronze o jogador recebe um barco e o porto de graça: abre-se o mapa-mundo, o comércio e os ataques. Cada barco leva um número limitado de grupos; mais barcos pedem um Shipyard. Os ataques jogam-se em mapas próprios conforme o alvo.
+
 ## Mercado dinâmico e mapa-mundo
 
-O mapa-mundo mostra a região fictícia, que se revela à medida que as eras avançam: primeiro o vale, depois a costa e, no fim, terras além-mar. Nele estão as cidades parceiras, os alvos, os rivais e os marcadores dos capítulos.
+O mapa-mundo abre na era do Bronze, com o primeiro barco, e cresce com as eras: primeiro a costa, depois as terras além-mar. Nele estão as cidades parceiras, os alvos, os rivais e os marcadores dos capítulos.
 
 - **Preços por cidade:** cada cidade tem preços próprios. Vender baixa o preço, comprar sobe-o, e os preços voltam devagar ao normal.
 - **Preços por rumor:** só conheces os preços da última visita de uma caravana ou de um navio, ou o que contam os mercadores.
@@ -183,7 +505,7 @@ O mapa-mundo mostra a região fictícia, que se revela à medida que as eras ava
 
 ## Estilo visual
 
-O estilo ainda não está escolhido. O passo seguinte é fazer 3 provas no Blender com os mesmos 3 objetos: uma casa tribal, uma casa da era clássica e um grupo de 6 soldados.
+**Estilo escolhido (2026-12-08):** low-poly com muito pormenor, textura "pintada" e contornos pretos finos, sem contornos nos efeitos (fogo, fumo, água, faíscas, pólvora). Não é realista como Manor Lords. Render de referência: cabana tribal em /mnt/project-files/design/estilo/cabana-tribal-contornos.png (o script do Blender está ao lado). Faltam a casa clássica e o grupo de 6 soldados.
 
 | Prova | Ideia | Custo para 7 eras |
 | --- | --- | --- |
@@ -293,7 +615,7 @@ Os agentes mantêm-se: `tester` (Haiku), `finder` (Haiku), `shots` (Haiku) e `ba
 
 ## Pontos em aberto
 
-- [ ] **Nome do jogo.** Sugestões: *The Long Chronicle*, *Hearth to Crown*, *Ages of [nome da cidade]*.
+- [ ] **Nome do jogo.** Sugestões: *The Long Chronicle*, *Hearth to Crown*, *Ages of \[nome da cidade\]*.
 - [ ] **A terra fictícia:** clima e geografia (Mediterrâneo, Atlântico, montanha), quantos povos vizinhos, nome da cidade.
 - [ ] **Escala de tempo:** confirmar 1 ano ≈ 1 minuto a 1× e 25–40 horas de campanha.
 - [ ] **Capítulos por era:** 2 ou 3, e qual é o fio do enredo do início ao fim.
@@ -302,4 +624,3 @@ Os agentes mantêm-se: `tester` (Haiku), `finder` (Haiku), `shots` (Haiku) e `ba
 - [ ] **Religião e cultura:** ficam de fora, ou entra algo leve por era?
 - [ ] **Estilo visual:** escolher depois das 3 provas.
 - [ ] **Música:** confirmar que o José continua a compôr em stems, com um tema por era.
-

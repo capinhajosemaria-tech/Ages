@@ -1,0 +1,89 @@
+{
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses.",
+  "units": [
+    {
+      "id": "bronze_spearman",
+      "name": "Bronze Spearmen",
+      "role": "infantry",
+      "hp": 115,
+      "damage": 14,
+      "attack_time": 1.2,
+      "range": 1.9,
+      "speed": 3.0,
+      "morale": 62,
+      "armor": 4,
+      "gear": [
+        "weapons",
+        "armor"
+      ],
+      "replaces": "spear_warrior"
+    },
+    {
+      "id": "archer",
+      "name": "Archers",
+      "role": "ranged",
+      "hp": 75,
+      "damage": 10,
+      "attack_time": 2.0,
+      "range": 40,
+      "speed": 3.2,
+      "morale": 48,
+      "armor": 0,
+      "gear": [
+        "weapons"
+      ],
+      "ammo": 20,
+      "replaces": "slinger"
+    },
+    {
+      "id": "axeman",
+      "name": "Axemen",
+      "role": "infantry",
+      "hp": 105,
+      "damage": 18,
+      "attack_time": 1.4,
+      "range": 1.6,
+      "speed": 3.2,
+      "morale": 58,
+      "armor": 2,
+      "gear": [
+        "weapons"
+      ],
+      "note": "shock, breaks spear lines"
+    },
+    {
+      "id": "chariot",
+      "name": "Chariots",
+      "role": "cavalry",
+      "hp": 140,
+      "damage": 16,
+      "attack_time": 1.6,
+      "range": 1.8,
+      "speed": 7.0,
+      "morale": 60,
+      "armor": 4,
+      "gear": [
+        "weapons",
+        "armor"
+      ],
+      "note": "trained at the Stable, horses included"
+    },
+    {
+      "id": "hunter",
+      "name": "Hunters",
+      "role": "ranged",
+      "hp": 75,
+      "damage": 10,
+      "attack_time": 2.4,
+      "range": 35,
+      "speed": 3.4,
+      "morale": 50,
+      "armor": 0,
+      "gear": [
+        "wood",
+        "hides"
+      ],
+      "ammo": 15
+    }
+  ]
+}

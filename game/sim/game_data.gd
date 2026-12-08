@@ -5,29 +5,86 @@ extends RefCounted
 
 const DATA_DIR := "res://data"
 
+## Age ids in order, oldest first.
+var era_order: Array[String] = []
 ## Age id -> age record from data/common/eras.json.
 var eras: Dictionary = {}
-## Unit id -> unit record, merged from every data/<age>/units.json.
+## Age id -> Array of unit records from data/<age>/units.json (the roster of that age).
+var rosters: Dictionary = {}
+## Unit id -> newest unit record with that id (a unit kept across ages is upgraded).
 var units: Dictionary = {}
+## Resource id -> resource record from data/common/resources.json.
+var resources: Dictionary = {}
+## Age id -> mission record from data/common/missions.json.
+var missions: Dictionary = {}
+## Game minutes per in-game year at 1x speed.
+var minutes_per_year: float = 5.0
 
 
 static func load_all() -> GameData:
 	var d := GameData.new()
-	var era_list: Array = _read_json(DATA_DIR + "/common/eras.json").get("eras", [])
-	for era: Dictionary in era_list:
-		d.eras[era["id"]] = era
+	var common := _read_json(DATA_DIR + "/common/eras.json")
+	d.minutes_per_year = float(common.get("game_minutes_per_year", 5))
+	for era: Dictionary in common.get("eras", []):
+		var id: String = era["id"]
+		d.era_order.append(id)
+		d.eras[id] = era
+		d.rosters[id] = []
 		var units_path := "%s/%s/units.json" % [DATA_DIR, era["folder"]]
 		if FileAccess.file_exists(units_path):
 			for unit: Dictionary in _read_json(units_path).get("units", []):
-				unit["era"] = era["id"]
+				unit["era"] = id
+				d.rosters[id].append(unit)
 				d.units[unit["id"]] = unit
+	for res: Dictionary in _read_json(DATA_DIR + "/common/resources.json").get("resources", []):
+		d.resources[res["id"]] = res
+	for m: Dictionary in _read_json(DATA_DIR + "/common/missions.json").get("missions", []):
+		d.missions[m["era"]] = m
 	return d
 
 
+func era_index(era_id: String) -> int:
+	return era_order.find(era_id)
+
+
 func army_limit(era_id: String) -> Vector2i:
-	## (groups, soldiers per group) allowed in battle in this age.
+	## (groups on the field at once, soldiers per group) in a battle of this age.
 	var era: Dictionary = eras.get(era_id, {})
 	return Vector2i(int(era.get("groups", 0)), int(era.get("group_size", 0)))
+
+
+func is_active(res_id: String, era_id: String) -> bool:
+	## True if the resource exists in the economy during this age.
+	var r: Dictionary = resources.get(res_id, {})
+	if r.is_empty():
+		return false
+	var i := era_index(era_id)
+	var last := era_index(r["until"]) if r.has("until") else era_order.size() - 1
+	return i >= era_index(r["from"]) and i <= last
+
+
+func is_bought_only(res_id: String, era_id: String) -> bool:
+	## True if the city cannot produce it in this age (only trade brings it).
+	if not is_active(res_id, era_id):
+		return false
+	var b: String = resources[res_id].get("bought_until", "")
+	return b == "all" or (b != "" and era_index(era_id) <= era_index(b))
+
+
+func active_resources(era_id: String) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in resources:
+		if is_active(id, era_id):
+			out.append(id)
+	return out
+
+
+func bought_only_resources(era_id: String) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in resources:
+		if is_bought_only(id, era_id):
+			out.append(id)
+	return out
 
 
 static func _read_json(path: String) -> Dictionary:

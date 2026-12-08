@@ -1,0 +1,105 @@
+{
+  "_note": "Decided 2026-12-08. Missions are always land attacks; ships only carry troops or bombard. Mid mission needs techs and unlocks one; the final chapter needs the whole tree, opens the next age and gives a hero.",
+  "missions": [
+    {
+      "era": "tribal",
+      "mid": {
+        "name": "Raiders' hunting camp",
+        "requires": [
+          "spears"
+        ],
+        "unlocks": "tracking"
+      },
+      "final": {
+        "name": "Raid on the neighbouring village (first loot)",
+        "reward": "next_age_and_hero"
+      }
+    },
+    {
+      "era": "bronze",
+      "mid": {
+        "name": "Relic of the south-west islands",
+        "requires": [
+          "bronze_weapons"
+        ],
+        "unlocks": "navigation"
+      },
+      "final": {
+        "name": "Destroy the pirate camp on the coast",
+        "reward": "next_age_and_hero"
+      }
+    },
+    {
+      "era": "iron",
+      "mid": {
+        "name": "Mountain clans by the iron mine",
+        "requires": [
+          "iron_weapons"
+        ],
+        "unlocks": "horsemanship"
+      },
+      "final": {
+        "name": "Take the hill fort (infantry and fire only)",
+        "reward": "next_age_and_hero"
+      }
+    },
+    {
+      "era": "classical",
+      "mid": {
+        "name": "Rival trading post on the marble route",
+        "requires": [
+          "legions"
+        ],
+        "unlocks": "monumental_architecture"
+      },
+      "final": {
+        "name": "First siege of a walled rival city",
+        "reward": "next_age_and_hero"
+      }
+    },
+    {
+      "era": "medieval",
+      "mid": {
+        "name": "Rival border castle",
+        "requires": [
+          "crossbows"
+        ],
+        "unlocks": "castles"
+      },
+      "final": {
+        "name": "Great pitched battle of knights",
+        "reward": "next_age_and_hero"
+      }
+    },
+    {
+      "era": "renaissance",
+      "mid": {
+        "name": "Fortified island, with naval bombardment",
+        "requires": [
+          "cannons",
+          "carracks"
+        ],
+        "unlocks": "star_forts"
+      },
+      "final": {
+        "name": "Siege of a star fort",
+        "reward": "next_age_and_hero"
+      }
+    },
+    {
+      "era": "1700s",
+      "mid": {
+        "name": "Rival coastal fortress",
+        "requires": [
+          "line_infantry",
+          "frigates"
+        ],
+        "unlocks": "naval_supremacy"
+      },
+      "final": {
+        "name": "Final battle at the rival capital",
+        "reward": "next_age_and_hero"
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "_note": "Decided 2026-12-08. Active per age: 4,10,11,12,15,20,24. bought_until = last age it can only be bought ('all' = never produced in the city). Gold is a separate counter from Bronze.",
+  "resources": [
+    {
+      "id": "food",
+      "name": "Food",
+      "from": "tribal"
+    },
+    {
+      "id": "wood",
+      "name": "Wood",
+      "from": "tribal"
+    },
+    {
+      "id": "stone",
+      "name": "Stone",
+      "from": "tribal"
+    },
+    {
+      "id": "hides",
+      "name": "Hides",
+      "from": "tribal",
+      "until": "classical",
+      "replaced_by": "leather"
+    },
+    {
+      "id": "clothes",
+      "name": "Clothes",
+      "from": "bronze"
+    },
+    {
+      "id": "copper",
+      "name": "Copper",
+      "from": "bronze",
+      "until": "bronze"
+    },
+    {
+      "id": "tin",
+      "name": "Tin",
+      "from": "bronze",
+      "until": "bronze",
+      "bought_until": "all"
+    },
+    {
+      "id": "bronze",
+      "name": "Bronze",
+      "from": "bronze",
+      "until": "bronze"
+    },
+    {
+      "id": "weapons",
+      "name": "Weapons",
+      "from": "bronze",
+      "until": "renaissance",
+      "replaced_by": "muskets"
+    },
+    {
+      "id": "armor",
+      "name": "Armor",
+      "from": "bronze",
+      "until": "renaissance",
+      "replaced_by": "uniforms"
+    },
+    {
+      "id": "iron_ore",
+      "name": "Iron Ore",
+      "from": "iron"
+    },
+    {
+      "id": "iron",
+      "name": "Iron",
+      "from": "iron"
+    },
+    {
+      "id": "salt",
+      "name": "Salt",
+      "from": "iron"
+    },
+    {
+      "id": "wine",
+      "name": "Wine",
+      "from": "iron",
+      "bought_until": "iron"
+    },
+    {
+      "id": "marble",
+      "name": "Marble",
+      "from": "classical",
+      "bought_until": "classical"
+    },
+    {
+      "id": "leather",
+      "name": "Leather",
+      "from": "medieval"
+    },
+    {
+      "id": "wool",
+      "name": "Wool",
+      "from": "medieval"
+    },
+    {
+      "id": "paper",
+      "name": "Paper",
+      "from": "medieval",
+      "bought_until": "medieval"
+    },
+    {
+      "id": "silk",
+      "name": "Silk",
+      "from": "medieval",
+      "bought_until": "all"
+    },
+    {
+      "id": "saltpeter",
+      "name": "Saltpeter",
+      "from": "renaissance"
+    },
+    {
+      "id": "charcoal",
+      "name": "Charcoal",
+      "from": "renaissance"
+    },
+    {
+      "id": "gunpowder",
+      "name": "Gunpowder",
+      "from": "renaissance"
+    },
+    {
+      "id": "sulfur",
+      "name": "Sulfur",
+      "from": "renaissance",
+      "bought_until": "all"
+    },
+    {
+      "id": "tobacco",
+      "name": "Tobacco",
+      "from": "renaissance",
+      "bought_until": "all"
+    },
+    {
+      "id": "muskets",
+      "name": "Muskets",
+      "from": "1700s"
+    },
+    {
+      "id": "uniforms",
+      "name": "Uniforms",
+      "from": "1700s"
+    },
+    {
+      "id": "indigo",
+      "name": "Indigo",
+      "from": "1700s",
+      "bought_until": "all"
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "from": "1700s"
+    },
+    {
+      "id": "sugar",
+      "name": "Sugar",
+      "from": "1700s",
+      "bought_until": "all"
+    },
+    {
+      "id": "tea",
+      "name": "Tea",
+      "from": "1700s",
+      "bought_until": "all"
+    }
+  ]
+}
