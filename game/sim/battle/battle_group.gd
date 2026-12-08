@@ -35,8 +35,34 @@ var max_morale := 50.0
 ## ready (fighting fit), routing, gone (left the map), dead, merged (soldiers moved to another group)
 var state := "ready"
 var last_hit := -100.0
-## True while a melee group runs the last metres at its target.
+## Charge ability running: the group runs at its target in tight order until every man has struck.
 var charging := false
+var charge_until := 0.0
+## Shield Wall ability on.
+var shield_wall := false
+## Aimed Shot ability running until this time.
+var aimed_until := -1.0
+## Fall Back running, Rapid Fire, Hide: active until these times.
+var run_until := -1.0
+var rapid_until := -1.0
+var hidden_until := -1.0
+var fury_until := -1.0
+## Times this group broke. The first breaks end at a rally point near its own edge; the last one leaves the field.
+var routs := 0
+var rally_point := Vector2.ZERO
+## Last time this group was struck in melee from the front, the flank and the rear.
+var hit_from := [-100.0, -100.0, -100.0]
+## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
+var anchored := 0
+## AI: the ford this group was sent to cross (-1 none).
+var ai_ford := -1
+## AI defending: the spot this group holds and the way it faces there.
+var ai_post := Vector2.INF
+var ai_post_face := Vector2.ZERO
+## recruit, veteran or elite (chosen by hand in the prototype).
+var rank := "recruit"
+## Ability id -> time it can be used again.
+var ready_at: Dictionary = {}
 ## Time any soldier of the group last fought in melee.
 var last_contact := -100.0
 var kills := 0
@@ -46,6 +72,9 @@ var ai_state := ""
 var ai_flanked := false
 var hold_until := 0.0
 
+## Centroid and soldiers on the field, cached once per step by BattleSim (for cheap neighbour checks).
+var center := Vector2.ZERO
+var count := 0
 ## Slot of each soldier on the field, recomputed every step.
 var slots: Dictionary = {}
 

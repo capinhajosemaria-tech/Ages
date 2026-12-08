@@ -1,0 +1,98 @@
+{
+  "_note": "Troop abilities (M1, 2026-12-08). Always triggered by the player, then a cooldown (s). Which troop has which, at which rank and on which key: data/<age>/units.json. First guesses.",
+  "abilities": [
+    {
+      "id": "charge",
+      "name": "Charge",
+      "targeted": true,
+      "range": 25,
+      "cooldown": 20,
+      "run_mult": 2.0,
+      "spacing": 0.8,
+      "damage_mult": 2.0,
+      "morale_shock": 4,
+      "fallback": 2.5,
+      "max_time": 12,
+      "text": "Run at an enemy within 25 m in a tight formation. The first blow hits twice as hard and shakes them; then the men step back. A braced line in front punishes it.",
+      "icon": "charge"
+    },
+    {
+      "id": "shield_wall",
+      "name": "Shield Wall",
+      "toggle": true,
+      "cooldown": 3,
+      "speed": 0.35,
+      "spacing": 1.0,
+      "front_missile": 0.25,
+      "front_melee": 0.6,
+      "brace": 1.5,
+      "morale": 0.7,
+      "text": "Shields locked: very hard to hurt from the front, slow, braces against charges. Press again to break the wall.",
+      "icon": "shield_wall"
+    },
+    {
+      "id": "volley",
+      "name": "Volley",
+      "targeted": true,
+      "cooldown": 25,
+      "hit_bonus": 0.15,
+      "text": "Every man throws at once at an enemy in range.",
+      "icon": "volley"
+    },
+    {
+      "id": "aimed_shot",
+      "name": "Aimed Shot",
+      "cooldown": 20,
+      "duration": 8,
+      "hit_bonus": 0.25,
+      "damage_mult": 1.5,
+      "text": "For 8 s every shot is aimed: more hits, harder hits.",
+      "icon": "aimed_shot"
+    },
+    {
+      "id": "rally",
+      "name": "Rally",
+      "icon": "rally",
+      "cooldown": 45,
+      "morale": 30,
+      "text": "The captain steadies the men: morale comes back at once."
+    },
+    {
+      "id": "fall_back",
+      "name": "Fall Back",
+      "icon": "fall_back",
+      "cooldown": 15,
+      "distance": 12,
+      "duration": 4,
+      "text": "Run 12 m away from the nearest enemy."
+    },
+    {
+      "id": "rapid_fire",
+      "name": "Rapid Fire",
+      "icon": "rapid_fire",
+      "cooldown": 30,
+      "duration": 6,
+      "attack_time": 0.5,
+      "text": "For 6 s the men throw twice as fast."
+    },
+    {
+      "id": "hide",
+      "name": "Hide",
+      "icon": "hide",
+      "cooldown": 30,
+      "duration": 12,
+      "forest_only": true,
+      "text": "In a forest only: the enemy cannot target the group until it shoots or 12 s pass."
+    },
+    {
+      "id": "fury",
+      "name": "Fury",
+      "icon": "fury",
+      "cooldown": 30,
+      "duration": 8,
+      "damage_mult": 1.4,
+      "taken_mult": 1.25,
+      "text": "For 8 s the men hit 40% harder but take 25% more damage."
+    }
+  ]
+}

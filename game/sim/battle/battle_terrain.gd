@@ -1,6 +1,9 @@
 class_name BattleTerrain
 extends RefCounted
-## Battle map as pure rules: height, forest, river with fords, speed, simple routing.
+## Battle map as pure rules: height, forest, river with fords, cliffs, speed and routing.
+## Height = rolling noise + hills + raised features (plateaus, ridges and ramps) + valley walls,
+## then the river carve. Slopes steeper than max_slope are cliffs: nobody walks there.
+## Routes go straight when they can, otherwise along an A* path on a nav grid (AStarGrid2D).
 ## Points are Vector2(x, z) on the ground; +z is south (the player's side in the test map).
 
 const DEEP_BED := -1.6
@@ -17,6 +20,30 @@ var river_hw := 3.5
 var fords: Array[Dictionary] = []
 var forest_speed := 0.7
 var ford_speed := 0.5
+## Rolling ground: value noise, amplitude in m, feature size in m.
+var noise_amp := 0.0
+var noise_scale := 20.0
+var noise_seed := 1
+var noise_octaves := 3
+## Domain warp in m (bends the noise so it looks less like blobs) and share of ridged noise (sharper crests).
+var noise_warp := 0.0
+var noise_ridged := 0.0
+var plateaus: Array[Dictionary] = []
+## Polylines [[x, z, half_width, height], ...] raised with a flat top (ramps, causeways, ridges).
+var ridges: Array[Dictionary] = []
+## Valleys: polylines [[x, z, floor_half_width], ...]; ground outside the floor rises by depth over "wall" m.
+var valleys: Array[Dictionary] = []
+var max_slope := 1.1
+## Cliffs (too steep) on the cache grid, and the nav grid for routing.
+var _steep := PackedByteArray()
+const NAV_STEP := 2.0
+var _nav: AStarGrid2D
+var _nav_n := 0
+var _route_cache: Dictionary = {}
+## Height cache on a grid (built once), sampled bilinearly: height() is called very often.
+const CACHE_STEP := 0.5
+var _cache := PackedFloat32Array()
+var _cache_n := 0
 
 
 static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
@@ -35,20 +62,117 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 			t.fords.append(f)
 	t.forest_speed = float(rules.get("forest_speed", 0.7))
 	t.ford_speed = float(rules.get("ford_speed", 0.5))
+	var noise: Dictionary = map.get("noise", {})
+	t.noise_amp = float(noise.get("amp", 0.0))
+	t.noise_scale = float(noise.get("scale", 20.0))
+	t.noise_seed = int(noise.get("seed", 1))
+	t.noise_octaves = int(noise.get("octaves", 3))
+	t.noise_warp = float(noise.get("warp", 0.0))
+	t.noise_ridged = float(noise.get("ridged", 0.0))
+	for x: Dictionary in map.get("plateaus", []):
+		t.plateaus.append(x)
+	for x: Dictionary in map.get("ridges", []):
+		t.ridges.append(x)
+	for x: Dictionary in map.get("valleys", []):
+		t.valleys.append(x)
+	t.max_slope = float(map.get("max_slope", rules.get("max_slope", 1.1)))
+	t._build_cache()
+	t._build_steep()
+	t._build_nav()
 	return t
+
+
+func _build_cache() -> void:
+	_cache_n = int(size / CACHE_STEP) + 1
+	_cache.resize(_cache_n * _cache_n)
+	var h0 := -half()
+	for iz in _cache_n:
+		for ix in _cache_n:
+			_cache[iz * _cache_n + ix] = raw_height(Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP))
+
+
+func height(p: Vector2) -> float:
+	## Ground height in m (cached grid, bilinear).
+	if _cache_n == 0:
+		return raw_height(p)
+	var fx := clampf((p.x + half()) / CACHE_STEP, 0.0, _cache_n - 1.001)
+	var fz := clampf((p.y + half()) / CACHE_STEP, 0.0, _cache_n - 1.001)
+	var ix := int(fx)
+	var iz := int(fz)
+	var tx := fx - ix
+	var tz := fz - iz
+	var i := iz * _cache_n + ix
+	var a := lerpf(_cache[i], _cache[i + 1], tx)
+	var b := lerpf(_cache[i + _cache_n], _cache[i + _cache_n + 1], tx)
+	return lerpf(a, b, tz)
+
+
+func _hash(ix: int, iz: int) -> float:
+	return fposmod(sin(ix * 127.1 + iz * 311.7 + noise_seed * 74.7) * 43758.5453, 1.0)
+
+
+func _value_noise(p: Vector2) -> float:
+	## Smooth noise in 0..1.
+	var i := Vector2(floorf(p.x), floorf(p.y))
+	var f := p - i
+	var u := f * f * (Vector2(3, 3) - 2.0 * f)
+	var ix := int(i.x)
+	var iz := int(i.y)
+	var a := lerpf(_hash(ix, iz), _hash(ix + 1, iz), u.x)
+	var b := lerpf(_hash(ix, iz + 1), _hash(ix + 1, iz + 1), u.x)
+	return lerpf(a, b, u.y)
 
 
 func half() -> float:
 	return size * 0.5
 
 
-func height(p: Vector2) -> float:
+func raw_height(p: Vector2) -> float:
 	var h := 0.0
+	if noise_amp > 0.0:
+		var q := p / noise_scale
+		if noise_warp > 0.0:
+			var w := noise_warp / noise_scale
+			q += Vector2(_value_noise(q * 0.7 + Vector2(31.7, 9.2)) - 0.5, _value_noise(q * 0.7 + Vector2(-4.1, 57.3)) - 0.5) * 2.0 * w
+		var amp := 1.0
+		var freq := 1.0
+		var sum := 0.0
+		for o in noise_octaves:
+			var n := _value_noise(q * freq + Vector2(17.3 * o, 5.1 * o))
+			if noise_ridged > 0.0:
+				n = lerpf(n, 1.0 - absf(2.0 * n - 1.0), noise_ridged)
+			sum += amp * n
+			amp *= 0.5
+			freq *= 2.07
+		h += noise_amp * sum
 	for hill in hills:
 		var r: float = hill["r"]
 		var d := p.distance_to(Vector2(hill["x"], hill["z"]))
 		if d < r:
 			h += float(hill["h"]) * (0.5 + 0.5 * cos(PI * d / r))
+	var raised := 0.0
+	for pl in plateaus:
+		var d := p.distance_to(Vector2(pl["x"], pl["z"]))
+		var edge := float(pl.get("edge", 6))
+		raised = maxf(raised, float(pl["h"]) * (1.0 - smoothstep(float(pl["r"]), float(pl["r"]) + edge, d)))
+	for rd in ridges:
+		var near := _polyline_near(p, rd["points"])
+		var hw: float = near[2]
+		var soft := float(rd.get("soft", 0.5))
+		raised = maxf(raised, float(near[3]) * (1.0 - smoothstep(hw * (1.0 - soft), hw, float(near[0]))))
+	h += raised
+	for v in valleys:
+		var near := _polyline_near(p, v["points"])
+		var floor_hw: float = near[2]
+		var up := smoothstep(floor_hw, floor_hw + float(v.get("wall", 8)), float(near[0]))
+		h += float(v.get("depth", 10)) * up
+		# Rough high ground above the walls: broken hills instead of a flat table.
+		var rough := float(v.get("rough", 0.0))
+		if rough > 0.0 and up > 0.0:
+			var q := p / 14.0 + Vector2(91.0, 13.0)
+			var n := 1.0 - absf(2.0 * _value_noise(q) - 1.0)
+			n += 0.5 * _value_noise(q * 2.3)
+			h += rough * up * smoothstep(0.0, 1.0, (float(near[0]) - floor_hw) / 30.0) * n
 	if has_river:
 		var dz := absf(p.y - river_z)
 		if dz < river_hw + BANK:
@@ -56,6 +180,109 @@ func height(p: Vector2) -> float:
 			var bed := lerpf(DEEP_BED, FORD_BED, ford_factor(p.x))
 			h = lerpf(h, bed, t)
 	return h
+
+
+static func _polyline_near(p: Vector2, pts: Array) -> Array:
+	## [distance, t along the line, width there, height there] for a polyline of [x, z, width, (height)].
+	var best := [INF, 0.0, 0.0, 0.0]
+	for i in pts.size() - 1:
+		var a: Array = pts[i]
+		var b: Array = pts[i + 1]
+		var pa := Vector2(a[0], a[1])
+		var pb := Vector2(b[0], b[1])
+		var ab := pb - pa
+		var t := clampf((p - pa).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var d := p.distance_to(pa + ab * t)
+		if d < float(best[0]):
+			best = [d, t, lerpf(float(a[2]), float(b[2]), t),
+				lerpf(float(a[3]) if a.size() > 3 else 0.0, float(b[3]) if b.size() > 3 else 0.0, t)]
+	return best
+
+
+func _build_steep() -> void:
+	## Mark cache cells whose slope is above max_slope as cliffs.
+	_steep.resize(_cache_n * _cache_n)
+	_steep.fill(0)
+	for iz in range(1, _cache_n - 1):
+		for ix in range(1, _cache_n - 1):
+			var i := iz * _cache_n + ix
+			# River banks are steep but the river rules (deep water, fords) already decide where to cross.
+			if has_river and absf(-half() + iz * CACHE_STEP - river_z) < river_hw + BANK + CACHE_STEP:
+				continue
+			var gx := (_cache[i + 1] - _cache[i - 1]) / (2.0 * CACHE_STEP)
+			var gz := (_cache[i + _cache_n] - _cache[i - _cache_n]) / (2.0 * CACHE_STEP)
+			if gx * gx + gz * gz > max_slope * max_slope:
+				_steep[i] = 1
+
+
+func slope(p: Vector2) -> float:
+	## Steepness (rise over run) at a point.
+	var e := CACHE_STEP
+	var gx := (height(p + Vector2(e, 0)) - height(p - Vector2(e, 0))) / (2.0 * e)
+	var gz := (height(p + Vector2(0, e)) - height(p - Vector2(0, e))) / (2.0 * e)
+	return sqrt(gx * gx + gz * gz)
+
+
+func is_cliff(p: Vector2) -> bool:
+	if _steep.is_empty():
+		return false
+	var ix := clampi(roundi((p.x + half()) / CACHE_STEP), 0, _cache_n - 1)
+	var iz := clampi(roundi((p.y + half()) / CACHE_STEP), 0, _cache_n - 1)
+	return _steep[iz * _cache_n + ix] == 1
+
+
+func _build_nav() -> void:
+	_nav_n = int(size / NAV_STEP)
+	_nav = AStarGrid2D.new()
+	_nav.region = Rect2i(0, 0, _nav_n, _nav_n)
+	_nav.cell_size = Vector2(NAV_STEP, NAV_STEP)
+	_nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_nav.update()
+	for iz in _nav_n:
+		for ix in _nav_n:
+			var c := _nav_center(Vector2i(ix, iz))
+			var ok := walkable(c)
+			if ok:
+				# A cell is open only if most of it is: avoids paths that scrape along cliffs.
+				var bad := 0
+				for o in [Vector2(-0.7, -0.7), Vector2(0.7, -0.7), Vector2(-0.7, 0.7), Vector2(0.7, 0.7)]:
+					if not walkable(c + o):
+						bad += 1
+				ok = bad <= 1
+			_nav.set_point_solid(Vector2i(ix, iz), not ok)
+
+
+func _nav_cell(p: Vector2) -> Vector2i:
+	return Vector2i(clampi(int((p.x + half()) / NAV_STEP), 0, _nav_n - 1), clampi(int((p.y + half()) / NAV_STEP), 0, _nav_n - 1))
+
+
+func _nav_center(c: Vector2i) -> Vector2:
+	return Vector2(-half() + (c.x + 0.5) * NAV_STEP, -half() + (c.y + 0.5) * NAV_STEP)
+
+
+func _open_cell(c: Vector2i) -> Vector2i:
+	## The nearest open nav cell (for points on a cliff or in deep water).
+	if not _nav.is_point_solid(c):
+		return c
+	for r in range(1, 12):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if absi(dx) != r and absi(dz) != r:
+					continue
+				var n := c + Vector2i(dx, dz)
+				if _nav.is_in_boundsv(n) and not _nav.is_point_solid(n):
+					return n
+	return c
+
+
+func clear_line(a: Vector2, b: Vector2) -> bool:
+	## True if the straight line a-b stays on walkable ground.
+	var d := a.distance_to(b)
+	var steps := int(d / 0.75)
+	for i in range(1, steps + 1):
+		if not walkable(a.lerp(b, float(i) / (steps + 1))):
+			return false
+	return walkable(b) or not walkable(a)
 
 
 func ford_factor(x: float) -> float:
@@ -92,7 +319,7 @@ func in_bounds(p: Vector2) -> bool:
 
 
 func walkable(p: Vector2) -> bool:
-	return in_bounds(p) and not is_deep(p)
+	return in_bounds(p) and not is_deep(p) and not is_cliff(p)
 
 
 func in_forest(p: Vector2) -> bool:
@@ -121,44 +348,49 @@ func bank_side(p: Vector2) -> float:
 
 
 func out_of_deep(p: Vector2, ref: Vector2) -> Vector2:
-	## A deep-water point moved to the bank on ref's side.
-	if not is_deep(p):
+	## A point in deep water or on a cliff moved to walkable ground (the bank on ref's side for water).
+	if is_deep(p):
+		p = Vector2(p.x, river_z + bank_side(ref) * (river_hw + 1.0))
+	if walkable(p) or _nav == null:
 		return p
-	return Vector2(p.x, river_z + bank_side(ref) * (river_hw + 1.0))
+	return _nav_center(_open_cell(_nav_cell(p)))
 
 
 func route(from: Vector2, to: Vector2) -> Array[Vector2]:
-	## Waypoints from -> to that cross the river only at a ford. Last point is the goal.
+	## Waypoints from -> to round water and cliffs. Straight when the way is clear. Last point is the goal.
 	var out: Array[Vector2] = []
-	if not has_river:
-		out.append(to)
-		return out
 	to = out_of_deep(to, from)
-	if in_river(from) or bank_side(from) == bank_side(to):
+	if from.distance_squared_to(to) < 0.01 or clear_line(from, to):
 		out.append(to)
 		return out
-	var t := (river_z - from.y) / (to.y - from.y)
-	var cx := lerpf(from.x, to.x, t)
-	if ford_at(cx, -1.0) >= 0:
+	var fc := _open_cell(_nav_cell(from))
+	var tc := _open_cell(_nav_cell(to))
+	var key := Vector4i(fc.x, fc.y, tc.x, tc.y)
+	var path: PackedVector2Array
+	if _route_cache.has(key):
+		path = _route_cache[key]
+	else:
+		var cells := _nav.get_id_path(fc, tc)
+		path = PackedVector2Array()
+		for c in cells:
+			path.append(_nav_center(c))
+		if _route_cache.size() > 6000:
+			_route_cache.clear()
+		_route_cache[key] = path
+	if path.is_empty():
 		out.append(to)
 		return out
-	var side := bank_side(from)
-	var best_cost := INF
-	var a := Vector2.ZERO
-	var b := Vector2.ZERO
-	for f in fords:
-		var fx: float = f["x"]
-		var pa := Vector2(fx, river_z + side * (river_hw + 1.5))
-		var pb := Vector2(fx, river_z - side * (river_hw + 1.5))
-		var cost := from.distance_to(pa) + pa.distance_to(pb) + pb.distance_to(to)
-		if cost < best_cost:
-			best_cost = cost
-			a = pa
-			b = pb
-	if best_cost == INF:
-		out.append(from)
-		return out
-	out.append(a)
-	out.append(b)
+	# Pull the string: from each point, jump to the farthest point still in a straight clear line.
+	var cur := from
+	var i := 0
+	while i < path.size():
+		var j := path.size() - 1
+		while j > i and not clear_line(cur, path[j]):
+			j -= 1
+		if clear_line(cur, to):
+			break
+		cur = path[j]
+		out.append(cur)
+		i = j + 1
 	out.append(to)
 	return out

@@ -1,5 +1,37 @@
 # Changelog
 
+## Alpha 0.1.8 — 2026-12-08
+- Four test maps, bigger than before. Defence: Fords (river with four fords) and The Valley (a deep valley with rock walls and a narrow throat). Attack: Hill Fort (a hill with cliff sides, a causeway from the south and a long path round the east) and River Crossing (the enemy holds a ridge behind a river with two fords).
+- More natural terrain: rolling noise, valleys, plateaus and ramps. Very steep slopes are cliffs nobody can climb, and troops find their way round them. Rock on steep ground, scattered stones, leafy trees and pines.
+- The setup screen picks the map, who attacks (the enemy, you, or both), the enemy behaviour (Balanced, Aggressive, Cautious, Flanking) and each army's starting formation (Line, Wide, Deep, Wings, Left, Right, Scattered).
+- A defending enemy holds its posts: missile troops shoot from there, and melee troops strike whatever comes close and then go back. It counter-attacks when you are badly weakened.
+- A broken group runs back to a rally point near its own edge, rallies there if left alone and can fight again. The third time it breaks, it leaves the battle. A side with no group fit to fight loses.
+- Small group markers (men and morale) instead of big banners. The name and state show when the group is selected or under the mouse, or when it is wavering, flanked or broken.
+
+## Alpha 0.1.7 — 2026-12-08
+- Holding a narrow place now pays off. Only 2 men can strike one enemy from the front at once (3 from the side or rear). A group that stands its ground is hardly shoved back. Packed men strike slower and are easier to hit with missiles (a shield wall is not affected). A shield wall or defending line with its ends covered by deep water, the map edge or a friendly group loses much less morale.
+- Flanking hurts: a group struck from the side or rear loses morale every second, much more when it is struck from two sides at once. Its banner shows Flanked! or SURROUNDED.
+- New Flank order [B]: click an enemy group and your men go wide round its end and hit it from the side or rear.
+- The enemy AI has a plan. Against a player who waits, its missile troops step up and shoot while its melee troops wait out of reach. If you cross to its side, its melee troops fall on you. After about 50 s it attacks and spreads its groups over the fords.
+- More troops to try on the setup screen: Bronze Spearmen, Archers, Axemen (new ability Fury) and Chariots. Spearmen hit chariots harder and hold better against their charge. New presets: Hold the ford, Bronze age.
+
+## Alpha 0.1.6 — 2026-12-08
+- Choose the armies before each battle: troop types, number of groups, men per group and rank, for you and the enemy AI. Presets: Small raid, Skirmish, Big battle, Outnumbered. The army button at the top opens it again.
+- Deployment: before the battle your troops can move and form up, but not past the blue line. The enemy waits. Press Start battle (or Enter) to begin.
+- New bottom bar in the Bad North style: a round button with an icon, its key letter and a cooldown sweep for every order and ability. Locked abilities show a padlock and the rank that unlocks them. The time bar at the top uses round buttons too.
+- Three abilities per troop on F, G and V. New: Rally (veteran Spear Warriors, morale back at once), Fall Back (Slingers and Hunters run 12 m away from the nearest enemy), Rapid Fire (veteran Slingers throw twice as fast for 6 s), Hide (veteran Hunters, in a forest only: cannot be targeted until they shoot). Volley and Aimed Shot are now open to recruits.
+- Movement lines are trails of small see-through arrows that flow forward: blue when moving, red when attacking.
+- Bigger test map (120 m) with rolling ground, more hills and smooth contour lines.
+- The Load test button is gone: use the Big battle preset.
+
+## Alpha 0.1.5 — 2026-12-08
+- Abilities: each troop has abilities by type and rank, used with F/G or the buttons, then a cooldown. Spear Warriors: Charge and Shield Wall. Veteran Slingers: Volley. Veteran Hunters: Aimed Shot. The Rank button sets Recruit/Veteran/Elite by hand (veterans and elites hit harder and hold longer).
+- Charge is now an ability: only within 25 m of the enemy, the men run in a tight formation, the first blow hits twice as hard and shakes the enemy, then they step back. Clicking an enemy without it is a normal attack. Enemy spearmen charge too.
+- Shields: Spear Warriors take less damage from the front. Shield Wall locks the shields: very hard to hurt from the front, slow, braces against charges.
+- Groups steer round each other instead of walking through and shaking.
+- Load test button: 8 groups of 12 a side, with an FPS counter at the top.
+- Faster battle rules (spatial grid) so big battles stay smooth.
+
 ## Alpha 0.1.4 — 2026-12-08
 - Drag a box to pick soldiers; when you give an order, soldiers from several groups become a new group (one per unit type). Clicking a soldier or banner picks the whole group.
 - Line [L] and Column [C]: click a first point (a ball marks it), move the mouse to see the guide line and where every soldier will stand, click the second point.

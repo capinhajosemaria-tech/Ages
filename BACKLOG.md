@@ -28,17 +28,38 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Spear Warrior charge: run at the enemy, one stronger hit, then fall back a short distance; a standing line facing the charge punishes it (Defensive stance makes it stronger, next round)
 - [x] Move order goes to the clicked point and fights enemies in range on the way and on arrival; ranged groups walk all the way to the point
 - [x] Defensive stance on H (resists charges and missiles, less morale loss, does not pursue)
+- [x] Ability system: player-triggered, cooldowns, by unit type and rank (Recruit/Veteran/Elite); Charge as an ability (25 m), Volley, Aimed Shot
 - [ ] Offensive stance (hits harder, loses morale faster), if José still wants it after playing Defensive
 - [x] Line and column drawn on the map: select, L or C, click two points, guide preview with every soldier
-- [ ] Formation: shield wall (same formation system as the drawn line)
+- [x] Shields (frontal cover) and the Shield Wall ability
 - [x] Select loose soldiers with a box; on an order they form a new group per unit type (José, 2026-12-08)
 - [x] Shorter missile range (20 m) with a range circle, stats panel (I), movement lines, terrain with more relief and contour lines
 - [x] Each round also ships as Windows Ages.exe
 - [ ] Review missile ranges of later ages (still 35–40 m in the data)
 - [x] Select whole groups, several at once (box drag or Shift), and split a group in two (José, 2026-12-08)
 - [ ] Defense flow on a test city map: attack warning, mobilise groups, contact opens the battle, reinforcements enter from the edge
-- [ ] Load test: 8×12 vs 8×12 at 60 fps on José's PC
-- [ ] Real pathfinding (now: straight lines, river crossed only at fords)
+- [x] Load test battle 8×12 vs 8×12 (button in game, FPS counter; sim step about 8 ms in the cloud)
+- [ ] José runs the load test on his PC and reports the FPS
+- [x] Groups steer round each other (no more shaking when they cross)
+- [x] Deployment phase before each battle with a Start battle button (troops cannot cross to the enemy side)
+- [x] Setup screen: choose units, groups, men and rank for both armies, with presets
+- [x] Bad North style bottom bar: round buttons with icon, key letter and cooldown for every order and ability
+- [x] Three abilities per troop (Rally, Fall Back, Rapid Fire, Hide added)
+- [x] Movement lines made of small see-through arrows (blue move, red attack)
+- [x] Bigger test map (120 m) with rolling ground and smooth contour lines
+- [x] Narrow passages favour the defender: few attackers per man, planted lines are not shoved, crowds are easier to hit, shield walls with covered ends hold longer
+- [x] Flanked and surrounded groups lose morale fast; Flank order [B]
+- [x] AI with a plan: probe with missile troops, punish groups that cross, assault spread over the fords
+- [x] Bronze troops on the setup screen (Bronze Spearmen, Archers, Axemen, Chariots)
+- [ ] José plays Alpha 0.1.7: does holding a ford with a shield wall and missile troops feel like the right answer to a big army?
+- [ ] Defense flow on a test map: reinforcements enter from the edge (postponed for round 7)
+- [x] Real pathfinding round obstacles (A* on a nav grid, cliffs from steep slopes)
+- [x] Four bigger test maps (2 defence, 2 attack) with valleys, plateaus, ramps, cliffs and rocks
+- [x] Setup options: who attacks, AI behaviour, starting formation per army
+- [x] Defending AI (holds posts, strikes what comes close, counter-attacks when strong)
+- [x] Broken groups rally at their edge; the third break is final
+- [x] Small group markers instead of big banners
+- [ ] José plays Alpha 0.1.8 on the four maps
 
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).

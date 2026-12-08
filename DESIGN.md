@@ -204,6 +204,46 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Terreno de teste com mais relevo, curvas de nível a cada metro e encostas mais escuras, para se ler a altura de relance.
 - Cada ronda sai também como Ages.exe para Windows.
 
+**Habilidades, escudos e caminhos (decidido a 2026-12-08)**
+
+- Cada tipo de tropa tem uma ou mais habilidades, conforme o tipo e a patente (Recruit, Veteran, Elite). São sempre ativadas pelo jogador (tecla F/G ou botão) e depois têm recarga. No protótipo a patente escolhe-se à mão (botão Rank).
+- Charge (Spear Warriors) passa a ser uma habilidade: só pode ser usada até 25 m do inimigo. Os soldados aproximam-se a correr, em formação cerrada, dão um primeiro golpe mais forte que abala o inimigo e recuam um pouco; depois há recarga. Clicar num inimigo sem a habilidade é um ataque normal. Uma linha parada de frente aguenta a carga.
+- Escudos: as tropas com escudo levam menos dano de frente. Shield Wall (Spear Warriors) fecha a formação: muito difícil de ferir de frente, lenta, aguenta cargas e perde menos moral.
+- Primeiras habilidades dos atiradores: Volley (Slingers Veteran) e Aimed Shot (Hunters Veteran).
+- Caminhos: os grupos desviam-se uns dos outros em vez de se atravessarem (antes tremiam e abrandavam).
+- Teste de carga com 8 grupos de 12 de cada lado, aberto por um botão no jogo, com contador de FPS.
+- A seguir: defesa com reforços pela borda. Arte e animações depois.
+
+**Preparação, interface e mais habilidades (decidido a 2026-12-08)**
+
+- Cada batalha começa com uma fase de preparação: as tropas do jogador movem-se e formam, mas não passam a linha azul para o lado do inimigo. O inimigo espera. Só se pode usar Shield Wall. O botão Start battle (ou Enter) começa a batalha e o relógio.
+- Antes da batalha o jogador escolhe os dois exércitos (tipo de tropa, número de grupos, homens por grupo, patente), com predefinições (Small raid, Skirmish, Big battle, Outnumbered). É uma ferramenta de teste do protótipo.
+- Interface tipo Bad North: barra em baixo com botões redondos, cada um com ícone, letra do atalho e recarga em círculo, para todas as ordens e habilidades. As habilidades ainda bloqueadas aparecem com cadeado e dizem a patente que as abre.
+- Linhas de movimento feitas de pequenas setas semitransparentes que correm no sentido do movimento: azul a mover, vermelho a atacar.
+- Três habilidades por tropa (tecla F, G, V). Spear Warriors: Charge, Shield Wall, Rally (Veteran, +30 de moral). Slingers: Volley, Fall Back (corre 12 m para longe do inimigo), Rapid Fire (Veteran, disparam ao dobro durante 6 s). Hunters: Aimed Shot, Fall Back, Hide (Veteran, só na floresta: o inimigo não os pode visar até dispararem ou 12 s).
+- Mapa de teste maior (120 m) com terreno mais irregular, mais colinas e linhas de nível suaves.
+
+**Passagens estreitas, flanco e IA com plano (decidido a 2026-12-08)**
+
+- Objetivo (zé): contra um exército grande, a melhor estratégia deve ser segurar uma passagem estreita com lanceiros em Shield Wall ou a defender, com atiradores atrás. Meter muita gente num sítio apertado não deve compensar.
+- Só 2 soldados podem atacar o mesmo inimigo de frente ao mesmo tempo (mais 1 pelo lado ou por trás). Os outros esperam atrás ou procuram um inimigo livre.
+- Um grupo que segura a posição (Hold, Defend, Shield Wall, ou parado em guarda) quase não é empurrado por inimigos que avançam contra ele.
+- Soldados amontoados lutam mais devagar e os atiradores acertam-lhes mais (até +25%). A Shield Wall é apertada de propósito e não sofre este efeito.
+- Uma Shield Wall ou linha a defender com as pontas protegidas (rio fundo, borda do mapa ou outro grupo aliado ao lado) perde muito menos moral.
+- Um grupo atacado pelo lado ou por trás perde moral a cada segundo. Se for atacado por dois lados (cercado) perde muito mais. O estandarte mostra "Flanked!" ou "SURROUNDED".
+- Novo botão Flank [B]: escolhe-se um grupo inimigo e os soldados contornam a ponta da linha dele a passo rápido e atacam pelo lado ou por trás.
+- IA com plano. Contra um jogador que espera na sua posição, primeiro provoca: os atiradores aproximam-se e disparam sobre a linha, e a infantaria espera fora do alcance. Se um grupo do jogador atravessa para o lado dela, a infantaria cai-lhe em cima. Depois de cerca de 50 s (ou mais cedo se for muito mais forte) ataca, dividindo os grupos pelos vaus em vez de os meter todos no mesmo.
+- Para testar, o ecrã de exércitos tem também as tropas do Bronze: Bronze Spearmen, Archers (26 m), Axemen (habilidade Fury) e Chariots (rápidos; os lanceiros fazem-lhes mais dano e aguentam melhor a carga deles). Predefinições novas: Hold the ford e Bronze age.
+
+**Mapas de teste, opções de batalha e reagrupar (decidido a 2026-12-08)**
+
+- Quatro mapas de teste, maiores (160 a 180 m). De defesa: Fords (rio com quatro vaus) e The Valley (vale fundo com paredes de rocha e uma garganta estreita). De ataque: Hill Fort (inimigo numa colina com encostas a pique, uma rampa a sul e um caminho longo a leste) e River Crossing (inimigo numa elevação atrás de um rio com dois vaus).
+- Terreno mais realista: relevo com ruído mais natural, vales, planaltos e rampas. As encostas muito íngremes são falésias onde ninguém passa, e os caminhos contornam-nas sozinhos. Há rocha nas encostas, pedras soltas, árvores de folha e pinheiros.
+- No ecrã de preparação escolhe-se o mapa, quem ataca (o inimigo, o jogador ou ambos), o comportamento da IA (Balanced, Aggressive, Cautious, Flanking) e a formação inicial de cada exército (Line, Wide, Deep, Wings, Left, Right, Scattered).
+- Quando defende, a IA segura as posições: os atiradores disparam dali e a infantaria ataca quem se aproxima e depois volta ao seu posto. Contra-ataca quando o atacante fica muito fraco.
+- Um grupo que foge corre para um ponto junto à sua borda, reagrupa ali se o deixarem em paz e pode voltar a combater. À terceira fuga sai da batalha de vez. Um lado sem nenhum grupo em condições de combater perde.
+- Os estandartes passaram a marcadores pequenos (homens e moral). O nome e o estado só aparecem com o grupo selecionado ou com o rato por cima, ou quando há problemas (a vacilar, flanqueado, em fuga).
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

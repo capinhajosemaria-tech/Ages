@@ -1,0 +1,156 @@
+{
+  "_note": "Defence map (2026-12-08): a long deep valley with cliff walls and a narrow throat in the middle. Hold the throat.",
+  "seed": 21,
+  "era": "tribal",
+  "group_size": 8,
+  "enemy_posture": "attack",
+  "deploy_line": -26.0,
+  "midline": -33.8,
+  "spawn": {
+    "player": {
+      "x": 0.0,
+      "z": 49.4,
+      "width": 30
+    },
+    "enemy": {
+      "x": -7.8,
+      "z": -72.8,
+      "width": 26
+    }
+  },
+  "armies": [
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 2,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 8
+      }
+    ],
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 5,
+        "size": 10
+      },
+      {
+        "unit": "hunter",
+        "groups": 2,
+        "size": 8
+      }
+    ]
+  ],
+  "map": {
+    "size": 180,
+    "max_slope": 1.1,
+    "noise": {
+      "amp": 2.2,
+      "scale": 22,
+      "octaves": 4,
+      "warp": 10,
+      "ridged": 0.4,
+      "seed": 21
+    },
+    "valleys": [
+      {
+        "points": [
+          [
+            -5.2,
+            -93.6,
+            25.3
+          ],
+          [
+            -13.0,
+            -59.8,
+            17.2
+          ],
+          [
+            1.3,
+            -26.0,
+            6.9
+          ],
+          [
+            5.2,
+            -10.4,
+            6.9
+          ],
+          [
+            -2.6,
+            20.8,
+            13.8
+          ],
+          [
+            7.8,
+            57.2,
+            20.7
+          ],
+          [
+            0.0,
+            93.6,
+            27.6
+          ]
+        ],
+        "depth": 15,
+        "wall": 9,
+        "rough": 7
+      }
+    ],
+    "hills": [
+      {
+        "x": -7.8,
+        "z": 39.0,
+        "r": 10.4,
+        "h": 2
+      },
+      {
+        "x": -18.2,
+        "z": -67.6,
+        "r": 9.1,
+        "h": 2
+      },
+      {
+        "x": 13.0,
+        "z": 72.8,
+        "r": 7.8,
+        "h": 1.5
+      }
+    ],
+    "forests": [
+      {
+        "x": 18.2,
+        "z": 65.0,
+        "r": 7.8
+      },
+      {
+        "x": -20.8,
+        "z": -75.4,
+        "r": 7.8
+      },
+      {
+        "x": -10.4,
+        "z": 28.6,
+        "r": 5.2
+      },
+      {
+        "x": 40,
+        "z": -30,
+        "r": 10
+      },
+      {
+        "x": -45,
+        "z": 20,
+        "r": 10
+      },
+      {
+        "x": 50,
+        "z": 50,
+        "r": 9
+      }
+    ]
+  },
+  "teams": []
+}

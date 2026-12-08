@@ -3,7 +3,7 @@ extends Node3D
 ## Bad North style control: click a group (banner or soldier) or drag a box round several,
 ## then click the ground to move there or an enemy to attack it.
 
-const SETUP_PATH := "res://data/common/test_battle.json"
+const RANKS := ["recruit", "veteran", "elite"]
 const SPEEDS := {"pause": 0.0, "slow": 0.3, "normal": 1.0}
 const GROUP_SPACING := 10.0
 const DRAG_PIXELS := 10.0
@@ -31,6 +31,15 @@ var _mouse_ground: Variant = null
 ## "" or "line"/"column" while the player draws a formation with two clicks.
 var _draw_mode := ""
 var _draw_from: Variant = null
+## Ability key ("F", "G") waiting for a click on an enemy, or "".
+var _armed_key := ""
+## Armies chosen on the setup screen ([player, enemy]); empty = the map file's defaults.
+var _armies: Array = []
+var _roster: Dictionary = {}
+## Map file (under data/) of the current battle.
+var _map_file := "common/test_battle.json"
+## Who attacks, enemy behaviour and starting formations from the setup screen.
+var _options: Dictionary = {}
 var _lines: MeshInstance3D
 var _draw_ball: MeshInstance3D
 
@@ -47,11 +56,32 @@ func _ready() -> void:
 	_hud.banner_pressed.connect(_on_banner)
 	_hud.order_pressed.connect(_on_order)
 	_hud.speed_pressed.connect(_on_speed)
-	_hud.restart_pressed.connect(start_battle)
+	_hud.restart_pressed.connect(func() -> void: start_battle(_armies, _map_file, _options))
+	_hud.armies_chosen.connect(start_battle)
+	_hud.start_pressed.connect(_start_fight)
+	_hud.ability_pressed.connect(_on_ability_key)
+	# Tribal troops plus the Bronze ones, to try out on the setup screen.
+	var list: Array = []
+	for era in ["tribal", "bronze"]:
+		for u: Dictionary in data.rosters[era]:
+			if _roster.has(u["id"]):
+				continue
+			var rec := u.duplicate()
+			rec["_era"] = era
+			_roster[u["id"]] = rec
+			list.append(rec)
+	var maps: Array = GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json").get("maps", [])
+	_hud.build_setup(list, maps)
 	start_battle()
+	_hud.show_setup()
 
 
-func start_battle() -> void:
+func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -> void:
+	## A new battle on the chosen map, starting with deployment.
+	_armies = armies
+	_options = options
+	if map_file != "":
+		_map_file = map_file
 	if _world != null:
 		_world.free()
 	_views.clear()
@@ -60,7 +90,20 @@ func start_battle() -> void:
 	selected_soldiers.clear()
 	_cancel_draw()
 	speed_mode = "normal"
-	sim = BattleSim.create(data, GameData.read_json(SETUP_PATH))
+	var setup := GameData.read_json(GameData.DATA_DIR + "/" + _map_file)
+	if not _armies.is_empty():
+		setup = BattleSetup.build(setup, _roster, _armies, _options.get("layouts", []))
+	match String(_options.get("attacker", "")):
+		"player":
+			setup["enemy_posture"] = "defend"
+		"enemy":
+			setup["enemy_posture"] = "attack"
+		"both":
+			setup["enemy_posture"] = "attack"
+			setup["ai_style"] = "aggressive"
+	if _options.has("ai_style") and _options.get("attacker", "") != "both":
+		setup["ai_style"] = _options["ai_style"]
+	sim = BattleSim.create(data, setup)
 	_world = Node3D.new()
 	_world.name = "World"
 	add_child(_world)
@@ -69,8 +112,15 @@ func start_battle() -> void:
 	for g in sim.groups:
 		_build_group(g)
 	_camera.bounds = sim.terrain.half()
-	_camera.position = Vector3(0, 0, 14)
+	var spawn: Dictionary = setup.get("spawn", {}).get("player", {})
+	_camera.position = Vector3(float(spawn.get("x", 0)), 0, float(spawn.get("z", 26)) - 18.0)
 	_hud.setup(sim)
+
+
+func _start_fight() -> void:
+	if sim.phase == "deploy":
+		sim.start_battle()
+		_hud.flash("The battle begins!")
 
 
 func _process(delta: float) -> void:
@@ -91,7 +141,7 @@ func _process(delta: float) -> void:
 	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
 	_draw_overlay()
-	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, _draw_mode, _draw_from != null)
+	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, _draw_mode, _draw_from != null, _armed_key)
 
 
 # --- Input --------------------------------------------------------------------
@@ -119,8 +169,20 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_order("split")
 			KEY_I:
 				_hud.toggle_stats()
+			KEY_F:
+				_on_ability_key("F")
+			KEY_G:
+				_on_ability_key("G")
+			KEY_V:
+				_on_ability_key("V")
+			KEY_K:
+				_on_order("rank")
+			KEY_B:
+				_on_order("flank")
+			KEY_ENTER, KEY_KP_ENTER:
+				_start_fight()
 			KEY_ESCAPE:
-				if _draw_mode != "":
+				if _draw_mode != "" or _armed_key != "":
 					_cancel_draw()
 				else:
 					selected_soldiers.clear()
@@ -137,7 +199,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			if _draw_mode != "":
+			if _draw_mode != "" or _armed_key != "":
 				_cancel_draw()
 			else:
 				selected_soldiers.clear()
@@ -212,6 +274,8 @@ func _give_move(to: Vector2) -> void:
 	for g in gs:
 		avg += g.anchor
 	avg /= gs.size()
+	if sim.phase == "deploy" and to.y < sim.deploy_line:
+		_hud.flash("Stay on your side until the battle starts")
 	var dir := (to - avg).normalized()
 	if dir == Vector2.ZERO:
 		dir = Vector2(0, -1)
@@ -243,9 +307,67 @@ func _on_banner(g: BattleGroup, add: bool) -> void:
 	## Own group: select it. Enemy group: the selection charges it and follows it.
 	if g.team == BattleSim.PLAYER:
 		_select_group(g, add)
+		_armed_key = ""
 	elif not selected_soldiers.is_empty():
+		if _armed_key == "FLANK":
+			for mine in _commit_selection():
+				sim.order_flank(mine, g)
+			_armed_key = ""
+			return
+		if _armed_key != "":
+			_use_targeted(_armed_key, g)
+			_armed_key = ""
+			return
 		for mine in _commit_selection():
 			sim.order_attack(mine, g)
+
+
+func _ability_for_key(g: BattleGroup, key: String) -> Dictionary:
+	for a in sim.abilities_of(g):
+		if String(a.get("key", "")) == key:
+			return a
+	return {}
+
+
+func _on_ability_key(key: String) -> void:
+	## F / G: each selected group uses its ability on that key. Targeted ones wait for a click on an enemy.
+	if selected_soldiers.is_empty():
+		return
+	var targeted := false
+	var reasons: Array[String] = []
+	for g in _commit_selection():
+		var a := _ability_for_key(g, key)
+		if a.is_empty():
+			continue
+		if a.get("targeted", false):
+			targeted = true
+		else:
+			var why := sim.can_use(g, a["id"])
+			if why == "":
+				sim.use_ability(g, a["id"])
+			else:
+				reasons.append("%s: %s" % [a["name"], why])
+	if targeted:
+		_armed_key = key
+		_draw_mode = ""
+		_draw_from = null
+	if not reasons.is_empty():
+		_hud.flash(reasons[0])
+
+
+func _use_targeted(key: String, target: BattleGroup) -> void:
+	var reasons: Array[String] = []
+	for g in _commit_selection():
+		var a := _ability_for_key(g, key)
+		if a.is_empty() or not a.get("targeted", false):
+			continue
+		var why := sim.can_use(g, a["id"], target)
+		if why == "":
+			sim.use_ability(g, a["id"], target)
+		else:
+			reasons.append("%s: %s" % [a["name"], why])
+	if not reasons.is_empty():
+		_hud.flash(reasons[0])
 
 
 func _select_group(g: BattleGroup, add: bool) -> void:
@@ -293,9 +415,20 @@ func _on_order(o: String) -> void:
 		"line", "column":
 			_draw_mode = o
 			_draw_from = null
+		"flank":
+			if sim.phase == "deploy":
+				_hud.flash("Start the battle first")
+				return
+			_armed_key = "FLANK"
+			_draw_mode = ""
+			_draw_from = null
 		"split":
 			for g in _commit_selection():
 				sim.split_group(g)
+		"rank":
+			for g in _commit_selection():
+				sim.set_rank(g, RANKS[(RANKS.find(g.rank) + 1) % RANKS.size()])
+				_hud.rebuild_group(g)
 
 
 # --- Drawing a line or column: first click, guide line, second click ----------
@@ -318,6 +451,7 @@ func _draw_click(p: Variant) -> void:
 func _cancel_draw() -> void:
 	_draw_mode = ""
 	_draw_from = null
+	_armed_key = ""
 
 
 func _enemy_centre() -> Vector2:
@@ -397,23 +531,33 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
-func _ground_color(p: Vector2, h: float) -> Color:
-	## Grass gets lighter and drier with height, so high ground reads at a glance.
+func _ground_color(p: Vector2, h: float, steep: float) -> Color:
+	## Grass in patches, drier and lighter higher up; bare earth then rock on steep slopes; dark rock on cliffs.
 	var t := sim.terrain
-	var c := Color(0.36, 0.52, 0.24).lerp(Color(0.62, 0.62, 0.36), clampf(h / 7.0, 0.0, 1.0))
+	var patch := t._value_noise(p / 9.0 + Vector2(40, 40))
+	var fine := t._value_noise(p / 2.3 + Vector2(-13, 7))
+	var grass := Color(0.34, 0.5, 0.22).lerp(Color(0.45, 0.56, 0.25), patch)
+	grass = grass.lerp(Color(0.52, 0.55, 0.3), clampf((h - 2.0) / 12.0, 0.0, 0.5))
+	var c := grass
 	if t.in_forest(p):
-		c = Color(0.25, 0.36, 0.17)
+		c = Color(0.23, 0.33, 0.15).lerp(Color(0.3, 0.32, 0.16), patch)
+	# Slope: dirt from about 30 degrees, rock from about 45.
+	var dirt := Color(0.5, 0.42, 0.3)
+	var rock := Color(0.44, 0.42, 0.39).lerp(Color(0.36, 0.34, 0.32), fine)
+	c = c.lerp(dirt, smoothstep(0.32, 0.5, steep) * 0.8)
+	c = c.lerp(rock, smoothstep(0.45, 0.62, steep))
+	if t.is_cliff(p):
+		c = rock.darkened(0.12)
 	if h < 0.05 and t.has_river and absf(p.y - t.river_z) < t.river_hw + BattleTerrain.BANK:
 		c = Color(0.55, 0.48, 0.34)
-	var n := fposmod(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453, 1.0)
-	return c.darkened(n * 0.05)
+	return c.darkened(fine * 0.06)
 
 
 func _build_terrain() -> void:
 	var t := sim.terrain
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cell := 0.5
+	var cell := 0.75
 	var n := int(t.size / cell)
 	var h0 := -t.half()
 	for iz in n:
@@ -433,12 +577,10 @@ func _build_terrain() -> void:
 					lo = minf(lo, hv)
 					hi = maxf(hi, hv)
 				var centre: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
-				var col := _ground_color(centre, t.height(centre))
-				# Slopes darker, and a contour line every metre of height.
 				var normal := (v3[1] - v3[0]).cross(v3[2] - v3[0]).normalized()
-				col = col.darkened(clampf((1.0 - absf(normal.y)) * 2.2, 0.0, 0.35))
-				if lo > 0.3 and floorf(lo) != floorf(hi):
-					col = col.darkened(0.22)
+				var steep := 1.0 - absf(normal.y)
+				var col := _ground_color(centre, t.height(centre), steep)
+				col = col.darkened(clampf(steep * 1.2, 0.0, 0.25))
 				for v in v3:
 					st.set_color(col)
 					st.add_vertex(v)
@@ -452,6 +594,7 @@ func _build_terrain() -> void:
 	mi.mesh = mesh
 	mi.material_override = mat
 	_world.add_child(mi)
+	_build_contours()
 	var skirt := MeshInstance3D.new()
 	var skirt_mesh := PlaneMesh.new()
 	skirt_mesh.size = Vector2(t.size * 6.0, t.size * 6.0)
@@ -472,22 +615,104 @@ func _build_terrain() -> void:
 		_world.add_child(water)
 
 
+func _build_contours() -> void:
+	## Smooth contour lines every metre of height (marching squares), so the relief reads at a glance.
+	var t := sim.terrain
+	var step := 0.5
+	var n := int(t.size / step) + 1
+	var h0 := -t.half()
+	var hs := PackedFloat32Array()
+	hs.resize(n * n)
+	for iz in n:
+		for ix in n:
+			hs[iz * n + ix] = t.height(Vector2(h0 + ix * step, h0 + iz * step))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col := Color(0.12, 0.18, 0.08, 0.32)
+	var any := false
+	for iz in n - 1:
+		for ix in n - 1:
+			var v := [hs[iz * n + ix], hs[iz * n + ix + 1], hs[(iz + 1) * n + ix + 1], hs[(iz + 1) * n + ix]]
+			var lo: float = minf(minf(v[0], v[1]), minf(v[2], v[3]))
+			var hi: float = maxf(maxf(v[0], v[1]), maxf(v[2], v[3]))
+			var level := floorf(hi)
+			if level < 1.0 or level <= lo:
+				continue
+			# Cliffs get no lines (they would be a solid smear); every 2 m where the ground is steep.
+			if hi - lo > 0.55 or (hi - lo > 0.3 and int(level) % 2 == 1):
+				continue
+			var corners := [Vector2(ix, iz), Vector2(ix + 1, iz), Vector2(ix + 1, iz + 1), Vector2(ix, iz + 1)]
+			var cut: Array[Vector2] = []
+			for e in 4:
+				var ha: float = v[e]
+				var hb: float = v[(e + 1) % 4]
+				if (ha < level) != (hb < level):
+					var f := (level - ha) / (hb - ha)
+					cut.append((corners[e] as Vector2).lerp(corners[(e + 1) % 4], f) * step + Vector2(h0, h0))
+			for k in range(0, cut.size() - 1, 2):
+				_contour_strip(st, cut[k], cut[k + 1], level, col)
+				any = true
+	if not any:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "Contours"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_world.add_child(mi)
+
+
+func _contour_strip(st: SurfaceTool, a: Vector2, b: Vector2, h: float, col: Color) -> void:
+	var d := b - a
+	if d.length() < 0.001:
+		return
+	var nrm := Vector2(-d.y, d.x).normalized() * 0.06
+	var y := h + 0.06
+	for p: Vector2 in [a - nrm, a + nrm, b + nrm, a - nrm, b + nrm, b - nrm]:
+		st.set_color(col)
+		st.add_vertex(Vector3(p.x, y, p.y))
+
+
 func _build_trees() -> void:
+	## Forests of pines and round leafy trees, a few lone trees, and rocks on steep ground.
 	var t := sim.terrain
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var spots: Array[Vector3] = []
+	var pines: Array[Vector3] = []
+	var leafy: Array[Vector3] = []
 	for f in t.forests:
 		var r: float = f["r"]
 		var x := -r
 		while x <= r:
 			var z := -r
 			while z <= r:
-				var p := Vector2(float(f["x"]) + x + rng.randf_range(-0.8, 0.8), float(f["z"]) + z + rng.randf_range(-0.8, 0.8))
+				var p := Vector2(float(f["x"]) + x + rng.randf_range(-0.9, 0.9), float(f["z"]) + z + rng.randf_range(-0.9, 0.9))
 				if p.distance_to(Vector2(f["x"], f["z"])) < r - 0.5 and t.walkable(p):
-					spots.append(Vector3(p.x, t.height(p), p.y))
-				z += 2.6
-			x += 2.6
+					(leafy if rng.randf() < 0.3 else pines).append(Vector3(p.x, t.height(p), p.y))
+				z += 2.4
+			x += 2.4
+	var rocks: Array[Vector3] = []
+	var h := t.half()
+	var x := -h + 1.0
+	while x < h - 1.0:
+		var z := -h + 1.0
+		while z < h - 1.0:
+			var p := Vector2(x + rng.randf_range(-1.2, 1.2), z + rng.randf_range(-1.2, 1.2))
+			var sl := t.slope(p)
+			if not t.in_river(p):
+				if sl > 0.8 and rng.randf() < 0.3:
+					rocks.append(Vector3(p.x, t.height(p) - 0.2, p.y))
+				elif sl < 0.4 and not t.in_forest(p) and rng.randf() < 0.012:
+					(leafy if rng.randf() < 0.6 else pines).append(Vector3(p.x, t.height(p), p.y))
+				elif rng.randf() < 0.003:
+					rocks.append(Vector3(p.x, t.height(p) - 0.15, p.y))
+			z += 3.0
+		x += 3.0
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.12
 	trunk.bottom_radius = 0.18
@@ -498,19 +723,41 @@ func _build_trees() -> void:
 	crown.bottom_radius = 1.2
 	crown.height = 3.2
 	crown.radial_segments = 6
-	for part in [[trunk, Color(0.35, 0.25, 0.15), 0.8], [crown, Color(0.16, 0.32, 0.16), 3.0]]:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = part[0]
-		mm.instance_count = spots.size()
-		for i in spots.size():
-			var s := 0.85 + fposmod(spots[i].x * 3.7 + spots[i].z, 0.4)
-			var basis := Basis().scaled(Vector3(s, s, s))
-			mm.set_instance_transform(i, Transform3D(basis, spots[i] + Vector3(0, float(part[2]) * s, 0)))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = _mat("tree%s" % str(part[1]), part[1])
-		_world.add_child(mmi)
+	var ball := SphereMesh.new()
+	ball.radius = 1.4
+	ball.height = 2.4
+	ball.radial_segments = 7
+	ball.rings = 4
+	var stone := SphereMesh.new()
+	stone.radius = 0.7
+	stone.height = 1.0
+	stone.radial_segments = 5
+	stone.rings = 3
+	_multimesh(trunk, Color(0.35, 0.25, 0.15), pines + leafy, 0.8, false)
+	_multimesh(crown, Color(0.16, 0.32, 0.16), pines, 3.0, false)
+	_multimesh(ball, Color(0.28, 0.42, 0.18), leafy, 2.6, false)
+	_multimesh(stone, Color(0.42, 0.4, 0.37), rocks, 0.2, true)
+
+
+func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, rough: bool) -> void:
+	if spots.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var v := spots[i]
+		var s := 0.85 + fposmod(v.x * 3.7 + v.z, 0.4)
+		var basis := Basis().scaled(Vector3(s, s, s))
+		if rough:
+			basis = Basis(Vector3.UP, fposmod(v.x * 1.7 + v.z * 0.3, TAU)).scaled(
+				Vector3(0.7 + fposmod(v.z * 2.1, 1.4), 0.5 + fposmod(v.x * 1.3, 0.9), 0.7 + fposmod(v.x * 0.7 + v.z, 1.2)))
+		mm.set_instance_transform(i, Transform3D(basis, v + Vector3(0, lift * s, 0)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _mat("mm%s" % str(color), color)
+	_world.add_child(mmi)
 
 
 func _build_group(g: BattleGroup) -> void:
@@ -530,6 +777,10 @@ func _build_group(g: BattleGroup) -> void:
 	head.rings = 3
 	var weapon := BoxMesh.new()
 	weapon.size = Vector3(0.05, 0.05, 2.2) if not g.is_ranged() else Vector3(0.04, 0.04, 0.7)
+	if String(g.unit.get("id", "")) == "axeman":
+		weapon.size = Vector3(0.06, 0.06, 0.9)
+	var cavalry := String(g.unit.get("role", "")) == "cavalry"
+	var lift := 0.45 if cavalry else 0.0
 	for s in g.soldiers:
 		if _soldier_views.has(s):
 			continue
@@ -539,18 +790,52 @@ func _build_group(g: BattleGroup) -> void:
 		var b := MeshInstance3D.new()
 		b.mesh = body
 		b.material_override = body_mat
-		b.position.y = 0.65
+		b.position.y = 0.65 + lift
 		pivot.add_child(b)
+		if cavalry:
+			# Placeholder chariot: a cart with two wheels under the driver.
+			var cart := MeshInstance3D.new()
+			var cm := BoxMesh.new()
+			cm.size = Vector3(1.0, 0.45, 1.3)
+			cart.mesh = cm
+			cart.material_override = wood
+			cart.position = Vector3(0, 0.5, 0.1)
+			pivot.add_child(cart)
+			for side in [-1.0, 1.0]:
+				var wheel := MeshInstance3D.new()
+				var wm := CylinderMesh.new()
+				wm.top_radius = 0.38
+				wm.bottom_radius = 0.38
+				wm.height = 0.08
+				wm.radial_segments = 10
+				wheel.mesh = wm
+				wheel.material_override = _mat("wheel", Color(0.3, 0.22, 0.14))
+				wheel.rotation = Vector3(0, 0, deg_to_rad(90))
+				wheel.position = Vector3(0.56 * side, 0.38, 0.2)
+				pivot.add_child(wheel)
 		var h := MeshInstance3D.new()
 		h.mesh = head
 		h.material_override = skin
-		h.position.y = 1.45
+		h.position.y = 1.45 + lift
 		pivot.add_child(h)
 		var w := MeshInstance3D.new()
 		w.mesh = weapon
 		w.material_override = wood
-		w.position = Vector3(0.3, 0.95, -0.4 if not g.is_ranged() else -0.1)
+		w.position = Vector3(0.3, 0.95 + lift, -0.4 if not g.is_ranged() else -0.1)
 		pivot.add_child(w)
+		var shield: MeshInstance3D = null
+		if g.unit.get("shield", false):
+			shield = MeshInstance3D.new()
+			var sm := CylinderMesh.new()
+			sm.top_radius = 0.36
+			sm.bottom_radius = 0.36
+			sm.height = 0.06
+			sm.radial_segments = 8
+			shield.mesh = sm
+			shield.material_override = _mat("shield%d" % g.team, team_col.darkened(0.35))
+			shield.rotation = Vector3(deg_to_rad(90), 0, 0)
+			shield.position = Vector3(-0.32, 0.8 + lift, -0.18)
+			pivot.add_child(shield)
 		var sel := MeshInstance3D.new()
 		sel.mesh = _sel_mesh()
 		sel.material_override = _mat("ring", Color(1.0, 0.9, 0.3), true)
@@ -561,7 +846,9 @@ func _build_group(g: BattleGroup) -> void:
 		root.position = _pos3(s.pos)
 		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
 		_soldier_views[s] = {"root": root, "pivot": pivot, "body": b, "parts": [b, h, w], "weapon": w,
-			"rest_z": w.position.z, "sel": sel, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
+			"rest_z": w.position.z, "sel": sel, "shield": shield, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
+		if shield != null:
+			(_soldier_views[s]["parts"] as Array).append(shield)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.92
@@ -662,6 +949,9 @@ func _update_views(delta: float, sim_dt: float) -> void:
 		pivot.rotation.x = -lunge * 0.35
 		var w: Node3D = v["weapon"]
 		w.position.z = float(v["rest_z"]) - lunge * 1.1
+		var sh: Variant = v["shield"]
+		if sh != null:
+			(sh as Node3D).position = Vector3(-0.05, 0.85, -0.38) if s.group.shield_wall else Vector3(-0.32, 0.8, -0.18)
 		# Hit flash.
 		if float(v["flash"]) > 0.0:
 			v["flash"] = float(v["flash"]) - sim_dt
@@ -698,7 +988,8 @@ func _sel_mesh() -> TorusMesh:
 
 
 func _draw_overlay() -> void:
-	## Movement lines for every group, and the guide while drawing a line or column.
+	## Where each group is going, as a trail of small see-through arrows that flow along the path:
+	## blue when moving, red when attacking. Also the deploy line and the guide while drawing.
 	if _lines == null or not is_instance_valid(_lines):
 		_lines = MeshInstance3D.new()
 		_lines.mesh = ImmediateMesh.new()
@@ -706,6 +997,7 @@ func _draw_overlay() -> void:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.vertex_color_use_as_albedo = true
 		m.no_depth_test = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_lines.material_override = m
 		_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -719,49 +1011,100 @@ func _draw_overlay() -> void:
 		_world.add_child(_draw_ball)
 	var im := _lines.mesh as ImmediateMesh
 	im.clear_surfaces()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	var any := false
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var flow := fmod(Time.get_ticks_msec() / 1000.0 * 1.2, ARROW_STEP)
 	for g in sim.groups:
 		if not g.on_field() or g.state == "routing":
 			continue
 		var pts: Array[Vector2] = [g.centroid()]
+		var attacking := false
 		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
 			pts.append(g.target_group.centroid())
-		elif g.order in ["move", "retreat"]:
+			attacking = true
+		elif g.order in ["move", "retreat", "flank"]:
 			pts.append_array(g.waypoints)
+			attacking = g.order == "flank"
 		if pts.size() < 2:
 			continue
-		var col := Color(1, 1, 1, 0.75) if g.team == BattleSim.PLAYER else Color(1, 0.45, 0.35, 0.6)
-		for i in pts.size() - 1:
-			any = _ground_line(im, pts[i], pts[i + 1], col) or any
+		var mine := g.team == BattleSim.PLAYER
+		var col := ARROW_ATTACK if attacking else ARROW_MOVE
+		if not mine:
+			col.a *= 0.45
+		_arrow_trail(im, pts, col, flow, 2.6 if attacking else 0.0)
+	if sim.phase == "deploy":
+		var h := sim.terrain.half()
+		var x := -h
+		while x < h:
+			_ground_strip(im, Vector2(x, sim.deploy_line), Vector2(minf(x + 2.0, h), sim.deploy_line), 0.18, Color(0.4, 0.65, 1.0, 0.8))
+			x += 3.5
 	_draw_ball.visible = _draw_from != null
 	if _draw_from != null:
 		_draw_ball.position = _pos3(_draw_from, 0.4)
 		if _mouse_ground != null:
-			any = _ground_line(im, _draw_from, _mouse_ground, Color(1, 0.9, 0.3, 0.95)) or any
+			_ground_strip(im, _draw_from, _mouse_ground, 0.12, Color(1, 0.9, 0.3, 0.95))
 			for p in _draw_preview():
-				_ground_line(im, p + Vector2(-0.3, -0.3), p + Vector2(0.3, 0.3), Color(1, 0.9, 0.3, 0.9))
-				_ground_line(im, p + Vector2(-0.3, 0.3), p + Vector2(0.3, -0.3), Color(1, 0.9, 0.3, 0.9))
-				any = true
-	if not any:
-		# An ImmediateMesh surface needs at least one vertex pair.
-		im.surface_set_color(Color(0, 0, 0, 0))
-		im.surface_add_vertex(Vector3.ZERO)
+				_ground_strip(im, p + Vector2(-0.3, -0.3), p + Vector2(0.3, 0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
+				_ground_strip(im, p + Vector2(-0.3, 0.3), p + Vector2(0.3, -0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
+	# An ImmediateMesh surface needs at least one triangle.
+	im.surface_set_color(Color(0, 0, 0, 0))
+	for i in 3:
 		im.surface_add_vertex(Vector3.ZERO)
 	im.surface_end()
 
 
-func _ground_line(im: ImmediateMesh, a: Vector2, b: Vector2, col: Color) -> bool:
-	## A line that follows the ground, in steps of about a metre.
+const ARROW_STEP := 1.6
+const ARROW_MOVE := Color(0.35, 0.62, 1.0, 0.6)
+const ARROW_ATTACK := Color(1.0, 0.27, 0.2, 0.65)
+
+
+func _arrow_trail(im: ImmediateMesh, pts: Array[Vector2], col: Color, flow: float, stop_short: float) -> void:
+	## Chevrons every ARROW_STEP metres along the path, sliding forward with time.
+	var total := 0.0
+	for i in pts.size() - 1:
+		total += pts[i].distance_to(pts[i + 1])
+	var d := 1.2 + flow
+	var seg := 0
+	var seg_start := 0.0
+	while d < total - stop_short and seg < pts.size() - 1:
+		var seg_len := pts[seg].distance_to(pts[seg + 1])
+		if d > seg_start + seg_len:
+			seg_start += seg_len
+			seg += 1
+			continue
+		var dir := (pts[seg + 1] - pts[seg]) / maxf(seg_len, 0.001)
+		var p := pts[seg] + dir * (d - seg_start)
+		# Fade in at the start and out at the end of the trail.
+		var c := col
+		c.a *= clampf((d - 1.2) / 2.0, 0.0, 1.0) * clampf((total - stop_short - d) / 2.0, 0.0, 1.0)
+		_chevron(im, p, dir, c)
+		d += ARROW_STEP
+
+
+func _chevron(im: ImmediateMesh, p: Vector2, dir: Vector2, col: Color) -> void:
+	var n := Vector2(-dir.y, dir.x)
+	var tip := p + dir * 0.45
+	var notch := p - dir * 0.05
+	var lw := p - dir * 0.35 + n * 0.5
+	var rw := p - dir * 0.35 - n * 0.5
+	for tri in [[tip, lw, notch], [tip, notch, rw]]:
+		for v: Vector2 in tri:
+			im.surface_set_color(col)
+			im.surface_add_vertex(_pos3(v, 0.3))
+
+
+func _ground_strip(im: ImmediateMesh, a: Vector2, b: Vector2, width: float, col: Color) -> void:
+	## A thin flat band that follows the ground, in steps of about a metre.
+	var dir := (b - a).normalized()
+	if dir == Vector2.ZERO:
+		return
+	var n := Vector2(-dir.y, dir.x) * width * 0.5
 	var steps := maxi(1, int(a.distance_to(b)))
 	for i in steps:
 		var p := a.lerp(b, float(i) / steps)
 		var q := a.lerp(b, float(i + 1) / steps)
-		im.surface_set_color(col)
-		im.surface_add_vertex(_pos3(p, 0.25))
-		im.surface_set_color(col)
-		im.surface_add_vertex(_pos3(q, 0.25))
-	return true
+		for v: Vector2 in [p - n, p + n, q + n, p - n, q + n, q - n]:
+			im.surface_set_color(col)
+			im.surface_add_vertex(_pos3(v, 0.25))
 
 
 func _on_event(e: Dictionary) -> void:
