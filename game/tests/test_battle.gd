@@ -110,14 +110,21 @@ func test_side_of_attack() -> void:
 
 
 func test_rout_and_flee() -> void:
+	## José (2026-12-08): a broken group runs to its edge, rallies and can fight again; the third break is final.
 	var sim := _duel_sim()
 	var g := sim.add_group(BattleSim.PLAYER, _data().units["slinger"], Vector2(0, 30), 6)
-	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -30), 6)
+	sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(20, 30), 6)
+	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -40), 6)
 	g.morale = 0.0
 	sim.step(sim.tick)
 	check_eq(g.state, "routing", "no morale means rout")
-	sim.run(20)
-	check(g.state == "gone" or g.state == "ready", "routed group left the map or rallied (%s)" % g.state)
+	sim.run(60)
+	check_eq(g.state, "ready", "rallied at the edge")
+	check(g.anchor.y > sim.terrain.half() - 20.0, "after running back to its own edge")
+	g.routs = 2
+	g.morale = 0.0
+	sim.run(40)
+	check_eq(g.state, "gone", "the third break takes it off the field")
 
 
 func test_slingers_use_ammo() -> void:
@@ -144,7 +151,7 @@ func test_retreat_saves_the_group() -> void:
 	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 30), 6)
 	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -30), 6)
 	sim.order_retreat(g)
-	sim.run(25)
+	sim.run(45)
 	check_eq(g.state, "gone", "retreating group left the map")
 	check_eq(g.survivors(), 6, "everyone survived")
 	check_eq(sim.result, "defeat", "no player group left on the field")
@@ -565,3 +572,72 @@ func test_bronze_troops_on_the_setup_screen() -> void:
 	sim.order_attack(sim.groups[0], sim.groups[1])
 	sim.run(40)
 	check(sim.losses[BattleSim.PLAYER] > 0 or sim.losses[BattleSim.ENEMY] > 0, "they fight")
+
+
+func test_battle_maps_load_and_connect() -> void:
+	var d := _data()
+	var units := {}
+	for u: Dictionary in d.rosters["tribal"]:
+		units[u["id"]] = u
+	for m: Dictionary in GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json")["maps"]:
+		var base := GameData.read_json(GameData.DATA_DIR + "/" + String(m["file"]))
+		var sim := BattleSim.create(d, BattleSetup.build(base, units, base["armies"]))
+		var ok := true
+		for g in sim.groups:
+			ok = ok and sim.terrain.walkable(g.anchor)
+		check(ok, "%s: every group starts on open ground" % m["name"])
+		var a := sim.groups_of(BattleSim.PLAYER)[0].anchor
+		var b := sim.groups_of(BattleSim.ENEMY)[0].anchor
+		var path := sim.terrain.route(a, b)
+		var clear := true
+		var prev := a
+		for p in path:
+			clear = clear and sim.terrain.clear_line(prev, p)
+			prev = p
+		check(clear and path.back().distance_to(b) < 3.0, "%s: a clear way from one army to the other" % m["name"])
+		check_eq(sim.ai.posture, "attack" if m["mode"] == "defend" else "defend", "%s: enemy posture" % m["name"])
+
+
+func test_valley_has_cliff_walls() -> void:
+	var sim := BattleSim.create(_data(), GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json"))
+	var cliffs := 0
+	for x in range(-40, 41, 2):
+		if not sim.terrain.walkable(Vector2(x, -15)):
+			cliffs += 1
+	check(cliffs >= 4, "cliff walls on both sides of the throat (%d)" % cliffs)
+	check(not sim.terrain.clear_line(Vector2(3, -15), Vector2(36, -15)), "nobody walks straight up the valley wall")
+	check(sim.terrain.height(Vector2(36, -15)) - sim.terrain.height(Vector2(3, -15)) > 10.0, "the valley is deep")
+
+
+func test_defending_ai_holds_its_post() -> void:
+	var d := _data()
+	var units := {}
+	for u: Dictionary in d.rosters["tribal"]:
+		units[u["id"]] = u
+	var base := GameData.read_json(GameData.DATA_DIR + "/common/maps/hill_fort.json")
+	var sim := BattleSim.create(d, BattleSetup.build(base, units, base["armies"]))
+	sim.start_battle()
+	var start := sim.groups_of(BattleSim.ENEMY)[0].anchor
+	sim.run(30)
+	check(sim.groups_of(BattleSim.ENEMY)[0].anchor.distance_to(start) < 4.0, "defenders stay in the fort while nobody comes")
+
+
+func test_starting_formations() -> void:
+	var d := _data()
+	var base := GameData.read_json(GameData.DATA_DIR + "/common/test_battle.json")
+	var units := {}
+	for u: Dictionary in d.rosters["tribal"]:
+		units[u["id"]] = u
+	var army := [{"unit": "spear_warrior", "groups": 4, "size": 6}]
+	var spread := {}
+	for layout: String in BattleSetup.LAYOUTS:
+		var sim := BattleSim.create(d, BattleSetup.build(base, units, [army, army], [layout, "line"]))
+		var xs: Array[float] = []
+		var zs: Array[float] = []
+		for g in sim.groups_of(BattleSim.PLAYER):
+			xs.append(g.anchor.x)
+			zs.append(g.anchor.y)
+		spread[layout] = Vector2(xs.max() - xs.min(), zs.max() - zs.min())
+	check(spread["wide"].x > spread["line"].x, "wide is wider than line")
+	check(spread["deep"].x < 1.0 and spread["deep"].y > 15.0, "deep is one behind the other")
+	check(spread["wings"].x > spread["line"].x, "wings leave the centre open")

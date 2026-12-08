@@ -53,7 +53,13 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Bronze troops on the setup screen (Bronze Spearmen, Archers, Axemen, Chariots)
 - [ ] José plays Alpha 0.1.7: does holding a ford with a shield wall and missile troops feel like the right answer to a big army?
 - [ ] Defense flow on a test map: reinforcements enter from the edge (postponed for round 7)
-- [ ] Real pathfinding round obstacles (now: straight lines, river crossed only at fords)
+- [x] Real pathfinding round obstacles (A* on a nav grid, cliffs from steep slopes)
+- [x] Four bigger test maps (2 defence, 2 attack) with valleys, plateaus, ramps, cliffs and rocks
+- [x] Setup options: who attacks, AI behaviour, starting formation per army
+- [x] Defending AI (holds posts, strikes what comes close, counter-attacks when strong)
+- [x] Broken groups rally at their edge; the third break is final
+- [x] Small group markers instead of big banners
+- [ ] José plays Alpha 0.1.8 on the four maps
 
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).

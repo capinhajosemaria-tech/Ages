@@ -9,6 +9,11 @@ extends RefCounted
 ## Always: missile troops step back from melee (kite), flankers go round, the army flees when outnumbered.
 
 var team := 1
+## "attack": the AI comes at the player (defence maps). "defend": it holds its ground (attack maps).
+var posture := "attack"
+## balanced, aggressive (no probing, sallies early), cautious (long probing, never sallies),
+## flanking (half the melee troops go round the sides).
+var style := "balanced"
 var plan := ""
 var plan_since := 0.0
 var fleeing := false
@@ -51,6 +56,21 @@ func think(sim: BattleSim) -> void:
 				sim.order_retreat(g)
 				g.ai_state = "flee"
 		return
+	if posture == "defend":
+		# Counter-attack once the attacker is badly weakened.
+		var sally := float(sim.rules.get("ai_sally_ratio", 1.7))
+		if style == "aggressive":
+			sally = 1.15
+		elif style == "cautious":
+			sally = 99.0
+		if my_n > foe_n * sally:
+			posture = "attack"
+			plan = "assault"
+			plan_since = sim.time
+		else:
+			for g in mine:
+				_think_defender(sim, g, foes)
+			return
 	_choose_plan(sim, mine, foes, float(my_n) / maxf(1.0, foe_n))
 	var exposed := _exposed(sim, foes)
 	for g in mine:
@@ -64,9 +84,12 @@ func _choose_plan(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGr
 			shooters += 1
 	if plan == "":
 		plan = "probe" if shooters > 0 and ratio < float(sim.rules.get("ai_probe_ratio", 1.8)) else "assault"
+		if style == "aggressive":
+			plan = "assault"
 		plan_since = sim.time
 	elif plan == "probe":
-		var long_enough := sim.time - plan_since > float(sim.rules.get("ai_probe_time", 50))
+		var probe_time := float(sim.rules.get("ai_probe_time", 50)) * (2.4 if style == "cautious" else 1.0)
+		var long_enough := sim.time - plan_since > probe_time
 		var strong := ratio >= float(sim.rules.get("ai_probe_ratio", 1.8)) and sim.time - plan_since > 15.0
 		if long_enough or strong or shooters == 0 or not _player_waits(sim, foes):
 			plan = "assault"
@@ -89,7 +112,7 @@ func _player_waits(sim: BattleSim, foes: Array[BattleGroup]) -> bool:
 func _on_our_bank(sim: BattleSim, p: Vector2) -> bool:
 	var t := sim.terrain
 	if not t.has_river:
-		return p.dot(sim.edge_dir(team)) > 0.0
+		return (p.y - sim.midline) * sim.edge_dir(team).y > float(sim.rules.get("ai_exposed_margin", 4))
 	return t.bank_side(p) == sim.edge_dir(team).y and absf(p.y - t.river_z) > t.river_hw + float(sim.rules.get("ai_exposed_margin", 4))
 
 
@@ -124,7 +147,8 @@ func _think_group(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup], expo
 		return
 	if g.shield_wall:
 		sim.use_ability(g, "shield_wall")
-	if g.unit.get("flanker", false) and not g.ai_flanked and d > 12.0:
+	var flanks: bool = g.unit.get("flanker", false) or (style == "flanking" and g.id % 2 == 1)
+	if flanks and not g.ai_flanked and d > 12.0:
 		sim.order_flank(g, target)
 		g.ai_flanked = true
 		g.ai_state = "flank"
@@ -132,6 +156,60 @@ func _think_group(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup], expo
 	if g.order == "flank":
 		return
 	_assault(sim, g, foes)
+
+
+func _think_defender(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> void:
+	## Hold the post: missile troops shoot from it, melee troops strike whatever comes close and go back.
+	if g.ai_post == Vector2.INF:
+		g.ai_post = g.anchor
+		g.ai_post_face = g.facing
+	var guard := float(sim.rules.get("ai_guard_radius", 16))
+	if style == "aggressive":
+		guard *= 1.6
+	elif style == "cautious":
+		guard *= 0.65
+	var near := _nearest(foes, g.ai_post, false)
+	var near_d := near.centroid().distance_to(g.ai_post)
+	if g.is_ranged() and g.ammo_left() > 0:
+		var melee := _nearest(foes, g.anchor, true)
+		if melee != null and g.anchor.distance_to(melee.anchor) < float(sim.rules.get("ai_kite_distance", 7)):
+			var away := ((g.anchor - melee.anchor).normalized() - g.ai_post_face).normalized()
+			sim.order_move(g, sim.terrain.clamp_to_map(g.anchor + away * 8.0, 3.0), g.ai_post_face)
+			g.ai_state = "kite"
+			return
+		if g.order == "move":
+			return
+		if g.anchor.distance_to(g.ai_post) > 5.0:
+			sim.order_move(g, g.ai_post, g.ai_post_face)
+			g.ai_state = "return"
+			return
+		if g.order != "hold":
+			sim.order_hold(g)
+		g.ai_state = "shoot"
+		var target := _nearest(foes, g.anchor, false)
+		if target.centroid().distance_to(g.anchor) <= float(g.unit.get("range", 20)):
+			for id in ["volley", "rapid_fire", "aimed_shot"]:
+				if sim.can_use(g, id, target) == "":
+					sim.use_ability(g, id, target)
+					break
+		return
+	if near_d < guard:
+		if g.shield_wall:
+			sim.use_ability(g, "shield_wall")
+		_attack(sim, g, near)
+		g.ai_state = "strike"
+		return
+	if g.order == "move":
+		return
+	if g.anchor.distance_to(g.ai_post) > 3.0:
+		sim.order_move(g, g.ai_post, g.ai_post_face)
+		g.ai_state = "return"
+		return
+	if g.stance != "defensive":
+		sim.order_defend(g)
+	if sim.time - g.last_hit < 2.0 and not g.shield_wall and sim.can_use(g, "shield_wall") == "":
+		sim.use_ability(g, "shield_wall")
+	g.ai_state = "hold"
 
 
 func _think_shooter(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> void:
@@ -144,6 +222,9 @@ func _think_shooter(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) ->
 		return
 	if g.order == "move" and g.ai_state in ["kite", "step_up"]:
 		return
+	if g.order == "attack" and g.ai_state == "close_in" and g.target_group != null and g.target_group.on_field() \
+			and g.anchor.distance_to(g.target_group.centroid()) > float(g.unit.get("range", 20)) * 0.9:
+		return
 	# Shoot at the player's melee line if there is one (that is the point of probing), else the nearest.
 	var target := _nearest(foes, g.anchor, true) if plan == "probe" else null
 	if target == null:
@@ -152,6 +233,12 @@ func _think_shooter(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) ->
 	var d := g.anchor.distance_to(target.centroid())
 	if d > reach * 0.95:
 		var spot := _firing_spot(sim, g, target, reach * 0.85)
+		if spot.distance_to(g.anchor) < 3.0:
+			# Out of range from our side: walk over to shoot (and step back if chased).
+			if g.order != "attack" or g.target_group != target:
+				sim.order_attack(g, target)
+			g.ai_state = "close_in"
+			return
 		sim.order_move(g, spot, (target.centroid() - spot).normalized())
 		g.ai_state = "step_up"
 		return
@@ -235,7 +322,7 @@ func _pick_ford(sim: BattleSim, g: BattleGroup) -> int:
 	var best_cost := INF
 	for i in t.fords.size():
 		var fx := float(t.fords[i]["x"])
-		var cost := absf(g.anchor.x - fx) + float(load[i]) * 2.5
+		var cost := absf(g.anchor.x - fx) + float(load[i]) * (8.0 if style == "flanking" else 2.5)
 		if cost < best_cost:
 			best_cost = cost
 			best = i

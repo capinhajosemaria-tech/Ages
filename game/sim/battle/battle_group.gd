@@ -47,12 +47,18 @@ var run_until := -1.0
 var rapid_until := -1.0
 var hidden_until := -1.0
 var fury_until := -1.0
+## Times this group broke. The first breaks end at a rally point near its own edge; the last one leaves the field.
+var routs := 0
+var rally_point := Vector2.ZERO
 ## Last time this group was struck in melee from the front, the flank and the rear.
 var hit_from := [-100.0, -100.0, -100.0]
 ## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
 var anchored := 0
 ## AI: the ford this group was sent to cross (-1 none).
 var ai_ford := -1
+## AI defending: the spot this group holds and the way it faces there.
+var ai_post := Vector2.INF
+var ai_post_face := Vector2.ZERO
 ## recruit, veteran or elite (chosen by hand in the prototype).
 var rank := "recruit"
 ## Ability id -> time it can be used again.

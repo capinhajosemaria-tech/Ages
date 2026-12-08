@@ -3,7 +3,6 @@ extends Node3D
 ## Bad North style control: click a group (banner or soldier) or drag a box round several,
 ## then click the ground to move there or an enemy to attack it.
 
-const SETUP_PATH := "res://data/common/test_battle.json"
 const RANKS := ["recruit", "veteran", "elite"]
 const SPEEDS := {"pause": 0.0, "slow": 0.3, "normal": 1.0}
 const GROUP_SPACING := 10.0
@@ -37,6 +36,10 @@ var _armed_key := ""
 ## Armies chosen on the setup screen ([player, enemy]); empty = the map file's defaults.
 var _armies: Array = []
 var _roster: Dictionary = {}
+## Map file (under data/) of the current battle.
+var _map_file := "common/test_battle.json"
+## Who attacks, enemy behaviour and starting formations from the setup screen.
+var _options: Dictionary = {}
 var _lines: MeshInstance3D
 var _draw_ball: MeshInstance3D
 
@@ -53,7 +56,7 @@ func _ready() -> void:
 	_hud.banner_pressed.connect(_on_banner)
 	_hud.order_pressed.connect(_on_order)
 	_hud.speed_pressed.connect(_on_speed)
-	_hud.restart_pressed.connect(func() -> void: start_battle(_armies))
+	_hud.restart_pressed.connect(func() -> void: start_battle(_armies, _map_file, _options))
 	_hud.armies_chosen.connect(start_battle)
 	_hud.start_pressed.connect(_start_fight)
 	_hud.ability_pressed.connect(_on_ability_key)
@@ -67,14 +70,18 @@ func _ready() -> void:
 			rec["_era"] = era
 			_roster[u["id"]] = rec
 			list.append(rec)
-	_hud.build_setup(list)
+	var maps: Array = GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json").get("maps", [])
+	_hud.build_setup(list, maps)
 	start_battle()
 	_hud.show_setup()
 
 
-func start_battle(armies: Array = []) -> void:
-	## A new battle on the test map, starting with deployment.
+func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -> void:
+	## A new battle on the chosen map, starting with deployment.
 	_armies = armies
+	_options = options
+	if map_file != "":
+		_map_file = map_file
 	if _world != null:
 		_world.free()
 	_views.clear()
@@ -83,9 +90,19 @@ func start_battle(armies: Array = []) -> void:
 	selected_soldiers.clear()
 	_cancel_draw()
 	speed_mode = "normal"
-	var setup := GameData.read_json(SETUP_PATH)
+	var setup := GameData.read_json(GameData.DATA_DIR + "/" + _map_file)
 	if not _armies.is_empty():
-		setup = BattleSetup.build(setup, _roster, _armies)
+		setup = BattleSetup.build(setup, _roster, _armies, _options.get("layouts", []))
+	match String(_options.get("attacker", "")):
+		"player":
+			setup["enemy_posture"] = "defend"
+		"enemy":
+			setup["enemy_posture"] = "attack"
+		"both":
+			setup["enemy_posture"] = "attack"
+			setup["ai_style"] = "aggressive"
+	if _options.has("ai_style") and _options.get("attacker", "") != "both":
+		setup["ai_style"] = _options["ai_style"]
 	sim = BattleSim.create(data, setup)
 	_world = Node3D.new()
 	_world.name = "World"
@@ -95,7 +112,8 @@ func start_battle(armies: Array = []) -> void:
 	for g in sim.groups:
 		_build_group(g)
 	_camera.bounds = sim.terrain.half()
-	_camera.position = Vector3(0, 0, 14)
+	var spawn: Dictionary = setup.get("spawn", {}).get("player", {})
+	_camera.position = Vector3(float(spawn.get("x", 0)), 0, float(spawn.get("z", 26)) - 18.0)
 	_hud.setup(sim)
 
 
@@ -513,16 +531,26 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
-func _ground_color(p: Vector2, h: float) -> Color:
-	## Grass gets lighter and drier with height, so high ground reads at a glance.
+func _ground_color(p: Vector2, h: float, steep: float) -> Color:
+	## Grass in patches, drier and lighter higher up; bare earth then rock on steep slopes; dark rock on cliffs.
 	var t := sim.terrain
-	var c := Color(0.36, 0.52, 0.24).lerp(Color(0.62, 0.62, 0.36), clampf(h / 7.0, 0.0, 1.0))
+	var patch := t._value_noise(p / 9.0 + Vector2(40, 40))
+	var fine := t._value_noise(p / 2.3 + Vector2(-13, 7))
+	var grass := Color(0.34, 0.5, 0.22).lerp(Color(0.45, 0.56, 0.25), patch)
+	grass = grass.lerp(Color(0.52, 0.55, 0.3), clampf((h - 2.0) / 12.0, 0.0, 0.5))
+	var c := grass
 	if t.in_forest(p):
-		c = Color(0.25, 0.36, 0.17)
+		c = Color(0.23, 0.33, 0.15).lerp(Color(0.3, 0.32, 0.16), patch)
+	# Slope: dirt from about 30 degrees, rock from about 45.
+	var dirt := Color(0.5, 0.42, 0.3)
+	var rock := Color(0.44, 0.42, 0.39).lerp(Color(0.36, 0.34, 0.32), fine)
+	c = c.lerp(dirt, smoothstep(0.32, 0.5, steep) * 0.8)
+	c = c.lerp(rock, smoothstep(0.45, 0.62, steep))
+	if t.is_cliff(p):
+		c = rock.darkened(0.12)
 	if h < 0.05 and t.has_river and absf(p.y - t.river_z) < t.river_hw + BattleTerrain.BANK:
 		c = Color(0.55, 0.48, 0.34)
-	var n := fposmod(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453, 1.0)
-	return c.darkened(n * 0.05)
+	return c.darkened(fine * 0.06)
 
 
 func _build_terrain() -> void:
@@ -549,10 +577,10 @@ func _build_terrain() -> void:
 					lo = minf(lo, hv)
 					hi = maxf(hi, hv)
 				var centre: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
-				var col := _ground_color(centre, t.height(centre))
-				# Slopes darker, and a contour line every metre of height.
 				var normal := (v3[1] - v3[0]).cross(v3[2] - v3[0]).normalized()
-				col = col.darkened(clampf((1.0 - absf(normal.y)) * 2.2, 0.0, 0.35))
+				var steep := 1.0 - absf(normal.y)
+				var col := _ground_color(centre, t.height(centre), steep)
+				col = col.darkened(clampf(steep * 1.2, 0.0, 0.25))
 				for v in v3:
 					st.set_color(col)
 					st.add_vertex(v)
@@ -610,6 +638,9 @@ func _build_contours() -> void:
 			var level := floorf(hi)
 			if level < 1.0 or level <= lo:
 				continue
+			# Cliffs get no lines (they would be a solid smear); every 2 m where the ground is steep.
+			if hi - lo > 0.55 or (hi - lo > 0.3 and int(level) % 2 == 1):
+				continue
 			var corners := [Vector2(ix, iz), Vector2(ix + 1, iz), Vector2(ix + 1, iz + 1), Vector2(ix, iz + 1)]
 			var cut: Array[Vector2] = []
 			for e in 4:
@@ -648,21 +679,40 @@ func _contour_strip(st: SurfaceTool, a: Vector2, b: Vector2, h: float, col: Colo
 
 
 func _build_trees() -> void:
+	## Forests of pines and round leafy trees, a few lone trees, and rocks on steep ground.
 	var t := sim.terrain
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var spots: Array[Vector3] = []
+	var pines: Array[Vector3] = []
+	var leafy: Array[Vector3] = []
 	for f in t.forests:
 		var r: float = f["r"]
 		var x := -r
 		while x <= r:
 			var z := -r
 			while z <= r:
-				var p := Vector2(float(f["x"]) + x + rng.randf_range(-0.8, 0.8), float(f["z"]) + z + rng.randf_range(-0.8, 0.8))
+				var p := Vector2(float(f["x"]) + x + rng.randf_range(-0.9, 0.9), float(f["z"]) + z + rng.randf_range(-0.9, 0.9))
 				if p.distance_to(Vector2(f["x"], f["z"])) < r - 0.5 and t.walkable(p):
-					spots.append(Vector3(p.x, t.height(p), p.y))
-				z += 2.6
-			x += 2.6
+					(leafy if rng.randf() < 0.3 else pines).append(Vector3(p.x, t.height(p), p.y))
+				z += 2.4
+			x += 2.4
+	var rocks: Array[Vector3] = []
+	var h := t.half()
+	var x := -h + 1.0
+	while x < h - 1.0:
+		var z := -h + 1.0
+		while z < h - 1.0:
+			var p := Vector2(x + rng.randf_range(-1.2, 1.2), z + rng.randf_range(-1.2, 1.2))
+			var sl := t.slope(p)
+			if not t.in_river(p):
+				if sl > 0.8 and rng.randf() < 0.3:
+					rocks.append(Vector3(p.x, t.height(p) - 0.2, p.y))
+				elif sl < 0.4 and not t.in_forest(p) and rng.randf() < 0.012:
+					(leafy if rng.randf() < 0.6 else pines).append(Vector3(p.x, t.height(p), p.y))
+				elif rng.randf() < 0.003:
+					rocks.append(Vector3(p.x, t.height(p) - 0.15, p.y))
+			z += 3.0
+		x += 3.0
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.12
 	trunk.bottom_radius = 0.18
@@ -673,19 +723,41 @@ func _build_trees() -> void:
 	crown.bottom_radius = 1.2
 	crown.height = 3.2
 	crown.radial_segments = 6
-	for part in [[trunk, Color(0.35, 0.25, 0.15), 0.8], [crown, Color(0.16, 0.32, 0.16), 3.0]]:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = part[0]
-		mm.instance_count = spots.size()
-		for i in spots.size():
-			var s := 0.85 + fposmod(spots[i].x * 3.7 + spots[i].z, 0.4)
-			var basis := Basis().scaled(Vector3(s, s, s))
-			mm.set_instance_transform(i, Transform3D(basis, spots[i] + Vector3(0, float(part[2]) * s, 0)))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = _mat("tree%s" % str(part[1]), part[1])
-		_world.add_child(mmi)
+	var ball := SphereMesh.new()
+	ball.radius = 1.4
+	ball.height = 2.4
+	ball.radial_segments = 7
+	ball.rings = 4
+	var stone := SphereMesh.new()
+	stone.radius = 0.7
+	stone.height = 1.0
+	stone.radial_segments = 5
+	stone.rings = 3
+	_multimesh(trunk, Color(0.35, 0.25, 0.15), pines + leafy, 0.8, false)
+	_multimesh(crown, Color(0.16, 0.32, 0.16), pines, 3.0, false)
+	_multimesh(ball, Color(0.28, 0.42, 0.18), leafy, 2.6, false)
+	_multimesh(stone, Color(0.42, 0.4, 0.37), rocks, 0.2, true)
+
+
+func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, rough: bool) -> void:
+	if spots.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var v := spots[i]
+		var s := 0.85 + fposmod(v.x * 3.7 + v.z, 0.4)
+		var basis := Basis().scaled(Vector3(s, s, s))
+		if rough:
+			basis = Basis(Vector3.UP, fposmod(v.x * 1.7 + v.z * 0.3, TAU)).scaled(
+				Vector3(0.7 + fposmod(v.z * 2.1, 1.4), 0.5 + fposmod(v.x * 1.3, 0.9), 0.7 + fposmod(v.x * 0.7 + v.z, 1.2)))
+		mm.set_instance_transform(i, Transform3D(basis, v + Vector3(0, lift * s, 0)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _mat("mm%s" % str(color), color)
+	_world.add_child(mmi)
 
 
 func _build_group(g: BattleGroup) -> void:

@@ -235,6 +235,15 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - IA com plano. Contra um jogador que espera na sua posição, primeiro provoca: os atiradores aproximam-se e disparam sobre a linha, e a infantaria espera fora do alcance. Se um grupo do jogador atravessa para o lado dela, a infantaria cai-lhe em cima. Depois de cerca de 50 s (ou mais cedo se for muito mais forte) ataca, dividindo os grupos pelos vaus em vez de os meter todos no mesmo.
 - Para testar, o ecrã de exércitos tem também as tropas do Bronze: Bronze Spearmen, Archers (26 m), Axemen (habilidade Fury) e Chariots (rápidos; os lanceiros fazem-lhes mais dano e aguentam melhor a carga deles). Predefinições novas: Hold the ford e Bronze age.
 
+**Mapas de teste, opções de batalha e reagrupar (decidido a 2026-12-08)**
+
+- Quatro mapas de teste, maiores (160 a 180 m). De defesa: Fords (rio com quatro vaus) e The Valley (vale fundo com paredes de rocha e uma garganta estreita). De ataque: Hill Fort (inimigo numa colina com encostas a pique, uma rampa a sul e um caminho longo a leste) e River Crossing (inimigo numa elevação atrás de um rio com dois vaus).
+- Terreno mais realista: relevo com ruído mais natural, vales, planaltos e rampas. As encostas muito íngremes são falésias onde ninguém passa, e os caminhos contornam-nas sozinhos. Há rocha nas encostas, pedras soltas, árvores de folha e pinheiros.
+- No ecrã de preparação escolhe-se o mapa, quem ataca (o inimigo, o jogador ou ambos), o comportamento da IA (Balanced, Aggressive, Cautious, Flanking) e a formação inicial de cada exército (Line, Wide, Deep, Wings, Left, Right, Scattered).
+- Quando defende, a IA segura as posições: os atiradores disparam dali e a infantaria ataca quem se aproxima e depois volta ao seu posto. Contra-ataca quando o atacante fica muito fraco.
+- Um grupo que foge corre para um ponto junto à sua borda, reagrupa ali se o deixarem em paz e pode voltar a combater. À terceira fuga sai da batalha de vez. Um lado sem nenhum grupo em condições de combater perde.
+- Os estandartes passaram a marcadores pequenos (homens e moral). O nome e o estado só aparecem com o grupo selecionado ou com o rato por cima, ou quando há problemas (a vacilar, flanqueado, em fuga).
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

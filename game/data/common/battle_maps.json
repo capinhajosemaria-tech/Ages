@@ -1,0 +1,33 @@
+{
+  "_note": "Battle maps on the setup screen (2026-12-08). mode: defend = the enemy attacks you, attack = you attack the enemy, who holds its ground.",
+  "maps": [
+    {
+      "id": "fords",
+      "name": "Fords",
+      "mode": "defend",
+      "file": "common/test_battle.json",
+      "text": "A river with four fords. Raiders come from the north."
+    },
+    {
+      "id": "valley",
+      "name": "The Valley",
+      "mode": "defend",
+      "file": "common/maps/valley.json",
+      "text": "A deep valley with cliff walls and a narrow throat. A big army comes down from the north."
+    },
+    {
+      "id": "hill_fort",
+      "name": "Hill Fort",
+      "mode": "attack",
+      "file": "common/maps/hill_fort.json",
+      "text": "The enemy holds a hill fort with cliff sides. A causeway climbs from the south; a long path goes round to the east."
+    },
+    {
+      "id": "river_crossing",
+      "name": "River Crossing",
+      "mode": "attack",
+      "file": "common/maps/river_crossing.json",
+      "text": "The enemy holds a low ridge behind a river with two fords."
+    }
+  ]
+}

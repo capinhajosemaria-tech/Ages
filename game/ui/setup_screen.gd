@@ -3,7 +3,7 @@ extends PanelContainer
 ## Choose both armies before a battle: for each troop type, how many groups, men per group and rank.
 ## Test tool for the combat prototype, so scenarios are quick to try.
 
-signal fight(armies: Array)
+signal fight(armies: Array, map_file: String, options: Dictionary)
 signal closed
 
 const RANKS := ["recruit", "veteran", "elite"]
@@ -35,12 +35,28 @@ const PRESETS := {
 }
 
 var units: Array[Dictionary] = []
+## Maps from data/common/battle_maps.json, and the one picked.
+var maps: Array = []
+var map_index := 0
+var _map_buttons: Array[Button] = []
+var _map_text: Label
+const ATTACKERS := [["enemy", "Enemy attacks"], ["player", "You attack"], ["both", "Both attack"]]
+const STYLES := [["balanced", "Balanced", "Probes with missile troops for about 50 s, then attacks."],
+	["aggressive", "Aggressive", "Attacks at once; when defending it strikes out further and counter-attacks early."],
+	["cautious", "Cautious", "Probes for a long time; when defending it stays close and never counter-attacks."],
+	["flanking", "Flanking", "Sends half its melee troops round the sides or to the far fords."]]
+var attacker := "enemy"
+var style := "balanced"
+var _attacker_buttons: Dictionary = {}
+var _style_buttons: Dictionary = {}
+var _layout_pick: Array[OptionButton] = []
 ## [team][unit index] -> {"groups": SpinBox, "size": SpinBox, "rank": OptionButton}
 var _rows: Array = [[], []]
 var _totals: Array[Label] = []
 
 
-func build(roster: Array) -> void:
+func build(roster: Array, map_list: Array = []) -> void:
+	maps = map_list
 	units.clear()
 	for u: Dictionary in roster:
 		units.append(u)
@@ -62,6 +78,38 @@ func build(roster: Array) -> void:
 	title.add_theme_color_override("font_color", Color(0.96, 0.83, 0.48))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	if not maps.is_empty():
+		var mrow := HBoxContainer.new()
+		mrow.alignment = BoxContainer.ALIGNMENT_CENTER
+		mrow.add_theme_constant_override("separation", 8)
+		box.add_child(mrow)
+		for i in maps.size():
+			var m: Dictionary = maps[i]
+			var b := Button.new()
+			b.toggle_mode = true
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size = Vector2(170, 52)
+			b.text = "%s\n%s" % [m["name"], "DEFEND" if m["mode"] == "defend" else "ATTACK"]
+			b.add_theme_color_override("font_pressed_color", Color(1, 0.9, 0.55))
+			var idx := i
+			b.pressed.connect(func() -> void: pick_map(idx))
+			mrow.add_child(b)
+			_map_buttons.append(b)
+		_map_text = Label.new()
+		_map_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_map_text.add_theme_font_size_override("font_size", 13)
+		_map_text.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+		box.add_child(_map_text)
+	box.add_child(_choice_row("Who attacks", ATTACKERS, _attacker_buttons, func(id: String) -> void: set_attacker(id)))
+	box.add_child(_choice_row("Enemy behaviour", STYLES, _style_buttons, func(id: String) -> void: set_style(id)))
+	set_attacker("enemy")
+	set_style("balanced")
+	var plabel := Label.new()
+	plabel.text = "Armies"
+	plabel.add_theme_font_size_override("font_size", 12)
+	plabel.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	plabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(plabel)
 	var presets := HBoxContainer.new()
 	presets.alignment = BoxContainer.ALIGNMENT_CENTER
 	presets.add_theme_constant_override("separation", 8)
@@ -94,9 +142,74 @@ func build(roster: Array) -> void:
 	go.custom_minimum_size = Vector2(200, 42)
 	go.add_theme_font_size_override("font_size", 18)
 	go.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
-	go.pressed.connect(func() -> void: fight.emit(armies()))
+	go.pressed.connect(func() -> void: fight.emit(armies(), map_file(), options()))
 	buttons.add_child(go)
-	apply(PRESETS["Small raid"])
+	if maps.is_empty():
+		apply(PRESETS["Small raid"])
+	else:
+		pick_map(0)
+
+
+func map_file() -> String:
+	return "" if maps.is_empty() else String(maps[map_index]["file"])
+
+
+func pick_map(i: int) -> void:
+	## Choose a map; its usual armies fill the table (change them freely).
+	map_index = i
+	for k in _map_buttons.size():
+		_map_buttons[k].set_pressed_no_signal(k == i)
+	var m: Dictionary = maps[i]
+	_map_text.text = String(m.get("text", ""))
+	var setup := GameData.read_json(GameData.DATA_DIR + "/" + String(m["file"]))
+	if setup.has("armies"):
+		apply(setup["armies"])
+	set_attacker("player" if m.get("mode", "defend") == "attack" else "enemy")
+
+
+func options() -> Dictionary:
+	var layouts: Array = []
+	for p in _layout_pick:
+		layouts.append(BattleSetup.LAYOUTS[p.selected])
+	return {"attacker": attacker, "ai_style": style, "layouts": layouts}
+
+
+func set_attacker(id: String) -> void:
+	attacker = id
+	for k: String in _attacker_buttons:
+		(_attacker_buttons[k] as Button).set_pressed_no_signal(k == id)
+
+
+func set_style(id: String) -> void:
+	style = id
+	for k: String in _style_buttons:
+		(_style_buttons[k] as Button).set_pressed_no_signal(k == id)
+
+
+func _choice_row(title: String, items: Array, store: Dictionary, on_pick: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	var l := Label.new()
+	l.text = title
+	l.custom_minimum_size.x = 130
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	row.add_child(l)
+	for it: Array in items:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = it[1]
+		b.custom_minimum_size.x = 118
+		if it.size() > 2:
+			b.tooltip_text = it[2]
+		b.add_theme_color_override("font_pressed_color", Color(1, 0.9, 0.55))
+		var id: String = it[0]
+		b.pressed.connect(func() -> void: on_pick.call(id))
+		row.add_child(b)
+		store[id] = b
+	return row
 
 
 func _side(team: int) -> Control:
@@ -107,6 +220,21 @@ func _side(team: int) -> Control:
 	head.add_theme_font_size_override("font_size", 18)
 	head.add_theme_color_override("font_color", Color(0.45, 0.65, 1.0) if team == 0 else Color(1.0, 0.45, 0.38))
 	col.add_child(head)
+	var lrow := HBoxContainer.new()
+	lrow.add_theme_constant_override("separation", 8)
+	col.add_child(lrow)
+	var ll := Label.new()
+	ll.text = "Starting formation"
+	ll.add_theme_font_size_override("font_size", 12)
+	ll.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	lrow.add_child(ll)
+	var pick := OptionButton.new()
+	pick.focus_mode = Control.FOCUS_NONE
+	for id: String in BattleSetup.LAYOUTS:
+		pick.add_item(id.capitalize())
+	pick.tooltip_text = "Line: rows in the middle. Wide: spread across the map. Deep: one group behind the other.\nWings: two wings, open centre. Left / Right: all on one side. Scattered: spread at random."
+	lrow.add_child(pick)
+	_layout_pick.append(pick)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)

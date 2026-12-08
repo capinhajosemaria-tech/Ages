@@ -7,9 +7,13 @@ extends RefCounted
 const FRONT_Z := 38.0
 const BACK_Z := 45.0
 const SPACING := 12.0
+const ROW_GAP := 7.0
 
 
-static func build(base: Dictionary, units: Dictionary, armies: Array) -> Dictionary:
+const LAYOUTS := ["line", "wide", "deep", "wings", "left", "right", "scattered"]
+
+
+static func build(base: Dictionary, units: Dictionary, armies: Array, layouts: Array = []) -> Dictionary:
 	var setup := base.duplicate(true)
 	var teams: Array = setup.get("teams", [{}, {}])
 	while teams.size() < 2:
@@ -33,13 +37,62 @@ static func build(base: Dictionary, units: Dictionary, armies: Array) -> Diction
 				else:
 					front.append(g)
 		var placed: Array = []
-		for row in [[front, FRONT_Z], [back, BACK_Z]]:
-			var list: Array = row[0]
-			for i in list.size():
-				var g: Dictionary = list[i]
-				g["x"] = (float(i) - (list.size() - 1) * 0.5) * SPACING
-				g["z"] = side * float(row[1])
+		var spawns: Dictionary = base.get("spawn", {})
+		var me: Dictionary = spawns.get("player" if team == 0 else "enemy", {})
+		var other: Dictionary = spawns.get("enemy" if team == 0 else "player", {})
+		var centre := Vector2(float(me.get("x", 0)), float(me.get("z", side * FRONT_Z)))
+		var toward := Vector2(float(other.get("x", 0)), float(other.get("z", -side * FRONT_Z))) - centre
+		var facing := toward.normalized() if toward.length() > 0.1 else Vector2(0, -side)
+		var right := Vector2(-facing.y, facing.x)
+		var layout := String(layouts[team]) if team < layouts.size() else "line"
+		var width := float(me.get("width", 60))
+		var half := float(base.get("map", {}).get("size", 120)) * 0.5 - 6.0
+		match layout:
+			"wide":
+				width = minf(width * 2.2, half * 1.8)
+			"deep":
+				width = 0.0
+			"left":
+				centre -= right * width * 0.7
+			"right":
+				centre += right * width * 0.7
+		var per_row := maxi(1, int(width / SPACING) + 1)
+		var all: Array = front + back
+		if layout == "wings":
+			# Two wings with an open centre; missile troops behind each wing.
+			for i in all.size():
+				var g: Dictionary = all[i]
+				var wing := -1.0 if i % 2 == 0 else 1.0
+				var slot := i / 2
+				var row := slot / 2
+				var p := centre + right * wing * (width * 0.5 + 6.0 + float(slot % 2) * SPACING) - facing * ROW_GAP * row
+				g["x"] = p.x
+				g["z"] = p.y
 				placed.append(g)
+		elif layout == "scattered":
+			# Spread over our part of the map, a different pattern each seed.
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(base.get("seed", 1)) * 7 + team
+			for g: Dictionary in all:
+				var p := centre + right * rng.randf_range(-half * 0.8, half * 0.8) - facing * rng.randf_range(-6.0, 26.0)
+				g["x"] = clampf(p.x, -half, half)
+				g["z"] = clampf(p.y, -half, half)
+				placed.append(g)
+		else:
+			var row_i := 0
+			for list: Array in [front, back]:
+				var i := 0
+				while i < list.size():
+					var n := mini(per_row, list.size() - i)
+					for k in n:
+						var g: Dictionary = list[i + k]
+						var gap := maxf(SPACING, width / maxf(1.0, n - 1)) if layout == "wide" else SPACING
+						var p := centre + right * (float(k) - (n - 1) * 0.5) * gap - facing * ROW_GAP * row_i
+						g["x"] = clampf(p.x, -half, half)
+						g["z"] = clampf(p.y, -half, half)
+						placed.append(g)
+					i += n
+					row_i += 1
 		var t: Dictionary = teams[team]
 		t["groups"] = placed
 		teams[team] = t

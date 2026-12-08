@@ -1,5 +1,13 @@
 # Changelog
 
+## Alpha 0.1.8 — 2026-12-08
+- Four test maps, bigger than before. Defence: Fords (river with four fords) and The Valley (a deep valley with rock walls and a narrow throat). Attack: Hill Fort (a hill with cliff sides, a causeway from the south and a long path round the east) and River Crossing (the enemy holds a ridge behind a river with two fords).
+- More natural terrain: rolling noise, valleys, plateaus and ramps. Very steep slopes are cliffs nobody can climb, and troops find their way round them. Rock on steep ground, scattered stones, leafy trees and pines.
+- The setup screen picks the map, who attacks (the enemy, you, or both), the enemy behaviour (Balanced, Aggressive, Cautious, Flanking) and each army's starting formation (Line, Wide, Deep, Wings, Left, Right, Scattered).
+- A defending enemy holds its posts: missile troops shoot from there, and melee troops strike whatever comes close and then go back. It counter-attacks when you are badly weakened.
+- A broken group runs back to a rally point near its own edge, rallies there if left alone and can fight again. The third time it breaks, it leaves the battle. A side with no group fit to fight loses.
+- Small group markers (men and morale) instead of big banners. The name and state show when the group is selected or under the mouse, or when it is wavering, flanked or broken.
+
 ## Alpha 0.1.7 — 2026-12-08
 - Holding a narrow place now pays off. Only 2 men can strike one enemy from the front at once (3 from the side or rear). A group that stands its ground is hardly shoved back. Packed men strike slower and are easier to hit with missiles (a shield wall is not affected). A shield wall or defending line with its ends covered by deep water, the map edge or a friendly group loses much less morale.
 - Flanking hurts: a group struck from the side or rear loses morale every second, much more when it is struck from two sides at once. Its banner shows Flanked! or SURROUNDED.

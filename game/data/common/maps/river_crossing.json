@@ -1,0 +1,152 @@
+{
+  "_note": "Attack map (2026-12-08): the enemy holds a low ridge behind a river with two fords.",
+  "seed": 44,
+  "era": "tribal",
+  "group_size": 8,
+  "enemy_posture": "defend",
+  "deploy_line": 18.2,
+  "midline": -7.8,
+  "spawn": {
+    "player": {
+      "x": 0.0,
+      "z": 54.6,
+      "width": 50
+    },
+    "enemy": {
+      "x": -5.2,
+      "z": -31.2,
+      "width": 40
+    }
+  },
+  "armies": [
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 3,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 10
+      },
+      {
+        "unit": "hunter",
+        "groups": 2,
+        "size": 8
+      }
+    ],
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 2,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 8
+      }
+    ]
+  ],
+  "map": {
+    "size": 170,
+    "max_slope": 1.1,
+    "noise": {
+      "amp": 1.6,
+      "scale": 18,
+      "octaves": 4,
+      "warp": 8,
+      "ridged": 0.2,
+      "seed": 44
+    },
+    "ridges": [
+      {
+        "points": [
+          [
+            -84.5,
+            -28.6,
+            9,
+            4
+          ],
+          [
+            -26.0,
+            -27.3,
+            10,
+            5
+          ],
+          [
+            26.0,
+            -29.9,
+            9,
+            4
+          ],
+          [
+            84.5,
+            -26.0,
+            9,
+            3
+          ]
+        ],
+        "soft": 0.85
+      }
+    ],
+    "hills": [
+      {
+        "x": 13.0,
+        "z": 46.8,
+        "r": 15.6,
+        "h": 4
+      },
+      {
+        "x": -45.5,
+        "z": 52.0,
+        "r": 15.6,
+        "h": 5
+      },
+      {
+        "x": 58.5,
+        "z": -52.0,
+        "r": 18.2,
+        "h": 5
+      }
+    ],
+    "forests": [
+      {
+        "x": -54.6,
+        "z": -39.0,
+        "r": 10.4
+      },
+      {
+        "x": 52.0,
+        "z": 18.2,
+        "r": 11.7
+      },
+      {
+        "x": -13.0,
+        "z": 28.6,
+        "r": 7.8
+      }
+    ],
+    "river": {
+      "z": -7.8,
+      "half_width": 4,
+      "fords": [
+        {
+          "x": -44.2,
+          "half_width": 5
+        },
+        {
+          "x": 28.6,
+          "half_width": 4
+        }
+      ]
+    }
+  },
+  "teams": []
+}

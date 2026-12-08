@@ -92,5 +92,10 @@
   "ai_probe_time": 50,
   "ai_probe_ratio": 1.8,
   "ai_exposed_margin": 4,
-  "_note_r7": "Round 7 (2026-12-08): only melee_attackers can strike one man from the front (+1 from the side/rear); packed men (crowd_limit friends within 1.1 m) strike slower and are easier to hit (crowd_hit per friend, up to crowd_hit_max; not a shield wall); a shield wall or defending line with covered ends (anchored) loses less morale; flanked / surrounded groups lose morale every second. AI probes with missile troops for ai_probe_time s before an assault, unless it outnumbers the player by ai_probe_ratio."
+  "_note_r7": "Round 7 (2026-12-08): only melee_attackers can strike one man from the front (+1 from the side/rear); packed men (crowd_limit friends within 1.1 m) strike slower and are easier to hit (crowd_hit per friend, up to crowd_hit_max; not a shield wall); a shield wall or defending line with covered ends (anchored) loses less morale; flanked / surrounded groups lose morale every second. AI probes with missile troops for ai_probe_time s before an assault, unless it outnumbers the player by ai_probe_ratio.",
+  "max_routs": 3,
+  "rally_margin": 10,
+  "rally_radius": 7,
+  "rally_regen": 1.5,
+  "_note_r8": "Round 8 (2026-12-08, Jos\u00e9): a broken group runs to a rally point near its own edge, rallies there when left alone and can fight again; the third time it breaks (max_routs) it leaves the field. Cliffs: slopes steeper than max_slope cannot be walked."
 }

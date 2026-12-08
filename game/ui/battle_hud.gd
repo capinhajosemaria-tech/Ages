@@ -10,14 +10,15 @@ signal speed_pressed(mode: String)
 signal restart_pressed
 signal ability_pressed(key: String)
 signal start_pressed
-signal armies_chosen(armies: Array)
+signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
 const GOLD := Color(0.96, 0.83, 0.48)
 const ABILITY_ACCENT := Color(1.0, 0.6, 0.3)
-const BANNER_LIFT := 3.9
+const BANNER_LIFT := 3.0
 const BAR_WIDTH := 96.0
+const MARKER_BAR := 30.0
 const ORDERS := [
 	["defend", "H", "Defend", "Stand firm and brace: much stronger against charges, never chases."],
 	["retreat", "R", "Retreat", "Fall back to your edge of the field, out of the fight."],
@@ -245,14 +246,14 @@ func _ready() -> void:
 	_setup = SetupScreen.new()
 	_setup.visible = false
 	root.add_child(_setup)
-	_setup.fight.connect(func(a: Array) -> void:
+	_setup.fight.connect(func(a: Array, m: String, o: Dictionary) -> void:
 		_setup.visible = false
-		armies_chosen.emit(a))
+		armies_chosen.emit(a, m, o))
 	_setup.closed.connect(func() -> void: _setup.visible = false)
 
 
-func build_setup(roster: Array) -> void:
-	_setup.build(roster)
+func build_setup(roster: Array, maps: Array = []) -> void:
+	_setup.build(roster, maps)
 
 
 func show_setup() -> void:
@@ -473,63 +474,65 @@ func set_box(rect: Rect2) -> void:
 
 
 func _make_banner(g: BattleGroup) -> Dictionary:
+	## A small marker over each group: men left and a morale bar. Name and state show when the group
+	## is selected or under the mouse, or when something is wrong (wavering, flanked, routing).
 	var col: Color = TEAM_COLORS[g.team]
 	var root := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.06, 0.05, 0.72)
+	sb.bg_color = Color(0.06, 0.06, 0.05, 0.55)
 	sb.border_color = col
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(4)
+	sb.set_border_width_all(1)
+	sb.border_width_left = 4
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 5
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 2
 	root.add_theme_stylebox_override("panel", sb)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var grp := g
+	var rec := {}
 	root.gui_input.connect(func(e: InputEvent) -> void:
 		var mb := e as InputEventMouseButton
 		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			banner_pressed.emit(grp, mb.shift_pressed)
 			root.accept_event())
+	root.mouse_entered.connect(func() -> void: rec["hover"] = true)
+	root.mouse_exited.connect(func() -> void: rec["hover"] = false)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 1)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(box)
 	var name_label := Label.new()
 	var rank_name := String(g.rank).capitalize()
 	name_label.text = g.display_name() if g.rank == "recruit" else "%s %s" % [rank_name, g.display_name()]
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.add_theme_font_size_override("font_size", 12)
-	name_label.add_theme_color_override("font_color", col.lightened(0.5))
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size", 11)
+	name_label.add_theme_color_override("font_color", col.lightened(0.55))
 	box.add_child(name_label)
-	var pips := HBoxContainer.new()
-	pips.alignment = BoxContainer.ALIGNMENT_CENTER
-	pips.add_theme_constant_override("separation", 3)
-	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(pips)
-	var pip_rects: Array[ColorRect] = []
-	for i in g.start_size:
-		var r := ColorRect.new()
-		r.custom_minimum_size = Vector2(8, 8)
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pips.add_child(r)
-		pip_rects.append(r)
+	var count := Label.new()
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count.add_theme_font_size_override("font_size", 12)
+	count.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(count)
 	var bar_bg := ColorRect.new()
-	bar_bg.custom_minimum_size = Vector2(BAR_WIDTH, 6)
-	bar_bg.color = Color(0.15, 0.15, 0.15)
+	bar_bg.custom_minimum_size = Vector2(MARKER_BAR, 3)
+	bar_bg.color = Color(0.15, 0.15, 0.15, 0.8)
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(bar_bg)
 	var bar := ColorRect.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.size = Vector2(BAR_WIDTH, 6)
+	bar.size = Vector2(MARKER_BAR, 3)
 	bar_bg.add_child(bar)
 	var state := Label.new()
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	state.add_theme_font_size_override("font_size", 11)
-	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	state.add_theme_font_size_override("font_size", 10)
 	box.add_child(state)
 	_banner_layer.add_child(root)
-	return {"root": root, "style": sb, "pips": pip_rects, "bar": bar, "state": state}
+	rec.merge({"root": root, "style": sb, "count": count, "bar": bar, "state": state, "name": name_label, "hover": false})
+	return rec
 
 
 func _process(_delta: float) -> void:
@@ -620,39 +623,45 @@ func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: 
 		root.visible = false
 		return
 	root.visible = true
-	var screen := camera.unproject_position(world)
-	root.position = (screen - Vector2(root.size.x * 0.5, root.size.y)).round()
-	var sb: StyleBoxFlat = b["style"]
-	sb.border_color = SELECTED_COLOR if is_selected else TEAM_COLORS[g.team]
-	sb.set_border_width_all(3 if is_selected else 2)
-	var pips: Array[ColorRect] = b["pips"]
-	var alive := g.alive_count()
-	for i in pips.size():
-		pips[i].color = Color(0.92, 0.9, 0.82) if i < alive else Color(0.25, 0.22, 0.2)
 	var waver := sim.is_wavering(g)
+	var trouble := waver or g.state == "routing" or sim.is_flanked(g)
+	var open: bool = is_selected or b["hover"]
+	(b["name"] as Label).visible = open
+	var count: Label = b["count"]
+	count.text = str(g.alive_count())
 	var bar: ColorRect = b["bar"]
-	bar.size = Vector2(BAR_WIDTH * clampf(g.morale / g.max_morale, 0.0, 1.0), 6)
-	bar.color = Color(0.4, 0.8, 0.35)
+	bar.size = Vector2(MARKER_BAR * clampf(g.morale / g.max_morale, 0.0, 1.0), 3)
+	bar.color = Color(0.45, 0.85, 0.4)
+	var edge: Color = TEAM_COLORS[g.team]
 	if waver:
 		bar.color = Color(0.95, 0.7, 0.2)
+		edge = Color(0.95, 0.7, 0.2)
 	if g.state == "routing":
 		bar.color = Color(0.9, 0.25, 0.2)
+		edge = Color(0.9, 0.25, 0.2)
+	var sb: StyleBoxFlat = b["style"]
+	sb.border_color = SELECTED_COLOR if is_selected else edge
+	sb.border_width_left = 4
+	sb.bg_color.a = 0.8 if open else 0.5
 	var state: Label = b["state"]
 	var text := state_text(sim, g)
 	state.text = text
-	state.visible = text != ""
+	state.visible = text != "" and (open or trouble)
 	var tcol := Color(0.85, 0.85, 0.8)
-	if waver:
+	if waver or sim.is_flanked(g):
 		tcol = Color(0.95, 0.7, 0.2)
-	if g.state == "routing":
+	if g.state == "routing" or sim.is_surrounded(g):
 		tcol = Color(1, 0.4, 0.3)
 	state.add_theme_color_override("font_color", tcol)
+	root.reset_size()
+	var screen := camera.unproject_position(world)
+	root.position = (screen - Vector2(root.size.x * 0.5, root.size.y)).round()
 
 
 static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 	## Short state under a banner; empty when the group just holds.
 	if g.state == "routing":
-		return "ROUTING"
+		return "FLEEING THE FIELD" if sim.is_final_rout(g) else "BROKEN %d/%d · back to rally" % [g.routs, int(sim.rules.get("max_routs", 3))]
 	var parts: Array[String] = []
 	if sim.is_surrounded(g):
 		parts.append("SURROUNDED")

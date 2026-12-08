@@ -20,6 +20,8 @@ var result := ""
 var phase := "battle"
 ## Player troops stay south of this z while deploying.
 var deploy_line := 0.0
+## Maps without a river: the AI treats ground north of this z as its own side.
+var midline := 0.0
 ## Things that happened, for the scene to show (shots, deaths, routs). The scene clears it.
 var events: Array[Dictionary] = []
 ## Soldiers killed per team, for the result screen.
@@ -57,11 +59,16 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 			if unit.is_empty():
 				push_error("BattleSim: unknown unit %s" % g["unit"])
 				continue
-			var grp := sim.add_group(team, unit, Vector2(g["x"], g["z"]), int(g.get("size", size)))
+			var at := Vector2(g["x"], g["z"])
+			at = sim.terrain.out_of_deep(sim.terrain.clamp_to_map(at, 4.0), at)
+			var grp := sim.add_group(team, unit, at, int(g.get("size", size)))
 			grp.hold_until = float(g.get("hold_until", 0))
 			grp.formation = String(g.get("formation", "line"))
 			sim.set_rank(grp, String(g.get("rank", "recruit")))
 	sim.ai = BattleAI.new(ENEMY)
+	sim.ai.posture = String(setup.get("enemy_posture", "attack"))
+	sim.ai.style = String(setup.get("ai_style", "balanced"))
+	sim.midline = float(setup.get("midline", 0))
 	if setup.has("deploy_line"):
 		sim.phase = "deploy"
 		sim.deploy_line = float(setup["deploy_line"])
@@ -381,7 +388,8 @@ func _check_result() -> void:
 	var present := [false, false]
 	for g in groups:
 		present[g.team] = true
-		if g.on_field():
+		# A side with every group broken (or gone) has lost, even if some could still rally.
+		if g.can_fight():
 			active[g.team] = true
 	if not (present[PLAYER] and present[ENEMY]):
 		return
@@ -404,9 +412,13 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		return
 	if g.state == "routing":
 		g.anchor = g.centroid()
-		if time - g.last_hit > _r("rally_quiet_time", 4):
-			g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * 0.5 * dt)
-		if g.morale >= _r("rally_fraction", 0.4) * g.max_morale:
+		if is_final_rout(g):
+			return
+		# Rally only once back at the rally point near our own edge, and left alone for a while.
+		var home := g.anchor.distance_to(g.rally_point) < _r("rally_radius", 7)
+		if home and time - g.last_hit > _r("rally_quiet_time", 4):
+			g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * _r("rally_regen", 1.5) * dt)
+		if home and g.morale >= _r("rally_fraction", 0.4) * g.max_morale:
 			_rally(g)
 		return
 	if g.morale <= 0.0:
@@ -758,7 +770,17 @@ func _compute_slots(g: BattleGroup) -> void:
 		g.slots[alive[i]] = terrain.clamp_to_map(p, 0.5)
 
 
+func is_final_rout(g: BattleGroup) -> bool:
+	## The last allowed break: this time the group runs off the field for good.
+	return g.routs >= int(_r("max_routs", 3))
+
+
 func _start_rout(g: BattleGroup) -> void:
+	g.routs += 1
+	var edge := edge_dir(g.team)
+	var c := g.centroid()
+	var rp := Vector2(c.x, edge.y * (terrain.half() - _r("rally_margin", 10)))
+	g.rally_point = terrain.out_of_deep(terrain.clamp_to_map(rp, 4.0), c)
 	g.state = "routing"
 	g.order = "rout"
 	g.morale = 0.0
@@ -785,6 +807,10 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	s.swing += dt
 	var speed := pace(g)
 	if g.state == "routing":
+		if not is_final_rout(g):
+			if s.pos.distance_to(g.rally_point) > 2.5:
+				_move_soldier(s, terrain.route(s.pos, g.rally_point)[0], speed * _r("rout_speed", 1.25), dt)
+			return
 		var exit := Vector2(s.pos.x, edge_dir(g.team).y * terrain.half())
 		_move_soldier(s, terrain.route(s.pos, exit)[0], speed * _r("rout_speed", 1.25), dt)
 		if absf(s.pos.y) >= terrain.half() - 0.6 and signf(s.pos.y) == edge_dir(g.team).y:
