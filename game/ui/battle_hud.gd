@@ -177,7 +177,7 @@ func _ready() -> void:
 	dtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dbox.add_child(dtitle)
 	var dtext := Label.new()
-	dtext.text = "Form up on your side of the blue line. The enemy waits."
+	dtext.text = "Form up south of the blue line. You can also pick and place the enemy, north of the red line."
 	dtext.add_theme_font_size_override("font_size", 13)
 	dtext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dbox.add_child(dtext)
@@ -574,6 +574,8 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			_hint.text = "Click an enemy to use the ability  ·  Esc or right click cancels"
 		elif draw_mode != "":
 			_hint.text = "%s: click the %s point  ·  Esc or right click cancels" % [draw_mode.capitalize(), "second" if second_point else "first"]
+		elif deploying and selected[0].team == BattleSim.ENEMY:
+			_hint.text = "Placing ENEMY troops (north of the red line)  ·  they hold or attack from here when the battle starts"
 		elif deploying:
 			_hint.text = "Click the ground to place them  ·  L / C to draw a line or column  ·  right click deselects"
 		else:
@@ -597,15 +599,16 @@ func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 		start += g.start_size
 		morale += g.morale
 		max_m += g.max_morale
+	var prefix := "Enemy " if selected[0].team == BattleSim.ENEMY else ""
 	if selected.size() == 1:
 		var g := selected[0]
-		_unit_name.text = g.display_name()
+		_unit_name.text = prefix + g.display_name()
 		_unit_info.text = "%s  ·  %d / %d men" % [String(g.rank).capitalize(), men, start]
 		var st := state_text(sim, g)
 		if st != "":
 			_unit_info.text += "  ·  " + st
 	else:
-		_unit_name.text = "%d groups" % selected.size()
+		_unit_name.text = "%s%d groups" % [prefix, selected.size()]
 		_unit_info.text = "%d / %d men" % [men, start]
 	var f := clampf(morale / maxf(1.0, max_m), 0.0, 1.0)
 	_unit_morale.size = Vector2(130.0 * f, 6)

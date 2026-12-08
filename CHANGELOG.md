@@ -1,5 +1,8 @@
 # Changelog
 
+## Alpha 0.1.9 — 2026-12-08
+- While deploying you can also pick and move the enemy troops, the same way as yours (click, box, Line, Column, Defend, Shield Wall), north of the red line. When the battle starts, the AI holds or attacks from where you put them.
+
 ## Alpha 0.1.8 — 2026-12-08
 - Four test maps, bigger than before. Defence: Fords (river with four fords) and The Valley (a deep valley with rock walls and a narrow throat). Attack: Hill Fort (a hill with cliff sides, a causeway from the south and a long path round the east) and River Crossing (the enemy holds a ridge behind a river with two fords).
 - More natural terrain: rolling noise, valleys, plateaus and ramps. Very steep slopes are cliffs nobody can climb, and troops find their way round them. Rock on steep ground, scattered stones, leafy trees and pines.

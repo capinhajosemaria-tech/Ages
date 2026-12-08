@@ -59,7 +59,8 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Defending AI (holds posts, strikes what comes close, counter-attacks when strong)
 - [x] Broken groups rally at their edge; the third break is final
 - [x] Small group markers instead of big banners
-- [ ] José plays Alpha 0.1.8 on the four maps
+- [x] Place the enemy troops during deployment (José, 2026-12-08)
+- [ ] José plays Alpha 0.1.9 on the four maps
 
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).

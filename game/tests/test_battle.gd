@@ -641,3 +641,16 @@ func test_starting_formations() -> void:
 	check(spread["wide"].x > spread["line"].x, "wide is wider than line")
 	check(spread["deep"].x < 1.0 and spread["deep"].y > 15.0, "deep is one behind the other")
 	check(spread["wings"].x > spread["line"].x, "wings leave the centre open")
+
+
+func test_enemy_can_be_placed_while_deploying() -> void:
+	var sim := BattleSim.create(_data(), GameData.read_json("res://data/common/test_battle.json"))
+	var foe := sim.groups_of(BattleSim.ENEMY)[0]
+	sim.order_move(foe, Vector2(-30, 20))
+	check(foe.waypoints.back().y <= sim.enemy_deploy_line(), "the enemy stays on its own side while deploying")
+	sim.order_move(foe, Vector2(-30, -20))
+	sim.run(30)
+	check(foe.anchor.distance_to(Vector2(-30, -20)) < 2.0, "and goes where it is placed")
+	sim.start_battle()
+	sim.run(1.5)
+	check(foe.ai_post.distance_to(Vector2(-30, -20)) < 3.0 or sim.ai.posture == "attack", "the AI starts from there")

@@ -136,7 +136,8 @@ func _process(delta: float) -> void:
 	for e in sim.events:
 		_on_event(e)
 	sim.events.clear()
-	selected_soldiers.assign(selected_soldiers.filter(func(s: BattleSoldier) -> bool: return s.on_field() and s.group.can_fight()))
+	selected_soldiers.assign(selected_soldiers.filter(func(s: BattleSoldier) -> bool:
+		return s.on_field() and s.group.can_fight() and (s.team == BattleSim.PLAYER or sim.phase == "deploy")))
 	_anim_time += sim_dt
 	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
@@ -233,15 +234,23 @@ func _left_release(mb: InputEventMouseButton) -> void:
 
 
 func _box_select(box: Rect2, add: bool) -> void:
-	## Exactly the soldiers of yours inside the box.
+	## Exactly the soldiers of yours inside the box. While deploying, the enemy's too if the box holds none of yours.
 	if not add:
 		selected_soldiers.clear()
-	for g in _player_groups():
-		for s in g.soldiers:
-			if s.on_field() and not s in selected_soldiers:
-				var world := _pos3(s.pos, 0.8)
-				if not _camera.camera.is_position_behind(world) and box.has_point(_camera.camera.unproject_position(world)):
-					selected_soldiers.append(s)
+	var teams := [BattleSim.PLAYER, BattleSim.ENEMY] if sim.phase == "deploy" else [BattleSim.PLAYER]
+	for team: int in teams:
+		if team == BattleSim.ENEMY and not selected_soldiers.is_empty():
+			break
+		if not selected_soldiers.is_empty() and selected_soldiers[0].team != team:
+			continue
+		for g in sim.groups_of(team):
+			if not g.can_fight():
+				continue
+			for s in g.soldiers:
+				if s.on_field() and not s in selected_soldiers:
+					var world := _pos3(s.pos, 0.8)
+					if not _camera.camera.is_position_behind(world) and box.has_point(_camera.camera.unproject_position(world)):
+						selected_soldiers.append(s)
 
 
 func _player_groups() -> Array[BattleGroup]:
@@ -274,8 +283,11 @@ func _give_move(to: Vector2) -> void:
 	for g in gs:
 		avg += g.anchor
 	avg /= gs.size()
-	if sim.phase == "deploy" and to.y < sim.deploy_line:
+	var enemy_sel := selected_soldiers[0].team == BattleSim.ENEMY if not selected_soldiers.is_empty() else false
+	if sim.phase == "deploy" and not enemy_sel and to.y < sim.deploy_line:
 		_hud.flash("Stay on your side until the battle starts")
+	if sim.phase == "deploy" and enemy_sel and to.y > sim.enemy_deploy_line():
+		_hud.flash("The enemy stays on its side until the battle starts")
 	var dir := (to - avg).normalized()
 	if dir == Vector2.ZERO:
 		dir = Vector2(0, -1)
@@ -305,7 +317,8 @@ func _group_at(p: Variant) -> BattleGroup:
 
 func _on_banner(g: BattleGroup, add: bool) -> void:
 	## Own group: select it. Enemy group: the selection charges it and follows it.
-	if g.team == BattleSim.PLAYER:
+	## While deploying, enemy groups can be picked and placed too (to set up test scenarios).
+	if g.team == BattleSim.PLAYER or sim.phase == "deploy":
 		_select_group(g, add)
 		_armed_key = ""
 	elif not selected_soldiers.is_empty():
@@ -377,6 +390,8 @@ func _select_group(g: BattleGroup, add: bool) -> void:
 	for s in g.soldiers:
 		if s.on_field() and not s in selected_soldiers:
 			all_in = false
+	if not selected_soldiers.is_empty() and selected_soldiers[0].team != g.team:
+		add = false
 	if not add:
 		selected_soldiers.clear()
 	elif all_in:
@@ -444,7 +459,7 @@ func _draw_click(p: Variant) -> void:
 	if a.distance_to(b) < 1.0:
 		_give_move(a)
 	else:
-		sim.order_formation(_commit_selection(), a, b, _draw_mode, _enemy_centre())
+		sim.order_formation(_commit_selection(), a, b, _draw_mode, _foe_centre())
 	_cancel_draw()
 
 
@@ -454,14 +469,18 @@ func _cancel_draw() -> void:
 	_armed_key = ""
 
 
-func _enemy_centre() -> Vector2:
+func _foe_centre() -> Vector2:
+	## Centre of the other army from the selection's point of view (the enemy's, or yours when placing the enemy).
+	var foe := BattleSim.ENEMY
+	if not selected_soldiers.is_empty() and selected_soldiers[0].team == BattleSim.ENEMY:
+		foe = BattleSim.PLAYER
 	var c := Vector2.ZERO
 	var n := 0
-	for g in sim.groups_of(BattleSim.ENEMY):
+	for g in sim.groups_of(foe):
 		if g.on_field():
 			c += g.centroid()
 			n += 1
-	return c / n if n > 0 else Vector2(0, -sim.terrain.half())
+	return c / n if n > 0 else Vector2(0, sim.terrain.half() * (1.0 if foe == BattleSim.PLAYER else -1.0))
 
 
 func _draw_preview() -> Array[Vector2]:
@@ -477,7 +496,7 @@ func _draw_preview() -> Array[Vector2]:
 	var dir := (b - a).normalized()
 	if _draw_mode == "line":
 		var face := Vector2(-dir.y, dir.x)
-		if face.dot(_enemy_centre() - (a + b) * 0.5) < 0.0:
+		if face.dot(_foe_centre() - (a + b) * 0.5) < 0.0:
 			face = -face
 		var files := clampi(int(round(a.distance_to(b) / 1.4)) + 1, 1, n)
 		for i in n:
@@ -1036,6 +1055,8 @@ func _draw_overlay() -> void:
 		var x := -h
 		while x < h:
 			_ground_strip(im, Vector2(x, sim.deploy_line), Vector2(minf(x + 2.0, h), sim.deploy_line), 0.18, Color(0.4, 0.65, 1.0, 0.8))
+			var ez := sim.enemy_deploy_line()
+			_ground_strip(im, Vector2(x, ez), Vector2(minf(x + 2.0, h), ez), 0.18, Color(1.0, 0.4, 0.3, 0.7))
 			x += 3.5
 	_draw_ball.visible = _draw_from != null
 	if _draw_from != null:

@@ -242,6 +242,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - No ecrã de preparação escolhe-se o mapa, quem ataca (o inimigo, o jogador ou ambos), o comportamento da IA (Balanced, Aggressive, Cautious, Flanking) e a formação inicial de cada exército (Line, Wide, Deep, Wings, Left, Right, Scattered).
 - Quando defende, a IA segura as posições: os atiradores disparam dali e a infantaria ataca quem se aproxima e depois volta ao seu posto. Contra-ataca quando o atacante fica muito fraco.
 - Um grupo que foge corre para um ponto junto à sua borda, reagrupa ali se o deixarem em paz e pode voltar a combater. À terceira fuga sai da batalha de vez. Um lado sem nenhum grupo em condições de combater perde.
+- Na preparação o jogador também pode selecionar e mover as tropas inimigas, da mesma maneira que as suas, a norte da linha vermelha. A IA começa a batalha a partir dessas posições. Serve para montar cenários de teste.
 - Os estandartes passaram a marcadores pequenos (homens e moral). O nome e o estado só aparecem com o grupo selecionado ou com o rato por cima, ou quando há problemas (a vacilar, flanqueado, em fuga).
 
 **IA inimiga e ataques do jogador**

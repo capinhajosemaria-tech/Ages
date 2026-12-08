@@ -75,6 +75,11 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 	return sim
 
 
+func enemy_deploy_line() -> float:
+	## The enemy deploys north of this z (a gap away from the player's line).
+	return deploy_line - _r("deploy_gap", 12)
+
+
 func start_battle() -> void:
 	## End the deployment: the clock starts and the enemy moves.
 	if phase != "deploy":
@@ -145,6 +150,8 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 	to = terrain.clamp_to_map(to, 2.0)
 	if phase == "deploy" and g.team == PLAYER:
 		to.y = maxf(to.y, deploy_line)
+	elif phase == "deploy":
+		to.y = minf(to.y, enemy_deploy_line())
 	g.order = "move"
 	g.stance = "normal"
 	g.target_group = null
