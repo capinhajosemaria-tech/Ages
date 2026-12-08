@@ -25,7 +25,12 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] First pass at fluid combat: lunges, knockback, hit flash, animated falls, smooth movement
 - [ ] José plays Alpha 0.1.2 and says if difficulty, pace and morale feel right
 - [ ] Combat feel, second pass (Bad North reference): impact effects, sound, better soldier models
-- [ ] Formation: shield wall
+- [ ] Spear Warrior charge: run at the enemy, one stronger hit, then fall back a short distance; a holding Defensive line punishes a charge
+- [ ] Move order goes to the clicked point and fights enemies in range on the way and on arrival; ranged groups walk all the way to the point
+- [ ] Stance per selection: Offensive (hits harder, loses morale faster) / Defensive (resists charges and missiles, does not pursue), light bonuses
+- [ ] Line formation drawn on the map: select, choose Line, click two points, guide preview of the line
+- [ ] Formation: shield wall (same formation system as the drawn line)
+- [ ] Open with José: select loose soldiers or whole groups (box/Shift multi-select, split a group in two?)
 - [ ] Defense flow on a test city map: attack warning, mobilise groups, contact opens the battle, reinforcements enter from the edge
 - [ ] Load test: 8×12 vs 8×12 at 60 fps on José's PC
 - [ ] Real pathfinding (now: straight lines, river crossed only at fords)
