@@ -179,7 +179,9 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Alcance igual para Slingers e Hunters (30 m). A vantagem dos Hunters é a floresta: não abrandam lá dentro e acertam mais quando disparam de lá.
 - Interface ao estilo Bad North: um estandarte por cima de cada grupo (homens, moral, estado), sem cartões em baixo. Clica-se no grupo e depois no chão para mover, ou num inimigo para atacar.
 - Pausa e câmara lenta visíveis no topo do ecrã.
-- Combate mais fluido e legível, mais perto de Bad North: estocadas visíveis, recuo de quem leva um golpe, quedas animadas. Mudanças visuais grandes mostram-se primeiro em 1–2 imagens.
+- Combate mais fluido e legível, mais perto de Bad North: por agora só uma versão leve (estocadas, recuo, quedas). Modelos e animações a sério vêm depois de afinadas as bases do combate. Mudanças visuais grandes mostram-se primeiro em 1–2 imagens.
+- Duração: batalhas de 2 a 3 minutos.
+- Ordem do protótipo: 1) alcances, ritmo, moral e controlos; 2) parede de escudos, formações e caminhos; 3) batalha de defesa com reforços e teste de carga (8 grupos de 12); 4) modelos e animações.
 - Manter: a IA a flanquear pelo outro vau.
 
 **IA inimiga e ataques do jogador**
