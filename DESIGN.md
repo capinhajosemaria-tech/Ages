@@ -242,6 +242,8 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - No ecrã de preparação escolhe-se o mapa, quem ataca (o inimigo, o jogador ou ambos), o comportamento da IA (Balanced, Aggressive, Cautious, Flanking) e a formação inicial de cada exército (Line, Wide, Deep, Wings, Left, Right, Scattered).
 - Quando defende, a IA segura as posições: os atiradores disparam dali e a infantaria ataca quem se aproxima e depois volta ao seu posto. Contra-ataca quando o atacante fica muito fraco.
 - Um grupo que foge corre para um ponto junto à sua borda, reagrupa ali se o deixarem em paz e pode voltar a combater. À terceira fuga sai da batalha de vez. Um lado sem nenhum grupo em condições de combater perde.
+- Encostas: quanto mais íngreme, mais devagar se sobe e desce (até cerca de 15% da velocidade). Quem está numa encosta íngreme leva mais dano, sobretudo de projéteis, e o estandarte diz "Climbing". Os caminhos preferem o terreno plano. Acima da inclinação máxima de cada mapa é falésia.
+- The Valley: mais largo do lado do jogador (sul) e apertado a norte. As paredes já não são falésias: sobem-se e descem-se, mas muito devagar e debaixo de fogo. Podem pôr-se atacantes lá em cima.
 - Na preparação o jogador também pode selecionar e mover as tropas inimigas, da mesma maneira que as suas, a norte da linha vermelha. A IA começa a batalha a partir dessas posições. Serve para montar cenários de teste.
 - Os estandartes passaram a marcadores pequenos (homens e moral). O nome e o estado só aparecem com o grupo selecionado ou com o rato por cima, ou quando há problemas (a vacilar, flanqueado, em fuga).
 

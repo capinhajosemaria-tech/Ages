@@ -1,5 +1,9 @@
 # Changelog
 
+## Alpha 0.1.10 — 2026-12-08
+- Steep ground is slow: the steeper the slope, the slower men climb or go down it, down to about 15% of their speed. Men on a steep slope take more damage, most of all from missiles, and their marker says Climbing. Routes prefer level ground.
+- The Valley is wide on your side (south) and narrow up north. Its walls are no longer cliffs: troops can be placed on top and climb down, but it takes a long time and they are easy targets on the way.
+
 ## Alpha 0.1.9 — 2026-12-08
 - While deploying you can also pick and move the enemy troops, the same way as yours (click, box, Line, Column, Defend, Shield Wall), north of the red line. When the battle starts, the AI holds or attacks from where you put them.
 

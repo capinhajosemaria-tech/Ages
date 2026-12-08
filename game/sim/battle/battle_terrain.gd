@@ -36,6 +36,12 @@ var valleys: Array[Dictionary] = []
 var max_slope := 1.1
 ## Cliffs (too steep) on the cache grid, and the nav grid for routing.
 var _steep := PackedByteArray()
+## Slope on the cache grid (river banks left at 0: the river rules handle them).
+var _slopes := PackedFloat32Array()
+## Climbing: speed falls from 1 at climb_from to climb_min at climb_to (rise over run).
+var climb_from := 0.3
+var climb_to := 2.2
+var climb_min := 0.15
 const NAV_STEP := 2.0
 var _nav: AStarGrid2D
 var _nav_n := 0
@@ -76,6 +82,9 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	for x: Dictionary in map.get("valleys", []):
 		t.valleys.append(x)
 	t.max_slope = float(map.get("max_slope", rules.get("max_slope", 1.1)))
+	t.climb_from = float(rules.get("climb_from", 0.3))
+	t.climb_to = float(rules.get("climb_to", 2.2))
+	t.climb_min = float(rules.get("climb_min", 0.15))
 	t._build_cache()
 	t._build_steep()
 	t._build_nav()
@@ -203,6 +212,8 @@ func _build_steep() -> void:
 	## Mark cache cells whose slope is above max_slope as cliffs.
 	_steep.resize(_cache_n * _cache_n)
 	_steep.fill(0)
+	_slopes.resize(_cache_n * _cache_n)
+	_slopes.fill(0.0)
 	for iz in range(1, _cache_n - 1):
 		for ix in range(1, _cache_n - 1):
 			var i := iz * _cache_n + ix
@@ -211,6 +222,7 @@ func _build_steep() -> void:
 				continue
 			var gx := (_cache[i + 1] - _cache[i - 1]) / (2.0 * CACHE_STEP)
 			var gz := (_cache[i + _cache_n] - _cache[i - _cache_n]) / (2.0 * CACHE_STEP)
+			_slopes[i] = sqrt(gx * gx + gz * gz)
 			if gx * gx + gz * gz > max_slope * max_slope:
 				_steep[i] = 1
 
@@ -221,6 +233,20 @@ func slope(p: Vector2) -> float:
 	var gx := (height(p + Vector2(e, 0)) - height(p - Vector2(e, 0))) / (2.0 * e)
 	var gz := (height(p + Vector2(0, e)) - height(p - Vector2(0, e))) / (2.0 * e)
 	return sqrt(gx * gx + gz * gz)
+
+
+func slope_at(p: Vector2) -> float:
+	## Fast slope from the grid (for movement every step).
+	if _slopes.is_empty():
+		return 0.0
+	var ix := clampi(roundi((p.x + half()) / CACHE_STEP), 0, _cache_n - 1)
+	var iz := clampi(roundi((p.y + half()) / CACHE_STEP), 0, _cache_n - 1)
+	return _slopes[iz * _cache_n + ix]
+
+
+func climb_mult(p: Vector2) -> float:
+	## Steep ground is slow to go up or down.
+	return lerpf(1.0, climb_min, smoothstep(climb_from, climb_to, slope_at(p)))
 
 
 func is_cliff(p: Vector2) -> bool:
@@ -250,6 +276,9 @@ func _build_nav() -> void:
 						bad += 1
 				ok = bad <= 1
 			_nav.set_point_solid(Vector2i(ix, iz), not ok)
+			if ok:
+				# Routes prefer level ground and climb only when it saves a lot of walking.
+				_nav.set_point_weight_scale(Vector2i(ix, iz), 1.0 / climb_mult(c))
 
 
 func _nav_cell(p: Vector2) -> Vector2i:
@@ -335,7 +364,7 @@ func speed_mult(p: Vector2, forest_expert := false) -> float:
 		m *= forest_speed
 	if is_ford(p):
 		m *= ford_speed
-	return m
+	return m * climb_mult(p)
 
 
 func clamp_to_map(p: Vector2, margin := 1.0) -> Vector2:

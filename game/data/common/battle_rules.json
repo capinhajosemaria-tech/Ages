@@ -97,5 +97,12 @@
   "rally_margin": 10,
   "rally_radius": 7,
   "rally_regen": 1.5,
-  "_note_r8": "Round 8 (2026-12-08, Jos\u00e9): a broken group runs to a rally point near its own edge, rallies there when left alone and can fight again; the third time it breaks (max_routs) it leaves the field. Cliffs: slopes steeper than max_slope cannot be walked."
+  "_note_r8": "Round 8 (2026-12-08, Jos\u00e9): a broken group runs to a rally point near its own edge, rallies there when left alone and can fight again; the third time it breaks (max_routs) it leaves the field. Cliffs: slopes steeper than max_slope cannot be walked.",
+  "climb_from": 0.3,
+  "climb_to": 2.2,
+  "climb_min": 0.15,
+  "climb_exposed_slope": 0.8,
+  "climb_exposed_missile": 1.4,
+  "climb_exposed_melee": 1.2,
+  "_note_r9": "Round 9 (2026-12-08, Jos\u00e9): steep ground is slow to climb (speed down to climb_min) and men on it take more damage, missiles most. Maps set max_slope; above it is a cliff."
 }

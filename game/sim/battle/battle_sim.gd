@@ -1156,6 +1156,9 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 		mult *= _r("height_damage", 1.2)
 	if time < tg.fury_until:
 		mult *= float(_ability("fury").get("taken_mult", 1.25))
+	# Bad footing on a steep slope: no formation, no shields set; easy prey, above all for missiles.
+	if terrain.slope_at(t.pos) > _r("climb_exposed_slope", 0.8):
+		mult *= _r("climb_exposed_missile", 1.4) if missile else _r("climb_exposed_melee", 1.2)
 	var dmg := maxf(1.0, base - float(tg.unit.get("armor", 0))) * mult
 	t.hp -= dmg
 	if not missile:

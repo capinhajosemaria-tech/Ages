@@ -598,15 +598,29 @@ func test_battle_maps_load_and_connect() -> void:
 		check_eq(sim.ai.posture, "attack" if m["mode"] == "defend" else "defend", "%s: enemy posture" % m["name"])
 
 
-func test_valley_has_cliff_walls() -> void:
+func test_valley_walls_are_slow_and_exposed() -> void:
+	## José (2026-12-08): the walls can be climbed, but slowly, and climbers are easy targets.
 	var sim := BattleSim.create(_data(), GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json"))
-	var cliffs := 0
-	for x in range(-40, 41, 2):
-		if not sim.terrain.walkable(Vector2(x, -15)):
-			cliffs += 1
-	check(cliffs >= 4, "cliff walls on both sides of the throat (%d)" % cliffs)
-	check(not sim.terrain.clear_line(Vector2(3, -15), Vector2(36, -15)), "nobody walks straight up the valley wall")
-	check(sim.terrain.height(Vector2(36, -15)) - sim.terrain.height(Vector2(3, -15)) > 10.0, "the valley is deep")
+	var t := sim.terrain
+	check(t.height(Vector2(36, -15)) - t.height(Vector2(3, -15)) > 10.0, "the valley is deep")
+	var slowest := 1.0
+	for x in range(5, 30):
+		slowest = minf(slowest, t.climb_mult(Vector2(x, -15)))
+	check(slowest < 0.3, "the wall is very slow to climb (%.2f)" % slowest)
+	check(t.route(Vector2(3, -15), Vector2(36, -15)).back().distance_to(Vector2(36, -15)) < 3.0, "but it can be climbed")
+	var widths: Array[int] = []
+	for z in [70.0, -75.0]:
+		var lo := INF
+		for x in range(-70, 71):
+			lo = minf(lo, t.height(Vector2(x, z)))
+		var n := 0
+		for x in range(-70, 71):
+			if t.height(Vector2(x, z)) < lo + 3.0:
+				n += 1
+		widths.append(n)
+	var floor_w := widths[0]
+	var floor_e := widths[1]
+	check(floor_w > floor_e, "wider at the south than at the north (%d vs %d m)" % [floor_w, floor_e])
 
 
 func test_defending_ai_holds_its_post() -> void:

@@ -688,6 +688,8 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Flanking")
 	if sim.time < g.fury_until:
 		parts.append("Fury")
+	if sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
+		parts.append("Climbing")
 	if g.is_ranged() and g.ammo_left() == 0:
 		parts.append("No ammo")
 	if sim.time < g.aimed_until:
