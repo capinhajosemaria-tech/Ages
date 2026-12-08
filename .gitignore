@@ -1,0 +1,10 @@
+# Godot
+.godot/
+*.import.tmp
+/build/
+# Blender backups
+*.blend1
+*.blend2
+# OS
+.DS_Store
+Thumbs.db

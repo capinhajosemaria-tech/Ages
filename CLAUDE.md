@@ -1,0 +1,52 @@
+# Ages — project guide for Claude
+
+Read this first in every session. Details live in the files it points to.
+
+## Who and how
+- The owner (José, "zé") does not program. He plays, gives feedback in **Portuguese**, and decides. Claude is game designer and developer.
+- Talk to him in Portuguese; everything inside the game (UI text, names) is in **English**.
+- Honest feedback, one or two questions when something is unclear, and suggestions.
+- **PC (Windows) only** for now. Phone never before PC is polished.
+- Before a big visual change, show 1–2 images, then roll it out.
+
+## What to read
+| File | What it is | When |
+|---|---|---|
+| `DESIGN.md` | The design (Portuguese). Copy of the base document: https://claude.ai/artifact/9VxHi8xgZFWeW8n3JqSo8D | Before changing behaviour; search it, don't read it whole |
+| `BACKLOG.md` | Open work in priority order | Start of every round |
+| `CHANGELOG.md` | What each version changed | When releasing |
+
+**One source of truth.** A new decision updates the base document (and `DESIGN.md`) the same day, with the date. Old notes are deleted, not kept beside the new ones.
+
+## Layout
+- `game/` — the Godot 4.7 project (Forward+).
+  - `sim/` — pure rules (RefCounted, no nodes), tested headless. `battle/`, `city/`, `market/`.
+  - `data/` — every game number, JSON. `common/` plus one folder per age (`era1_tribal/` …). New ages add data, not engine code.
+  - `battle/`, `world/`, `ui/` — scenes and nodes. `assets/models/<age>/<type>/` — `.glb` from Blender.
+  - `tests/` — `test_*.gd` files; every `test_*` method runs in `tests/run_tests.gd`.
+- `blender/` — source `.blend` files and `textures.py`.
+- `tools/check_godot.sh` — import + headless tests → ALL PASS / SOME CHECKS FAILED.
+
+## Working rules
+- **Rounds:** 3–6 items from `BACKLOG.md`, one round per conversation.
+- **Versions:** `Alpha 0.<milestone>.<round>` in `game/project.godot` and the export preset.
+- **Saves:** JSON with a format version; bump it when the format changes and say old saves won't load.
+- **End of round:** update `DESIGN.md` if a rule changed, `CHANGELOG.md` entry, tick `BACKLOG.md`.
+
+## Saving tokens
+Delegate routine work to the agents in `.claude/agents/`: `tester` (Haiku) for checks and exports, `finder` (Haiku) for "where is X". Keep the main conversation for design, decisions and game code.
+**Never use Fable or Mythos models** (José, 2026-11-11). **No balance bots or audits unless José asks.**
+
+## Godot lessons (from Ubbe's Saga)
+- Cloud renders use Compatibility; José's PC uses Forward+. Judge looks only on his PC.
+- Front faces are clockwise; a mesh built the other way is invisible.
+- `uniform vec2 pts[N]` from GDScript did not reach the shader; `const vec2[]` works.
+- CPUParticles3D billboard: size is set on the QuadMesh.
+- Smooth shadows: `directional_shadow/size=8192`, `soft_shadow_filter_quality=4` (already set).
+
+## Commands (from the repository root)
+```
+sh tools/check_godot.sh                         # import + tests (GODOT=/path/to/godot)
+godot --headless --path game --export-release "Windows Desktop" ../build/windows/Ages.exe
+```
+In the cloud, Godot 4.7.2 can be downloaded from the GitHub release into `~/godot-dl/` and run headless.

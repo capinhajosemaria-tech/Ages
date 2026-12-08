@@ -1,0 +1,8 @@
+{
+  "_note": "First guesses for the M1 combat prototype. Units: m, m/s, seconds. Tune by playing.",
+  "units": [
+    {"id": "spear_warrior", "name": "Spear Warriors", "role": "infantry", "hp": 100, "damage": 12, "attack_time": 1.2, "range": 1.8, "speed": 3.0, "morale": 60, "armor": 2},
+    {"id": "slinger",       "name": "Slingers",       "role": "ranged",   "hp": 70,  "damage": 8,  "attack_time": 2.0, "range": 25,  "speed": 3.2, "morale": 45, "armor": 0, "ammo": 20},
+    {"id": "hunter",        "name": "Hunters",        "role": "ranged",   "hp": 75,  "damage": 10, "attack_time": 2.4, "range": 35,  "speed": 3.4, "morale": 50, "armor": 0, "ammo": 15}
+  ]
+}

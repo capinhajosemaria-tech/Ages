@@ -1,0 +1,12 @@
+{
+  "_note": "Army sizes from DESIGN.md (proposals to tune). Population targets are rough.",
+  "eras": [
+    {"id": "tribal",      "name": "Tribal",      "folder": "era1_tribal",      "groups": 3, "group_size": 4,  "population": 30},
+    {"id": "bronze",      "name": "Bronze",      "folder": "era2_bronze",      "groups": 4, "group_size": 5,  "population": 80},
+    {"id": "iron",        "name": "Iron",        "folder": "era3_iron",        "groups": 5, "group_size": 6,  "population": 200},
+    {"id": "classical",   "name": "Classical",   "folder": "era4_classical",   "groups": 6, "group_size": 10, "population": 600},
+    {"id": "medieval",    "name": "Medieval",    "folder": "era5_medieval",    "groups": 7, "group_size": 10, "population": 1500},
+    {"id": "renaissance", "name": "Renaissance", "folder": "era6_renaissance", "groups": 7, "group_size": 12, "population": 3000},
+    {"id": "1700s",       "name": "1700s",       "folder": "era7_1700s",       "groups": 8, "group_size": 12, "population": 6000}
+  ]
+}
