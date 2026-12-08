@@ -112,7 +112,7 @@ As batalhas jogam-se em tempo real com pausa, com no máximo 8 grupos às tuas o
 
 **Regras que dão tática**
 
-- Moral: grupos flanqueados, atacados pela retaguarda ou com muitas baixas fogem. Os heróis e os estandartes seguram a moral.
+- Moral (revisto a 2026-12-08): os grupos não fogem. Lutam até morrer ou até o jogador (ou a IA) mandar retirar. A moral diz quão bem lutam: moral baixa, flanco, cerco ou grande inferioridade numérica fazem-nos bater menos e defender-se pior. Os heróis e os estandartes seguram a moral.
 - Terreno: altura dá vantagem, a floresta dá cobertura, os vaus e a lama abrandam. As muralhas e as portas são pontos de passagem obrigatórios.
 - Pedra-papel-tesoura suave: lanças vencem cavalaria, cavalaria vence tropas de alcance, alcance desgasta infantaria lenta.
 - Munição limitada para tropas de alcance. Pólvora (era 6+): recarga lenta, muito dano, fumo que tapa a visão.
@@ -175,7 +175,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 **Primeiro teste do protótipo (decidido a 2026-12-08)**
 
 - Ritmo: as tropas andam (cerca de 1,8 m/s) e só correm na carga, nos últimos metros até ao inimigo.
-- Moral mais resistente: perder um homem já não abala o grupo. Antes da fuga há um estado **Wavering** (abalado), em que o grupo luta pior; só depois foge. Cada grupo mostra a moral numa barra.
+- Moral mais resistente: perder um homem já não abala o grupo. Com moral baixa o grupo fica **Shaken** (abalado) e luta pior. Cada grupo mostra a moral numa barra.
 - Alcance igual para Slingers e Hunters (30 m). A vantagem dos Hunters é a floresta: não abrandam lá dentro e acertam mais quando disparam de lá.
 - Interface ao estilo Bad North: um estandarte por cima de cada grupo (homens, moral, estado), sem cartões em baixo. Clica-se no grupo e depois no chão para mover, ou num inimigo para atacar.
 - Pausa e câmara lenta visíveis no topo do ecrã.
@@ -244,7 +244,9 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Terreno mais realista: relevo com ruído mais natural, vales, planaltos e rampas. As encostas muito íngremes são falésias onde ninguém passa, e os caminhos contornam-nas sozinhos. Há rocha nas encostas, pedras soltas, árvores de folha e pinheiros.
 - No ecrã de preparação escolhe-se o mapa, quem ataca (o inimigo, o jogador ou ambos), o comportamento da IA (Balanced, Aggressive, Cautious, Flanking) e a formação inicial de cada exército (Line, Wide, Deep, Wings, Left, Right, Scattered).
 - Quando defende, a IA segura as posições: os atiradores disparam dali e a infantaria ataca quem se aproxima e depois volta ao seu posto. Contra-ataca quando o atacante fica muito fraco.
-- Um grupo que quebra afasta-se só um pouco da luta (cerca de 16 m, para longe do inimigo mais próximo) e reagrupa ao fim de uma contagem de cerca de 8 s, mostrada no marcador. Se lhe baterem pelas costas a contagem fica parada. À terceira fuga sai da batalha de vez. Um lado sem nenhum grupo em condições de combater perde. (Revisto a 2026-12-08: antes fugiam até à borda.)
+- (Revisto a 2026-12-08, substitui as fugas e o reagrupar.) Sem mecânica de quebrar: um grupo luta até ao último homem ou até receber ordem de retirar (Retreat, sai pela borda do seu lado). A eficácia de combate desce com a moral, com flanco ou cerco e quando o inimigo à volta é muito mais numeroso (de 1,8 para 1 até 4 para 1). Um lado sem grupos em campo perde.
+- Ataque por soldado (2026-12-08): cada soldado ataca o inimigo mais próximo que ainda não tem atacantes a mais; se o da frente está ocupado, procura um livre até ~9 m, por isso dois grupos contra um envolvem-no pela frente, lados e costas. Vale para os dois lados.
+- IA defensiva (2026-12-08): vê por onde o inimigo vai entrar (caminho de cada grupo inimigo até ao centro da posição) e põe os grupos de corpo a corpo nessas entradas, de frente para fora, a segurar (não saem a correr atrás do inimigo). Com poucos homens (~8 por entrada) defende só as entradas mais usadas. Com homens a mais deixa uma reserva no meio. Se um grupo inimigo entra e ninguém o enfrenta, manda a reserva ou metade do posto mais calmo tapar a brecha. A IA retira um grupo quase destruído (30% dos homens e moral baixa) se não estiver cercado.
 - IA com táticas mais históricas: o grosso da infantaria vai à linha de combate do jogador em terreno plano, em vez de perseguir atiradores em sítios altos. Para os atiradores em cima (por exemplo nas paredes do vale) separa um grupo grande em dois e manda um destacamento pequeno atrás deles (no máximo 2 destacamentos).
 - Encostas: quanto mais íngreme, mais devagar se sobe e desce (até cerca de 15% da velocidade). Quem está numa encosta íngreme leva mais dano, sobretudo de projéteis, e o estandarte diz "Climbing". Os caminhos preferem o terreno plano. Acima da inclinação máxima de cada mapa é falésia.
 - The Valley: mais largo do lado do jogador (sul) e apertado a norte. As paredes já não são falésias: sobem-se e descem-se, mas muito devagar e debaixo de fogo. Podem pôr-se atacantes lá em cima.

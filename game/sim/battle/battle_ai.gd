@@ -17,6 +17,12 @@ var style := "balanced"
 var plan := ""
 var plan_since := 0.0
 var fleeing := false
+## Defence: the place we hold (centre of the first posts) and its radius; entrances re-read every few s.
+var _core := Vector2.INF
+var _core_r := 10.0
+var _next_defence := 0.0
+## Entrances in use: [{"at": Vector2, "out": Vector2 (facing outwards), "men": int (foes coming)}].
+var entrances: Array = []
 var _next := 0.0
 
 
@@ -49,6 +55,16 @@ func think(sim: BattleSim) -> void:
 				foes.append(g)
 	if foes.is_empty() or mine.is_empty():
 		return
+	# A group that is nearly gone and fighting badly is pulled out to save the survivors, like the
+	# player can (no more breaking and running, zé 2026-12-08). Not when surrounded: no way out.
+	for g in mine.duplicate():
+		if g.order != "retreat" and g.alive_count() <= float(sim.rules.get("ai_retreat_left", 0.3)) * g.start_size \
+				and g.morale <= float(sim.rules.get("ai_retreat_morale", 0.25)) * g.max_morale and not sim.is_surrounded(g):
+			sim.order_retreat(g)
+			g.ai_state = "pull_out"
+			mine.erase(g)
+	if mine.is_empty():
+		return
 	if fleeing or my_n < float(sim.rules.get("ai_flee_ratio", 0.35)) * foe_n:
 		fleeing = true
 		for g in mine:
@@ -68,8 +84,7 @@ func think(sim: BattleSim) -> void:
 			plan = "assault"
 			plan_since = sim.time
 		else:
-			for g in mine:
-				_think_defender(sim, g, foes)
+			_think_defence(sim, mine, foes)
 			return
 	_choose_plan(sim, mine, foes, float(my_n) / maxf(1.0, foe_n))
 	if plan == "assault":
@@ -230,6 +245,148 @@ func _think_group(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup], expo
 	_assault(sim, g, foes)
 
 
+func _think_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup]) -> void:
+	## Hold the place (zé, 2026-12-08): find where the enemy will come in, put the melee troops on the
+	## entrances that matter (only the main one when there are too few men for all), keep a reserve,
+	## and when the enemy gets inside send the reserve, or men thinned out of a quiet post, to plug it.
+	if _core == Vector2.INF:
+		var c := Vector2.ZERO
+		for g in mine:
+			c += g.anchor
+		_core = c / mine.size()
+		_core_r = 8.0
+		for g in mine:
+			_core_r = maxf(_core_r, g.anchor.distance_to(_core) + 3.0)
+	if sim.time >= _next_defence:
+		_next_defence = sim.time + float(sim.rules.get("ai_defence_replan", 5.0))
+		_plan_defence(sim, mine, foes)
+	_patch_holes(sim, mine, foes)
+	for g in mine:
+		_think_defender(sim, g, foes)
+
+
+func _entry_point(sim: BattleSim, from: Vector2) -> Vector2:
+	## Where a route from "from" to the core first comes within the core radius.
+	if from.distance_to(_core) <= _core_r:
+		return from
+	var prev := from
+	for p in sim.terrain.route(from, _core):
+		if p.distance_to(_core) <= _core_r:
+			# Walk back along the last leg to the circle.
+			var a := prev
+			var b := p
+			for i in 12:
+				var m := (a + b) * 0.5
+				if m.distance_to(_core) > _core_r:
+					a = m
+				else:
+					b = m
+			return b
+		prev = p
+	return _core
+
+
+func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup]) -> void:
+	# Entrances: where each enemy group's way in meets our ground, merged when close together.
+	entrances.clear()
+	for f in foes:
+		var e := _entry_point(sim, f.centroid())
+		var merged := false
+		for x: Dictionary in entrances:
+			if (x["at"] as Vector2).distance_to(e) < float(sim.rules.get("ai_entrance_merge", 12)):
+				x["men"] = int(x["men"]) + f.alive_count()
+				merged = true
+				break
+		if not merged:
+			entrances.append({"at": e, "men": f.alive_count()})
+	entrances.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["men"]) > int(b["men"]))
+	var melee: Array[BattleGroup] = []
+	var men := 0
+	for g in mine:
+		if not g.is_ranged() and g.ai_role != "patch" and g.ai_role != "detach":
+			melee.append(g)
+			men += g.alive_count()
+	if melee.is_empty() or entrances.is_empty():
+		return
+	# Too few men for every entrance: hold the busiest ones only.
+	var per := float(sim.rules.get("ai_men_per_entrance", 8))
+	var k := clampi(int(men / per), 1, mini(entrances.size(), melee.size()))
+	# A reserve stays in the middle when there are men to spare.
+	melee.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.alive_count() > b.alive_count())
+	var reserve: BattleGroup = null
+	if melee.size() > k and men >= per * (k + 1):
+		reserve = melee.pop_back()
+	var load := []
+	for i in k:
+		load.append(0)
+	for g in melee:
+		# The entrance with the most enemy men per defender, nearest first on ties.
+		var best := 0
+		var best_score := -INF
+		for i in k:
+			var e: Dictionary = entrances[i]
+			var score: float = float(e["men"]) / (1.0 + float(load[i])) - g.anchor.distance_to(e["at"]) * 0.05
+			if score > best_score:
+				best_score = score
+				best = i
+		load[best] = int(load[best]) + g.alive_count()
+		var at: Vector2 = entrances[best]["at"]
+		var out := (at - _core).normalized() if at.distance_to(_core) > 0.5 else -sim.edge_dir(team)
+		# Stand just inside the entrance, facing out; several groups at one entrance stand side by side.
+		var post := at - out * 2.0
+		var n_here := int(load[best] / maxf(1, g.alive_count())) - 1
+		if n_here > 0:
+			post += Vector2(-out.y, out.x) * (6.0 * n_here * (1 if n_here % 2 == 1 else -1))
+		g.ai_post = sim.terrain.reachable_toward(post, _core)
+		g.ai_post_face = out
+		g.ai_role = "hold"
+	if reserve != null:
+		reserve.ai_post = _core
+		reserve.ai_post_face = (entrances[0]["at"] - _core).normalized() if entrances[0]["at"].distance_to(_core) > 0.5 else -sim.edge_dir(team)
+		reserve.ai_role = "reserve"
+
+
+func _patch_holes(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup]) -> void:
+	## An enemy group inside our ground that none of our melee troops is fighting: plug the hole.
+	for f in foes:
+		if f.centroid().distance_to(_core) > _core_r - 2.0:
+			continue
+		var met := false
+		for g in mine:
+			if not g.is_ranged() and g.target_group == f and g.order == "attack":
+				met = true
+		if met:
+			continue
+		var plug: BattleGroup = null
+		for g in mine:
+			if g.ai_role == "reserve":
+				plug = g
+		if plug == null:
+			# Thin the quietest post: half of its men go.
+			var quiet: BattleGroup = null
+			var quiet_foes := INF
+			for g in mine:
+				if g.is_ranged() or g.ai_role != "hold" or g.alive_count() < int(sim.rules.get("ai_split_min", 8)):
+					continue
+				var near := 0
+				for o in foes:
+					if o.centroid().distance_to(g.anchor) < 12.0:
+						near += o.alive_count()
+				if near < quiet_foes:
+					quiet_foes = near
+					quiet = g
+			if quiet != null:
+				plug = sim.split_group(quiet)
+				if plug != null:
+					mine.append(plug)
+		if plug == null:
+			continue
+		plug.ai_role = "patch"
+		plug.ai_post = _core
+		plug.ai_state = "patch"
+		_attack(sim, plug, f)
+
+
 func _think_defender(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> void:
 	## Hold the post: missile troops shoot from it, melee troops strike whatever comes close and go back.
 	if g.ai_post == Vector2.INF:
@@ -265,7 +422,17 @@ func _think_defender(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -
 					sim.use_ability(g, id, target)
 					break
 		return
-	if near_d < guard:
+	if g.ai_role == "patch":
+		if g.order == "attack" and g.target_group != null and g.target_group.can_fight():
+			return
+		g.ai_role = "reserve"
+	if g.ai_role in ["hold", "reserve"]:
+		# Stand: the men strike whatever comes within reach of the post, nobody runs out.
+		if near_d < _core_r * 0.5 + 3.0 and g.ai_role == "reserve" and near.centroid().distance_to(_core) < _core_r:
+			_attack(sim, g, near)
+			g.ai_state = "strike"
+			return
+	elif near_d < guard:
 		if g.shield_wall:
 			sim.use_ability(g, "shield_wall")
 		_attack(sim, g, near)
@@ -277,7 +444,7 @@ func _think_defender(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -
 		sim.order_move(g, g.ai_post, g.ai_post_face)
 		g.ai_state = "return"
 		return
-	if g.stance != "defensive":
+	if g.stance != "defensive" or g.order != "hold":
 		sim.order_defend(g)
 	if sim.time - g.last_hit < 2.0 and not g.shield_wall and sim.can_use(g, "shield_wall") == "":
 		sim.use_ability(g, "shield_wall")

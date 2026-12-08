@@ -49,6 +49,11 @@ var hidden_until := -1.0
 var fury_until := -1.0
 ## Times this group broke. The first breaks end at a rally point near its own edge; the last one leaves the field.
 var routs := 0
+## How well the group fights now (1 = full strength): lower with low morale, when flanked or
+## surrounded and when badly outnumbered nearby. Scales the blows it deals and takes.
+var fight := 1.0
+## Enemy men per man of ours near the group (updated with fight).
+var outnum := 0.0
 ## General advance: direction and the shared walking speed of the whole line.
 var advance_dir := Vector2.ZERO
 var advance_speed := 0.0

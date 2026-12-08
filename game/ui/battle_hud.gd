@@ -21,11 +21,11 @@ const BAR_WIDTH := 96.0
 const MARKER_BAR := 30.0
 const ORDERS := [
 	["defend", "H", "Defend", "Stand firm and brace: much stronger against charges, never chases."],
-	["retreat", "R", "Retreat", "Fall back to your edge of the field, out of the fight."],
+	["retreat", "R", "Retreat", "Leave the field by your own edge. Groups never break and run: this is the only way to save the survivors."],
 	["line", "L", "Line", "Click two points on the ground to draw a line."],
 	["column", "C", "Column", "Click two points for a column: narrow, good for fords and paths."],
 	["advance", "Z", "Advance / Stop", "The selected groups walk slowly forward together, keeping the line; missile troops shoot as they go. Each group stops when it meets the enemy. Press again to halt. With nothing selected, Z moves your whole army."],
-	["flank", "B", "Flank", "Then click an enemy: go wide round its side and hit it from the flank or the rear. A group struck from two sides loses morale fast."],
+	["flank", "B", "Flank", "Then click an enemy: go wide round its side and hit it from the flank or the rear. A group struck from two sides fights much worse."],
 	["split", "X", "Split", "Split the group in two."],
 	["rank", "K", "Rank (test)", "Prototype only: change rank Recruit > Veteran > Elite."],
 ]
@@ -684,8 +684,12 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("SURROUNDED")
 	elif sim.is_flanked(g):
 		parts.append("Flanked!")
+	if g.outnum >= float(sim.rules.get("outnumber_from", 1.8)):
+		parts.append("Outnumbered")
 	if sim.is_wavering(g):
-		parts.append("Wavering")
+		parts.append("Shaken")
+	if g.fight < 0.9:
+		parts.append("fights at %d%%" % roundi(g.fight * 100.0))
 	if g.charging:
 		parts.append("Charging")
 	elif g.shield_wall:

@@ -57,7 +57,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Four bigger test maps (2 defence, 2 attack) with valleys, plateaus, ramps, cliffs and rocks
 - [x] Setup options: who attacks, AI behaviour, starting formation per army
 - [x] Defending AI (holds posts, strikes what comes close, counter-attacks when strong)
-- [x] Broken groups rally at their edge; the third break is final
+- [x] Broken groups rally at their edge; the third break is final (replaced in 0.1.15: no breaking, fight worse instead)
 - [x] Small group markers instead of big banners
 - [x] Place the enemy troops during deployment (José, 2026-12-08)
 - [ ] José plays Alpha 0.1.9 on the four maps

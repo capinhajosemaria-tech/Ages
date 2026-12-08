@@ -109,24 +109,61 @@ func test_side_of_attack() -> void:
 	check_eq(sim.side_of_attack(g, Vector2(0, 24)), 2, "behind")
 
 
-func test_rout_and_flee() -> void:
-	## José (2026-12-08): a broken group runs a little way, regroups after a countdown; the third break is final.
+func test_no_breaking_but_fight_worse() -> void:
+	## zé (2026-12-08): no breaking and running. A group fights on at no morale, only worse;
+	## surrounded or badly outnumbered it fights worse still.
 	var sim := _duel_sim()
-	var g := sim.add_group(BattleSim.PLAYER, _data().units["slinger"], Vector2(0, 30), 6)
-	sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(20, 30), 6)
-	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -40), 6)
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 30), 6)
+	sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, -40), 6)
+	var fresh := sim.fight_mult(g)
 	g.morale = 0.0
-	sim.step(sim.tick)
-	check_eq(g.state, "routing", "no morale means rout")
-	sim.run(4)
-	check_eq(g.state, "routing", "still broken during the countdown")
-	sim.run(6)
-	check_eq(g.state, "ready", "regrouped after a few seconds")
-	check(g.anchor.distance_to(Vector2(0, 30)) < 25.0, "only a short way from where it broke")
-	g.routs = 2
+	sim.run(3)
+	check_eq(g.state, "ready", "no morale is no rout")
+	check(g.can_fight(), "it still fights")
+	var low := sim.fight_mult(g)
+	check(low < fresh, "but worse (%.2f vs %.2f)" % [low, fresh])
+	g.hit_from = [sim.time, sim.time, -100.0]
+	check(sim.fight_mult(g) < low, "and worse again when surrounded")
+	var mob := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 36), 24)
+	check(sim.outnumbered(g) > 3.0, "outnumbered 4 to 1")
+	g.hit_from = [-100.0, -100.0, -100.0]
+	check(sim.fight_mult(g) < low, "a crowd of enemies around makes it fight worse")
+	mob.state = "dead"
+
+
+func test_two_groups_wrap_round_one() -> void:
+	## zé (2026-12-08): men attack the nearest enemy nobody is fully fighting yet, so two groups sent
+	## at one spread over its front, sides and back.
+	var sim := _duel_sim()
+	var d := _data()
+	var e := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 10), 8)
+	e.morale = 10000.0
+	sim.order_hold(e)
+	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-3, 24), 10)
+	var b := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(3, 24), 10)
+	sim.order_attack(a, e)
+	sim.order_attack(b, e)
+	var sides := [false, false, false]
+	for i in 30:
+		sim.run(0.5)
+		for k in 3:
+			if sim.time - float(e.hit_from[k]) < 0.6:
+				sides[k] = true
+	check(sides[0] and (sides[1] or sides[2]), "struck from the front and from a side or behind %s" % [sides])
+
+
+func test_ai_pulls_out_a_beaten_group() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	sim.ai = BattleAI.new(BattleSim.ENEMY)
+	var g := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, -20), 10)
+	sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 30), 10)
+	for i in 8:
+		g.soldiers[i].alive = false
 	g.morale = 0.0
-	sim.run(40)
-	check_eq(g.state, "gone", "the third break takes it off the field")
+	sim.ai.think(sim)
+	check_eq(g.order, "retreat", "two men left and no morale: the AI pulls them out")
 
 
 func test_slingers_use_ammo() -> void:
@@ -626,6 +663,8 @@ func test_valley_walls_are_slow_and_exposed() -> void:
 
 
 func test_defending_ai_holds_its_post() -> void:
+	## zé (2026-12-08): the defender holds its ground: its men stay on the hill while the enemy comes,
+	## standing on the way in instead of running out to meet him.
 	var d := _data()
 	var units := {}
 	for u: Dictionary in d.rosters["tribal"]:
@@ -633,9 +672,30 @@ func test_defending_ai_holds_its_post() -> void:
 	var base := GameData.read_json(GameData.DATA_DIR + "/common/maps/hill_fort.json")
 	var sim := BattleSim.create(d, BattleSetup.build(base, units, base["armies"]))
 	sim.start_battle()
-	var start := sim.groups_of(BattleSim.ENEMY)[0].anchor
-	sim.run(30)
-	check(sim.groups_of(BattleSim.ENEMY)[0].anchor.distance_to(start) < 4.0, "defenders stay in the fort while nobody comes")
+	sim.run(40)
+	var core: Vector2 = sim.ai._core
+	var ok := true
+	for g in sim.groups_of(BattleSim.ENEMY):
+		ok = ok and g.anchor.distance_to(core) < sim.ai._core_r + 4.0
+	check(ok, "defenders stay in the fort while the enemy comes")
+	check(not sim.ai.entrances.is_empty(), "it knows where the enemy will come in")
+
+
+func test_defence_holds_the_main_way_in_when_short() -> void:
+	## Too few men for every entrance: hold the busiest one; an enemy inside gets plugged.
+	var sim := _duel_sim()
+	var d := _data()
+	sim.ai = BattleAI.new(BattleSim.ENEMY)
+	sim.ai.posture = "defend"
+	var g := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, -30), 12)
+	var big := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-40, 30), 20)
+	sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(40, 30), 4)
+	sim.start_battle()
+	sim.ai.think(sim)
+	check_eq(g.ai_role, "hold", "the group holds an entrance")
+	var main: Vector2 = sim.ai.entrances[0]["at"]
+	check(g.ai_post.distance_to(main) < 8.0, "the one where most enemies come (%s, post %s)" % [main, g.ai_post])
+	check(big.alive_count() == 20, "sanity")
 
 
 func test_starting_formations() -> void:

@@ -1,5 +1,12 @@
 # Changelog
 
+## Alpha 0.1.15 — 2026-12-08
+- No more breaking and running: groups fight to the last man, or until you (or the AI) order them to retreat. Morale now decides how well a group fights. Low morale, a flank or rear attack, being surrounded or being badly outnumbered make it strike weaker and guard worse. The marker shows "Shaken", "Outnumbered" and "fights at N%".
+- Men pick their own foe: the nearest enemy who is not already fought by as many men as can reach him. When the front is busy they go round, so two groups sent at one wrap round its sides and back. This works for both sides.
+- The defending AI holds its ground. It works out where your groups will come in, stands on those entrances facing out instead of running out to meet you, holds only the main way in when it has too few men, keeps a reserve, and plugs a breach with the reserve or with half of its quietest post.
+- The AI pulls a nearly destroyed group out of the fight, as you can.
+- A man who gets wedged and makes no progress steps aside for a moment and finds another way.
+
 ## Alpha 0.1.14 — 2026-12-08
 - Men no longer get stuck at cliff rims. The route map used to let a path cut across thin bits of cliff that men can't walk, so they stood still at the edge; now a route only uses ground that is clear all the way, men slide along a cliff instead of stopping, and formation places past a cliff edge are pulled back onto the men's side.
 

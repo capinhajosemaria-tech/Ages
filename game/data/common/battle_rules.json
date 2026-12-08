@@ -107,5 +107,22 @@
   "_note_r13": "Alpha 0.1.13 (2026-12-08, z\u00e9): the height grid is blurred terrain_smooth_passes times; cliff patches under cliff_min_cells (0.5 m cells) become slope and open ledges under pocket_min_cells shut in by cliffs become cliff, so men don't snag on slopes.",
   "terrain_smooth_passes": 2,
   "cliff_min_cells": 80,
-  "pocket_min_cells": 400
+  "pocket_min_cells": 400,
+  "_note_r15": "Alpha 0.1.15 (2026-12-08, z\u00e9): no breaking and running (routs 0): groups fight to the last man or until ordered off. fight = how well a group fights: lerp(fight_low_morale, 1, morale share), times surrounded_fight / flanked_fight, times down to outnumber_fight as nearby foes per friend go from outnumber_from to outnumber_to (within outnumber_radius m); floor fight_min. Blows dealt scale with fight, blows taken with 1 + (1 - fight) * weak_taken; shots slow by 1/sqrt(fight). Men whose foe is fully engaged look wrap_radius m for a free one (they spread round sides and back). AI: pulls out a group at ai_retreat_left of its men and ai_retreat_morale; defending, it reads entrances every ai_defence_replan s, holds the busiest ones with ai_men_per_entrance men each, keeps a reserve and plugs breaches (reserve first, else half of the quietest post).",
+  "routs": 0,
+  "fight_low_morale": 0.6,
+  "surrounded_fight": 0.7,
+  "flanked_fight": 0.88,
+  "outnumber_fight": 0.65,
+  "outnumber_from": 1.8,
+  "outnumber_to": 4.0,
+  "outnumber_radius": 10.0,
+  "fight_min": 0.3,
+  "weak_taken": 0.5,
+  "wrap_radius": 9.0,
+  "ai_retreat_left": 0.3,
+  "ai_retreat_morale": 0.25,
+  "ai_defence_replan": 5.0,
+  "ai_men_per_entrance": 8,
+  "ai_entrance_merge": 12
 }

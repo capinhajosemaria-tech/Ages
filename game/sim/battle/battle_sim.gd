@@ -466,8 +466,10 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 			_rally(g)
 		return
 	if g.morale <= 0.0:
-		_start_rout(g)
-		return
+		if _r("routs", 0.0) > 0.0:
+			_start_rout(g)
+			return
+		g.morale = 0.0
 	if time - g.last_hit > 3.0:
 		g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * dt)
 	# Attacked from the side or behind: morale drains every second; worst when surrounded.
@@ -475,6 +477,8 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		g.morale -= _r("surrounded_morale", 4.0) * dt
 	elif is_flanked(g):
 		g.morale -= _r("flanked_morale", 1.5) * dt
+	g.morale = maxf(g.morale, 0.0)
+	g.fight = fight_mult(g)
 	var was_wavering := is_wavering(g)
 	if g.charging and (time > g.charge_until or g.order != "attack" or not _charge_left(g)):
 		g.charging = false
@@ -783,6 +787,38 @@ func _charge_left(g: BattleGroup) -> bool:
 	return false
 
 
+func fight_mult(g: BattleGroup) -> float:
+	## zé (2026-12-08): no breaking and running; a group fights to the last man or until ordered off,
+	## but low morale, a flank or rear attack, being surrounded or badly outnumbered make it fight worse.
+	var f := lerpf(_r("fight_low_morale", 0.6), 1.0, clampf(g.morale / maxf(1.0, g.max_morale), 0.0, 1.0))
+	if is_surrounded(g):
+		f *= _r("surrounded_fight", 0.7)
+	elif is_flanked(g):
+		f *= _r("flanked_fight", 0.88)
+	var ratio := outnumbered(g)
+	g.outnum = ratio
+	f *= lerpf(1.0, _r("outnumber_fight", 0.65), smoothstep(_r("outnumber_from", 1.8), _r("outnumber_to", 4.0), ratio))
+	return clampf(f, _r("fight_min", 0.3), 1.0)
+
+
+func outnumbered(g: BattleGroup) -> float:
+	## Enemy men near the group (within outnumber_radius of its centre) per man of ours near it.
+	var c := g.centroid()
+	var r2 := _r("outnumber_radius", 10.0) ** 2
+	var foes := 0
+	var friends := 0
+	for o in groups:
+		if not o.can_fight():
+			continue
+		for x in o.soldiers:
+			if x.on_field() and x.pos.distance_squared_to(c) < r2:
+				if o.team == g.team:
+					friends += 1
+				else:
+					foes += 1
+	return float(foes) / maxf(1.0, friends)
+
+
 func is_wavering(g: BattleGroup) -> bool:
 	## Shaken but still fighting: hits harder to land, slower blows. Comes before the rout.
 	return g.state == "ready" and g.morale < _r("waver_fraction", 0.35) * g.max_morale
@@ -909,7 +945,10 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		return
 	# Only a few can strike one man at once: the rest wait behind or look for a free enemy.
 	if _engaged.get(enemy.get_instance_id(), 0) >= _attack_cap(enemy, s.pos):
-		var free := _free_enemy(s, maxf(_reach(g) + 2.5, 3.0))
+		# Attacking: look further for a man nobody is fighting yet, so the men spread round the
+		# enemy's sides and back instead of queueing at its front.
+		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard"] else maxf(_reach(g) + 2.5, 3.0)
+		var free := _free_enemy(s, look)
 		if free == null:
 			s.facing = (enemy.pos - s.pos).normalized()
 			if s.pos.distance_to(enemy.pos) > _reach(g) + 1.6:
@@ -927,9 +966,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 			if g.is_ranged():
 				dmg *= _r("ranged_melee_damage", 0.5)
 			s.cooldown = float(g.unit.get("attack_time", 1.2))
-			if is_wavering(g):
-				dmg *= _r("waver_damage", 0.7)
-				s.cooldown *= _r("waver_attack_time", 1.3)
+			dmg *= g.fight
 			if s.crowd >= int(_r("crowd_limit", 4)):
 				s.cooldown *= _r("crowd_attack_time", 1.3)
 			if g.unit.get("anti_cavalry", false) and enemy.group.unit.get("role", "") == "cavalry":
@@ -1005,6 +1042,9 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 		return
 	var step := minf(dist, speed * _terrain_speed(groups[s.gid], s.pos) * dt)
 	var dir := _sidestep(s, d / dist)
+	if time < s.unstick_until:
+		dir = s.unstick_dir
+	var before := s.pos
 	var np := s.pos + dir * step
 	if terrain.walkable(np) or not terrain.walkable(s.pos):
 		s.pos = np
@@ -1015,6 +1055,15 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 			if terrain.walkable(tp):
 				s.pos = tp
 				break
+	# Not getting anywhere for a while (wedged between men or against a rock): step aside briefly.
+	if dist > 1.0 and s.pos.distance_to(before) < step * 0.2:
+		s.stuck += dt
+		if s.stuck > _r("stuck_time", 1.5):
+			s.stuck = 0.0
+			s.unstick_dir = (d / dist).rotated(PI * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0))
+			s.unstick_until = time + _r("unstick_time", 0.6)
+	else:
+		s.stuck = maxf(0.0, s.stuck - dt)
 	if dist > 0.3:
 		s.facing = dir
 
@@ -1136,9 +1185,7 @@ func _shoot_target(s: BattleSoldier, g: BattleGroup) -> BattleSoldier:
 
 func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier, bonus := 0.0) -> void:
 	s.ammo -= 1
-	s.cooldown = float(g.unit.get("attack_time", 2))
-	if is_wavering(g):
-		s.cooldown *= _r("waver_attack_time", 1.3)
+	s.cooldown = float(g.unit.get("attack_time", 2)) / sqrt(g.fight)
 	if time < g.rapid_until:
 		s.cooldown *= float(_ability("rapid_fire").get("attack_time", 0.5))
 	g.hidden_until = -1.0
@@ -1217,6 +1264,8 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 	# Bad footing on a steep slope: no formation, no shields set; easy prey, above all for missiles.
 	if terrain.slope_at(t.pos) > _r("climb_exposed_slope", 0.8):
 		mult *= _r("climb_exposed_missile", 1.4) if missile else _r("climb_exposed_melee", 1.2)
+	# A group fighting badly (low morale, flanked, outnumbered) also guards itself badly.
+	mult *= 1.0 + (1.0 - tg.fight) * _r("weak_taken", 0.5)
 	var dmg := maxf(1.0, base - float(tg.unit.get("armor", 0))) * mult
 	t.hp -= dmg
 	if not missile:
