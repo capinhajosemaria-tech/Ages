@@ -1,6 +1,7 @@
 extends Node3D
 ## M1 combat prototype scene: draws a BattleSim (blockout art) and turns input into orders.
-## Bad North style control: click a group (banner or soldier), then click the ground or an enemy.
+## Bad North style control: click a group (banner or soldier) or drag a box round several,
+## then click the ground to move there or an enemy to attack it.
 
 const SETUP_PATH := "res://data/common/test_battle.json"
 const SPEEDS := {"pause": 0.0, "slow": 0.3, "normal": 1.0}
@@ -103,6 +104,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_order("line")
 			KEY_C:
 				_on_order("column")
+			KEY_X:
+				_on_order("split")
 			KEY_ESCAPE:
 				selected.clear()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
@@ -110,6 +113,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				var mine := sim.groups_of(BattleSim.PLAYER)
 				if i < mine.size():
 					_select(mine[i], key.shift_pressed)
+	elif event is InputEventMouseMotion and _press_ground != null:
+		var mm := event as InputEventMouseMotion
+		if mm.position.distance_to(_press_screen) > DRAG_PIXELS:
+			_hud.set_box(Rect2(_press_screen, mm.position - _press_screen).abs())
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
@@ -125,18 +132,33 @@ func _unhandled_input(event: InputEvent) -> void:
 func _left_release(mb: InputEventMouseButton) -> void:
 	var from: Variant = _press_ground
 	_press_ground = null
+	_hud.set_box(Rect2())
+	if mb.position.distance_to(_press_screen) > DRAG_PIXELS:
+		_box_select(Rect2(_press_screen, mb.position - _press_screen).abs(), mb.shift_pressed)
+		return
 	if from == null:
 		return
-	var dragged := mb.position.distance_to(_press_screen) > DRAG_PIXELS
-	if not dragged:
-		var g := _group_at(from)
-		if g != null:
-			_on_banner(g, mb.shift_pressed)
-			return
-	if selected.is_empty():
+	var g := _group_at(from)
+	if g != null:
+		_on_banner(g, mb.shift_pressed)
 		return
-	var to: Variant = _camera.ground_point(mb.position, sim.terrain.height) if dragged else null
-	_give_move(from, to)
+	if not selected.is_empty():
+		_give_move(from, null)
+
+
+func _box_select(box: Rect2, add: bool) -> void:
+	## Every group of yours with a soldier inside the box.
+	if not add:
+		selected.clear()
+	for g in sim.groups_of(BattleSim.PLAYER):
+		if not g.can_fight() or g in selected:
+			continue
+		for s in g.soldiers:
+			if s.on_field():
+				var world := _pos3(s.pos, 0.8)
+				if not _camera.camera.is_position_behind(world) and box.has_point(_camera.camera.unproject_position(world)):
+					selected.append(g)
+					break
 
 
 func _give_move(from: Vector2, to: Variant) -> void:
@@ -217,6 +239,13 @@ func _on_order(o: String) -> void:
 		"line", "column":
 			for g in selected:
 				sim.set_formation(g, o)
+		"split":
+			var added: Array[BattleGroup] = []
+			for g in selected:
+				var ng := sim.split_group(g)
+				if ng != null:
+					added.append(ng)
+			selected.append_array(added)
 
 
 # --- Building the scene ----------------------------------------------------------
@@ -378,6 +407,8 @@ func _build_group(g: BattleGroup) -> void:
 	var weapon := BoxMesh.new()
 	weapon.size = Vector3(0.05, 0.05, 2.2) if not g.is_ranged() else Vector3(0.04, 0.04, 0.7)
 	for s in g.soldiers:
+		if _soldier_views.has(s):
+			continue
 		var root := Node3D.new()
 		var pivot := Node3D.new()
 		root.add_child(pivot)
@@ -509,6 +540,12 @@ func _update_views(delta: float, sim_dt: float) -> void:
 
 
 func _on_event(e: Dictionary) -> void:
+	if e["type"] == "split":
+		var ng: BattleGroup = e["new"]
+		_build_group(ng)
+		_hud.add_group(ng)
+		_hud.rebuild_group(e["group"])
+		return
 	if e["type"] == "hit":
 		var v: Variant = _soldier_views.get(e["soldier"])
 		if v != null:

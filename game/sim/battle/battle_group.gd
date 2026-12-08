@@ -14,8 +14,8 @@ var facing := Vector2(0, -1)
 var desired_facing := Vector2(0, -1)
 var formation := "line"
 
-## hold, move, attack, retreat, rout
-var order := "hold"
+## guard (stand, but attack enemies that come close), hold (stand firm), move, attack, retreat, rout
+var order := "guard"
 var waypoints: Array[Vector2] = []
 var end_facing := Vector2.ZERO
 ## Weak, because two groups often target each other.
@@ -33,6 +33,8 @@ var state := "ready"
 var last_hit := -100.0
 ## True while a melee group runs the last metres at its target.
 var charging := false
+## Time any soldier of the group last fought in melee.
+var last_contact := -100.0
 var kills := 0
 
 ## Enemy AI notes.

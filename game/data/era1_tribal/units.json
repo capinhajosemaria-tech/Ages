@@ -17,7 +17,11 @@
         "stone",
         "hides"
       ],
-      "note": "line infantry, stops charges"
+      "note": "line infantry, stops charges",
+      "charge": {
+        "damage_mult": 2.0,
+        "fallback": 2.5
+      }
     },
     {
       "id": "slinger",

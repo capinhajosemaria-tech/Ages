@@ -23,6 +23,7 @@ var _result: PanelContainer
 var _result_text: Label
 var _banner_layer: Control
 var _banners: Dictionary = {}
+var _box: Panel
 
 
 func _ready() -> void:
@@ -68,7 +69,7 @@ func _ready() -> void:
 	var orow := HBoxContainer.new()
 	orow.alignment = BoxContainer.ALIGNMENT_CENTER
 	obox.add_child(orow)
-	for spec in [["Hold [H]", "hold"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"]]:
+	for spec in [["Hold [H]", "hold"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"], ["Split [X]", "split"]]:
 		var b := Button.new()
 		b.text = spec[0]
 		b.focus_mode = Control.FOCUS_NONE
@@ -76,13 +77,23 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: order_pressed.emit(o))
 		orow.add_child(b)
 	var hint := Label.new()
-	hint.text = "Click the ground to move · click an enemy to attack · drag to move and face · right click to deselect"
+	hint.text = "Click the ground to move there · click an enemy to attack · Hold stands firm and braces against charges · right click deselects"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.8, 0.8, 0.75))
 	obox.add_child(hint)
 
-	_help = _outlined_label("Click a banner or a soldier to select · keys 1–8 · WASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
+	_help = _outlined_label("Click a banner or soldier, or drag a box, to select (Shift adds) · keys 1–8 · WASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
 	root.add_child(_help)
+
+	_box = Panel.new()
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box_style := StyleBoxFlat.new()
+	box_style.bg_color = Color(1, 0.9, 0.4, 0.08)
+	box_style.border_color = Color(1, 0.9, 0.4, 0.9)
+	box_style.set_border_width_all(1)
+	_box.add_theme_stylebox_override("panel", box_style)
+	_box.visible = false
+	root.add_child(_box)
 
 	_result = _panel(root)
 	_result.visible = false
@@ -128,6 +139,26 @@ func setup(sim: BattleSim) -> void:
 	_result.visible = false
 	for g in sim.groups:
 		_banners[g] = _make_banner(g)
+
+
+func add_group(g: BattleGroup) -> void:
+	## A group that appears mid-battle (a split, later reinforcements).
+	if not _banners.has(g):
+		_banners[g] = _make_banner(g)
+
+
+func rebuild_group(g: BattleGroup) -> void:
+	## New banner for a group whose size changed (after a split).
+	if _banners.has(g):
+		(_banners[g]["root"] as Control).queue_free()
+	_banners[g] = _make_banner(g)
+
+
+func set_box(rect: Rect2) -> void:
+	## The selection box while dragging; an empty rect hides it.
+	_box.visible = rect.size != Vector2.ZERO
+	_box.position = rect.position
+	_box.size = rect.size
 
 
 func _make_banner(g: BattleGroup) -> Dictionary:
@@ -195,7 +226,7 @@ func _process(_delta: float) -> void:
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
 	_orders.position = Vector2((view.x - _orders.size.x) * 0.5, view.y - _orders.size.y - 12)
 	_result.position = (view - _result.size) * 0.5
-	_help.position = Vector2(14, view.y - _help.size.y - 8)
+	_help.position = Vector2(14, 32)
 
 
 func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D) -> void:
@@ -271,6 +302,8 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Wavering")
 	if g.charging:
 		parts.append("Charging")
+	elif g.order == "hold":
+		parts.append("Holding")
 	elif g.order == "move":
 		parts.append("Moving")
 	elif g.order == "retreat":

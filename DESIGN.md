@@ -184,6 +184,13 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Ordem do protótipo: 1) alcances, ritmo, moral e controlos; 2) parede de escudos, formações e caminhos; 3) batalha de defesa com reforços e teste de carga (8 grupos de 12); 4) modelos e animações.
 - Manter: a IA a flanquear pelo outro vau.
 
+**Controlos e ordens (decidido a 2026-12-08)**
+
+- Seleção por grupos inteiros: vários de uma vez, arrastando uma caixa ou com Shift. Um grupo pode dividir-se em dois. A moral e os flancos continuam a contar por grupo.
+- Mover: o grupo vai até ao ponto clicado e combate os inimigos que encontrar pelo caminho e à chegada. Os atiradores vão até ao fim, mesmo que tenham alcance antes.
+- Carga dos Spear Warriors: correm para o inimigo, dão um golpe mais forte e recuam um pouco. Uma linha parada, de frente para a carga, aguenta-a melhor e castiga quem carrega, por isso carregar nem sempre é o melhor.
+- A seguir, com a parede de escudos: postura ofensiva ou defensiva por seleção, com bónus ligeiros, e a linha desenhada no mapa com dois cliques e uma linha-guia.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

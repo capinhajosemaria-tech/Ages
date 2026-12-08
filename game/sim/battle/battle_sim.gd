@@ -120,11 +120,58 @@ func order_attack(g: BattleGroup, target: BattleGroup) -> void:
 
 
 func order_hold(g: BattleGroup) -> void:
+	## Stand firm: fight only what reaches the formation. Braces against charges.
 	if not g.can_fight():
 		return
 	g.order = "hold"
 	g.target_group = null
 	g.waypoints.clear()
+
+
+func order_guard(g: BattleGroup) -> void:
+	## Stand, but go for melee enemies that come within guard_radius. What a group does after a move.
+	if not g.can_fight():
+		return
+	g.order = "guard"
+	g.target_group = null
+	g.waypoints.clear()
+
+
+func split_group(g: BattleGroup) -> BattleGroup:
+	## Split a group in two halves side by side. Returns the new group, or null if too small.
+	if not g.can_fight() or g.alive_count() < 2:
+		return null
+	var alive: Array[BattleSoldier] = []
+	for s in g.soldiers:
+		if s.on_field():
+			alive.append(s)
+	var right := Vector2(-g.facing.y, g.facing.x)
+	alive.sort_custom(func(a: BattleSoldier, b: BattleSoldier) -> bool: return a.pos.dot(right) < b.pos.dot(right))
+	var moving := alive.slice(alive.size() / 2)
+	var ng := BattleGroup.new()
+	ng.id = groups.size()
+	ng.team = g.team
+	ng.unit = g.unit
+	ng.formation = g.formation
+	ng.facing = g.facing
+	ng.desired_facing = g.facing
+	ng.max_morale = g.max_morale
+	ng.morale = g.morale
+	ng.last_hit = g.last_hit
+	for s: BattleSoldier in moving:
+		g.soldiers.erase(s)
+		s.group = ng
+		ng.soldiers.append(s)
+	ng.start_size = ng.soldiers.size()
+	g.start_size = g.soldiers.size()
+	var gap := maxf(g.width_m(_r("spacing", 1.4), int(_r("line_width", 8)), int(_r("column_width", 2))), 2.0) * 0.5 + 1.5
+	ng.anchor = ng.centroid()
+	g.anchor = g.centroid()
+	groups.append(ng)
+	order_move(g, g.anchor - right * gap * 0.5, g.facing)
+	order_move(ng, ng.anchor + right * gap * 0.5, g.facing)
+	events.append({"type": "split", "group": g, "new": ng})
+	return ng
 
 
 func order_retreat(g: BattleGroup) -> void:
@@ -210,9 +257,19 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * dt)
 	var was_wavering := is_wavering(g)
 	g.charging = false
+	if time - g.last_contact > _r("recharge_time", 4):
+		for s in g.soldiers:
+			s.charge_ready = true
 	match g.order:
+		"guard":
+			if not g.is_ranged():
+				var foe := _nearest_group(g, _r("guard_radius", 10))
+				if foe != null:
+					order_attack(g, foe)
 		"move", "retreat":
-			_advance_anchor(g, dt)
+			# A moving group stops to fight what it bumps into, then goes on.
+			if not (g.order == "move" and time - g.last_contact < 0.5):
+				_advance_anchor(g, dt)
 			if g.waypoints.is_empty():
 				if g.order == "retreat":
 					g.state = "gone"
@@ -221,13 +278,13 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 							s.left = true
 					events.append({"type": "left", "group": g})
 					return
-				g.order = "hold"
+				g.order = "guard"
 				if g.end_facing != Vector2.ZERO:
 					g.desired_facing = g.end_facing
 		"attack":
 			var tg := g.target_group
 			if tg == null or not tg.on_field():
-				order_hold(g)
+				order_guard(g)
 			else:
 				var c := tg.centroid()
 				var d := g.anchor.distance_to(c)
@@ -320,7 +377,7 @@ func _start_rout(g: BattleGroup) -> void:
 
 func _rally(g: BattleGroup) -> void:
 	g.state = "ready"
-	g.order = "hold"
+	g.order = "guard"
 	g.anchor = g.centroid()
 	g.facing = -edge_dir(g.team)
 	g.desired_facing = g.facing
@@ -343,11 +400,20 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		return
 	var slot: Vector2 = g.slots.get(s, g.anchor)
 	var follow := speed * _formation_speed(g) * _r("catch_up", 1.3)
-	if g.order == "move" or g.order == "retreat":
+	if s.fallback > 0.0:
+		s.fallback -= dt
+		_move_soldier(s, s.fallback_to, speed * _r("run_mult", 1.6), dt)
+		return
+	if g.order == "retreat":
 		_move_soldier(s, slot, follow, dt)
 		return
 	var threat := _nearest_enemy(s, _r("melee_threat", 3.5))
-	if g.is_ranged() and s.ammo > 0 and threat == null:
+	if g.order == "move":
+		# Walk on to the point; fight only enemies that are already at arm's length.
+		if threat == null or s.pos.distance_to(threat.pos) > _reach(g) + 1.0:
+			_move_soldier(s, slot, follow, dt)
+			return
+	if g.is_ranged() and s.ammo > 0 and threat == null and g.order != "move":
 		var target := _shoot_target(s, g)
 		if target != null:
 			s.facing = (target.pos - s.pos).normalized()
@@ -367,6 +433,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	var d := s.pos.distance_to(enemy.pos)
 	s.facing = (enemy.pos - s.pos).normalized()
 	if d <= _reach(g) + 0.4:
+		g.last_contact = time
 		if s.cooldown <= 0.0:
 			var dmg := float(g.unit.get("damage", 10)) * rng.randf_range(0.85, 1.15)
 			if g.is_ranged():
@@ -376,9 +443,49 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 				dmg *= _r("waver_damage", 0.7)
 				s.cooldown *= _r("waver_attack_time", 1.3)
 			s.swing = 0.0
-			_apply_damage(s.pos, g, enemy, dmg)
+			if g.charging and s.charge_ready and g.unit.has("charge"):
+				dmg = _charge_blow(s, g, enemy, dmg)
+			if dmg > 0.0:
+				_apply_damage(s.pos, g, enemy, dmg)
 	else:
 		_move_soldier(s, enemy.pos - s.facing * _reach(g) * 0.8, speed, dt)
+
+
+func is_braced(target: BattleGroup, from: Vector2) -> bool:
+	## A standing infantry formation, hit from the front, meets a charge with its weapons ready.
+	return target.can_fight() and target.order in ["hold", "guard"] and target.waypoints.is_empty() \
+		and not target.is_ranged() and side_of_attack(target, from) == 0
+
+
+func _charge_blow(s: BattleSoldier, g: BattleGroup, enemy: BattleSoldier, dmg: float) -> float:
+	## First blow of a charge: harder hit and a morale shock, then fall back a little.
+	## Into a braced line: no bonus, and the charger takes a counter blow.
+	var charge: Dictionary = g.unit["charge"]
+	s.charge_ready = false
+	s.fallback = _r("fallback_time", 0.7)
+	s.fallback_to = s.pos - s.facing * float(charge.get("fallback", 2.5))
+	var tg := enemy.group
+	if is_braced(tg, s.pos):
+		var counter := float(tg.unit.get("damage", 10)) * _r("brace_counter", 1.0)
+		_apply_damage(enemy.pos, tg, s, counter)
+		events.append({"type": "braced", "group": tg, "charger": g})
+		return dmg
+	tg.morale -= _r("charge_morale", 3)
+	events.append({"type": "charge", "group": g, "target": tg})
+	return dmg * float(charge.get("damage_mult", 2.0))
+
+
+func _nearest_group(g: BattleGroup, radius: float) -> BattleGroup:
+	var best: BattleGroup = null
+	var best_d := radius
+	for e in groups:
+		if e.team == g.team or not e.can_fight():
+			continue
+		var d := g.anchor.distance_to(e.centroid())
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
 
 
 func _reach(g: BattleGroup) -> float:
@@ -394,7 +501,7 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	var step := minf(dist, speed * _terrain_speed(s.group, s.pos) * dt)
 	var dir := d / dist
 	var np := s.pos + dir * step
-	if terrain.walkable(np):
+	if terrain.walkable(np) or not terrain.walkable(s.pos):
 		s.pos = np
 	elif terrain.walkable(Vector2(np.x, s.pos.y)):
 		s.pos = Vector2(np.x, s.pos.y)

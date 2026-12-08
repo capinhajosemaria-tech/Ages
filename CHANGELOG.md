@@ -1,5 +1,11 @@
 # Changelog
 
+## Alpha 0.1.3 — 2026-12-08
+- Spear Warriors charge: they run the last metres, the first blow hits twice as hard and shakes the enemy, then they fall back a little. A standing infantry group facing the charge braces: no bonus for the charger, who takes a counter blow.
+- Move orders go all the way to the clicked point. Groups fight what they bump into on the way; Slingers and Hunters walk to the point and only then shoot.
+- After moving, a group stands guard: it goes for melee enemies that come close. Hold [H] stands firm instead.
+- Select several groups by dragging a box (Shift adds). Split a group in two with Split [X].
+
 ## Alpha 0.1.2 — 2026-12-08
 - From José's first playtest. Slingers and Hunters now both reach 30 m; Hunters are better in forest (no slowdown, better aim from cover).
 - Troops walk (about 1.8 m/s) and only run when charging the last metres.
