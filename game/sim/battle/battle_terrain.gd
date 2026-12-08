@@ -334,12 +334,18 @@ func _build_nav() -> void:
 			var c := _nav_center(Vector2i(ix, iz))
 			var ok := walkable(c)
 			if ok:
-				# A cell is open only if most of it is: avoids paths that scrape along cliffs.
+				# A cell is open only if all of it is: a route between open cells never crosses a cliff
+				# the men can't walk (they used to get stuck at cliff rims, zé 2026-12-08). Deep water
+				# keeps the old, looser test so fords stay open.
 				var bad := 0
-				for o in [Vector2(-0.7, -0.7), Vector2(0.7, -0.7), Vector2(-0.7, 0.7), Vector2(0.7, 0.7)]:
-					if not walkable(c + o):
+				var cliff := false
+				for o in [Vector2(-0.85, -0.85), Vector2(0.85, -0.85), Vector2(-0.85, 0.85), Vector2(0.85, 0.85),
+						Vector2(0, -0.85), Vector2(0, 0.85), Vector2(-0.85, 0), Vector2(0.85, 0)]:
+					if is_cliff(c + o):
+						cliff = true
+					elif not walkable(c + o):
 						bad += 1
-				ok = bad <= 1
+				ok = bad <= 1 and not cliff
 			_nav.set_point_solid(Vector2i(ix, iz), not ok)
 			if ok:
 				# Routes prefer level ground and climb only when it saves a lot of walking.
@@ -372,7 +378,7 @@ func _open_cell(c: Vector2i) -> Vector2i:
 func clear_line(a: Vector2, b: Vector2) -> bool:
 	## True if the straight line a-b stays on walkable ground.
 	var d := a.distance_to(b)
-	var steps := int(d / 0.75)
+	var steps := int(d / 0.45)
 	for i in range(1, steps + 1):
 		if not walkable(a.lerp(b, float(i) / (steps + 1))):
 			return false
@@ -441,12 +447,35 @@ func bank_side(p: Vector2) -> float:
 	return 1.0 if p.y >= river_z else -1.0
 
 
+func reachable_toward(p: Vector2, ref: Vector2) -> Vector2:
+	## p if it can be walked to in a straight line from ref; otherwise the farthest point toward p
+	## that can. A formation slot past a cliff edge (or at its foot) is pulled back onto ref's side,
+	## so men don't walk into the edge trying to reach it (zé, 2026-12-08).
+	if not walkable(ref) or clear_line(ref, p):
+		return p
+	var d := ref.distance_to(p)
+	var steps := int(d / 0.5)
+	var best := ref
+	for i in range(1, steps + 1):
+		var q := ref.lerp(p, float(i) / (steps + 1))
+		if not walkable(q):
+			break
+		best = q
+	# Keep a little off the edge.
+	return best.move_toward(ref, 0.4)
+
+
 func out_of_deep(p: Vector2, ref: Vector2) -> Vector2:
 	## A point in deep water or on a cliff moved to walkable ground (the bank on ref's side for water).
 	if is_deep(p):
 		p = Vector2(p.x, river_z + bank_side(ref) * (river_hw + 1.0))
 	if walkable(p) or _nav == null:
 		return p
+	# A point on a cliff: the edge on ref's side if it is close, not ground below or above the cliff.
+	if walkable(ref):
+		var q := reachable_toward(p, ref)
+		if q.distance_to(p) < 4.0:
+			return q
 	return _nav_center(_open_cell(_nav_cell(p)))
 
 

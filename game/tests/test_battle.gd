@@ -753,3 +753,26 @@ func test_slopes_have_no_snags() -> void:
 		if s.alive and s.pos.distance_to(Vector2(36, -15)) < 8.0:
 			up += 1
 	check(up >= 6, "the group climbs the valley wall (%d of 8 at the top)" % up)
+
+
+func test_line_at_a_cliff_edge_stays_on_top() -> void:
+	## zé (2026-12-08): men in a line at the edge of the Hill Fort got stuck at the rim. Slots past the
+	## edge are pulled back onto the hilltop, and every man reaches his place.
+	var d := _data()
+	var base := GameData.read_json(GameData.DATA_DIR + "/common/maps/hill_fort.json")
+	base["teams"] = []
+	base.erase("deploy_line")
+	var sim := BattleSim.create(d, base)
+	sim.ai = null
+	var t := sim.terrain
+	var top := t.height(Vector2(0, -36.4))
+	for spot: Vector2 in [Vector2(15, -36.4), Vector2(0, -51), Vector2(-14, -30)]:
+		var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, -36.4), 12)
+		sim.order_move(g, spot)
+		sim.run(40)
+		var ok := 0
+		for s in g.soldiers:
+			if s.alive and t.height(s.pos) > top - 1.5 and s.pos.distance_to(g.slots[s]) < 1.0:
+				ok += 1
+		check_eq(ok, 12, "line at the edge near %s: every man on top and in place" % spot)
+		sim.groups.erase(g)

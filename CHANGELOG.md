@@ -1,5 +1,8 @@
 # Changelog
 
+## Alpha 0.1.14 — 2026-12-08
+- Men no longer get stuck at cliff rims. The route map used to let a path cut across thin bits of cliff that men can't walk, so they stood still at the edge; now a route only uses ground that is clear all the way, men slide along a cliff instead of stopping, and formation places past a cliff edge are pulled back onto the men's side.
+
 ## Alpha 0.1.13 — 2026-12-08
 - New troop looks, so each type is told apart by sight: Spear Warriors in hides with a team shield and long spear, Slingers in team tunics with headbands and slings, Hunters in green pointed hoods and cloaks with bows, Bronze Spearmen with crested bronze helmets and big bronze shields, Archers in white linen caps with long bows, Axemen bare-chested with bearskin hats and a big axe, and Chariots with a horse and a helmeted driver. Every model has a thin black outline and shows the team colour. Simple placeholders until the Blender models.
 - Smoother slopes on every map: no more little steps, stray cliff specks or shut-in ledges on hillsides and valley walls, where men used to get stuck while climbing.

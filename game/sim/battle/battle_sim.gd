@@ -819,9 +819,7 @@ func _compute_slots(g: BattleGroup) -> void:
 	var right := Vector2(-g.facing.y, g.facing.x)
 	g.slots.clear()
 	for i in alive.size():
-		var p := g.anchor + right * offs[i].x - g.facing * offs[i].y
-		if not terrain.walkable(p):
-			p = g.anchor
+		var p := terrain.reachable_toward(g.anchor + right * offs[i].x - g.facing * offs[i].y, g.anchor)
 		g.slots[alive[i]] = terrain.clamp_to_map(p, 0.5)
 
 
@@ -997,7 +995,10 @@ func _reach(g: BattleGroup) -> float:
 func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> void:
 	if s.pos.distance_squared_to(to) < 0.0025:
 		return
-	var goal := terrain.route(s.pos, to)[0]
+	var path := terrain.route(s.pos, to)
+	var goal := path[0]
+	if path.size() > 1 and s.pos.distance_squared_to(goal) < 0.09:
+		goal = path[1]
 	var d := goal - s.pos
 	var dist := d.length()
 	if dist < 0.05:
@@ -1007,10 +1008,13 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	var np := s.pos + dir * step
 	if terrain.walkable(np) or not terrain.walkable(s.pos):
 		s.pos = np
-	elif terrain.walkable(Vector2(np.x, s.pos.y)):
-		s.pos = Vector2(np.x, s.pos.y)
-	elif terrain.walkable(Vector2(s.pos.x, np.y)):
-		s.pos = Vector2(s.pos.x, np.y)
+	else:
+		# Blocked by a cliff corner: slide along it (try turning up to 90 degrees either way).
+		for a in [0.5, -0.5, 1.0, -1.0, 1.57, -1.57]:
+			var tp: Vector2 = s.pos + dir.rotated(a) * step
+			if terrain.walkable(tp):
+				s.pos = tp
+				break
 	if dist > 0.3:
 		s.facing = dir
 
