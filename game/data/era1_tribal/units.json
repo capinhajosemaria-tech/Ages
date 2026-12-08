@@ -1,5 +1,5 @@
 {
-  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses.",
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges equal 30/30 since 2026-12-08 playtest; Hunters' edge is the forest.",
   "units": [
     {
       "id": "spear_warrior",
@@ -17,7 +17,11 @@
         "stone",
         "hides"
       ],
-      "note": "line infantry, stops charges"
+      "note": "line infantry, stops charges",
+      "charge": {
+        "damage_mult": 2.0,
+        "fallback": 2.5
+      }
     },
     {
       "id": "slinger",
@@ -26,7 +30,7 @@
       "hp": 70,
       "damage": 8,
       "attack_time": 2.0,
-      "range": 25,
+      "range": 30,
       "speed": 3.2,
       "morale": 45,
       "armor": 0,
@@ -42,7 +46,7 @@
       "hp": 75,
       "damage": 10,
       "attack_time": 2.4,
-      "range": 35,
+      "range": 30,
       "speed": 3.4,
       "morale": 50,
       "armor": 0,
@@ -51,8 +55,9 @@
         "hides"
       ],
       "ammo": 15,
-      "note": "fast, good in forest, flanks",
-      "flanker": true
+      "note": "good in forest (no forest slowdown, better aim from cover), flanks",
+      "flanker": true,
+      "forest_expert": true
     }
   ]
 }

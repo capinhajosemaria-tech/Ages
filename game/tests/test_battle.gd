@@ -54,7 +54,7 @@ func test_group_crosses_river_at_ford() -> void:
 				ever_deep = true
 	check(not ever_deep, "no soldier stands in deep water")
 	check(g.anchor.distance_to(Vector2(0, -20)) < 1.0, "group reached the far bank (at %s)" % g.anchor)
-	check_eq(g.order, "hold", "group holds after moving")
+	check_eq(g.order, "guard", "group stands guard after moving")
 	for s in g.soldiers:
 		check(s.pos.y < -10.0, "every soldier crossed")
 
@@ -86,6 +86,7 @@ func _morale_after_attack(attacker_from: Vector2) -> float:
 	var d := _data()
 	var defender := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 14), 6)
 	defender.facing = Vector2(0, -1)
+	sim.order_hold(defender)
 	var attacker := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], attacker_from, 6)
 	sim.order_attack(attacker, defender)
 	sim.run(8)
@@ -172,3 +173,114 @@ func test_deterministic() -> void:
 	a.run(60)
 	b.run(60)
 	check_eq(a.groups[0].soldiers[0].pos, b.groups[0].soldiers[0].pos, "same seed, same battle")
+
+
+func test_playtest_balance() -> void:
+	## José's first playtest (2026-12-08): equal ranges, walking pace, Hunters' edge is the forest.
+	var d := _data()
+	var tribal: Dictionary = {}
+	for u: Dictionary in d.rosters["tribal"]:
+		tribal[u["id"]] = u
+	check_eq(float(tribal["slinger"]["range"]), float(tribal["hunter"]["range"]), "slingers and hunters reach as far")
+	var sim := _duel_sim()
+	var spear := sim.add_group(BattleSim.PLAYER, tribal["spear_warrior"], Vector2(0, 20), 6)
+	check(sim.pace(spear) <= 2.0, "groups walk at about 1.8 m/s (%.2f)" % sim.pace(spear))
+	spear.charging = true
+	check(sim.pace(spear) > 2.5, "groups run when they charge")
+	var hunters := sim.add_group(BattleSim.ENEMY, tribal["hunter"], Vector2(20, -20), 6)
+	var forest := Vector2(20, 11)
+	check(sim._terrain_speed(hunters, forest) > sim._terrain_speed(spear, forest), "hunters are not slowed by forest")
+
+
+func test_wavering_before_rout() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 6)
+	check(not sim.is_wavering(g), "fresh group is steady")
+	g.morale = g.max_morale * 0.2
+	check(sim.is_wavering(g) and g.state == "ready", "low morale wavers but still fights")
+	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -30), 6)
+	sim.step(sim.tick)
+	check_eq(g.state, "ready", "wavering is not a rout")
+
+
+func test_one_death_does_not_break_a_group() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 6)
+	var e := sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, 10), 6)
+	sim._apply_damage(e.anchor, e, g.soldiers[0], 1000.0)
+	check(not sim.is_wavering(g), "losing one man from the front does not shake a group (morale %.0f)" % g.morale)
+
+
+func _charge_duel(defender_order: String) -> Array:
+	## Spear Warriors charge a standing group from the front. Returns [defender hp lost, attacker hp lost] after the first blows.
+	var sim := _duel_sim()
+	var d := _data()
+	var defender := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 24), 6)
+	defender.facing = Vector2(0, -1)
+	defender.morale = 10000.0
+	if defender_order == "hold":
+		sim.order_hold(defender)
+	else:
+		sim.order_move(defender, Vector2(-30, 24))
+	var attacker := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 12), 6)
+	attacker.morale = 10000.0
+	sim.order_attack(attacker, defender)
+	var charged := false
+	for i in 300:
+		sim.step(sim.tick)
+		for s in attacker.soldiers:
+			if s.fallback > 0.0:
+				charged = true
+		if charged:
+			break
+	sim.run(0.5)
+	var lost_def := 0.0
+	var lost_att := 0.0
+	for s in defender.soldiers:
+		lost_def += s.max_hp - maxf(s.hp, 0.0)
+	for s in attacker.soldiers:
+		lost_att += s.max_hp - maxf(s.hp, 0.0)
+	return [lost_def, lost_att, charged]
+
+
+func test_charge_hits_hard_and_falls_back() -> void:
+	var r := _charge_duel("move")
+	check(r[2], "spearmen fall back after the charge blow")
+	check(r[0] > r[1], "a charge into a moving group hurts it more (def %.0f, att %.0f)" % [r[0], r[1]])
+
+
+func test_braced_line_punishes_a_charge() -> void:
+	var loose := _charge_duel("move")
+	var braced := _charge_duel("hold")
+	check(braced[1] > loose[1], "chargers take more damage from a braced line (%.0f vs %.0f)" % [braced[1], loose[1]])
+	check(braced[0] < loose[0], "a braced line takes less damage (%.0f vs %.0f)" % [braced[0], loose[0]])
+
+
+func test_move_goes_to_the_point_and_ranged_do_not_stop() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var sl := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(0, 30), 6)
+	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(10, 5), 6)
+	sim.order_hold(foe)
+	sim.order_move(sl, Vector2(0, 12))
+	var start := sl.ammo_left()
+	sim.run(6)
+	check_eq(sl.ammo_left(), start, "slingers do not shoot while walking")
+	sim.run(12)
+	check(sl.anchor.distance_to(Vector2(0, 12)) < 0.5, "slingers reached the point")
+	sim.run(4)
+	check(sl.ammo_left() < start, "slingers shoot once there")
+
+
+func test_split_group() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 6)
+	var ng := sim.split_group(g)
+	check(ng != null, "group splits")
+	check_eq(g.alive_count() + ng.alive_count(), 6, "no soldier lost")
+	check_eq(ng.alive_count(), 3, "half and half")
+	check_eq(sim.groups.size(), 2, "new group on the field")
+	for s in ng.soldiers:
+		check(s.group == ng, "soldiers belong to the new group")
+	sim.run(5)
+	check(g.anchor.distance_to(ng.anchor) > 3.0, "the halves stand apart")

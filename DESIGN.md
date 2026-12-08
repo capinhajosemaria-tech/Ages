@@ -172,6 +172,25 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - O Siege Workshop (Clássica em diante, madeira e ferro) faz aríete, escadas e balista (Clássica), trabuco e torre de cerco (Medieval). Do Renascimento em diante, os canhões fazem esse papel.
 - As máquinas não contam para o limite de grupos (máximo 2 a 3 por batalha), precisam de um grupo perto para operar e ocupam lugar nos barcos. Na defesa, as muralhas e torres disparam sozinhas e os atiradores podem subir às muralhas.
 
+**Primeiro teste do protótipo (decidido a 2026-12-08)**
+
+- Ritmo: as tropas andam (cerca de 1,8 m/s) e só correm na carga, nos últimos metros até ao inimigo.
+- Moral mais resistente: perder um homem já não abala o grupo. Antes da fuga há um estado **Wavering** (abalado), em que o grupo luta pior; só depois foge. Cada grupo mostra a moral numa barra.
+- Alcance igual para Slingers e Hunters (30 m). A vantagem dos Hunters é a floresta: não abrandam lá dentro e acertam mais quando disparam de lá.
+- Interface ao estilo Bad North: um estandarte por cima de cada grupo (homens, moral, estado), sem cartões em baixo. Clica-se no grupo e depois no chão para mover, ou num inimigo para atacar.
+- Pausa e câmara lenta visíveis no topo do ecrã.
+- Combate mais fluido e legível, mais perto de Bad North: por agora só uma versão leve (estocadas, recuo, quedas). Modelos e animações a sério vêm depois de afinadas as bases do combate. Mudanças visuais grandes mostram-se primeiro em 1–2 imagens.
+- Duração: batalhas de 2 a 3 minutos.
+- Ordem do protótipo: 1) alcances, ritmo, moral e controlos; 2) parede de escudos, formações e caminhos; 3) batalha de defesa com reforços e teste de carga (8 grupos de 12); 4) modelos e animações.
+- Manter: a IA a flanquear pelo outro vau.
+
+**Controlos e ordens (decidido a 2026-12-08)**
+
+- Seleção por grupos inteiros: vários de uma vez, arrastando uma caixa ou com Shift. Um grupo pode dividir-se em dois. A moral e os flancos continuam a contar por grupo.
+- Mover: o grupo vai até ao ponto clicado e combate os inimigos que encontrar pelo caminho e à chegada. Os atiradores vão até ao fim, mesmo que tenham alcance antes.
+- Carga dos Spear Warriors: correm para o inimigo, dão um golpe mais forte e recuam um pouco. Uma linha parada, de frente para a carga, aguenta-a melhor e castiga quem carrega, por isso carregar nem sempre é o melhor.
+- A seguir, com a parede de escudos: postura ofensiva ou defensiva por seleção, com bónus ligeiros, e a linha desenhada no mapa com dois cliques e uma linha-guia.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

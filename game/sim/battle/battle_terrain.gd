@@ -102,9 +102,9 @@ func in_forest(p: Vector2) -> bool:
 	return false
 
 
-func speed_mult(p: Vector2) -> float:
+func speed_mult(p: Vector2, forest_expert := false) -> float:
 	var m := 1.0
-	if in_forest(p):
+	if in_forest(p) and not forest_expert:
 		m *= forest_speed
 	if is_ford(p):
 		m *= ford_speed

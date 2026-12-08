@@ -20,6 +20,10 @@ var alive := true
 var left := false
 ## Seconds since this soldier last struck (for the attack animation).
 var swing := 99.0
+## Charge: the first blow of a charge hits harder, then the soldier falls back a little.
+var charge_ready := true
+var fallback := 0.0
+var fallback_to := Vector2.ZERO
 
 
 func on_field() -> bool:
