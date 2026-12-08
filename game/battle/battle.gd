@@ -57,10 +57,17 @@ func _ready() -> void:
 	_hud.armies_chosen.connect(start_battle)
 	_hud.start_pressed.connect(_start_fight)
 	_hud.ability_pressed.connect(_on_ability_key)
-	var era := "tribal"
-	for u: Dictionary in data.rosters[era]:
-		_roster[u["id"]] = u
-	_hud.build_setup(data.rosters[era])
+	# Tribal troops plus the Bronze ones, to try out on the setup screen.
+	var list: Array = []
+	for era in ["tribal", "bronze"]:
+		for u: Dictionary in data.rosters[era]:
+			if _roster.has(u["id"]):
+				continue
+			var rec := u.duplicate()
+			rec["_era"] = era
+			_roster[u["id"]] = rec
+			list.append(rec)
+	_hud.build_setup(list)
 	start_battle()
 	_hud.show_setup()
 
@@ -152,6 +159,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_ability_key("V")
 			KEY_K:
 				_on_order("rank")
+			KEY_B:
+				_on_order("flank")
 			KEY_ENTER, KEY_KP_ENTER:
 				_start_fight()
 			KEY_ESCAPE:
@@ -282,6 +291,11 @@ func _on_banner(g: BattleGroup, add: bool) -> void:
 		_select_group(g, add)
 		_armed_key = ""
 	elif not selected_soldiers.is_empty():
+		if _armed_key == "FLANK":
+			for mine in _commit_selection():
+				sim.order_flank(mine, g)
+			_armed_key = ""
+			return
 		if _armed_key != "":
 			_use_targeted(_armed_key, g)
 			_armed_key = ""
@@ -382,6 +396,13 @@ func _on_order(o: String) -> void:
 				sim.order_retreat(g)
 		"line", "column":
 			_draw_mode = o
+			_draw_from = null
+		"flank":
+			if sim.phase == "deploy":
+				_hud.flash("Start the battle first")
+				return
+			_armed_key = "FLANK"
+			_draw_mode = ""
 			_draw_from = null
 		"split":
 			for g in _commit_selection():
@@ -684,6 +705,10 @@ func _build_group(g: BattleGroup) -> void:
 	head.rings = 3
 	var weapon := BoxMesh.new()
 	weapon.size = Vector3(0.05, 0.05, 2.2) if not g.is_ranged() else Vector3(0.04, 0.04, 0.7)
+	if String(g.unit.get("id", "")) == "axeman":
+		weapon.size = Vector3(0.06, 0.06, 0.9)
+	var cavalry := String(g.unit.get("role", "")) == "cavalry"
+	var lift := 0.45 if cavalry else 0.0
 	for s in g.soldiers:
 		if _soldier_views.has(s):
 			continue
@@ -693,17 +718,38 @@ func _build_group(g: BattleGroup) -> void:
 		var b := MeshInstance3D.new()
 		b.mesh = body
 		b.material_override = body_mat
-		b.position.y = 0.65
+		b.position.y = 0.65 + lift
 		pivot.add_child(b)
+		if cavalry:
+			# Placeholder chariot: a cart with two wheels under the driver.
+			var cart := MeshInstance3D.new()
+			var cm := BoxMesh.new()
+			cm.size = Vector3(1.0, 0.45, 1.3)
+			cart.mesh = cm
+			cart.material_override = wood
+			cart.position = Vector3(0, 0.5, 0.1)
+			pivot.add_child(cart)
+			for side in [-1.0, 1.0]:
+				var wheel := MeshInstance3D.new()
+				var wm := CylinderMesh.new()
+				wm.top_radius = 0.38
+				wm.bottom_radius = 0.38
+				wm.height = 0.08
+				wm.radial_segments = 10
+				wheel.mesh = wm
+				wheel.material_override = _mat("wheel", Color(0.3, 0.22, 0.14))
+				wheel.rotation = Vector3(0, 0, deg_to_rad(90))
+				wheel.position = Vector3(0.56 * side, 0.38, 0.2)
+				pivot.add_child(wheel)
 		var h := MeshInstance3D.new()
 		h.mesh = head
 		h.material_override = skin
-		h.position.y = 1.45
+		h.position.y = 1.45 + lift
 		pivot.add_child(h)
 		var w := MeshInstance3D.new()
 		w.mesh = weapon
 		w.material_override = wood
-		w.position = Vector3(0.3, 0.95, -0.4 if not g.is_ranged() else -0.1)
+		w.position = Vector3(0.3, 0.95 + lift, -0.4 if not g.is_ranged() else -0.1)
 		pivot.add_child(w)
 		var shield: MeshInstance3D = null
 		if g.unit.get("shield", false):
@@ -716,7 +762,7 @@ func _build_group(g: BattleGroup) -> void:
 			shield.mesh = sm
 			shield.material_override = _mat("shield%d" % g.team, team_col.darkened(0.35))
 			shield.rotation = Vector3(deg_to_rad(90), 0, 0)
-			shield.position = Vector3(-0.32, 0.8, -0.18)
+			shield.position = Vector3(-0.32, 0.8 + lift, -0.18)
 			pivot.add_child(shield)
 		var sel := MeshInstance3D.new()
 		sel.mesh = _sel_mesh()
@@ -903,8 +949,9 @@ func _draw_overlay() -> void:
 		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
 			pts.append(g.target_group.centroid())
 			attacking = true
-		elif g.order in ["move", "retreat"]:
+		elif g.order in ["move", "retreat", "flank"]:
 			pts.append_array(g.waypoints)
+			attacking = g.order == "flank"
 		if pts.size() < 2:
 			continue
 		var mine := g.team == BattleSim.PLAYER

@@ -1,5 +1,5 @@
 {
-  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses.",
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Combat prototype round 7 (2026-12-08): Archers 26 m and Hunters 20 m to match the tribal ranges; abilities added so they can be tried on the setup screen.",
   "units": [
     {
       "id": "bronze_spearman",
@@ -16,7 +16,26 @@
         "weapons",
         "armor"
       ],
-      "replaces": "spear_warrior"
+      "replaces": "spear_warrior",
+      "shield": true,
+      "anti_cavalry": true,
+      "abilities": [
+        {
+          "id": "charge",
+          "rank": "recruit",
+          "key": "F"
+        },
+        {
+          "id": "shield_wall",
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "rally",
+          "rank": "veteran",
+          "key": "V"
+        }
+      ]
     },
     {
       "id": "archer",
@@ -25,7 +44,7 @@
       "hp": 75,
       "damage": 10,
       "attack_time": 2.0,
-      "range": 40,
+      "range": 26,
       "speed": 3.2,
       "morale": 48,
       "armor": 0,
@@ -33,7 +52,24 @@
         "weapons"
       ],
       "ammo": 20,
-      "replaces": "slinger"
+      "replaces": "slinger",
+      "abilities": [
+        {
+          "id": "volley",
+          "rank": "recruit",
+          "key": "F"
+        },
+        {
+          "id": "fall_back",
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "aimed_shot",
+          "rank": "veteran",
+          "key": "V"
+        }
+      ]
     },
     {
       "id": "axeman",
@@ -49,7 +85,24 @@
       "gear": [
         "weapons"
       ],
-      "note": "shock, breaks spear lines"
+      "note": "shock, breaks spear lines",
+      "abilities": [
+        {
+          "id": "charge",
+          "rank": "recruit",
+          "key": "F"
+        },
+        {
+          "id": "fury",
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "rally",
+          "rank": "veteran",
+          "key": "V"
+        }
+      ]
     },
     {
       "id": "chariot",
@@ -66,7 +119,24 @@
         "weapons",
         "armor"
       ],
-      "note": "trained at the Stable, horses included"
+      "note": "trained at the Stable, horses included",
+      "abilities": [
+        {
+          "id": "charge",
+          "rank": "recruit",
+          "key": "F"
+        },
+        {
+          "id": "fall_back",
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "rally",
+          "rank": "veteran",
+          "key": "V"
+        }
+      ]
     },
     {
       "id": "hunter",
@@ -75,7 +145,7 @@
       "hp": 75,
       "damage": 10,
       "attack_time": 2.4,
-      "range": 35,
+      "range": 20,
       "speed": 3.4,
       "morale": 50,
       "armor": 0,
@@ -84,7 +154,25 @@
         "hides"
       ],
       "ammo": 15,
-      "flanker": true
+      "flanker": true,
+      "abilities": [
+        {
+          "id": "aimed_shot",
+          "rank": "recruit",
+          "key": "F"
+        },
+        {
+          "id": "fall_back",
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "hide",
+          "rank": "veteran",
+          "key": "V"
+        }
+      ],
+      "forest_expert": true
     }
   ]
 }

@@ -47,6 +47,12 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Three abilities per troop (Rally, Fall Back, Rapid Fire, Hide added)
 - [x] Movement lines made of small see-through arrows (blue move, red attack)
 - [x] Bigger test map (120 m) with rolling ground and smooth contour lines
+- [x] Narrow passages favour the defender: few attackers per man, planted lines are not shoved, crowds are easier to hit, shield walls with covered ends hold longer
+- [x] Flanked and surrounded groups lose morale fast; Flank order [B]
+- [x] AI with a plan: probe with missile troops, punish groups that cross, assault spread over the fords
+- [x] Bronze troops on the setup screen (Bronze Spearmen, Archers, Axemen, Chariots)
+- [ ] José plays Alpha 0.1.7: does holding a ford with a shield wall and missile troops feel like the right answer to a big army?
+- [ ] Defense flow on a test map: reinforcements enter from the edge (postponed for round 7)
 - [ ] Real pathfinding round obstacles (now: straight lines, river crossed only at fords)
 
 ## M2 Style tests (can run alongside M1)

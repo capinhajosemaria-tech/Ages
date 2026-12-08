@@ -204,6 +204,15 @@ func _draw_icon(id: String, col: Color) -> void:
 			draw_arc(Vector2(0, -10), 14, PI * 0.1, PI * 0.9, 16, col, 2.4, true)
 			draw_circle(Vector2(0, -2), 4.0, col)
 			_line(Vector2(-13, 11), Vector2(13, -13), col, 2.6)
+		"flank":
+			draw_rect(Rect2(-4, -12, 8, 10), Color(col, 0.5))
+			draw_polyline(PackedVector2Array([Vector2(-12, 12), Vector2(-12, -2), Vector2(-6, -14), Vector2(8, -14), Vector2(12, -6)]), col, 2.6, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(12, -1), Vector2(7, -8), Vector2(16, -8)]), col)
+		"fury":
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -15), Vector2(5, -4), Vector2(11, -9), Vector2(9, 5),
+				Vector2(4, 13), Vector2(-4, 13), Vector2(-9, 5), Vector2(-11, -9), Vector2(-5, -4)]), Color(col, 0.35))
+			_line(Vector2(-8, 10), Vector2(8, -8), col, 3.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(4, -12), Vector2(12, -4), Vector2(10, -12)]), col)
 		"pause":
 			draw_rect(Rect2(-9, -11, 6, 22), col)
 			draw_rect(Rect2(3, -11, 6, 22), col)

@@ -23,6 +23,7 @@ const ORDERS := [
 	["retreat", "R", "Retreat", "Fall back to your edge of the field, out of the fight."],
 	["line", "L", "Line", "Click two points on the ground to draw a line."],
 	["column", "C", "Column", "Click two points for a column: narrow, good for fords and paths."],
+	["flank", "B", "Flank", "Then click an enemy: go wide round its side and hit it from the flank or the rear. A group struck from two sides loses morale fast."],
 	["split", "X", "Split", "Split the group in two."],
 	["rank", "K", "Rank (test)", "Prototype only: change rank Recruit > Veteran > Elite."],
 ]
@@ -561,10 +562,12 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			all_def = all_def and g.stance == "defensive"
 		for id: String in _order_buttons:
 			var b: RoundButton = _order_buttons[id]
-			var on: bool = (id == "defend" and all_def) or id == draw_mode
-			b.set_state(0.0, "", on, deploying and id == "retreat")
+			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK")
+			b.set_state(0.0, "", on, deploying and (id == "retreat" or id == "flank"))
 		_refresh_abilities(sim, selected, armed_key)
-		if armed_key != "":
+		if armed_key == "FLANK":
+			_hint.text = "Click the enemy group to go round  ·  Esc or right click cancels"
+		elif armed_key != "":
 			_hint.text = "Click an enemy to use the ability  ·  Esc or right click cancels"
 		elif draw_mode != "":
 			_hint.text = "%s: click the %s point  ·  Esc or right click cancels" % [draw_mode.capitalize(), "second" if second_point else "first"]
@@ -651,6 +654,10 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 	if g.state == "routing":
 		return "ROUTING"
 	var parts: Array[String] = []
+	if sim.is_surrounded(g):
+		parts.append("SURROUNDED")
+	elif sim.is_flanked(g):
+		parts.append("Flanked!")
 	if sim.is_wavering(g):
 		parts.append("Wavering")
 	if g.charging:
@@ -665,6 +672,10 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Moving")
 	elif g.order == "retreat":
 		parts.append("Retreating")
+	elif g.order == "flank":
+		parts.append("Flanking")
+	if sim.time < g.fury_until:
+		parts.append("Fury")
 	if g.is_ranged() and g.ammo_left() == 0:
 		parts.append("No ammo")
 	if sim.time < g.aimed_until:

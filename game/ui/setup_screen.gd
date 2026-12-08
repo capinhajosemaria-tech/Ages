@@ -20,6 +20,14 @@ const PRESETS := {
 		[{"unit": "spear_warrior", "groups": 4, "size": 12}, {"unit": "slinger", "groups": 2, "size": 12}, {"unit": "hunter", "groups": 2, "size": 12}],
 		[{"unit": "spear_warrior", "groups": 4, "size": 12}, {"unit": "slinger", "groups": 2, "size": 12}, {"unit": "hunter", "groups": 2, "size": 12}],
 	],
+	"Hold the ford": [
+		[{"unit": "spear_warrior", "groups": 2, "size": 10}, {"unit": "slinger", "groups": 2, "size": 8}],
+		[{"unit": "spear_warrior", "groups": 5, "size": 10}, {"unit": "hunter", "groups": 2, "size": 8}],
+	],
+	"Bronze age": [
+		[{"unit": "bronze_spearman", "groups": 2, "size": 10}, {"unit": "archer", "groups": 2, "size": 10}, {"unit": "axeman", "groups": 1, "size": 10}, {"unit": "chariot", "groups": 1, "size": 6}],
+		[{"unit": "bronze_spearman", "groups": 2, "size": 10}, {"unit": "archer", "groups": 2, "size": 10}, {"unit": "axeman", "groups": 2, "size": 10}, {"unit": "chariot", "groups": 1, "size": 6}],
+	],
 	"Outnumbered": [
 		[{"unit": "spear_warrior", "groups": 2, "size": 10, "rank": "veteran"}, {"unit": "slinger", "groups": 1, "size": 10, "rank": "veteran"}],
 		[{"unit": "spear_warrior", "groups": 4, "size": 10}, {"unit": "hunter", "groups": 2, "size": 10}],
@@ -113,7 +121,10 @@ func _side(team: int) -> Control:
 	for u in units:
 		var name := Label.new()
 		name.text = String(u.get("name", u["id"]))
-		name.custom_minimum_size.x = 120
+		if u.get("_era", "tribal") != "tribal" and not name.text.contains(String(u["_era"]).capitalize()):
+			name.text += "  (%s)" % String(u["_era"]).capitalize()
+			name.add_theme_color_override("font_color", Color(0.85, 0.75, 0.55))
+		name.custom_minimum_size.x = 170
 		grid.add_child(name)
 		var groups := _spin(0, 8)
 		var size := _spin(3, 20)
@@ -166,7 +177,7 @@ func armies() -> Array:
 			var n := int((row["groups"] as SpinBox).value)
 			if n > 0:
 				out[team].append({"unit": units[i]["id"], "groups": n, "size": int((row["size"] as SpinBox).value),
-					"rank": RANKS[(row["rank"] as OptionButton).selected]})
+					"rank": RANKS[(row["rank"] as OptionButton).selected], "era": String(units[i].get("_era", "tribal"))})
 	return out
 
 

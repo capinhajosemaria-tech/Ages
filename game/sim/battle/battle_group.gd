@@ -46,6 +46,13 @@ var aimed_until := -1.0
 var run_until := -1.0
 var rapid_until := -1.0
 var hidden_until := -1.0
+var fury_until := -1.0
+## Last time this group was struck in melee from the front, the flank and the rear.
+var hit_from := [-100.0, -100.0, -100.0]
+## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
+var anchored := 0
+## AI: the ford this group was sent to cross (-1 none).
+var ai_ford := -1
 ## recruit, veteran or elite (chosen by hand in the prototype).
 var rank := "recruit"
 ## Ability id -> time it can be used again.

@@ -24,6 +24,10 @@ static func build(base: Dictionary, units: Dictionary, armies: Array) -> Diction
 				continue
 			for i in int(entry.get("groups", 1)):
 				var g := {"unit": entry["unit"], "size": int(entry.get("size", 6)), "rank": String(entry.get("rank", "recruit"))}
+				if entry.has("era"):
+					g["era"] = entry["era"]
+				elif unit.has("_era"):
+					g["era"] = unit["_era"]
 				if float(unit.get("range", 0)) > 0.0:
 					back.append(g)
 				else:

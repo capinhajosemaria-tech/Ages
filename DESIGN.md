@@ -223,6 +223,18 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Três habilidades por tropa (tecla F, G, V). Spear Warriors: Charge, Shield Wall, Rally (Veteran, +30 de moral). Slingers: Volley, Fall Back (corre 12 m para longe do inimigo), Rapid Fire (Veteran, disparam ao dobro durante 6 s). Hunters: Aimed Shot, Fall Back, Hide (Veteran, só na floresta: o inimigo não os pode visar até dispararem ou 12 s).
 - Mapa de teste maior (120 m) com terreno mais irregular, mais colinas e linhas de nível suaves.
 
+**Passagens estreitas, flanco e IA com plano (decidido a 2026-12-08)**
+
+- Objetivo (zé): contra um exército grande, a melhor estratégia deve ser segurar uma passagem estreita com lanceiros em Shield Wall ou a defender, com atiradores atrás. Meter muita gente num sítio apertado não deve compensar.
+- Só 2 soldados podem atacar o mesmo inimigo de frente ao mesmo tempo (mais 1 pelo lado ou por trás). Os outros esperam atrás ou procuram um inimigo livre.
+- Um grupo que segura a posição (Hold, Defend, Shield Wall, ou parado em guarda) quase não é empurrado por inimigos que avançam contra ele.
+- Soldados amontoados lutam mais devagar e os atiradores acertam-lhes mais (até +25%). A Shield Wall é apertada de propósito e não sofre este efeito.
+- Uma Shield Wall ou linha a defender com as pontas protegidas (rio fundo, borda do mapa ou outro grupo aliado ao lado) perde muito menos moral.
+- Um grupo atacado pelo lado ou por trás perde moral a cada segundo. Se for atacado por dois lados (cercado) perde muito mais. O estandarte mostra "Flanked!" ou "SURROUNDED".
+- Novo botão Flank [B]: escolhe-se um grupo inimigo e os soldados contornam a ponta da linha dele a passo rápido e atacam pelo lado ou por trás.
+- IA com plano. Contra um jogador que espera na sua posição, primeiro provoca: os atiradores aproximam-se e disparam sobre a linha, e a infantaria espera fora do alcance. Se um grupo do jogador atravessa para o lado dela, a infantaria cai-lhe em cima. Depois de cerca de 50 s (ou mais cedo se for muito mais forte) ataca, dividindo os grupos pelos vaus em vez de os meter todos no mesmo.
+- Para testar, o ecrã de exércitos tem também as tropas do Bronze: Bronze Spearmen, Archers (26 m), Axemen (habilidade Fury) e Chariots (rápidos; os lanceiros fazem-lhes mais dano e aguentam melhor a carga deles). Predefinições novas: Hold the ford e Bronze age.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

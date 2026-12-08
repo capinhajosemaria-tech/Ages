@@ -83,6 +83,16 @@
       "duration": 12,
       "forest_only": true,
       "text": "In a forest only: the enemy cannot target the group until it shoots or 12 s pass."
+    },
+    {
+      "id": "fury",
+      "name": "Fury",
+      "icon": "fury",
+      "cooldown": 30,
+      "duration": 8,
+      "damage_mult": 1.4,
+      "taken_mult": 1.25,
+      "text": "For 8 s the men hit 40% harder but take 25% more damage."
     }
   ]
 }

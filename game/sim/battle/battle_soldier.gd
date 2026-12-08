@@ -30,6 +30,10 @@ var swing := 99.0
 var charge_ready := true
 var fallback := 0.0
 var fallback_to := Vector2.ZERO
+## Friends within arm's length this step: a packed crowd fights worse and is easier to hit.
+var crowd := 0
+## Standing its ground (holding, defending, shield wall): hard to shove aside.
+var planted := false
 
 
 func on_field() -> bool:

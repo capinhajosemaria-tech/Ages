@@ -1,5 +1,12 @@
 # Changelog
 
+## Alpha 0.1.7 — 2026-12-08
+- Holding a narrow place now pays off. Only 2 men can strike one enemy from the front at once (3 from the side or rear). A group that stands its ground is hardly shoved back. Packed men strike slower and are easier to hit with missiles (a shield wall is not affected). A shield wall or defending line with its ends covered by deep water, the map edge or a friendly group loses much less morale.
+- Flanking hurts: a group struck from the side or rear loses morale every second, much more when it is struck from two sides at once. Its banner shows Flanked! or SURROUNDED.
+- New Flank order [B]: click an enemy group and your men go wide round its end and hit it from the side or rear.
+- The enemy AI has a plan. Against a player who waits, its missile troops step up and shoot while its melee troops wait out of reach. If you cross to its side, its melee troops fall on you. After about 50 s it attacks and spreads its groups over the fords.
+- More troops to try on the setup screen: Bronze Spearmen, Archers, Axemen (new ability Fury) and Chariots. Spearmen hit chariots harder and hold better against their charge. New presets: Hold the ford, Bronze age.
+
 ## Alpha 0.1.6 — 2026-12-08
 - Choose the armies before each battle: troop types, number of groups, men per group and rank, for you and the enemy AI. Presets: Small raid, Skirmish, Big battle, Outnumbered. The army button at the top opens it again.
 - Deployment: before the battle your troops can move and form up, but not past the blue line. The enemy waits. Press Start battle (or Enter) to begin.
