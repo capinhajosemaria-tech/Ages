@@ -1,0 +1,26 @@
+class_name BattleSoldier
+extends RefCounted
+## One soldier of a group. Pure data; BattleSim moves it.
+
+## Weak link back to the group, so groups and soldiers do not keep each other alive.
+var group: BattleGroup:
+	get:
+		return _group.get_ref() as BattleGroup if _group != null else null
+	set(value):
+		_group = weakref(value) if value != null else null
+var _group: WeakRef
+var pos := Vector2.ZERO
+var facing := Vector2(0, -1)
+var hp := 100.0
+var max_hp := 100.0
+var cooldown := 0.0
+var ammo := 0
+var alive := true
+## True once a fleeing or retreating soldier has left the map (survived).
+var left := false
+## Seconds since this soldier last struck (for the attack animation).
+var swing := 99.0
+
+
+func on_field() -> bool:
+	return alive and not left

@@ -51,7 +51,8 @@
         "hides"
       ],
       "ammo": 15,
-      "note": "fast, good in forest, flanks"
+      "note": "fast, good in forest, flanks",
+      "flanker": true
     }
   ]
 }

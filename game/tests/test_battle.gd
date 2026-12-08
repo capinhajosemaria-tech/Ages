@@ -1,0 +1,174 @@
+extends TestCase
+## Combat prototype rules (M1): terrain, orders, formations, morale, missiles, AI.
+
+
+func _data() -> GameData:
+	return GameData.load_all()
+
+
+func _empty_setup() -> Dictionary:
+	var setup := GameData.read_json("res://data/common/test_battle.json")
+	setup["teams"] = []
+	return setup
+
+
+func _duel_sim() -> BattleSim:
+	## Test map with no groups and no AI; tests add their own groups.
+	var sim := BattleSim.create(_data(), _empty_setup())
+	sim.ai = null
+	return sim
+
+
+func test_test_map_terrain() -> void:
+	var sim := BattleSim.create(_data(), GameData.read_json("res://data/common/test_battle.json"))
+	var t := sim.terrain
+	check(t.height(Vector2(-18, 20)) > 3.0, "hill top is high")
+	check(t.is_deep(Vector2(0, 0)), "river is deep away from the fords")
+	check(t.is_ford(Vector2(-20, 0)) and t.walkable(Vector2(-20, 0)), "west ford can be crossed")
+	check(t.height(Vector2(-20, 0)) > t.height(Vector2(0, 0)), "ford is shallower than the river")
+	check(t.in_forest(Vector2(20, 11)), "forest east of the player")
+	check(t.speed_mult(Vector2(20, 11)) < 1.0 and t.speed_mult(Vector2(-20, 0)) < 1.0, "forest and ford slow down")
+	check_eq(sim.groups.size(), 4, "2 groups vs 2")
+	for g in sim.groups:
+		check_eq(g.soldiers.size(), 6, "%s has 6 soldiers" % g.display_name())
+
+
+func test_route_uses_a_ford() -> void:
+	var t := _duel_sim().terrain
+	var path := t.route(Vector2(0, 20), Vector2(0, -20))
+	check_eq(path.size(), 3, "crossing needs ford waypoints")
+	check(t.ford_at(path[0].x) >= 0, "first waypoint is at a ford")
+	check_eq(t.route(Vector2(0, 20), Vector2(5, 10)).size(), 1, "same bank goes straight")
+
+
+func test_group_crosses_river_at_ford() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 20), 6)
+	sim.order_move(g, Vector2(0, -20))
+	var ever_deep := false
+	for i in 1800:
+		sim.step(sim.tick)
+		for s in g.soldiers:
+			if sim.terrain.is_deep(s.pos):
+				ever_deep = true
+	check(not ever_deep, "no soldier stands in deep water")
+	check(g.anchor.distance_to(Vector2(0, -20)) < 1.0, "group reached the far bank (at %s)" % g.anchor)
+	check_eq(g.order, "hold", "group holds after moving")
+	for s in g.soldiers:
+		check(s.pos.y < -10.0, "every soldier crossed")
+
+
+func test_formations() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 12)
+	var line := g.width_m(1.4, 8, 2)
+	sim.set_formation(g, "column")
+	check(g.width_m(1.4, 8, 2) < line, "column is narrower than line")
+	g.order = "move"
+	check(sim._formation_speed(g) > 1.0, "column marches faster")
+
+
+func test_melee_ends_with_a_winner() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 14), 6)
+	var b := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 8), 6)
+	sim.order_attack(a, b)
+	sim.order_attack(b, a)
+	sim.run(180)
+	check(sim.result != "", "battle ended (result '%s')" % sim.result)
+	check(a.alive_count() < 6 or b.alive_count() < 6 or a.state != "ready" or b.state != "ready", "there were losses or a rout")
+
+
+func _morale_after_attack(attacker_from: Vector2) -> float:
+	var sim := _duel_sim()
+	var d := _data()
+	var defender := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 14), 6)
+	defender.facing = Vector2(0, -1)
+	var attacker := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], attacker_from, 6)
+	sim.order_attack(attacker, defender)
+	sim.run(8)
+	return defender.morale if defender.state == "ready" else 0.0
+
+
+func test_rear_attack_breaks_morale_faster() -> void:
+	var front := _morale_after_attack(Vector2(0, 8))
+	var rear := _morale_after_attack(Vector2(0, 20))
+	check(rear < front, "rear attack hurts morale more (front %.1f, rear %.1f)" % [front, rear])
+
+
+func test_side_of_attack() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 14), 6)
+	g.facing = Vector2(0, -1)
+	check_eq(sim.side_of_attack(g, Vector2(0, 4)), 0, "in front")
+	check_eq(sim.side_of_attack(g, Vector2(10, 14)), 1, "on the flank")
+	check_eq(sim.side_of_attack(g, Vector2(0, 24)), 2, "behind")
+
+
+func test_rout_and_flee() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["slinger"], Vector2(0, 30), 6)
+	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -30), 6)
+	g.morale = 0.0
+	sim.step(sim.tick)
+	check_eq(g.state, "routing", "no morale means rout")
+	sim.run(20)
+	check(g.state == "gone" or g.state == "ready", "routed group left the map or rallied (%s)" % g.state)
+
+
+func test_slingers_use_ammo() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var s := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(0, 30), 6)
+	var target := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 10), 6)
+	target.morale = 10000.0
+	sim.order_hold(target)
+	var start := s.ammo_left()
+	sim.run(10)
+	check(s.ammo_left() < start, "slingers shot")
+	var hurt := false
+	for x in target.soldiers:
+		if x.hp < x.max_hp:
+			hurt = true
+	check(hurt, "stones hit")
+	sim.run(120)
+	check_eq(s.ammo_left(), 0, "ammo runs out")
+
+
+func test_retreat_saves_the_group() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 30), 6)
+	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -30), 6)
+	sim.order_retreat(g)
+	sim.run(10)
+	check_eq(g.state, "gone", "retreating group left the map")
+	check_eq(g.survivors(), 6, "everyone survived")
+	check_eq(sim.result, "defeat", "no player group left on the field")
+
+
+func test_ai_advances_and_flanks() -> void:
+	var sim := BattleSim.create(_data(), GameData.read_json("res://data/common/test_battle.json"))
+	var enemy := sim.groups_of(BattleSim.ENEMY)
+	var player := sim.groups_of(BattleSim.PLAYER)
+	var d0 := enemy[0].anchor.distance_to(player[0].anchor)
+	sim.run(4)
+	check_eq(enemy[0].ai_state, "hold", "spearmen hold at the start")
+	check_eq(enemy[1].ai_state, "flank", "hunters go round the flank")
+	sim.run(20)
+	check(enemy[0].anchor.distance_to(player[0].anchor) < d0, "spearmen advance after holding")
+
+
+func test_full_battle_finishes() -> void:
+	var sim := BattleSim.create(_data(), GameData.read_json("res://data/common/test_battle.json"))
+	sim.run(400)
+	check(sim.result != "", "AI vs idle player finishes in 400 s (result '%s')" % sim.result)
+
+
+func test_deterministic() -> void:
+	var a := BattleSim.create(_data(), GameData.read_json("res://data/common/test_battle.json"))
+	var b := BattleSim.create(_data(), GameData.read_json("res://data/common/test_battle.json"))
+	a.run(60)
+	b.run(60)
+	check_eq(a.groups[0].soldiers[0].pos, b.groups[0].soldiers[0].pos, "same seed, same battle")

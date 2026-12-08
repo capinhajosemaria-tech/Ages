@@ -1,0 +1,113 @@
+class_name BattleGroup
+extends RefCounted
+## A group of soldiers of one unit type, with one order, one formation and one morale.
+
+var id := 0
+var team := 0
+var unit: Dictionary = {}
+var soldiers: Array[BattleSoldier] = []
+var start_size := 0
+
+## Where the formation stands and where its front looks.
+var anchor := Vector2.ZERO
+var facing := Vector2(0, -1)
+var desired_facing := Vector2(0, -1)
+var formation := "line"
+
+## hold, move, attack, retreat, rout
+var order := "hold"
+var waypoints: Array[Vector2] = []
+var end_facing := Vector2.ZERO
+## Weak, because two groups often target each other.
+var target_group: BattleGroup:
+	get:
+		return _target.get_ref() as BattleGroup if _target != null else null
+	set(value):
+		_target = weakref(value) if value != null else null
+var _target: WeakRef
+
+var morale := 50.0
+var max_morale := 50.0
+## ready (fighting fit), routing, gone (left the map), dead
+var state := "ready"
+var last_hit := -100.0
+var kills := 0
+
+## Enemy AI notes.
+var ai_state := ""
+var ai_flanked := false
+var hold_until := 0.0
+
+## Slot of each soldier on the field, recomputed every step.
+var slots: Dictionary = {}
+
+
+func display_name() -> String:
+	return String(unit.get("name", unit.get("id", "?")))
+
+
+func alive_count() -> int:
+	var n := 0
+	for s in soldiers:
+		if s.on_field():
+			n += 1
+	return n
+
+
+func survivors() -> int:
+	var n := 0
+	for s in soldiers:
+		if s.alive:
+			n += 1
+	return n
+
+
+func on_field() -> bool:
+	return state == "ready" or state == "routing"
+
+
+func can_fight() -> bool:
+	return state == "ready"
+
+
+func is_ranged() -> bool:
+	return unit.get("role", "") == "ranged"
+
+
+func ammo_left() -> int:
+	var n := 0
+	for s in soldiers:
+		if s.on_field():
+			n += s.ammo
+	return n
+
+
+func centroid() -> Vector2:
+	var c := Vector2.ZERO
+	var n := 0
+	for s in soldiers:
+		if s.on_field():
+			c += s.pos
+			n += 1
+	return c / n if n > 0 else anchor
+
+
+func formation_offsets(n: int, spacing: float, line_width: int, column_width: int) -> Array[Vector2]:
+	## Offsets (right, back) for n soldiers, front rank first.
+	var width := mini(n, line_width) if formation == "line" else mini(n, column_width)
+	width = maxi(width, 1)
+	var out: Array[Vector2] = []
+	var i := 0
+	while i < n:
+		var in_rank := mini(width, n - i)
+		var rank := i / width
+		for f in in_rank:
+			out.append(Vector2((f - (in_rank - 1) * 0.5) * spacing, rank * spacing))
+		i += in_rank
+	return out
+
+
+func width_m(spacing: float, line_width: int, column_width: int) -> float:
+	var n := maxi(alive_count(), 1)
+	var w := mini(n, line_width) if formation == "line" else mini(n, column_width)
+	return maxf(w - 1, 0) * spacing

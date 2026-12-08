@@ -1,5 +1,15 @@
 # Changelog
 
+## Alpha 0.1.1 — 2026-12-08
+- M1 round 1: the game now opens on a playable battle prototype (blockout art). Your Spear Warriors and Slingers against raider Spear Warriors and Hunters, 6 soldiers per group.
+- Test map: river with two fords, a hill on each side, two forests. Forest and fords slow movement, forest gives cover from missiles, height gives a damage and accuracy bonus.
+- Orders: select by clicking a soldier or a card (Shift adds, keys 1–8), right click to move or attack, right drag to set the facing, Hold (H), Retreat (R), Line (L), Column (C).
+- Morale: losses and hits lower it, much more from the flank and the rear. At zero the group routs to its own edge; if left alone it can rally. Retreating off the map saves the survivors.
+- Slingers and Hunters shoot with limited ammo and fight weakly in melee.
+- Enemy AI per group: hold, advance, flank (Hunters go round), keep distance with missiles, whole army flees when badly outnumbered.
+- Pause (Space), slow motion (T), camera pan (WASD), rotate (Q/E or middle mouse), zoom (wheel).
+- Rules are pure code in `game/sim/battle/`, numbers in `game/data/common/battle_rules.json` and `test_battle.json`; 13 new headless tests.
+
 ## Alpha 0.0.1 — 2026-12-08
 - M0 start: Godot 4.7 project in `game/`, data per age in `game/data/`, headless tests, Windows export preset.
 - Data follows the full design (2026-12-08): 7 ages with battle limits and durations, 30 resources (4, 10, 11, 12, 15, 20, 24 active per age), unit rosters for every age, campaign missions. `DESIGN.md` refreshed from the base document.

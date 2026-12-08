@@ -11,15 +11,18 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] Decide Git LFS for `.blend` and `.glb` before the first big asset lands
 
 ## M1 Combat prototype
-- [ ] Test map with height, forest and a ford (blockout, no final art)
-- [ ] 2 groups vs 2, 6 soldiers each, stats from `data/era1_tribal/units.json` (one unit type per group)
+- [x] Test map with height, forest and a ford (blockout, no final art) — river with two fords, two hills, two forests
+- [x] 2 groups vs 2, 6 soldiers each, stats from `data/era1_tribal/units.json` (one unit type per group)
+- [x] Selection and orders: move, attack, hold, retreat (right drag sets the facing)
+- [x] Formations: line, column
+- [x] Morale: rout when flanked or hit from behind (routed groups flee to their edge, can rally)
+- [x] Active pause, slow motion, rotating camera
+- [x] Simple enemy AI per group: advance, hold, flank, flee
+- [ ] José plays the prototype on his PC and tunes the feel (numbers in `data/common/battle_rules.json`)
+- [ ] Formation: shield wall
 - [ ] Defense flow on a test city map: attack warning, mobilise groups, contact opens the battle, reinforcements enter from the edge
-- [ ] Selection and orders: move, attack, hold, retreat
-- [ ] Formations: line, column; shield wall third
-- [ ] Morale: rout when flanked or hit from behind
-- [ ] Active pause, slow motion, rotating camera
-- [ ] Simple enemy AI per group: advance, hold, flank, flee
 - [ ] Load test: 8×12 vs 8×12 at 60 fps on José's PC
+- [ ] Real pathfinding (now: straight lines, river crossed only at fords)
 
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).

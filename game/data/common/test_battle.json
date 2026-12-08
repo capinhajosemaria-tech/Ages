@@ -1,0 +1,41 @@
+{
+  "_note": "M1 test map: river with two fords, a hill on each side, two forests. +z is south (player side). 2 groups vs 2, 6 soldiers each.",
+  "seed": 7,
+  "era": "tribal",
+  "group_size": 6,
+  "map": {
+    "size": 80,
+    "hills": [
+      { "x": -18, "z": 20, "r": 14, "h": 4 },
+      { "x": 20, "z": -22, "r": 12, "h": 3.5 }
+    ],
+    "forests": [
+      { "x": 20, "z": 11, "r": 8 },
+      { "x": -26, "z": -14, "r": 8 }
+    ],
+    "river": {
+      "z": 0,
+      "half_width": 3.5,
+      "fords": [
+        { "x": -20, "half_width": 5 },
+        { "x": 12, "half_width": 4 }
+      ]
+    }
+  },
+  "teams": [
+    {
+      "name": "Your tribe",
+      "groups": [
+        { "unit": "spear_warrior", "x": -4, "z": 26 },
+        { "unit": "slinger", "x": -14, "z": 32 }
+      ]
+    },
+    {
+      "name": "Raiders",
+      "groups": [
+        { "unit": "spear_warrior", "x": -6, "z": -28, "hold_until": 8 },
+        { "unit": "hunter", "x": 10, "z": -32 }
+      ]
+    }
+  ]
+}
