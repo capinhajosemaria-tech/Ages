@@ -103,5 +103,9 @@
   "climb_exposed_melee": 1.2,
   "_note_r9": "Round 9 (2026-12-08, Jos\u00e9): steep ground is slow to climb (speed down to climb_min) and men on it take more damage, missiles most. Maps set max_slope; above it is a cliff.",
   "rout_distance": 16,
-  "rally_countdown": 8
+  "rally_countdown": 8,
+  "_note_r13": "Alpha 0.1.13 (2026-12-08, z\u00e9): the height grid is blurred terrain_smooth_passes times; cliff patches under cliff_min_cells (0.5 m cells) become slope and open ledges under pocket_min_cells shut in by cliffs become cliff, so men don't snag on slopes.",
+  "terrain_smooth_passes": 2,
+  "cliff_min_cells": 80,
+  "pocket_min_cells": 400
 }

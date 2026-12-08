@@ -1,5 +1,9 @@
 # Changelog
 
+## Alpha 0.1.13 — 2026-12-08
+- New troop looks, so each type is told apart by sight: Spear Warriors in hides with a team shield and long spear, Slingers in team tunics with headbands and slings, Hunters in green pointed hoods and cloaks with bows, Bronze Spearmen with crested bronze helmets and big bronze shields, Archers in white linen caps with long bows, Axemen bare-chested with bearskin hats and a big axe, and Chariots with a horse and a helmeted driver. Every model has a thin black outline and shows the team colour. Simple placeholders until the Blender models.
+- Smoother slopes on every map: no more little steps, stray cliff specks or shut-in ledges on hillsides and valley walls, where men used to get stuck while climbing.
+
 ## Alpha 0.1.12 — 2026-12-08
 - Broken groups no longer run far: they get a short way out of the fight and regroup after a countdown of about 8 s shown on their marker (a blow in the back holds it). The third break still takes them off the field.
 - The AI fights more like a real army: its main body goes for your fighting line on level ground instead of chasing missile troops up a slope, and it splits a big group to send a small party after missile troops on high ground (up to 2 parties).

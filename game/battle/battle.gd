@@ -807,80 +807,15 @@ func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, ro
 
 func _build_group(g: BattleGroup) -> void:
 	var team_col: Color = TEAM_COLORS[g.team]
-	var body_mat := _mat("body%d" % g.team, team_col)
-	var skin := _mat("skin", Color(0.8, 0.62, 0.48))
-	var wood := _mat("wood", Color(0.45, 0.32, 0.2))
-	var body := CapsuleMesh.new()
-	body.radius = 0.26
-	body.height = 1.3
-	body.radial_segments = 6
-	body.rings = 2
-	var head := SphereMesh.new()
-	head.radius = 0.17
-	head.height = 0.34
-	head.radial_segments = 6
-	head.rings = 3
-	var weapon := BoxMesh.new()
-	weapon.size = Vector3(0.05, 0.05, 2.2) if not g.is_ranged() else Vector3(0.04, 0.04, 0.7)
-	if String(g.unit.get("id", "")) == "axeman":
-		weapon.size = Vector3(0.06, 0.06, 0.9)
-	var cavalry := String(g.unit.get("role", "")) == "cavalry"
-	var lift := 0.45 if cavalry else 0.0
 	for s in g.soldiers:
 		if _soldier_views.has(s):
 			continue
 		var root := Node3D.new()
-		var pivot := Node3D.new()
+		var m: Dictionary = TroopModels.build(g.unit, team_col)
+		var pivot: Node3D = m["pivot"]
 		root.add_child(pivot)
-		var b := MeshInstance3D.new()
-		b.mesh = body
-		b.material_override = body_mat
-		b.position.y = 0.65 + lift
-		pivot.add_child(b)
-		if cavalry:
-			# Placeholder chariot: a cart with two wheels under the driver.
-			var cart := MeshInstance3D.new()
-			var cm := BoxMesh.new()
-			cm.size = Vector3(1.0, 0.45, 1.3)
-			cart.mesh = cm
-			cart.material_override = wood
-			cart.position = Vector3(0, 0.5, 0.1)
-			pivot.add_child(cart)
-			for side in [-1.0, 1.0]:
-				var wheel := MeshInstance3D.new()
-				var wm := CylinderMesh.new()
-				wm.top_radius = 0.38
-				wm.bottom_radius = 0.38
-				wm.height = 0.08
-				wm.radial_segments = 10
-				wheel.mesh = wm
-				wheel.material_override = _mat("wheel", Color(0.3, 0.22, 0.14))
-				wheel.rotation = Vector3(0, 0, deg_to_rad(90))
-				wheel.position = Vector3(0.56 * side, 0.38, 0.2)
-				pivot.add_child(wheel)
-		var h := MeshInstance3D.new()
-		h.mesh = head
-		h.material_override = skin
-		h.position.y = 1.45 + lift
-		pivot.add_child(h)
-		var w := MeshInstance3D.new()
-		w.mesh = weapon
-		w.material_override = wood
-		w.position = Vector3(0.3, 0.95 + lift, -0.4 if not g.is_ranged() else -0.1)
-		pivot.add_child(w)
-		var shield: MeshInstance3D = null
-		if g.unit.get("shield", false):
-			shield = MeshInstance3D.new()
-			var sm := CylinderMesh.new()
-			sm.top_radius = 0.36
-			sm.bottom_radius = 0.36
-			sm.height = 0.06
-			sm.radial_segments = 8
-			shield.mesh = sm
-			shield.material_override = _mat("shield%d" % g.team, team_col.darkened(0.35))
-			shield.rotation = Vector3(deg_to_rad(90), 0, 0)
-			shield.position = Vector3(-0.32, 0.8 + lift, -0.18)
-			pivot.add_child(shield)
+		var w: Node3D = m["weapon"]
+		var shield: Variant = m["shield"]
 		var sel := MeshInstance3D.new()
 		sel.mesh = _sel_mesh()
 		sel.material_override = _mat("ring", Color(1.0, 0.9, 0.3), true)
@@ -890,10 +825,9 @@ func _build_group(g: BattleGroup) -> void:
 		_world.add_child(root)
 		root.position = _pos3(s.pos)
 		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
-		_soldier_views[s] = {"root": root, "pivot": pivot, "body": b, "parts": [b, h, w], "weapon": w,
-			"rest_z": w.position.z, "sel": sel, "shield": shield, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
-		if shield != null:
-			(_soldier_views[s]["parts"] as Array).append(shield)
+		_soldier_views[s] = {"root": root, "pivot": pivot, "body": m["body"], "parts": m["parts"], "weapon": w,
+			"rest_z": w.position.z, "sel": sel, "shield": shield, "shield_rest": m["shield_rest"],
+			"shield_wall": m["shield_wall"], "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": m["body_mat"]}
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.92
@@ -911,7 +845,7 @@ func _build_group(g: BattleGroup) -> void:
 	pole_mesh.bottom_radius = 0.04
 	pole_mesh.height = 3.0
 	pole.mesh = pole_mesh
-	pole.material_override = wood
+	pole.material_override = _mat("wood", Color(0.45, 0.32, 0.2))
 	pole.position.y = 1.5
 	banner.add_child(pole)
 	var flag := MeshInstance3D.new()
@@ -996,7 +930,7 @@ func _update_views(delta: float, sim_dt: float) -> void:
 		w.position.z = float(v["rest_z"]) - lunge * 1.1
 		var sh: Variant = v["shield"]
 		if sh != null:
-			(sh as Node3D).position = Vector3(-0.05, 0.85, -0.38) if s.group.shield_wall else Vector3(-0.32, 0.8, -0.18)
+			(sh as Node3D).position = v["shield_wall"] if s.group.shield_wall else v["shield_rest"]
 		# Hit flash.
 		if float(v["flash"]) > 0.0:
 			v["flash"] = float(v["flash"]) - sim_dt

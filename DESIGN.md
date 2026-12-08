@@ -182,6 +182,8 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Combate mais fluido e legível, mais perto de Bad North: por agora só uma versão leve (estocadas, recuo, quedas). Modelos e animações a sério vêm depois de afinadas as bases do combate. Mudanças visuais grandes mostram-se primeiro em 1–2 imagens.
 - Duração: batalhas de 2 a 3 minutos.
 - Ordem do protótipo: 1) alcances, ritmo, moral e controlos; 2) parede de escudos, formações e caminhos; 3) batalha de defesa com reforços e teste de carga (8 grupos de 12); 4) modelos e animações.
+- (2026-12-08) Cada tropa tem um aspeto próprio para se distinguir só de vista (chapéu/capacete, escudo, arma, roupa), com contorno preto fino e a cor da equipa sempre visível. Modelos simples em código até haver os do Blender.
+- (2026-12-08) As encostas não têm degraus nem pedacinhos de falésia soltos onde os soldados ficam presos: o relevo é suavizado e falésias pequenas viram encosta.
 - Manter: a IA a flanquear pelo outro vau.
 
 **Controlos e ordens (decidido a 2026-12-08)**

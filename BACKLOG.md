@@ -24,7 +24,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Bad North style control: banner over each group, click a group then the ground or an enemy
 - [x] First pass at fluid combat: lunges, knockback, hit flash, animated falls, smooth movement
 - [ ] José plays Alpha 0.1.2 and says if difficulty, pace and morale feel right
-- [ ] Combat feel, second pass (Bad North reference): impact effects, sound, better soldier models
+- [ ] Combat feel, second pass (Bad North reference): impact effects, sound (simple troop models done in 0.1.13; Blender models later)
 - [x] Spear Warrior charge: run at the enemy, one stronger hit, then fall back a short distance; a standing line facing the charge punishes it (Defensive stance makes it stronger, next round)
 - [x] Move order goes to the clicked point and fights enemies in range on the way and on arrival; ranged groups walk all the way to the point
 - [x] Defensive stance on H (resists charges and missiles, less morale loss, does not pursue)

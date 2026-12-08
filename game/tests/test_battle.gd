@@ -721,3 +721,35 @@ func test_ai_sends_a_party_at_archers_on_high_ground() -> void:
 			main_on_slingers += 1
 	check(parties >= 1, "a party is split off")
 	check_eq(main_on_slingers, 0, "the main body does not chase the slingers up the wall")
+
+
+func test_slopes_have_no_snags() -> void:
+	## zé (2026-12-08): men got stuck on little steps on the slopes. Every map: no stray cliff specks,
+	## no small ledges shut in by cliffs, and a group climbing the valley wall gets to the top.
+	var d := _data()
+	for m: Dictionary in GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json")["maps"]:
+		var t := BattleSim.create(d, GameData.read_json(GameData.DATA_DIR + "/" + String(m["file"]))).terrain
+		var specks := 0
+		for comp: PackedInt32Array in t._components(1):
+			if comp.size() < 80:
+				specks += 1
+		check_eq(specks, 0, "%s: no cliff specks" % m["name"])
+		var open := t._components(0)
+		var pockets := 0
+		for comp: PackedInt32Array in open:
+			if comp.size() < 400:
+				pockets += 1
+		check_eq(pockets, 0, "%s: no shut-in ledges" % m["name"])
+	var sim := BattleSim.create(d, GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json"))
+	sim.ai = null
+	for g in sim.groups.duplicate():
+		sim.groups.erase(g)
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(3, -15), 8)
+	sim.start_battle()
+	sim.order_move(g, Vector2(36, -15))
+	sim.run(150)
+	var up := 0
+	for s in g.soldiers:
+		if s.alive and s.pos.distance_to(Vector2(36, -15)) < 8.0:
+			up += 1
+	check(up >= 6, "the group climbs the valley wall (%d of 8 at the top)" % up)

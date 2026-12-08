@@ -86,7 +86,9 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t.climb_to = float(rules.get("climb_to", 2.2))
 	t.climb_min = float(rules.get("climb_min", 0.15))
 	t._build_cache()
+	t._smooth_cache(int(rules.get("terrain_smooth_passes", 2)))
 	t._build_steep()
+	t._clean_steep(int(rules.get("cliff_min_cells", 80)), int(rules.get("pocket_min_cells", 400)))
 	t._build_nav()
 	return t
 
@@ -98,6 +100,69 @@ func _build_cache() -> void:
 	for iz in _cache_n:
 		for ix in _cache_n:
 			_cache[iz * _cache_n + ix] = raw_height(Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP))
+
+
+func _smooth_cache(passes: int) -> void:
+	## Blur the height grid (1 m box, separable) so slopes have no little steps or creases
+	## where men get caught (zé, 2026-12-08).
+	var n := _cache_n
+	for _p in passes:
+		for axis in 2:
+			var src := _cache.duplicate()
+			for iz in n:
+				for ix in n:
+					var sum := 0.0
+					var cnt := 0
+					for k in range(-2, 3):
+						var x := ix + (k if axis == 0 else 0)
+						var z := iz + (k if axis == 1 else 0)
+						if x < 0 or z < 0 or x >= n or z >= n:
+							continue
+						sum += src[z * n + x]
+						cnt += 1
+					_cache[iz * n + ix] = sum / cnt
+
+
+func _components(value: int) -> Array:
+	## Connected groups (4-neighbour) of cells whose _steep equals value: [[cell indices], ...].
+	var n := _cache_n
+	var seen := PackedByteArray()
+	seen.resize(n * n)
+	var out: Array = []
+	for start in n * n:
+		if seen[start] == 1 or _steep[start] != value:
+			continue
+		var comp := PackedInt32Array()
+		var stack := PackedInt32Array([start])
+		seen[start] = 1
+		while not stack.is_empty():
+			var i: int = stack[stack.size() - 1]
+			stack.resize(stack.size() - 1)
+			comp.append(i)
+			var x := i % n
+			for j in [i - 1 if x > 0 else -1, i + 1 if x < n - 1 else -1, i - n, i + n]:
+				if j >= 0 and j < n * n and seen[j] == 0 and _steep[j] == value:
+					seen[j] = 1
+					stack.append(j)
+		out.append(comp)
+	return out
+
+
+func _clean_steep(cliff_min: int, pocket_min: int) -> void:
+	## No stray cliff specks on a slope (men snag on them) and no small walkable ledges
+	## shut in by cliffs (men get stuck there): specks become slope, ledges become cliff.
+	for comp: PackedInt32Array in _components(1):
+		if comp.size() < cliff_min:
+			for i in comp:
+				_steep[i] = 0
+	var open := _components(0)
+	var biggest := 0
+	for comp: PackedInt32Array in open:
+		biggest = maxi(biggest, comp.size())
+	for comp: PackedInt32Array in open:
+		if comp.size() < pocket_min and comp.size() < biggest:
+			for i in comp:
+				_steep[i] = 1
 
 
 func height(p: Vector2) -> float:
