@@ -1,5 +1,15 @@
 # Changelog
 
+## Alpha 0.1.4 — 2026-12-08
+- Drag a box to pick soldiers; when you give an order, soldiers from several groups become a new group (one per unit type). Clicking a soldier or banner picks the whole group.
+- Line [L] and Column [C]: click a first point (a ball marks it), move the mouse to see the guide line and where every soldier will stand, click the second point.
+- Defend [H]: defensive stance. Stands firm, braces harder against charges, takes less missile and melee damage, loses less morale, does not pursue.
+- Slingers and Hunters reach 20 m. A circle shows the range of selected missile troops.
+- Movement lines for every group, all battle long. Clicking an enemy charges it and follows it.
+- Stats panel [I] with the numbers of every troop in the battle.
+- New test map with more relief: higher hills, a ridge, contour lines every metre and darker slopes.
+- The round ships as a Windows Ages.exe.
+
 ## Alpha 0.1.3 — 2026-12-08
 - Spear Warriors charge: they run the last metres, the first blow hits twice as hard and shakes the enemy, then they fall back a little. A standing infantry group facing the charge braces: no bonus for the charger, who takes a counter blow.
 - Move orders go all the way to the clicked point. Groups fight what they bump into on the way; Slingers and Hunters walk to the point and only then shoot.

@@ -24,6 +24,9 @@ var _result_text: Label
 var _banner_layer: Control
 var _banners: Dictionary = {}
 var _box: Panel
+var _stats: PanelContainer
+var _stats_grid: GridContainer
+var _hint: Label
 
 
 func _ready() -> void:
@@ -49,6 +52,11 @@ func _ready() -> void:
 	_clock.custom_minimum_size.x = 52
 	_clock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_clock)
+	var stats_button := Button.new()
+	stats_button.text = "Stats  [I]"
+	stats_button.focus_mode = Control.FOCUS_NONE
+	stats_button.custom_minimum_size = Vector2(90, 34)
+	stats_button.pressed.connect(toggle_stats)
 	for spec in [["Pause  [Space]", "pause"], ["Slow  [T]", "slow"], ["Normal", "normal"]]:
 		var b := Button.new()
 		b.text = spec[0]
@@ -59,6 +67,7 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: speed_pressed.emit(m))
 		row.add_child(b)
 		_speed_buttons[m] = b
+	row.add_child(stats_button)
 
 	_orders = _panel(root)
 	var obox := VBoxContainer.new()
@@ -69,20 +78,33 @@ func _ready() -> void:
 	var orow := HBoxContainer.new()
 	orow.alignment = BoxContainer.ALIGNMENT_CENTER
 	obox.add_child(orow)
-	for spec in [["Hold [H]", "hold"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"], ["Split [X]", "split"]]:
+	for spec in [["Defend [H]", "defend"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"], ["Split [X]", "split"]]:
 		var b := Button.new()
 		b.text = spec[0]
 		b.focus_mode = Control.FOCUS_NONE
 		var o: String = spec[1]
 		b.pressed.connect(func() -> void: order_pressed.emit(o))
 		orow.add_child(b)
-	var hint := Label.new()
-	hint.text = "Click the ground to move there · click an enemy to attack · Hold stands firm and braces against charges · right click deselects"
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", Color(0.8, 0.8, 0.75))
-	obox.add_child(hint)
+	_hint = Label.new()
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_font_size_override("font_size", 12)
+	_hint.add_theme_color_override("font_color", Color(0.8, 0.8, 0.75))
+	obox.add_child(_hint)
 
-	_help = _outlined_label("Click a banner or soldier, or drag a box, to select (Shift adds) · keys 1–8 · WASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
+	_stats = _panel(root)
+	_stats.visible = false
+	var sbox := VBoxContainer.new()
+	_stats.add_child(sbox)
+	var stitle := Label.new()
+	stitle.text = "Troops in this battle"
+	sbox.add_child(stitle)
+	_stats_grid = GridContainer.new()
+	_stats_grid.columns = 9
+	_stats_grid.add_theme_constant_override("h_separation", 14)
+	sbox.add_child(_stats_grid)
+
+	_help = _outlined_label("Click a soldier or banner to pick his group, drag a box to pick soldiers (Shift adds) · WASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_help)
 
 	_box = Panel.new()
@@ -132,6 +154,43 @@ func _panel(parent: Control) -> PanelContainer:
 	return p
 
 
+func toggle_stats() -> void:
+	_stats.visible = not _stats.visible
+
+
+func _fill_stats(sim: BattleSim) -> void:
+	for c in _stats_grid.get_children():
+		c.queue_free()
+	var head := ["Unit", "Side", "HP", "Damage", "Blow (s)", "Range (m)", "Walk (m/s)", "Morale", "Ammo"]
+	var rows: Array = [head]
+	var seen := {}
+	for g in sim.groups:
+		var key := "%s%d" % [g.unit.get("id", ""), g.team]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		var u := g.unit
+		rows.append([g.display_name(), "Yours" if g.team == BattleSim.PLAYER else "Enemy", u.get("hp", 0),
+			u.get("damage", 0), u.get("attack_time", 0), u.get("range", 0),
+			"%.1f" % (float(u.get("speed", 3)) * float(sim.rules.get("walk_mult", 0.6))), u.get("morale", 0),
+			u.get("ammo", "-")])
+	for r in rows.size():
+		for cell in rows[r]:
+			var l := Label.new()
+			l.text = _num(cell)
+			l.add_theme_font_size_override("font_size", 13)
+			if r == 0:
+				l.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+			_stats_grid.add_child(l)
+
+
+static func _num(v: Variant) -> String:
+	## 100.0 -> "100", 1.2 -> "1.2"; text stays text.
+	if typeof(v) == TYPE_FLOAT and is_equal_approx(v, round(v)):
+		return str(int(v))
+	return str(v)
+
+
 func setup(sim: BattleSim) -> void:
 	for b: Dictionary in _banners.values():
 		(b["root"] as Control).queue_free()
@@ -139,6 +198,7 @@ func setup(sim: BattleSim) -> void:
 	_result.visible = false
 	for g in sim.groups:
 		_banners[g] = _make_banner(g)
+	_fill_stats(sim)
 
 
 func add_group(g: BattleGroup) -> void:
@@ -226,10 +286,12 @@ func _process(_delta: float) -> void:
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
 	_orders.position = Vector2((view.x - _orders.size.x) * 0.5, view.y - _orders.size.y - 12)
 	_result.position = (view - _result.size) * 0.5
+	_stats.position = Vector2(view.x - _stats.size.x - 12, 60)
 	_help.position = Vector2(14, 32)
+	_help.size.x = minf(_top.position.x - 30, 520)
 
 
-func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D) -> void:
+func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false) -> void:
 	_clock.text = "%d:%02d" % [int(sim.time) / 60, int(sim.time) % 60]
 	for m: String in _speed_buttons:
 		(_speed_buttons[m] as Button).set_pressed_no_signal(m == speed_mode)
@@ -239,17 +301,16 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 		for g in selected:
 			names.append(g.display_name())
 		_orders_title.text = ", ".join(names)
+		if draw_mode != "":
+			_hint.text = "%s: click the %s point · Esc or right click cancels" % [draw_mode.capitalize(), "second" if second_point else "first"]
+		else:
+			_hint.text = "Click the ground to move · click an enemy to charge it · Defend stands firm and braces · right click deselects"
 	for g: BattleGroup in _banners:
 		_update_banner(sim, g, _banners[g], g in selected, camera)
 	if sim.result != "" and not _result.visible:
 		_result.visible = true
-		var lost := 0
-		var killed := 0
-		for g in sim.groups:
-			if g.team == BattleSim.PLAYER:
-				lost += g.start_size - g.survivors()
-			else:
-				killed += g.start_size - g.survivors()
+		var lost: int = sim.losses[BattleSim.PLAYER]
+		var killed: int = sim.losses[BattleSim.ENEMY]
 		_result_text.text = "%s\nEnemies killed: %d   Your losses: %d" % [sim.result.capitalize(), killed, lost]
 
 
@@ -302,6 +363,8 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Wavering")
 	if g.charging:
 		parts.append("Charging")
+	elif g.stance == "defensive":
+		parts.append("Defending")
 	elif g.order == "hold":
 		parts.append("Holding")
 	elif g.order == "move":

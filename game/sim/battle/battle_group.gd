@@ -13,6 +13,10 @@ var anchor := Vector2.ZERO
 var facing := Vector2(0, -1)
 var desired_facing := Vector2(0, -1)
 var formation := "line"
+## Soldiers in the front rank of a line drawn on the map; 0 = the default width.
+var files := 0
+## normal or defensive (H): defensive braces harder, takes less damage and morale loss, does not pursue.
+var stance := "normal"
 
 ## guard (stand, but attack enemies that come close), hold (stand firm), move, attack, retreat, rout
 var order := "guard"
@@ -28,7 +32,7 @@ var _target: WeakRef
 
 var morale := 50.0
 var max_morale := 50.0
-## ready (fighting fit), routing, gone (left the map), dead
+## ready (fighting fit), routing, gone (left the map), dead, merged (soldiers moved to another group)
 var state := "ready"
 var last_hit := -100.0
 ## True while a melee group runs the last metres at its target.
@@ -102,8 +106,7 @@ func centroid() -> Vector2:
 
 func formation_offsets(n: int, spacing: float, line_width: int, column_width: int) -> Array[Vector2]:
 	## Offsets (right, back) for n soldiers, front rank first.
-	var width := mini(n, line_width) if formation == "line" else mini(n, column_width)
-	width = maxi(width, 1)
+	var width := _width(n, line_width, column_width)
 	var out: Array[Vector2] = []
 	var i := 0
 	while i < n:
@@ -117,5 +120,10 @@ func formation_offsets(n: int, spacing: float, line_width: int, column_width: in
 
 func width_m(spacing: float, line_width: int, column_width: int) -> float:
 	var n := maxi(alive_count(), 1)
-	var w := mini(n, line_width) if formation == "line" else mini(n, column_width)
-	return maxf(w - 1, 0) * spacing
+	return maxf(_width(n, line_width, column_width) - 1, 0) * spacing
+
+
+func _width(n: int, line_width: int, column_width: int) -> int:
+	if formation == "column":
+		return maxi(mini(n, column_width), 1)
+	return maxi(mini(n, files if files > 0 else line_width), 1)

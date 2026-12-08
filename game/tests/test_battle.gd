@@ -123,7 +123,7 @@ func test_slingers_use_ammo() -> void:
 	var sim := _duel_sim()
 	var d := _data()
 	var s := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(0, 30), 6)
-	var target := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 10), 6)
+	var target := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 16), 6)
 	target.morale = 10000.0
 	sim.order_hold(target)
 	var start := s.ammo_left()
@@ -284,3 +284,58 @@ func test_split_group() -> void:
 		check(s.group == ng, "soldiers belong to the new group")
 	sim.run(5)
 	check(g.anchor.distance_to(ng.anchor) > 3.0, "the halves stand apart")
+
+
+func test_defensive_stance() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 6)
+	sim.order_defend(g)
+	check_eq(g.stance, "defensive", "H puts the group in defensive stance")
+	check_eq(g.order, "hold", "defensive groups stand")
+	var e := sim.add_group(BattleSim.ENEMY, _data().units["slinger"], Vector2(0, 8), 6)
+	var hp := g.soldiers[0].hp
+	sim._apply_damage(e.anchor, e, g.soldiers[0], 20.0, true)
+	var defended := hp - g.soldiers[0].hp
+	sim.order_move(g, Vector2(5, 20))
+	check_eq(g.stance, "normal", "moving ends the stance")
+	hp = g.soldiers[1].hp
+	sim._apply_damage(e.anchor, e, g.soldiers[1], 20.0, true)
+	check(defended < hp - g.soldiers[1].hp, "defensive stance takes less missile damage")
+
+
+func test_draw_a_line() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-5, 25), 6)
+	var b := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(5, 25), 6)
+	var gs: Array[BattleGroup] = [a, b]
+	sim.order_formation(gs, Vector2(-10, 15), Vector2(10, 15), "line", Vector2(0, -20))
+	sim.run(20)
+	check(a.anchor.distance_to(Vector2(-5, 15)) < 0.5 and b.anchor.distance_to(Vector2(5, 15)) < 0.5, "groups share the line (%s, %s)" % [a.anchor, b.anchor])
+	check(a.facing.dot(Vector2(0, -1)) > 0.9, "the line faces the enemy side")
+	check(a.files >= 6, "a long line is one rank deep")
+	sim.order_formation(gs, Vector2(0, 25), Vector2(0, 10), "column", Vector2.ZERO)
+	check_eq(a.formation, "column", "column order")
+
+
+func test_regroup_soldiers() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-5, 25), 6)
+	var b := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(5, 25), 6)
+	var chosen: Array[BattleSoldier] = [a.soldiers[0], a.soldiers[1], b.soldiers[0]]
+	var made := sim.regroup(chosen)
+	check_eq(made.size(), 2, "one new group per unit type")
+	check_eq(a.alive_count(), 4, "soldiers left their old group")
+	var whole: Array[BattleSoldier] = []
+	for s in b.soldiers:
+		whole.append(s)
+	check_eq(sim.regroup(whole), [b] as Array[BattleGroup], "a whole group stays as it is")
+	var rest: Array[BattleSoldier] = []
+	for s in a.soldiers:
+		rest.append(s)
+	for s in made[0].soldiers:
+		rest.append(s)
+	var merged := sim.regroup(rest)
+	check_eq(merged[0].alive_count(), 6, "two spear groups merge into one")
+	check_eq(a.state, "merged", "an emptied group leaves the field")
