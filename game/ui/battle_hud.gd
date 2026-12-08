@@ -1,23 +1,28 @@
 class_name BattleHud
 extends CanvasLayer
-## Battle interface: group cards, orders, time controls, result panel. Built in code.
+## Battle interface in the Bad North spirit: a banner over each group (men, morale, state),
+## time controls at the top, a small order bar only while a group is selected. Built in code.
 
-signal card_pressed(group: BattleGroup, add: bool)
+signal banner_pressed(group: BattleGroup, add: bool)
 signal order_pressed(order: String)
+signal speed_pressed(mode: String)
 signal restart_pressed
 
-const PLAYER_COLOR := Color(0.35, 0.55, 0.95)
-const ENEMY_COLOR := Color(0.92, 0.35, 0.28)
+const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
+const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
+const BANNER_LIFT := 3.9
+const BAR_WIDTH := 96.0
 
-var _top_right: PanelContainer
-var _bottom: PanelContainer
-var _status: Label
-var _cards: HBoxContainer
-var _enemy_list: Label
+var _top: PanelContainer
+var _help: Label
+var _clock: Label
+var _speed_buttons: Dictionary = {}
+var _orders: PanelContainer
+var _orders_title: Label
 var _result: PanelContainer
 var _result_text: Label
-var _card_for: Dictionary = {}
-var _order_buttons: Dictionary = {}
+var _banner_layer: Control
+var _banners: Dictionary = {}
 
 
 func _ready() -> void:
@@ -26,62 +31,58 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_banner_layer = Control.new()
+	_banner_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_banner_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_banner_layer)
 
-	var top := _panel(root)
-	top.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	top.position = Vector2(12, 12)
-	var top_box := VBoxContainer.new()
-	top.add_child(top_box)
-	var title := Label.new()
-	title.text = "Ages %s — Combat prototype" % ProjectSettings.get_setting("application/config/version")
-	title.add_theme_font_size_override("font_size", 20)
-	top_box.add_child(title)
-	_status = Label.new()
-	top_box.add_child(_status)
+	var title := _outlined_label("Ages %s — Combat prototype" % ProjectSettings.get_setting("application/config/version"), 14)
+	title.position = Vector2(14, 10)
+	root.add_child(title)
 
-	var right := _panel(root)
-	_top_right = right
-	var right_box := VBoxContainer.new()
-	right.add_child(right_box)
-	var time_row := HBoxContainer.new()
-	right_box.add_child(time_row)
-	for spec in [["Pause [Space]", "pause"], ["Slow [T]", "slow"], ["Restart", "restart"]]:
+	_top = _panel(root)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	_top.add_child(row)
+	_clock = Label.new()
+	_clock.custom_minimum_size.x = 52
+	_clock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_clock)
+	for spec in [["Pause  [Space]", "pause"], ["Slow  [T]", "slow"], ["Normal", "normal"]]:
 		var b := Button.new()
 		b.text = spec[0]
+		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
-		var o: String = spec[1]
-		if o == "restart":
-			b.pressed.connect(func() -> void: restart_pressed.emit())
-		else:
-			b.pressed.connect(func() -> void: order_pressed.emit(o))
-		time_row.add_child(b)
-	_enemy_list = Label.new()
-	_enemy_list.add_theme_color_override("font_color", ENEMY_COLOR.lightened(0.3))
-	right_box.add_child(_enemy_list)
+		b.custom_minimum_size = Vector2(112, 34)
+		var m: String = spec[1]
+		b.pressed.connect(func() -> void: speed_pressed.emit(m))
+		row.add_child(b)
+		_speed_buttons[m] = b
 
-	var bottom := _panel(root)
-	_bottom = bottom
-	var bottom_box := VBoxContainer.new()
-	bottom.add_child(bottom_box)
-	_cards = HBoxContainer.new()
-	_cards.add_theme_constant_override("separation", 8)
-	bottom_box.add_child(_cards)
-	var orders := HBoxContainer.new()
-	orders.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom_box.add_child(orders)
+	_orders = _panel(root)
+	var obox := VBoxContainer.new()
+	_orders.add_child(obox)
+	_orders_title = Label.new()
+	_orders_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	obox.add_child(_orders_title)
+	var orow := HBoxContainer.new()
+	orow.alignment = BoxContainer.ALIGNMENT_CENTER
+	obox.add_child(orow)
 	for spec in [["Hold [H]", "hold"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"]]:
 		var b := Button.new()
 		b.text = spec[0]
 		b.focus_mode = Control.FOCUS_NONE
 		var o: String = spec[1]
 		b.pressed.connect(func() -> void: order_pressed.emit(o))
-		orders.add_child(b)
-		_order_buttons[o] = b
-	var help := Label.new()
-	help.text = "Left click: select (Shift adds)   Right click: move, or attack an enemy   Right drag: move and face   WASD: pan   Q/E or middle mouse: rotate   Wheel: zoom"
-	help.add_theme_font_size_override("font_size", 13)
-	help.add_theme_color_override("font_color", Color(0.85, 0.85, 0.8))
-	bottom_box.add_child(help)
+		orow.add_child(b)
+	var hint := Label.new()
+	hint.text = "Click the ground to move · click an enemy to attack · drag to move and face · right click to deselect"
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_color_override("font_color", Color(0.8, 0.8, 0.75))
+	obox.add_child(hint)
+
+	_help = _outlined_label("Click a banner or a soldier to select · keys 1–8 · WASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
+	root.add_child(_help)
 
 	_result = _panel(root)
 	_result.visible = false
@@ -98,12 +99,15 @@ func _ready() -> void:
 	rbox.add_child(again)
 
 
-func _process(_delta: float) -> void:
-	## Panels are placed by hand each frame: simple and safe with any window size.
-	var view := get_viewport().get_visible_rect().size
-	_top_right.position = Vector2(view.x - _top_right.size.x - 12, 12)
-	_bottom.position = Vector2((view.x - _bottom.size.x) * 0.5, view.y - _bottom.size.y - 12)
-	_result.position = (view - _result.size) * 0.5
+func _outlined_label(text: String, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	l.add_theme_constant_override("outline_size", 2)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	return l
 
 
 func _panel(parent: Control) -> PanelContainer:
@@ -111,45 +115,101 @@ func _panel(parent: Control) -> PanelContainer:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.08, 0.07, 0.78)
 	sb.set_corner_radius_all(6)
-	sb.set_content_margin_all(10)
+	sb.set_content_margin_all(8)
 	p.add_theme_stylebox_override("panel", sb)
 	parent.add_child(p)
 	return p
 
 
 func setup(sim: BattleSim) -> void:
-	for c in _cards.get_children():
-		c.queue_free()
-	_card_for.clear()
+	for b: Dictionary in _banners.values():
+		(b["root"] as Control).queue_free()
+	_banners.clear()
 	_result.visible = false
-	var i := 1
-	for g in sim.groups_of(BattleSim.PLAYER):
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(210, 74)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var grp := g
-		b.pressed.connect(func() -> void: card_pressed.emit(grp, Input.is_key_pressed(KEY_SHIFT)))
-		b.set_meta("hotkey", i)
-		_cards.add_child(b)
-		_card_for[g] = b
-		i += 1
+	for g in sim.groups:
+		_banners[g] = _make_banner(g)
 
 
-func refresh(sim: BattleSim, selected: Array[BattleGroup], paused: bool, slow: bool) -> void:
-	var mode := "PAUSED" if paused else ("Slow motion" if slow else "Running")
-	_status.text = "%s   %s vs %s   %d:%02d" % [mode, sim.team_names[0], sim.team_names[1], int(sim.time) / 60, int(sim.time) % 60]
-	for g: BattleGroup in _card_for:
-		var b: Button = _card_for[g]
-		var ammo := "   Ammo %d" % g.ammo_left() if g.is_ranged() else ""
-		b.text = "%d  %s\n%d/%d men   Morale %d%%%s\n%s · %s" % [
-			b.get_meta("hotkey"), g.display_name(), g.alive_count(), g.start_size,
-			int(100.0 * maxf(g.morale, 0.0) / g.max_morale), ammo, state_text(g), g.formation.capitalize()]
-		b.modulate = Color(1.25, 1.2, 0.7) if g in selected else (Color(0.6, 0.6, 0.6) if not g.on_field() else Color.WHITE)
-	var lines: Array[String] = [sim.team_names[1] + ":"]
-	for g in sim.groups_of(BattleSim.ENEMY):
-		lines.append("%s  %d/%d  %s" % [g.display_name(), g.alive_count(), g.start_size, state_text(g)])
-	_enemy_list.text = "\n".join(lines)
+func _make_banner(g: BattleGroup) -> Dictionary:
+	var col: Color = TEAM_COLORS[g.team]
+	var root := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.06, 0.05, 0.72)
+	sb.border_color = col
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(4)
+	root.add_theme_stylebox_override("panel", sb)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var grp := g
+	root.gui_input.connect(func(e: InputEvent) -> void:
+		var mb := e as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			banner_pressed.emit(grp, mb.shift_pressed)
+			root.accept_event())
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(box)
+	var name_label := Label.new()
+	name_label.text = g.display_name()
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.add_theme_font_size_override("font_size", 12)
+	name_label.add_theme_color_override("font_color", col.lightened(0.5))
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(name_label)
+	var pips := HBoxContainer.new()
+	pips.alignment = BoxContainer.ALIGNMENT_CENTER
+	pips.add_theme_constant_override("separation", 3)
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(pips)
+	var pip_rects: Array[ColorRect] = []
+	for i in g.start_size:
+		var r := ColorRect.new()
+		r.custom_minimum_size = Vector2(8, 8)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pips.add_child(r)
+		pip_rects.append(r)
+	var bar_bg := ColorRect.new()
+	bar_bg.custom_minimum_size = Vector2(BAR_WIDTH, 6)
+	bar_bg.color = Color(0.15, 0.15, 0.15)
+	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(bar_bg)
+	var bar := ColorRect.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.size = Vector2(BAR_WIDTH, 6)
+	bar_bg.add_child(bar)
+	var state := Label.new()
+	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	state.add_theme_font_size_override("font_size", 11)
+	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(state)
+	_banner_layer.add_child(root)
+	return {"root": root, "style": sb, "pips": pip_rects, "bar": bar, "state": state}
+
+
+func _process(_delta: float) -> void:
+	## Panels are placed by hand each frame: simple and safe with any window size.
+	var view := get_viewport().get_visible_rect().size
+	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
+	_orders.position = Vector2((view.x - _orders.size.x) * 0.5, view.y - _orders.size.y - 12)
+	_result.position = (view - _result.size) * 0.5
+	_help.position = Vector2(14, view.y - _help.size.y - 8)
+
+
+func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D) -> void:
+	_clock.text = "%d:%02d" % [int(sim.time) / 60, int(sim.time) % 60]
+	for m: String in _speed_buttons:
+		(_speed_buttons[m] as Button).set_pressed_no_signal(m == speed_mode)
+	_orders.visible = not selected.is_empty() and sim.result == ""
+	if _orders.visible:
+		var names: Array[String] = []
+		for g in selected:
+			names.append(g.display_name())
+		_orders_title.text = ", ".join(names)
+	for g: BattleGroup in _banners:
+		_update_banner(sim, g, _banners[g], g in selected, camera)
 	if sim.result != "" and not _result.visible:
 		_result.visible = true
 		var lost := 0
@@ -162,19 +222,59 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], paused: bool, slow: b
 		_result_text.text = "%s\nEnemies killed: %d   Your losses: %d" % [sim.result.capitalize(), killed, lost]
 
 
-static func state_text(g: BattleGroup) -> String:
-	match g.state:
-		"routing":
-			return "ROUTING"
-		"gone":
-			return "Left the field"
-		"dead":
-			return "Destroyed"
-	match g.order:
-		"move":
-			return "Moving"
-		"attack":
-			return "Attacking"
-		"retreat":
-			return "Retreating"
-	return "Holding"
+func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: bool, camera: Camera3D) -> void:
+	var root: Control = b["root"]
+	if not g.on_field() or camera == null:
+		root.visible = false
+		return
+	var c := g.centroid()
+	var world := Vector3(c.x, sim.terrain.height(c) + BANNER_LIFT, c.y)
+	if camera.is_position_behind(world):
+		root.visible = false
+		return
+	root.visible = true
+	var screen := camera.unproject_position(world)
+	root.position = (screen - Vector2(root.size.x * 0.5, root.size.y)).round()
+	var sb: StyleBoxFlat = b["style"]
+	sb.border_color = SELECTED_COLOR if is_selected else TEAM_COLORS[g.team]
+	sb.set_border_width_all(3 if is_selected else 2)
+	var pips: Array[ColorRect] = b["pips"]
+	var alive := g.alive_count()
+	for i in pips.size():
+		pips[i].color = Color(0.92, 0.9, 0.82) if i < alive else Color(0.25, 0.22, 0.2)
+	var waver := sim.is_wavering(g)
+	var bar: ColorRect = b["bar"]
+	bar.size = Vector2(BAR_WIDTH * clampf(g.morale / g.max_morale, 0.0, 1.0), 6)
+	bar.color = Color(0.4, 0.8, 0.35)
+	if waver:
+		bar.color = Color(0.95, 0.7, 0.2)
+	if g.state == "routing":
+		bar.color = Color(0.9, 0.25, 0.2)
+	var state: Label = b["state"]
+	var text := state_text(sim, g)
+	state.text = text
+	state.visible = text != ""
+	var tcol := Color(0.85, 0.85, 0.8)
+	if waver:
+		tcol = Color(0.95, 0.7, 0.2)
+	if g.state == "routing":
+		tcol = Color(1, 0.4, 0.3)
+	state.add_theme_color_override("font_color", tcol)
+
+
+static func state_text(sim: BattleSim, g: BattleGroup) -> String:
+	## Short state under a banner; empty when the group just holds.
+	if g.state == "routing":
+		return "ROUTING"
+	var parts: Array[String] = []
+	if sim.is_wavering(g):
+		parts.append("Wavering")
+	if g.charging:
+		parts.append("Charging")
+	elif g.order == "move":
+		parts.append("Moving")
+	elif g.order == "retreat":
+		parts.append("Retreating")
+	if g.is_ranged() and g.ammo_left() == 0:
+		parts.append("No ammo")
+	return " · ".join(parts)

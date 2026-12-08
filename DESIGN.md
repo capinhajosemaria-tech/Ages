@@ -172,6 +172,16 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - O Siege Workshop (Clássica em diante, madeira e ferro) faz aríete, escadas e balista (Clássica), trabuco e torre de cerco (Medieval). Do Renascimento em diante, os canhões fazem esse papel.
 - As máquinas não contam para o limite de grupos (máximo 2 a 3 por batalha), precisam de um grupo perto para operar e ocupam lugar nos barcos. Na defesa, as muralhas e torres disparam sozinhas e os atiradores podem subir às muralhas.
 
+**Primeiro teste do protótipo (decidido a 2026-12-08)**
+
+- Ritmo: as tropas andam (cerca de 1,8 m/s) e só correm na carga, nos últimos metros até ao inimigo.
+- Moral mais resistente: perder um homem já não abala o grupo. Antes da fuga há um estado **Wavering** (abalado), em que o grupo luta pior; só depois foge. Cada grupo mostra a moral numa barra.
+- Alcance igual para Slingers e Hunters (30 m). A vantagem dos Hunters é a floresta: não abrandam lá dentro e acertam mais quando disparam de lá.
+- Interface ao estilo Bad North: um estandarte por cima de cada grupo (homens, moral, estado), sem cartões em baixo. Clica-se no grupo e depois no chão para mover, ou num inimigo para atacar.
+- Pausa e câmara lenta visíveis no topo do ecrã.
+- Combate mais fluido e legível, mais perto de Bad North: estocadas visíveis, recuo de quem leva um golpe, quedas animadas. Mudanças visuais grandes mostram-se primeiro em 1–2 imagens.
+- Manter: a IA a flanquear pelo outro vau.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

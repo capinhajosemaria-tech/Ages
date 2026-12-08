@@ -31,6 +31,8 @@ var max_morale := 50.0
 ## ready (fighting fit), routing, gone (left the map), dead
 var state := "ready"
 var last_hit := -100.0
+## True while a melee group runs the last metres at its target.
+var charging := false
 var kills := 0
 
 ## Enemy AI notes.
@@ -68,6 +70,10 @@ func on_field() -> bool:
 
 func can_fight() -> bool:
 	return state == "ready"
+
+
+func forest_expert() -> bool:
+	return bool(unit.get("forest_expert", false))
 
 
 func is_ranged() -> bool:

@@ -208,6 +208,8 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		return
 	if time - g.last_hit > 3.0:
 		g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * dt)
+	var was_wavering := is_wavering(g)
+	g.charging = false
 	match g.order:
 		"move", "retreat":
 			_advance_anchor(g, dt)
@@ -230,11 +232,14 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 				var c := tg.centroid()
 				var d := g.anchor.distance_to(c)
 				var stand := float(g.unit.get("range", 2)) * 0.85 if g.is_ranged() and g.ammo_left() > 0 else 1.0
+				g.charging = not g.is_ranged() and d < _r("charge_distance", 14)
 				if d > stand:
 					g.waypoints = terrain.route(g.anchor, c)
 					_advance_anchor(g, dt)
 				if d > 0.5:
 					g.desired_facing = (c - g.anchor).normalized()
+	if is_wavering(g) and not was_wavering:
+		events.append({"type": "waver", "group": g})
 	_turn(g, dt)
 	_compute_slots(g)
 
@@ -249,7 +254,7 @@ func _advance_anchor(g: BattleGroup, dt: float) -> void:
 			lag += s.pos.distance_to(g.slots[s])
 			n += 1
 	var slow := 0.5 if n > 0 and lag / n > 3.0 else 1.0
-	var speed := float(g.unit.get("speed", 3)) * _formation_speed(g) * terrain.speed_mult(g.anchor) * slow
+	var speed := pace(g) * _formation_speed(g) * _terrain_speed(g, g.anchor) * slow
 	var to := g.waypoints[0]
 	var d := g.anchor.distance_to(to)
 	if d > 0.01 and g.order != "attack":
@@ -259,6 +264,21 @@ func _advance_anchor(g: BattleGroup, dt: float) -> void:
 		g.waypoints.pop_front()
 	else:
 		g.anchor += (to - g.anchor) / d * speed * dt
+
+
+func pace(g: BattleGroup) -> float:
+	## Walking speed in m/s, or running speed while charging.
+	var p := float(g.unit.get("speed", 3)) * _r("walk_mult", 0.6)
+	return p * _r("run_mult", 1.6) if g.charging else p
+
+
+func is_wavering(g: BattleGroup) -> bool:
+	## Shaken but still fighting: hits harder to land, slower blows. Comes before the rout.
+	return g.state == "ready" and g.morale < _r("waver_fraction", 0.35) * g.max_morale
+
+
+func _terrain_speed(g: BattleGroup, p: Vector2) -> float:
+	return terrain.speed_mult(p, g.forest_expert())
 
 
 func _formation_speed(g: BattleGroup) -> float:
@@ -314,7 +334,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		return
 	s.cooldown -= dt
 	s.swing += dt
-	var speed := float(g.unit.get("speed", 3))
+	var speed := pace(g)
 	if g.state == "routing":
 		var exit := Vector2(s.pos.x, edge_dir(g.team).y * terrain.half())
 		_move_soldier(s, terrain.route(s.pos, exit)[0], speed * _r("rout_speed", 1.25), dt)
@@ -352,10 +372,13 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 			if g.is_ranged():
 				dmg *= _r("ranged_melee_damage", 0.5)
 			s.cooldown = float(g.unit.get("attack_time", 1.2))
+			if is_wavering(g):
+				dmg *= _r("waver_damage", 0.7)
+				s.cooldown *= _r("waver_attack_time", 1.3)
 			s.swing = 0.0
 			_apply_damage(s.pos, g, enemy, dmg)
 	else:
-		_move_soldier(s, enemy.pos - s.facing * _reach(g) * 0.8, speed * terrain.speed_mult(s.pos), dt)
+		_move_soldier(s, enemy.pos - s.facing * _reach(g) * 0.8, speed, dt)
 
 
 func _reach(g: BattleGroup) -> float:
@@ -368,7 +391,7 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	var dist := d.length()
 	if dist < 0.05:
 		return
-	var step := minf(dist, speed * terrain.speed_mult(s.pos) * dt)
+	var step := minf(dist, speed * _terrain_speed(s.group, s.pos) * dt)
 	var dir := d / dist
 	var np := s.pos + dir * step
 	if terrain.walkable(np):
@@ -419,8 +442,12 @@ func _shoot_target(s: BattleSoldier, g: BattleGroup) -> BattleSoldier:
 func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier) -> void:
 	s.ammo -= 1
 	s.cooldown = float(g.unit.get("attack_time", 2))
+	if is_wavering(g):
+		s.cooldown *= _r("waver_attack_time", 1.3)
 	s.swing = 0.0
 	var chance := _r("hit_chance", 0.65)
+	if g.forest_expert() and terrain.in_forest(s.pos):
+		chance += _r("forest_expert_hit", 0.15)
 	if terrain.in_forest(target.pos):
 		chance *= _r("forest_cover", 0.5)
 	if terrain.height(s.pos) - terrain.height(target.pos) > _r("height_bonus_m", 1.5):
@@ -477,13 +504,20 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 		var mm: float = [1.0, _r("flank_morale", 2.5), _r("rear_morale", 4.0)][side]
 		tg.morale -= _r("morale_per_hit", 0.6) * mm
 	tg.last_hit = time
+	if t.hp > 0.0:
+		var push := t.pos - from
+		if push.length() > 0.01:
+			var np := t.pos + push.normalized() * _r("knockback", 0.25)
+			if terrain.walkable(np):
+				t.pos = np
+		events.append({"type": "hit", "soldier": t, "side": side})
 	if t.hp <= 0.0:
 		t.alive = false
 		t.hp = 0.0
 		attacker.kills += 1
 		if tg.state == "ready":
 			tg.morale -= _r("morale_per_death", 8)
-		events.append({"type": "death", "group": tg, "side": side})
+		events.append({"type": "death", "group": tg, "soldier": t, "side": side})
 
 
 func _separate() -> void:

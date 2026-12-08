@@ -1,5 +1,13 @@
 # Changelog
 
+## Alpha 0.1.2 — 2026-12-08
+- From José's first playtest. Slingers and Hunters now both reach 30 m; Hunters are better in forest (no slowdown, better aim from cover).
+- Troops walk (about 1.8 m/s) and only run when charging the last metres.
+- Morale holds longer: a death costs half as much, and a group first becomes **Wavering** (weaker blows) before it routs.
+- New Bad North style interface: a banner over each group with men, morale bar and state; the bottom cards are gone. Click a group, then click the ground to move or an enemy to attack; drag to set the facing; right click deselects.
+- Pause, Slow and Normal buttons at the top.
+- Smoother combat: soldiers glide to their place, lunge into blows, are pushed back and flash when hit, and fall over when killed.
+
 ## Alpha 0.1.1 — 2026-12-08
 - M1 round 1: the game now opens on a playable battle prototype (blockout art). Your Spear Warriors and Slingers against raider Spear Warriors and Hunters, 6 soldiers per group.
 - Test map: river with two fords, a hill on each side, two forests. Forest and fords slow movement, forest gives cover from missiles, height gives a damage and accuracy bonus.

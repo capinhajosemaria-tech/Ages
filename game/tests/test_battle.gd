@@ -172,3 +172,39 @@ func test_deterministic() -> void:
 	a.run(60)
 	b.run(60)
 	check_eq(a.groups[0].soldiers[0].pos, b.groups[0].soldiers[0].pos, "same seed, same battle")
+
+
+func test_playtest_balance() -> void:
+	## José's first playtest (2026-12-08): equal ranges, walking pace, Hunters' edge is the forest.
+	var d := _data()
+	var tribal: Dictionary = {}
+	for u: Dictionary in d.rosters["tribal"]:
+		tribal[u["id"]] = u
+	check_eq(float(tribal["slinger"]["range"]), float(tribal["hunter"]["range"]), "slingers and hunters reach as far")
+	var sim := _duel_sim()
+	var spear := sim.add_group(BattleSim.PLAYER, tribal["spear_warrior"], Vector2(0, 20), 6)
+	check(sim.pace(spear) <= 2.0, "groups walk at about 1.8 m/s (%.2f)" % sim.pace(spear))
+	spear.charging = true
+	check(sim.pace(spear) > 2.5, "groups run when they charge")
+	var hunters := sim.add_group(BattleSim.ENEMY, tribal["hunter"], Vector2(20, -20), 6)
+	var forest := Vector2(20, 11)
+	check(sim._terrain_speed(hunters, forest) > sim._terrain_speed(spear, forest), "hunters are not slowed by forest")
+
+
+func test_wavering_before_rout() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 6)
+	check(not sim.is_wavering(g), "fresh group is steady")
+	g.morale = g.max_morale * 0.2
+	check(sim.is_wavering(g) and g.state == "ready", "low morale wavers but still fights")
+	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -30), 6)
+	sim.step(sim.tick)
+	check_eq(g.state, "ready", "wavering is not a rout")
+
+
+func test_one_death_does_not_break_a_group() -> void:
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 6)
+	var e := sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, 10), 6)
+	sim._apply_damage(e.anchor, e, g.soldiers[0], 1000.0)
+	check(not sim.is_wavering(g), "losing one man from the front does not shake a group (morale %.0f)" % g.morale)

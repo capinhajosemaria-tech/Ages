@@ -1,25 +1,31 @@
 extends Node3D
 ## M1 combat prototype scene: draws a BattleSim (blockout art) and turns input into orders.
+## Bad North style control: click a group (banner or soldier), then click the ground or an enemy.
 
 const SETUP_PATH := "res://data/common/test_battle.json"
-const SLOW := 0.3
+const SPEEDS := {"pause": 0.0, "slow": 0.3, "normal": 1.0}
 const GROUP_SPACING := 10.0
+const DRAG_PIXELS := 10.0
 const TEAM_COLORS := [Color(0.22, 0.4, 0.85), Color(0.78, 0.2, 0.14)]
 
 var data: GameData
 var sim: BattleSim
 var selected: Array[BattleGroup] = []
-var paused := false
-var slow := false
+## pause, slow or normal
+var speed_mode := "normal"
 
+var _before_pause := "normal"
 var _acc := 0.0
 var _world: Node3D
 var _camera: BattleCamera
 var _hud: BattleHud
 var _views: Dictionary = {}
+var _soldier_views: Dictionary = {}
 var _projectiles: Array[Dictionary] = []
 var _mats: Dictionary = {}
-var _right_from: Variant = null
+var _press_ground: Variant = null
+var _press_screen := Vector2.ZERO
+var _anim_time := 0.0
 
 
 func _ready() -> void:
@@ -31,8 +37,9 @@ func _ready() -> void:
 	_hud = BattleHud.new()
 	_hud.name = "HUD"
 	add_child(_hud)
-	_hud.card_pressed.connect(_on_card)
+	_hud.banner_pressed.connect(_on_banner)
 	_hud.order_pressed.connect(_on_order)
+	_hud.speed_pressed.connect(_on_speed)
 	_hud.restart_pressed.connect(start_battle)
 	start_battle()
 
@@ -41,10 +48,10 @@ func start_battle() -> void:
 	if _world != null:
 		_world.free()
 	_views.clear()
+	_soldier_views.clear()
 	_projectiles.clear()
 	selected.clear()
-	paused = false
-	slow = false
+	speed_mode = "normal"
 	sim = BattleSim.create(data, GameData.read_json(SETUP_PATH))
 	_world = Node3D.new()
 	_world.name = "World"
@@ -56,15 +63,12 @@ func start_battle() -> void:
 	_camera.bounds = sim.terrain.half()
 	_camera.position = Vector3(0, 0, 14)
 	_hud.setup(sim)
-	if not sim.groups_of(BattleSim.PLAYER).is_empty():
-		selected.append(sim.groups_of(BattleSim.PLAYER)[0])
 
 
 func _process(delta: float) -> void:
 	if sim == null:
 		return
-	var time_scale := 0.0 if paused else (SLOW if slow else 1.0)
-	var sim_dt := delta * time_scale
+	var sim_dt := delta * float(SPEEDS[speed_mode])
 	_acc += sim_dt
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
@@ -75,20 +79,22 @@ func _process(delta: float) -> void:
 		_on_event(e)
 	sim.events.clear()
 	selected.assign(selected.filter(func(g: BattleGroup) -> bool: return g.can_fight()))
-	_update_views()
+	_anim_time += sim_dt
+	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
-	_hud.refresh(sim, selected, paused, slow)
+	_hud.refresh(sim, selected, speed_mode, _camera.camera)
 
 
 # --- Input --------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		match (event as InputEventKey).keycode:
+		var key := event as InputEventKey
+		match key.keycode:
 			KEY_SPACE:
-				_on_order("pause")
+				_on_speed("pause")
 			KEY_T:
-				_on_order("slow")
+				_on_speed("normal" if speed_mode == "slow" else "slow")
 			KEY_H:
 				_on_order("hold")
 			KEY_R:
@@ -97,36 +103,43 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_order("line")
 			KEY_C:
 				_on_order("column")
+			KEY_ESCAPE:
+				selected.clear()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
-				var i := int((event as InputEventKey).keycode - KEY_1)
+				var i := int(key.keycode - KEY_1)
 				var mine := sim.groups_of(BattleSim.PLAYER)
 				if i < mine.size():
-					_on_card(mine[i], (event as InputEventKey).shift_pressed)
+					_select(mine[i], key.shift_pressed)
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		var p: Variant = _camera.ground_point(mb.position, sim.terrain.height)
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			var g := _group_at(p)
-			if g != null and g.team == BattleSim.PLAYER and g.can_fight():
-				_on_card(g, mb.shift_pressed)
-			elif not mb.shift_pressed:
-				selected.clear()
-		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+			selected.clear()
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				_right_from = p
-			elif _right_from != null:
-				_give_order(_right_from, p)
-				_right_from = null
+				_press_screen = mb.position
+				_press_ground = _camera.ground_point(mb.position, sim.terrain.height)
+			else:
+				_left_release(mb)
 
 
-func _give_order(from: Vector2, to: Variant) -> void:
+func _left_release(mb: InputEventMouseButton) -> void:
+	var from: Variant = _press_ground
+	_press_ground = null
+	if from == null:
+		return
+	var dragged := mb.position.distance_to(_press_screen) > DRAG_PIXELS
+	if not dragged:
+		var g := _group_at(from)
+		if g != null:
+			_on_banner(g, mb.shift_pressed)
+			return
 	if selected.is_empty():
 		return
-	var enemy := _group_at(from)
-	if enemy != null and enemy.team != BattleSim.PLAYER:
-		for g in selected:
-			sim.order_attack(g, enemy)
-		return
+	var to: Variant = _camera.ground_point(mb.position, sim.terrain.height) if dragged else null
+	_give_move(from, to)
+
+
+func _give_move(from: Vector2, to: Variant) -> void:
 	var face := Vector2.ZERO
 	if to != null and (to as Vector2).distance_to(from) > 2.0:
 		face = ((to as Vector2) - from).normalized()
@@ -162,7 +175,16 @@ func _group_at(p: Variant) -> BattleGroup:
 	return best
 
 
-func _on_card(g: BattleGroup, add: bool) -> void:
+func _on_banner(g: BattleGroup, add: bool) -> void:
+	## Own group: select it. Enemy group: the selected groups attack it.
+	if g.team == BattleSim.PLAYER:
+		_select(g, add)
+	elif not selected.is_empty():
+		for mine in selected:
+			sim.order_attack(mine, g)
+
+
+func _select(g: BattleGroup, add: bool) -> void:
 	if not g.can_fight():
 		return
 	if not add:
@@ -173,12 +195,19 @@ func _on_card(g: BattleGroup, add: bool) -> void:
 		selected.append(g)
 
 
+func _on_speed(mode: String) -> void:
+	if mode == "pause":
+		if speed_mode == "pause":
+			speed_mode = _before_pause
+		else:
+			_before_pause = speed_mode
+			speed_mode = "pause"
+	else:
+		speed_mode = mode
+
+
 func _on_order(o: String) -> void:
 	match o:
-		"pause":
-			paused = not paused
-		"slow":
-			slow = not slow
 		"hold":
 			for g in selected:
 				sim.order_hold(g)
@@ -348,27 +377,30 @@ func _build_group(g: BattleGroup) -> void:
 	head.rings = 3
 	var weapon := BoxMesh.new()
 	weapon.size = Vector3(0.05, 0.05, 2.2) if not g.is_ranged() else Vector3(0.04, 0.04, 0.7)
-	var nodes: Array[Node3D] = []
 	for s in g.soldiers:
 		var root := Node3D.new()
+		var pivot := Node3D.new()
+		root.add_child(pivot)
 		var b := MeshInstance3D.new()
 		b.mesh = body
 		b.material_override = body_mat
 		b.position.y = 0.65
-		root.add_child(b)
+		pivot.add_child(b)
 		var h := MeshInstance3D.new()
 		h.mesh = head
 		h.material_override = skin
 		h.position.y = 1.45
-		root.add_child(h)
+		pivot.add_child(h)
 		var w := MeshInstance3D.new()
-		w.name = "Weapon"
 		w.mesh = weapon
 		w.material_override = wood
 		w.position = Vector3(0.3, 0.95, -0.4 if not g.is_ranged() else -0.1)
-		root.add_child(w)
+		pivot.add_child(w)
 		_world.add_child(root)
-		nodes.append(root)
+		root.position = _pos3(s.pos)
+		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
+		_soldier_views[s] = {"root": root, "pivot": pivot, "body": b, "parts": [b, h, w], "weapon": w,
+			"rest_z": w.position.z, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.92
@@ -384,28 +416,18 @@ func _build_group(g: BattleGroup) -> void:
 	var pole_mesh := CylinderMesh.new()
 	pole_mesh.top_radius = 0.04
 	pole_mesh.bottom_radius = 0.04
-	pole_mesh.height = 3.2
+	pole_mesh.height = 3.0
 	pole.mesh = pole_mesh
 	pole.material_override = wood
-	pole.position.y = 1.6
+	pole.position.y = 1.5
 	banner.add_child(pole)
 	var flag := MeshInstance3D.new()
 	var flag_mesh := BoxMesh.new()
-	flag_mesh.size = Vector3(0.9, 0.6, 0.04)
+	flag_mesh.size = Vector3(0.8, 0.55, 0.04)
 	flag.mesh = flag_mesh
 	flag.material_override = _mat("flag%d" % g.team, team_col.lightened(0.15))
-	flag.position = Vector3(0.45, 2.85, 0)
+	flag.position = Vector3(0.4, 2.7, 0)
 	banner.add_child(flag)
-	var label := Label3D.new()
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.font_size = 28
-	label.pixel_size = 0.0006
-	label.fixed_size = true
-	label.outline_size = 10
-	label.position.y = 3.8
-	label.modulate = team_col.lightened(0.45)
-	banner.add_child(label)
 	_world.add_child(banner)
 	var dest := MeshInstance3D.new()
 	var dest_mesh := TorusMesh.new()
@@ -417,7 +439,7 @@ func _build_group(g: BattleGroup) -> void:
 	dest.material_override = _mat("dest", Color(0.5, 1.0, 0.5), true)
 	dest.visible = false
 	_world.add_child(dest)
-	_views[g] = {"soldiers": nodes, "ring": ring, "banner": banner, "label": label, "dest": dest, "dead": {}}
+	_views[g] = {"ring": ring, "banner": banner, "dest": dest}
 
 
 # --- Updating the scene ---------------------------------------------------------
@@ -426,48 +448,72 @@ func _pos3(p: Vector2, lift := 0.0) -> Vector3:
 	return Vector3(p.x, sim.terrain.height(p) + lift, p.y)
 
 
-func _update_views() -> void:
+func _update_views(delta: float, sim_dt: float) -> void:
 	var dead_mat := _mat("dead", Color(0.3, 0.27, 0.25))
+	var flash_mat := _mat("flash", Color(1, 0.95, 0.85), true)
+	var follow := clampf(delta * 14.0, 0.0, 1.0)
+	for s: BattleSoldier in _soldier_views:
+		var v: Dictionary = _soldier_views[s]
+		var root: Node3D = v["root"]
+		var pivot: Node3D = v["pivot"]
+		if s.left:
+			root.visible = false
+			continue
+		if not s.alive:
+			# Fall over in about a third of a second, then stay as a grey body.
+			if float(v["fall"]) < 0.0:
+				v["fall"] = 0.0
+				for part: MeshInstance3D in v["parts"]:
+					part.material_override = dead_mat
+			v["fall"] = minf(1.0, float(v["fall"]) + sim_dt * 3.0)
+			var k := ease(float(v["fall"]), 0.4)
+			pivot.rotation.x = deg_to_rad(-88.0) * k
+			pivot.position = Vector3(0, 0.12 * k, 0)
+			continue
+		var target := _pos3(s.pos)
+		var moved := Vector2(target.x - root.position.x, target.z - root.position.z).length()
+		root.position = root.position.lerp(target, follow)
+		root.rotation.y = lerp_angle(root.rotation.y, atan2(-s.facing.x, -s.facing.y), follow)
+		# Walk bob while moving.
+		var bob := 0.0
+		if moved > 0.02 and sim_dt > 0.0:
+			bob = absf(sin(_anim_time * 11.0 + float(v["phase"]))) * 0.09
+		# Lunge: the whole body steps into the blow, then back.
+		var lunge := 0.0
+		if s.swing < 0.3:
+			lunge = sin(s.swing / 0.3 * PI) * (0.45 if not s.group.is_ranged() else 0.15)
+		pivot.position = Vector3(0, bob, -lunge)
+		pivot.rotation.x = -lunge * 0.35
+		var w: Node3D = v["weapon"]
+		w.position.z = float(v["rest_z"]) - lunge * 1.1
+		# Hit flash.
+		if float(v["flash"]) > 0.0:
+			v["flash"] = float(v["flash"]) - sim_dt
+			(v["body"] as MeshInstance3D).material_override = flash_mat if float(v["flash"]) > 0.0 else v["body_mat"]
 	for g: BattleGroup in _views:
-		var v: Dictionary = _views[g]
-		var nodes: Array[Node3D] = v["soldiers"]
-		for i in g.soldiers.size():
-			var s := g.soldiers[i]
-			var n := nodes[i]
-			if s.left:
-				n.visible = false
-				continue
-			if not s.alive:
-				if not v["dead"].has(i):
-					v["dead"][i] = true
-					n.rotation = Vector3(deg_to_rad(-85), n.rotation.y, 0)
-					n.position = _pos3(s.pos, 0.25)
-					for c in n.get_children():
-						(c as MeshInstance3D).material_override = dead_mat
-				continue
-			n.position = _pos3(s.pos)
-			n.rotation.y = atan2(-s.facing.x, -s.facing.y)
-			var w := n.get_node("Weapon") as Node3D
-			var thrust := 0.5 if s.swing < 0.2 else 0.0
-			w.position.z = (-0.4 if not g.is_ranged() else -0.1) - thrust
+		var gv: Dictionary = _views[g]
 		var c := g.centroid()
-		var banner: Node3D = v["banner"]
+		var banner: Node3D = gv["banner"]
 		banner.visible = g.on_field()
 		banner.position = _pos3(c - g.facing * 1.6)
-		(v["label"] as Label3D).text = "%s\n%s" % [g.display_name(), BattleHud.state_text(g)]
-		var ring: MeshInstance3D = v["ring"]
+		var ring: MeshInstance3D = gv["ring"]
 		ring.visible = g in selected
 		if ring.visible:
 			var r := g.width_m(1.4, 8, 2) * 0.5 + 1.6
 			ring.position = _pos3(c, 0.15)
 			ring.scale = Vector3(r, 1, r)
-		var dest: MeshInstance3D = v["dest"]
+		var dest: MeshInstance3D = gv["dest"]
 		dest.visible = ring.visible and not g.waypoints.is_empty() and g.order in ["move", "retreat"]
 		if dest.visible:
 			dest.position = _pos3(g.waypoints[-1], 0.15)
 
 
 func _on_event(e: Dictionary) -> void:
+	if e["type"] == "hit":
+		var v: Variant = _soldier_views.get(e["soldier"])
+		if v != null:
+			v["flash"] = 0.12
+		return
 	if e["type"] != "shot":
 		return
 	var mi := MeshInstance3D.new()

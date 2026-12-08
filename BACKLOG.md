@@ -18,7 +18,13 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Morale: rout when flanked or hit from behind (routed groups flee to their edge, can rally)
 - [x] Active pause, slow motion, rotating camera
 - [x] Simple enemy AI per group: advance, hold, flank, flee
-- [ ] José plays the prototype on his PC and tunes the feel (numbers in `data/common/battle_rules.json`)
+- [x] José's first playtest (2026-12-08): too hard, too fast, routs too early, wants Bad North UI and feel
+- [x] Playtest fixes: equal ranges 30/30 (Hunters' edge is the forest), walk 1.8 m/s and run only on charge, softer morale with a Wavering state, morale bar per group
+- [x] Pause and slow motion visible at the top
+- [x] Bad North style control: banner over each group, click a group then the ground or an enemy
+- [x] First pass at fluid combat: lunges, knockback, hit flash, animated falls, smooth movement
+- [ ] José plays Alpha 0.1.2 and says if difficulty, pace and morale feel right
+- [ ] Combat feel, second pass (Bad North reference): impact effects, sound, better soldier models
 - [ ] Formation: shield wall
 - [ ] Defense flow on a test city map: attack warning, mobilise groups, contact opens the battle, reinforcements enter from the edge
 - [ ] Load test: 8×12 vs 8×12 at 60 fps on José's PC
