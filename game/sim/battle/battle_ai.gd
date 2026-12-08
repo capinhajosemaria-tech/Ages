@@ -72,6 +72,8 @@ func think(sim: BattleSim) -> void:
 				_think_defender(sim, g, foes)
 			return
 	_choose_plan(sim, mine, foes, float(my_n) / maxf(1.0, foe_n))
+	if plan == "assault":
+		_send_detachments(sim, mine, foes)
 	var exposed := _exposed(sim, foes)
 	for g in mine:
 		_think_group(sim, g, foes, exposed)
@@ -125,7 +127,76 @@ func _exposed(sim: BattleSim, foes: Array[BattleGroup]) -> Array[BattleGroup]:
 	return out
 
 
+func _send_detachments(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup]) -> void:
+	## Missile troops perched on high ground get a small party split off a big melee group,
+	## while the main body goes up the middle (José, 2026-12-08).
+	var base := _floor_height(sim, mine)
+	var sent := 0
+	for g in mine:
+		if g.ai_role == "detach":
+			sent += 1
+	for f in foes:
+		if sent >= int(sim.rules.get("ai_max_detachments", 2)):
+			return
+		if not f.is_ranged() or sim.terrain.height(f.centroid()) - base < float(sim.rules.get("ai_high_ground", 4)):
+			continue
+		var taken := false
+		for g in mine:
+			if g.ai_role == "detach" and g.ai_target_id == f.id:
+				taken = true
+		if taken:
+			continue
+		var big: BattleGroup = null
+		for g in mine:
+			if not g.is_ranged() and g.ai_role == "" and g.alive_count() >= int(sim.rules.get("ai_split_min", 8)) \
+					and (big == null or g.alive_count() > big.alive_count()):
+				big = g
+		if big == null:
+			return
+		var party := sim.split_group(big)
+		if party == null:
+			return
+		party.ai_role = "detach"
+		party.ai_target_id = f.id
+		party.ai_state = "detach"
+		sim.order_attack(party, f)
+		sent += 1
+
+
+func _floor_height(sim: BattleSim, mine: Array[BattleGroup]) -> float:
+	## Typical ground height of our own army (the valley floor, the plain).
+	var hs: Array[float] = []
+	for g in mine:
+		hs.append(sim.terrain.height(g.centroid()))
+	hs.sort()
+	return hs[hs.size() / 2] if not hs.is_empty() else 0.0
+
+
+func _main_target(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> BattleGroup:
+	## The main body goes for the enemy's fighting line on level ground, not for troops up a slope.
+	var best: BattleGroup = null
+	var best_cost := INF
+	var my_h := sim.terrain.height(g.centroid())
+	for f in foes:
+		var c := f.centroid()
+		var cost := g.anchor.distance_to(c) + maxf(0.0, sim.terrain.height(c) - my_h) * 10.0
+		if f.is_ranged():
+			cost += 20.0
+		if cost < best_cost:
+			best_cost = cost
+			best = f
+	return best
+
+
 func _think_group(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup], exposed: Array[BattleGroup]) -> void:
+	if g.ai_role == "detach":
+		var prey: BattleGroup = sim.groups[g.ai_target_id] if g.ai_target_id < sim.groups.size() else null
+		if prey != null and prey.can_fight():
+			if g.order != "attack" or g.target_group != prey:
+				sim.order_attack(g, prey)
+			g.ai_state = "detach"
+			return
+		g.ai_role = ""
 	var target := _nearest(foes, g.anchor, false)
 	var d := g.anchor.distance_to(target.anchor)
 	if sim.time < g.hold_until and d > 25.0:
@@ -139,9 +210,10 @@ func _think_group(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup], expo
 	# Melee: fall on whoever crossed over; otherwise follow the plan.
 	if not exposed.is_empty():
 		var bait := _nearest(exposed, g.anchor, false)
-		_attack(sim, g, bait)
-		g.ai_state = "punish"
-		return
+		if bait.centroid().distance_to(g.anchor) < float(sim.rules.get("ai_punish_range", 35)):
+			_attack(sim, g, bait)
+			g.ai_state = "punish"
+			return
 	if plan == "probe":
 		_wait_out_of_reach(sim, g, foes)
 		return
@@ -296,7 +368,9 @@ func _assault(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> void:
 	if t.has_river and g.ai_ford >= 0 and t.bank_side(g.anchor) == sim.edge_dir(team).y and not t.in_river(g.anchor):
 		var fx := float(t.fords[g.ai_ford]["x"])
 		var far_side := t.river_z - sim.edge_dir(team).y * (t.river_hw + 3.0)
-		var target := _nearest_to(foes, Vector2(fx, far_side))
+		var target := _main_target(sim, g, foes)
+		if target.centroid().distance_to(Vector2(fx, far_side)) > 40.0:
+			target = _nearest_to(foes, Vector2(fx, far_side))
 		var gate := Vector2(fx, t.river_z + sim.edge_dir(team).y * (t.river_hw + 2.0))
 		if g.anchor.distance_to(gate) > 4.0:
 			if g.order != "move" or g.waypoints.is_empty() or g.waypoints.back().distance_to(gate) > 1.0:
@@ -306,7 +380,7 @@ func _assault(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> void:
 		_attack(sim, g, target)
 		g.ai_state = "cross"
 		return
-	_attack(sim, g, _nearest(foes, g.anchor, false))
+	_attack(sim, g, _main_target(sim, g, foes))
 	g.ai_state = "advance"
 
 

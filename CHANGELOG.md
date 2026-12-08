@@ -1,5 +1,9 @@
 # Changelog
 
+## Alpha 0.1.12 — 2026-12-08
+- Broken groups no longer run far: they get a short way out of the fight and regroup after a countdown of about 8 s shown on their marker (a blow in the back holds it). The third break still takes them off the field.
+- The AI fights more like a real army: its main body goes for your fighting line on level ground instead of chasing missile troops up a slope, and it splits a big group to send a small party after missile troops on high ground (up to 2 parties).
+
 ## Alpha 0.1.11 — 2026-12-08
 - General advance [Z]: the selected groups walk slowly forward together, keeping the line at the pace of the slowest group; missile troops shoot as they go, and each group stops when it meets the enemy. Press Z again (or the button) to halt. With nothing selected, Z or the new button on the top bar moves your whole army. Ctrl+A selects all your groups.
 

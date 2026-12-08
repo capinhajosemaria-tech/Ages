@@ -94,15 +94,14 @@
   "ai_exposed_margin": 4,
   "_note_r7": "Round 7 (2026-12-08): only melee_attackers can strike one man from the front (+1 from the side/rear); packed men (crowd_limit friends within 1.1 m) strike slower and are easier to hit (crowd_hit per friend, up to crowd_hit_max; not a shield wall); a shield wall or defending line with covered ends (anchored) loses less morale; flanked / surrounded groups lose morale every second. AI probes with missile troops for ai_probe_time s before an assault, unless it outnumbers the player by ai_probe_ratio.",
   "max_routs": 3,
-  "rally_margin": 10,
-  "rally_radius": 7,
-  "rally_regen": 1.5,
-  "_note_r8": "Round 8 (2026-12-08, Jos\u00e9): a broken group runs to a rally point near its own edge, rallies there when left alone and can fight again; the third time it breaks (max_routs) it leaves the field. Cliffs: slopes steeper than max_slope cannot be walked.",
+  "_note_r8": "Round 8 (2026-12-08, Jos\u00e9): cliffs above max_slope cannot be walked. Broken groups (revised 2026-12-08): run rout_distance m away from the nearest enemy, regroup after rally_countdown s at rally_fraction morale (a hit holds the countdown); the third break (max_routs) leaves the field.",
   "climb_from": 0.3,
   "climb_to": 2.2,
   "climb_min": 0.15,
   "climb_exposed_slope": 0.8,
   "climb_exposed_missile": 1.4,
   "climb_exposed_melee": 1.2,
-  "_note_r9": "Round 9 (2026-12-08, Jos\u00e9): steep ground is slow to climb (speed down to climb_min) and men on it take more damage, missiles most. Maps set max_slope; above it is a cliff."
+  "_note_r9": "Round 9 (2026-12-08, Jos\u00e9): steep ground is slow to climb (speed down to climb_min) and men on it take more damage, missiles most. Maps set max_slope; above it is a cliff.",
+  "rout_distance": 16,
+  "rally_countdown": 8
 }

@@ -458,11 +458,11 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		g.anchor = g.centroid()
 		if is_final_rout(g):
 			return
-		# Rally only once back at the rally point near our own edge, and left alone for a while.
-		var home := g.anchor.distance_to(g.rally_point) < _r("rally_radius", 7)
-		if home and time - g.last_hit > _r("rally_quiet_time", 4):
-			g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * _r("rally_regen", 1.5) * dt)
-		if home and g.morale >= _r("rally_fraction", 0.4) * g.max_morale:
+		# A short run out of the fight, then a countdown; a blow in the back holds the countdown.
+		if time - g.last_hit < 1.0:
+			g.rally_time = maxf(g.rally_time, time + 1.0)
+		if time >= g.rally_time:
+			g.morale = _r("rally_fraction", 0.4) * g.max_morale
 			_rally(g)
 		return
 	if g.morale <= 0.0:
@@ -834,8 +834,14 @@ func _start_rout(g: BattleGroup) -> void:
 	g.routs += 1
 	var edge := edge_dir(g.team)
 	var c := g.centroid()
-	var rp := Vector2(c.x, edge.y * (terrain.half() - _r("rally_margin", 10)))
+	# Run a little way from the nearest enemy, leaning towards our own side.
+	var away := edge
+	var foe := _nearest_group(g, 60.0)
+	if foe != null and foe.center.distance_to(c) > 0.1:
+		away = ((c - foe.center).normalized() + edge * 0.6).normalized()
+	var rp := c + away * _r("rout_distance", 16)
 	g.rally_point = terrain.out_of_deep(terrain.clamp_to_map(rp, 4.0), c)
+	g.rally_time = time + _r("rally_countdown", 8)
 	g.state = "routing"
 	g.order = "rout"
 	g.morale = 0.0

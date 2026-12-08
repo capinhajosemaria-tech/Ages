@@ -676,7 +676,9 @@ func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: 
 static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 	## Short state under a banner; empty when the group just holds.
 	if g.state == "routing":
-		return "FLEEING THE FIELD" if sim.is_final_rout(g) else "BROKEN %d/%d · back to rally" % [g.routs, int(sim.rules.get("max_routs", 3))]
+		if sim.is_final_rout(g):
+			return "FLEEING THE FIELD"
+		return "BROKEN %d/%d · regroup in %d s" % [g.routs, int(sim.rules.get("max_routs", 3)), ceili(maxf(0.0, g.rally_time - sim.time))]
 	var parts: Array[String] = []
 	if sim.is_surrounded(g):
 		parts.append("SURROUNDED")

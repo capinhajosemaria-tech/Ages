@@ -110,7 +110,7 @@ func test_side_of_attack() -> void:
 
 
 func test_rout_and_flee() -> void:
-	## José (2026-12-08): a broken group runs to its edge, rallies and can fight again; the third break is final.
+	## José (2026-12-08): a broken group runs a little way, regroups after a countdown; the third break is final.
 	var sim := _duel_sim()
 	var g := sim.add_group(BattleSim.PLAYER, _data().units["slinger"], Vector2(0, 30), 6)
 	sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(20, 30), 6)
@@ -118,9 +118,11 @@ func test_rout_and_flee() -> void:
 	g.morale = 0.0
 	sim.step(sim.tick)
 	check_eq(g.state, "routing", "no morale means rout")
-	sim.run(60)
-	check_eq(g.state, "ready", "rallied at the edge")
-	check(g.anchor.y > sim.terrain.half() - 20.0, "after running back to its own edge")
+	sim.run(4)
+	check_eq(g.state, "routing", "still broken during the countdown")
+	sim.run(6)
+	check_eq(g.state, "ready", "regrouped after a few seconds")
+	check(g.anchor.distance_to(Vector2(0, 30)) < 25.0, "only a short way from where it broke")
 	g.routs = 2
 	g.morale = 0.0
 	sim.run(40)
@@ -688,3 +690,34 @@ func test_general_advance_keeps_the_line() -> void:
 	sim.run(2)
 	check_eq(a.order, "guard", "stop halts them")
 	check(absf(a.anchor.y - y) < 0.2, "and they stay put")
+
+
+func test_ai_sends_a_party_at_archers_on_high_ground() -> void:
+	## José (2026-12-08): the main body goes up the middle, a small party goes for missile troops up the walls.
+	var d := _data()
+	var units := {}
+	for u: Dictionary in d.rosters["tribal"]:
+		units[u["id"]] = u
+	var base := GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json")
+	var armies := [[{"unit": "spear_warrior", "groups": 2, "size": 10}, {"unit": "slinger", "groups": 1, "size": 8}],
+		[{"unit": "spear_warrior", "groups": 4, "size": 10}]]
+	var setup := BattleSetup.build(base, units, armies)
+	setup["ai_style"] = "aggressive"
+	var sim := BattleSim.create(d, setup)
+	var sl := sim.groups_of(BattleSim.PLAYER)[2]
+	var rim := Vector2(40, 0)
+	check(sim.terrain.height(rim) - sim.terrain.height(Vector2(0, 0)) > 6.0, "test spot is up on the rim")
+	sim.order_move(sl, rim)
+	sim.run(60)
+	sim.start_battle()
+	sim.run(3)
+	var parties := 0
+	var main_on_slingers := 0
+	for g in sim.groups_of(BattleSim.ENEMY):
+		if g.ai_role == "detach":
+			parties += 1
+			check_eq(g.ai_target_id, sl.id, "the party goes for the slingers")
+		elif g.target_group == sl:
+			main_on_slingers += 1
+	check(parties >= 1, "a party is split off")
+	check_eq(main_on_slingers, 0, "the main body does not chase the slingers up the wall")

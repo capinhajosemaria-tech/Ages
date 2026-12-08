@@ -53,6 +53,8 @@ var routs := 0
 var advance_dir := Vector2.ZERO
 var advance_speed := 0.0
 var rally_point := Vector2.ZERO
+## When a broken group regroups (the countdown shown on its marker).
+var rally_time := 0.0
 ## Last time this group was struck in melee from the front, the flank and the rear.
 var hit_from := [-100.0, -100.0, -100.0]
 ## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
@@ -61,6 +63,9 @@ var anchored := 0
 var ai_ford := -1
 ## AI defending: the spot this group holds and the way it faces there.
 var ai_post := Vector2.INF
+## AI: "detach" for a small party sent after one enemy group (ai_target_id), "" for the main body.
+var ai_role := ""
+var ai_target_id := -1
 var ai_post_face := Vector2.ZERO
 ## recruit, veteran or elite (chosen by hand in the prototype).
 var rank := "recruit"
