@@ -1,5 +1,8 @@
 # Changelog
 
+## Alpha 0.1.11 — 2026-12-08
+- General advance [Z]: the selected groups walk slowly forward together, keeping the line at the pace of the slowest group; missile troops shoot as they go, and each group stops when it meets the enemy. Press Z again (or the button) to halt. With nothing selected, Z or the new button on the top bar moves your whole army. Ctrl+A selects all your groups.
+
 ## Alpha 0.1.10 — 2026-12-08
 - Steep ground is slow: the steeper the slope, the slower men climb or go down it, down to about 15% of their speed. Men on a steep slope take more damage, most of all from missiles, and their marker says Climbing. Routes prefer level ground.
 - The Valley is wide on your side (south) and narrow up north. Its walls are no longer cliffs: troops can be placed on top and climb down, but it takes a long time and they are easy targets on the way.

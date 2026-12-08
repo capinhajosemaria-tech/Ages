@@ -178,6 +178,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_ability_key("V")
 			KEY_K:
 				_on_order("rank")
+			KEY_Z:
+				_on_order("advance" if not selected_soldiers.is_empty() else "advance_all")
+			KEY_A:
+				if key.ctrl_pressed:
+					selected_soldiers.clear()
+					for g in _player_groups():
+						_select_group(g, true)
 			KEY_B:
 				_on_order("flank")
 			KEY_ENTER, KEY_KP_ENTER:
@@ -418,6 +425,9 @@ func _on_order(o: String) -> void:
 	if o == "stats":
 		_hud.toggle_stats()
 		return
+	if o == "advance_all":
+		_toggle_advance(_player_groups())
+		return
 	if selected_soldiers.is_empty():
 		return
 	match o:
@@ -430,6 +440,8 @@ func _on_order(o: String) -> void:
 		"line", "column":
 			_draw_mode = o
 			_draw_from = null
+		"advance":
+			_toggle_advance(_commit_selection())
 		"flank":
 			if sim.phase == "deploy":
 				_hud.flash("Start the battle first")
@@ -461,6 +473,20 @@ func _draw_click(p: Variant) -> void:
 	else:
 		sim.order_formation(_commit_selection(), a, b, _draw_mode, _foe_centre())
 	_cancel_draw()
+
+
+func _toggle_advance(gs: Array[BattleGroup]) -> void:
+	## Z: start a slow advance in formation, or halt it if any of them is already advancing.
+	if sim.phase == "deploy":
+		_hud.flash("Start the battle first")
+		return
+	for g in gs:
+		if g.order == "advance":
+			sim.order_stop(gs)
+			_hud.flash("Halt!")
+			return
+	sim.order_advance(gs, _foe_centre())
+	_hud.flash("Advance!")
 
 
 func _cancel_draw() -> void:
@@ -1040,6 +1066,8 @@ func _draw_overlay() -> void:
 		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
 			pts.append(g.target_group.centroid())
 			attacking = true
+		elif g.order == "advance":
+			pts.append(pts[0] + g.advance_dir * 9.0)
 		elif g.order in ["move", "retreat", "flank"]:
 			pts.append_array(g.waypoints)
 			attacking = g.order == "flank"

@@ -24,6 +24,7 @@ const ORDERS := [
 	["retreat", "R", "Retreat", "Fall back to your edge of the field, out of the fight."],
 	["line", "L", "Line", "Click two points on the ground to draw a line."],
 	["column", "C", "Column", "Click two points for a column: narrow, good for fords and paths."],
+	["advance", "Z", "Advance / Stop", "The selected groups walk slowly forward together, keeping the line; missile troops shoot as they go. Each group stops when it meets the enemy. Press again to halt. With nothing selected, Z moves your whole army."],
 	["flank", "B", "Flank", "Then click an enemy: go wide round its side and hit it from the flank or the rear. A group struck from two sides loses morale fast."],
 	["split", "X", "Split", "Split the group in two."],
 	["rank", "K", "Rank (test)", "Prototype only: change rank Recruit > Veteran > Elite."],
@@ -56,6 +57,7 @@ var _stats_grid: GridContainer
 var _flash: Label
 var _flash_until := 0.0
 var _setup: SetupScreen
+var _advance_all: RoundButton
 
 
 func _ready() -> void:
@@ -107,6 +109,9 @@ func _ready() -> void:
 	var stats := _round("stats", "I", "Troop stats  [I]", 42)
 	stats.pressed.connect(toggle_stats)
 	row.add_child(stats)
+	_advance_all = _round("advance", "Z", "General advance  [Z]\nYour whole army walks forward in formation. Press again to halt.", 42)
+	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
+	row.add_child(_advance_all)
 	var armies := _round("armies", "", "Choose the armies (new battle)", 42)
 	armies.pressed.connect(show_setup)
 	row.add_child(armies)
@@ -556,6 +561,10 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 	_phase_label.text = ("Deployment" if deploying else "Battle") + "  ·  %d fps" % Engine.get_frames_per_second()
 	for m: String in _speed_buttons:
 		(_speed_buttons[m] as RoundButton).set_state(0.0, "", m == speed_mode, false)
+	var any_adv := false
+	for g in sim.groups_of(BattleSim.PLAYER):
+		any_adv = any_adv or g.order == "advance"
+	_advance_all.set_state(0.0, "", any_adv, deploying)
 	_deploy.visible = deploying and not _setup.visible
 	_bar.visible = not selected.is_empty() and sim.result == "" and not _setup.visible
 	if _bar.visible:
@@ -565,8 +574,11 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			all_def = all_def and g.stance == "defensive"
 		for id: String in _order_buttons:
 			var b: RoundButton = _order_buttons[id]
-			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK")
-			b.set_state(0.0, "", on, deploying and (id == "retreat" or id == "flank"))
+			var adv := false
+			for g in selected:
+				adv = adv or g.order == "advance"
+			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK") or (id == "advance" and adv)
+			b.set_state(0.0, "", on, deploying and (id == "retreat" or id == "flank" or id == "advance"))
 		_refresh_abilities(sim, selected, armed_key)
 		if armed_key == "FLANK":
 			_hint.text = "Click the enemy group to go round  ·  Esc or right click cancels"
@@ -686,6 +698,8 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Retreating")
 	elif g.order == "flank":
 		parts.append("Flanking")
+	elif g.order == "advance":
+		parts.append("Advancing")
 	if sim.time < g.fury_until:
 		parts.append("Fury")
 	if sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):

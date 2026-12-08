@@ -297,6 +297,43 @@ func regroup(chosen: Array[BattleSoldier]) -> Array[BattleGroup]:
 	return out
 
 
+func order_advance(gs: Array[BattleGroup], toward: Vector2) -> void:
+	## Walk forward together, slowly, keeping the line: everyone at the pace of the slowest group.
+	if phase == "deploy" or gs.is_empty():
+		return
+	var avg := Vector2.ZERO
+	var speed := INF
+	var n := 0
+	for g in gs:
+		if g.can_fight():
+			avg += g.anchor
+			speed = minf(speed, pace(g))
+			n += 1
+	if n == 0:
+		return
+	avg /= n
+	var dir := (toward - avg).normalized()
+	if dir == Vector2.ZERO:
+		dir = -edge_dir(gs[0].team)
+	for g in gs:
+		if not g.can_fight():
+			continue
+		g.order = "advance"
+		g.advance_dir = dir
+		g.advance_speed = speed * _r("advance_mult", 0.7)
+		g.waypoints.clear()
+		g.target_group = null
+		g.end_facing = Vector2.ZERO
+		g.desired_facing = dir
+
+
+func order_stop(gs: Array[BattleGroup]) -> void:
+	## Halt where they are and stand guard.
+	for g in gs:
+		if g.can_fight() and g.order in ["advance", "move", "attack", "flank"]:
+			order_guard(g)
+
+
 func order_guard(g: BattleGroup) -> void:
 	## Stand, but go for melee enemies that come within guard_radius. What a group does after a move.
 	if not g.can_fight():
@@ -447,6 +484,17 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 				var foe := _nearest_group(g, _r("guard_radius", 10))
 				if foe != null:
 					order_attack(g, foe)
+		"advance":
+			# Contact ends the advance for this group: it stands and fights.
+			if time - g.last_contact < 0.3:
+				order_guard(g)
+			else:
+				var next := g.anchor + g.advance_dir * g.advance_speed * terrain.speed_mult(g.anchor, g.forest_expert()) * dt
+				if not terrain.walkable(next) or absf(next.x) > terrain.half() - 4.0 or absf(next.y) > terrain.half() - 4.0:
+					order_guard(g)
+				else:
+					g.anchor = next
+					g.desired_facing = g.advance_dir
 		"flank":
 			var ft := g.target_group
 			if ft == null or not ft.on_field():
@@ -833,7 +881,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		_move_soldier(s, slot, follow, dt)
 		return
 	var threat := _nearest_enemy(s, _r("melee_threat", 3.5))
-	if g.order == "move" or g.order == "flank":
+	if g.order == "move" or g.order == "flank" or (g.order == "advance" and not g.is_ranged()):
 		# Walk on to the point; fight only enemies that are already at arm's length.
 		if threat == null or s.pos.distance_to(threat.pos) > _reach(g) + 1.0:
 			_move_soldier(s, slot, follow, dt)

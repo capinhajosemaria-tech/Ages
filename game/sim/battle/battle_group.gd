@@ -49,6 +49,9 @@ var hidden_until := -1.0
 var fury_until := -1.0
 ## Times this group broke. The first breaks end at a rally point near its own edge; the last one leaves the field.
 var routs := 0
+## General advance: direction and the shared walking speed of the whole line.
+var advance_dir := Vector2.ZERO
+var advance_speed := 0.0
 var rally_point := Vector2.ZERO
 ## Last time this group was struck in melee from the front, the flank and the rear.
 var hit_from := [-100.0, -100.0, -100.0]

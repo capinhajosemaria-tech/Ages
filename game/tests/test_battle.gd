@@ -668,3 +668,23 @@ func test_enemy_can_be_placed_while_deploying() -> void:
 	sim.start_battle()
 	sim.run(1.5)
 	check(foe.ai_post.distance_to(Vector2(-30, -20)) < 3.0 or sim.ai.posture == "attack", "the AI starts from there")
+
+
+func test_general_advance_keeps_the_line() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-12, 40), 6)
+	var b := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 40), 6)
+	var c := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(12, 40), 6)
+	var gs: Array[BattleGroup] = [a, b, c]
+	sim.order_advance(gs, Vector2(0, -40))
+	check_eq(a.order, "advance", "advance order")
+	sim.run(6)
+	check(a.anchor.y < 36.0, "they walk forward")
+	check(absf(a.anchor.y - c.anchor.y) < 1.0, "together, in line (%.1f vs %.1f)" % [a.anchor.y, c.anchor.y])
+	check(a.anchor.distance_to(Vector2(-12, 40)) < sim.pace(a) * 6.0 * 0.8, "slower than a normal walk")
+	sim.order_stop(gs)
+	var y := a.anchor.y
+	sim.run(2)
+	check_eq(a.order, "guard", "stop halts them")
+	check(absf(a.anchor.y - y) < 0.2, "and they stay put")

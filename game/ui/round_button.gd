@@ -204,6 +204,10 @@ func _draw_icon(id: String, col: Color) -> void:
 			draw_arc(Vector2(0, -10), 14, PI * 0.1, PI * 0.9, 16, col, 2.4, true)
 			draw_circle(Vector2(0, -2), 4.0, col)
 			_line(Vector2(-13, 11), Vector2(13, -13), col, 2.6)
+		"advance":
+			for i in 3:
+				var y := 10.0 - i * 9.0
+				draw_polyline(PackedVector2Array([Vector2(-12, y + 3), Vector2(0, y - 5), Vector2(12, y + 3)]), Color(col, 0.45 + 0.27 * i), 3.0, true)
 		"flank":
 			draw_rect(Rect2(-4, -12, 8, 10), Color(col, 0.5))
 			draw_polyline(PackedVector2Array([Vector2(-12, 12), Vector2(-12, -2), Vector2(-6, -14), Vector2(8, -14), Vector2(12, -6)]), col, 2.6, true)
