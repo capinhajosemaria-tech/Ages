@@ -1,5 +1,14 @@
 # Changelog
 
+## Alpha 0.1.6 — 2026-12-08
+- Choose the armies before each battle: troop types, number of groups, men per group and rank, for you and the enemy AI. Presets: Small raid, Skirmish, Big battle, Outnumbered. The army button at the top opens it again.
+- Deployment: before the battle your troops can move and form up, but not past the blue line. The enemy waits. Press Start battle (or Enter) to begin.
+- New bottom bar in the Bad North style: a round button with an icon, its key letter and a cooldown sweep for every order and ability. Locked abilities show a padlock and the rank that unlocks them. The time bar at the top uses round buttons too.
+- Three abilities per troop on F, G and V. New: Rally (veteran Spear Warriors, morale back at once), Fall Back (Slingers and Hunters run 12 m away from the nearest enemy), Rapid Fire (veteran Slingers throw twice as fast for 6 s), Hide (veteran Hunters, in a forest only: cannot be targeted until they shoot). Volley and Aimed Shot are now open to recruits.
+- Movement lines are trails of small see-through arrows that flow forward: blue when moving, red when attacking.
+- Bigger test map (120 m) with rolling ground, more hills and smooth contour lines.
+- The Load test button is gone: use the Big battle preset.
+
 ## Alpha 0.1.5 — 2026-12-08
 - Abilities: each troop has abilities by type and rank, used with F/G or the buttons, then a cooldown. Spear Warriors: Charge and Shield Wall. Veteran Slingers: Volley. Veteran Hunters: Aimed Shot. The Rank button sets Recruit/Veteran/Elite by hand (veterans and elites hit harder and hold longer).
 - Charge is now an ability: only within 25 m of the enemy, the men run in a tight formation, the first blow hits twice as hard and shakes the enemy, then they step back. Clicking an enemy without it is a normal attack. Enemy spearmen charge too.

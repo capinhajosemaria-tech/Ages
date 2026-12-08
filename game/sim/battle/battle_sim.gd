@@ -16,6 +16,10 @@ var tick := 1.0 / 30.0
 var rng := RandomNumberGenerator.new()
 ## "" while fighting, then "victory", "defeat" or "draw" (from the player's side).
 var result := ""
+## "deploy" before the player presses Start battle (troops form up on their own side), then "battle".
+var phase := "battle"
+## Player troops stay south of this z while deploying.
+var deploy_line := 0.0
 ## Things that happened, for the scene to show (shots, deaths, routs). The scene clears it.
 var events: Array[Dictionary] = []
 ## Soldiers killed per team, for the result screen.
@@ -55,7 +59,21 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 			grp.formation = String(g.get("formation", "line"))
 			sim.set_rank(grp, String(g.get("rank", "recruit")))
 	sim.ai = BattleAI.new(ENEMY)
+	if setup.has("deploy_line"):
+		sim.phase = "deploy"
+		sim.deploy_line = float(setup["deploy_line"])
 	return sim
+
+
+func start_battle() -> void:
+	## End the deployment: the clock starts and the enemy moves.
+	if phase != "deploy":
+		return
+	phase = "battle"
+	time = 0.0
+	for g in groups:
+		g.ready_at.clear()
+	events.append({"type": "start"})
 
 
 func _unit_record(data: GameData, era: String, unit_id: String) -> Dictionary:
@@ -115,6 +133,8 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 	if not g.can_fight():
 		return
 	to = terrain.clamp_to_map(to, 2.0)
+	if phase == "deploy" and g.team == PLAYER:
+		to.y = maxf(to.y, deploy_line)
 	g.order = "move"
 	g.stance = "normal"
 	g.target_group = null
@@ -123,7 +143,7 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 
 
 func order_attack(g: BattleGroup, target: BattleGroup) -> void:
-	if not g.can_fight() or target == null or target.team == g.team or not target.on_field():
+	if phase == "deploy" or not g.can_fight() or target == null or target.team == g.team or not target.on_field():
 		return
 	g.order = "attack"
 	g.stance = "normal"
@@ -285,7 +305,7 @@ func split_group(g: BattleGroup) -> BattleGroup:
 
 func order_retreat(g: BattleGroup) -> void:
 	## Walk off the map by the edge the group came from. Survivors keep their lives.
-	if not g.can_fight():
+	if phase == "deploy" or not g.can_fight():
 		return
 	var exit := Vector2(g.anchor.x, edge_dir(g.team).y * (terrain.half() - 0.5))
 	g.order = "retreat"
@@ -305,7 +325,7 @@ func step(dt: float) -> void:
 	if result != "":
 		return
 	time += dt
-	if ai != null:
+	if ai != null and phase == "battle":
 		ai.update(self)
 	_resolve_hits()
 	_build_grid()
@@ -319,7 +339,8 @@ func step(dt: float) -> void:
 	for g in groups:
 		if g.state == "routing" and g.alive_count() == 0:
 			g.state = "gone" if g.survivors() > 0 else "dead"
-	_check_result()
+	if phase == "battle":
+		_check_result()
 
 
 func run(seconds: float) -> void:
@@ -470,7 +491,13 @@ func pace(g: BattleGroup) -> float:
 		p *= float(_ability("charge").get("run_mult", 2.0))
 	if g.shield_wall:
 		p *= float(_ability("shield_wall").get("speed", 0.35))
+	if time < g.run_until:
+		p *= _r("run_mult", 1.6)
 	return p
+
+
+func is_hidden(g: BattleGroup) -> bool:
+	return time < g.hidden_until
 
 
 # --- Ranks and abilities ----------------------------------------------------------
@@ -501,7 +528,21 @@ func abilities_of(g: BattleGroup) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for a: Dictionary in g.unit.get("abilities", []):
 		if order.find(String(a.get("rank", "recruit"))) <= order.find(g.rank) and abilities.has(a["id"]):
-			out.append(abilities[a["id"]])
+			var rec: Dictionary = abilities[a["id"]].duplicate()
+			rec["key"] = String(a.get("key", "F"))
+			out.append(rec)
+	return out
+
+
+func abilities_all(g: BattleGroup) -> Array[Dictionary]:
+	## Every ability of the unit type, with "rank" (to show locked ones greyed out).
+	var out: Array[Dictionary] = []
+	for a: Dictionary in g.unit.get("abilities", []):
+		if abilities.has(a["id"]):
+			var rec: Dictionary = abilities[a["id"]].duplicate()
+			rec["key"] = String(a.get("key", "F"))
+			rec["rank"] = String(a.get("rank", "recruit"))
+			out.append(rec)
 	return out
 
 
@@ -512,10 +553,18 @@ func cooldown_left(g: BattleGroup, id: String) -> float:
 func can_use(g: BattleGroup, id: String, target: BattleGroup = null) -> String:
 	## "" if the ability can be used now, otherwise a short reason for the player.
 	var a := _ability(id)
-	if a.is_empty() or not abilities_of(g).has(a):
+	var has := false
+	for x in abilities_of(g):
+		if x["id"] == id:
+			has = true
+	if a.is_empty() or not has:
 		return "Not available"
 	if not g.can_fight():
 		return "Cannot act"
+	if phase == "deploy" and id != "shield_wall":
+		return "Start the battle first"
+	if a.get("forest_only", false) and not terrain.in_forest(g.centroid()):
+		return "Only in a forest"
 	if cooldown_left(g, id) > 0.0:
 		return "Ready in %d s" % ceili(cooldown_left(g, id))
 	if a.get("targeted", false):
@@ -556,6 +605,19 @@ func use_ability(g: BattleGroup, id: String, target: BattleGroup = null) -> bool
 						_shoot(s, g, best, float(a.get("hit_bonus", 0.15)))
 		"aimed_shot":
 			g.aimed_until = time + float(a.get("duration", 8))
+		"rally":
+			g.morale = minf(g.max_morale, g.morale + float(a.get("morale", 30)))
+		"fall_back":
+			var foe := _nearest_group(g, 1000.0)
+			var away := edge_dir(g.team)
+			if foe != null and foe.center.distance_to(g.anchor) > 0.1:
+				away = (g.anchor - foe.center).normalized()
+			order_move(g, g.anchor + away * float(a.get("distance", 12)), -away)
+			g.run_until = time + float(a.get("duration", 4))
+		"rapid_fire":
+			g.rapid_until = time + float(a.get("duration", 6))
+		"hide":
+			g.hidden_until = time + float(a.get("duration", 12))
 	events.append({"type": "ability", "group": g, "id": id})
 	return true
 
@@ -726,7 +788,7 @@ func _nearest_group(g: BattleGroup, radius: float) -> BattleGroup:
 	var best: BattleGroup = null
 	var best_d := radius
 	for e in groups:
-		if e.team == g.team or not e.can_fight():
+		if e.team == g.team or not e.can_fight() or is_hidden(e):
 			continue
 		var d := g.anchor.distance_to(e.centroid())
 		if d < best_d:
@@ -839,7 +901,7 @@ func _shoot_target(s: BattleSoldier, g: BattleGroup) -> BattleSoldier:
 	for eg in groups:
 		if eg.team == g.team or not eg.on_field():
 			continue
-		if eg.anchor.distance_to(s.pos) > rng_m + 12.0:
+		if eg.anchor.distance_to(s.pos) > rng_m + 12.0 or is_hidden(eg):
 			continue
 		var bias := -1000.0 if eg == g.target_group else 0.0
 		for e in eg.soldiers:
@@ -857,6 +919,9 @@ func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier, bonus := 0.
 	s.cooldown = float(g.unit.get("attack_time", 2))
 	if is_wavering(g):
 		s.cooldown *= _r("waver_attack_time", 1.3)
+	if time < g.rapid_until:
+		s.cooldown *= float(_ability("rapid_fire").get("attack_time", 0.5))
+	g.hidden_until = -1.0
 	s.swing = 0.0
 	var chance := _r("hit_chance", 0.65) + bonus
 	var aimed := time < g.aimed_until

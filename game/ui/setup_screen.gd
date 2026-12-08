@@ -1,0 +1,179 @@
+class_name SetupScreen
+extends PanelContainer
+## Choose both armies before a battle: for each troop type, how many groups, men per group and rank.
+## Test tool for the combat prototype, so scenarios are quick to try.
+
+signal fight(armies: Array)
+signal closed
+
+const RANKS := ["recruit", "veteran", "elite"]
+const PRESETS := {
+	"Small raid": [
+		[{"unit": "spear_warrior", "groups": 1, "size": 6}, {"unit": "slinger", "groups": 1, "size": 6}],
+		[{"unit": "spear_warrior", "groups": 1, "size": 6}, {"unit": "hunter", "groups": 1, "size": 6}],
+	],
+	"Skirmish": [
+		[{"unit": "spear_warrior", "groups": 2, "size": 8}, {"unit": "slinger", "groups": 1, "size": 8}, {"unit": "hunter", "groups": 1, "size": 8}],
+		[{"unit": "spear_warrior", "groups": 2, "size": 8}, {"unit": "slinger", "groups": 1, "size": 8}, {"unit": "hunter", "groups": 1, "size": 8}],
+	],
+	"Big battle": [
+		[{"unit": "spear_warrior", "groups": 4, "size": 12}, {"unit": "slinger", "groups": 2, "size": 12}, {"unit": "hunter", "groups": 2, "size": 12}],
+		[{"unit": "spear_warrior", "groups": 4, "size": 12}, {"unit": "slinger", "groups": 2, "size": 12}, {"unit": "hunter", "groups": 2, "size": 12}],
+	],
+	"Outnumbered": [
+		[{"unit": "spear_warrior", "groups": 2, "size": 10, "rank": "veteran"}, {"unit": "slinger", "groups": 1, "size": 10, "rank": "veteran"}],
+		[{"unit": "spear_warrior", "groups": 4, "size": 10}, {"unit": "hunter", "groups": 2, "size": 10}],
+	],
+}
+
+var units: Array[Dictionary] = []
+## [team][unit index] -> {"groups": SpinBox, "size": SpinBox, "rank": OptionButton}
+var _rows: Array = [[], []]
+var _totals: Array[Label] = []
+
+
+func build(roster: Array) -> void:
+	units.clear()
+	for u: Dictionary in roster:
+		units.append(u)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.08, 0.07, 0.95)
+	sb.border_color = Color(0.96, 0.83, 0.48, 0.8)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(22)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 12
+	add_theme_stylebox_override("panel", sb)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	add_child(box)
+	var title := Label.new()
+	title.text = "Choose the armies"
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color(0.96, 0.83, 0.48))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var presets := HBoxContainer.new()
+	presets.alignment = BoxContainer.ALIGNMENT_CENTER
+	presets.add_theme_constant_override("separation", 8)
+	box.add_child(presets)
+	for name: String in PRESETS:
+		var b := Button.new()
+		b.text = name
+		b.focus_mode = Control.FOCUS_NONE
+		var n := name
+		b.pressed.connect(func() -> void: apply(PRESETS[n]))
+		presets.add_child(b)
+	var sides := HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 30)
+	box.add_child(sides)
+	for team in 2:
+		sides.add_child(_side(team))
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 12)
+	box.add_child(buttons)
+	var cancel := Button.new()
+	cancel.text = "Back"
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.custom_minimum_size = Vector2(120, 42)
+	cancel.pressed.connect(func() -> void: closed.emit())
+	buttons.add_child(cancel)
+	var go := Button.new()
+	go.text = "To the field"
+	go.focus_mode = Control.FOCUS_NONE
+	go.custom_minimum_size = Vector2(200, 42)
+	go.add_theme_font_size_override("font_size", 18)
+	go.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
+	go.pressed.connect(func() -> void: fight.emit(armies()))
+	buttons.add_child(go)
+	apply(PRESETS["Small raid"])
+
+
+func _side(team: int) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	var head := Label.new()
+	head.text = "Your army" if team == 0 else "Enemy army (AI)"
+	head.add_theme_font_size_override("font_size", 18)
+	head.add_theme_color_override("font_color", Color(0.45, 0.65, 1.0) if team == 0 else Color(1.0, 0.45, 0.38))
+	col.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 6)
+	col.add_child(grid)
+	for text in ["Troop", "Groups", "Men each", "Rank"]:
+		var l := Label.new()
+		l.text = text
+		l.add_theme_font_size_override("font_size", 12)
+		l.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+		grid.add_child(l)
+	for u in units:
+		var name := Label.new()
+		name.text = String(u.get("name", u["id"]))
+		name.custom_minimum_size.x = 120
+		grid.add_child(name)
+		var groups := _spin(0, 8)
+		var size := _spin(3, 20)
+		var rank := OptionButton.new()
+		rank.focus_mode = Control.FOCUS_NONE
+		for r in RANKS:
+			rank.add_item(r.capitalize())
+		grid.add_child(groups)
+		grid.add_child(size)
+		grid.add_child(rank)
+		groups.value_changed.connect(func(_v: float) -> void: _update_totals())
+		size.value_changed.connect(func(_v: float) -> void: _update_totals())
+		_rows[team].append({"groups": groups, "size": size, "rank": rank})
+	var total := Label.new()
+	total.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	col.add_child(total)
+	_totals.append(total)
+	return col
+
+
+func _spin(lo: int, hi: int) -> SpinBox:
+	var s := SpinBox.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = 1
+	s.custom_minimum_size.x = 84
+	s.get_line_edit().focus_mode = Control.FOCUS_CLICK
+	return s
+
+
+func apply(preset: Array) -> void:
+	for team in 2:
+		for i in units.size():
+			var row: Dictionary = _rows[team][i]
+			var entry := {}
+			for e: Dictionary in preset[team]:
+				if e["unit"] == units[i]["id"]:
+					entry = e
+			(row["groups"] as SpinBox).set_value_no_signal(int(entry.get("groups", 0)))
+			(row["size"] as SpinBox).set_value_no_signal(int(entry.get("size", 6)))
+			(row["rank"] as OptionButton).select(RANKS.find(String(entry.get("rank", "recruit"))))
+	_update_totals()
+
+
+func armies() -> Array:
+	var out: Array = [[], []]
+	for team in 2:
+		for i in units.size():
+			var row: Dictionary = _rows[team][i]
+			var n := int((row["groups"] as SpinBox).value)
+			if n > 0:
+				out[team].append({"unit": units[i]["id"], "groups": n, "size": int((row["size"] as SpinBox).value),
+					"rank": RANKS[(row["rank"] as OptionButton).selected]})
+	return out
+
+
+func _update_totals() -> void:
+	var a := armies()
+	for team in _totals.size():
+		var groups := 0
+		for e: Dictionary in a[team]:
+			groups += int(e["groups"])
+		_totals[team].text = "%d groups, %d men" % [groups, BattleSetup.count_men(a[team])]

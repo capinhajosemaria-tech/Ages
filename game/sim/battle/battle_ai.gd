@@ -34,7 +34,7 @@ func think(sim: BattleSim) -> void:
 				mine.append(g)
 		else:
 			foe_n += g.alive_count()
-			if g.can_fight():
+			if g.can_fight() and not sim.is_hidden(g):
 				foes.append(g)
 	if foes.is_empty():
 		return

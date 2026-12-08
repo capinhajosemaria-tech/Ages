@@ -214,6 +214,15 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Teste de carga com 8 grupos de 12 de cada lado, aberto por um botão no jogo, com contador de FPS.
 - A seguir: defesa com reforços pela borda. Arte e animações depois.
 
+**Preparação, interface e mais habilidades (decidido a 2026-12-08)**
+
+- Cada batalha começa com uma fase de preparação: as tropas do jogador movem-se e formam, mas não passam a linha azul para o lado do inimigo. O inimigo espera. Só se pode usar Shield Wall. O botão Start battle (ou Enter) começa a batalha e o relógio.
+- Antes da batalha o jogador escolhe os dois exércitos (tipo de tropa, número de grupos, homens por grupo, patente), com predefinições (Small raid, Skirmish, Big battle, Outnumbered). É uma ferramenta de teste do protótipo.
+- Interface tipo Bad North: barra em baixo com botões redondos, cada um com ícone, letra do atalho e recarga em círculo, para todas as ordens e habilidades. As habilidades ainda bloqueadas aparecem com cadeado e dizem a patente que as abre.
+- Linhas de movimento feitas de pequenas setas semitransparentes que correm no sentido do movimento: azul a mover, vermelho a atacar.
+- Três habilidades por tropa (tecla F, G, V). Spear Warriors: Charge, Shield Wall, Rally (Veteran, +30 de moral). Slingers: Volley, Fall Back (corre 12 m para longe do inimigo), Rapid Fire (Veteran, disparam ao dobro durante 6 s). Hunters: Aimed Shot, Fall Back, Hide (Veteran, só na floresta: o inimigo não os pode visar até dispararem ou 12 s).
+- Mapa de teste maior (120 m) com terreno mais irregular, mais colinas e linhas de nível suaves.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

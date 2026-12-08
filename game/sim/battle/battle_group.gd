@@ -42,6 +42,10 @@ var charge_until := 0.0
 var shield_wall := false
 ## Aimed Shot ability running until this time.
 var aimed_until := -1.0
+## Fall Back running, Rapid Fire, Hide: active until these times.
+var run_until := -1.0
+var rapid_until := -1.0
+var hidden_until := -1.0
 ## recruit, veteran or elite (chosen by hand in the prototype).
 var rank := "recruit"
 ## Ability id -> time it can be used again.

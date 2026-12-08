@@ -41,6 +41,12 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Load test battle 8×12 vs 8×12 (button in game, FPS counter; sim step about 8 ms in the cloud)
 - [ ] José runs the load test on his PC and reports the FPS
 - [x] Groups steer round each other (no more shaking when they cross)
+- [x] Deployment phase before each battle with a Start battle button (troops cannot cross to the enemy side)
+- [x] Setup screen: choose units, groups, men and rank for both armies, with presets
+- [x] Bad North style bottom bar: round buttons with icon, key letter and cooldown for every order and ability
+- [x] Three abilities per troop (Rally, Fall Back, Rapid Fire, Hide added)
+- [x] Movement lines made of small see-through arrows (blue move, red attack)
+- [x] Bigger test map (120 m) with rolling ground and smooth contour lines
 - [ ] Real pathfinding round obstacles (now: straight lines, river crossed only at fords)
 
 ## M2 Style tests (can run alongside M1)

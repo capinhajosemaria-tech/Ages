@@ -1,5 +1,5 @@
 {
-  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest. abilities: ids from data/common/abilities.json and the lowest rank that has them; shield: frontal cover (battle_rules shield_*).",
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest. abilities: ids from data/common/abilities.json, the lowest rank that has them and the key; shield: frontal cover (battle_rules shield_*).",
   "units": [
     {
       "id": "spear_warrior",
@@ -22,11 +22,18 @@
       "abilities": [
         {
           "id": "charge",
-          "rank": "recruit"
+          "rank": "recruit",
+          "key": "F"
         },
         {
           "id": "shield_wall",
-          "rank": "recruit"
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "rally",
+          "rank": "veteran",
+          "key": "V"
         }
       ]
     },
@@ -48,7 +55,18 @@
       "abilities": [
         {
           "id": "volley",
-          "rank": "veteran"
+          "rank": "recruit",
+          "key": "F"
+        },
+        {
+          "id": "fall_back",
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "rapid_fire",
+          "rank": "veteran",
+          "key": "V"
         }
       ]
     },
@@ -74,7 +92,18 @@
       "abilities": [
         {
           "id": "aimed_shot",
-          "rank": "veteran"
+          "rank": "recruit",
+          "key": "F"
+        },
+        {
+          "id": "fall_back",
+          "rank": "recruit",
+          "key": "G"
+        },
+        {
+          "id": "hide",
+          "rank": "veteran",
+          "key": "V"
         }
       ]
     }

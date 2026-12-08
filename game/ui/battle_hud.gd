@@ -1,26 +1,49 @@
 class_name BattleHud
 extends CanvasLayer
-## Battle interface in the Bad North spirit: a banner over each group (men, morale, state),
-## time controls at the top, a small order bar only while a group is selected. Built in code.
+## Battle interface in the Bad North spirit: a banner over each group, a time bar at the top and,
+## while troops are selected, a bottom bar of round buttons (orders and abilities, each with its key).
+## Before the fight: the army setup screen and the deployment bar with Start battle. Built in code.
 
 signal banner_pressed(group: BattleGroup, add: bool)
 signal order_pressed(order: String)
 signal speed_pressed(mode: String)
 signal restart_pressed
-signal load_test_pressed
 signal ability_pressed(key: String)
+signal start_pressed
+signal armies_chosen(armies: Array)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
+const GOLD := Color(0.96, 0.83, 0.48)
+const ABILITY_ACCENT := Color(1.0, 0.6, 0.3)
 const BANNER_LIFT := 3.9
 const BAR_WIDTH := 96.0
+const ORDERS := [
+	["defend", "H", "Defend", "Stand firm and brace: much stronger against charges, never chases."],
+	["retreat", "R", "Retreat", "Fall back to your edge of the field, out of the fight."],
+	["line", "L", "Line", "Click two points on the ground to draw a line."],
+	["column", "C", "Column", "Click two points for a column: narrow, good for fords and paths."],
+	["split", "X", "Split", "Split the group in two."],
+	["rank", "K", "Rank (test)", "Prototype only: change rank Recruit > Veteran > Elite."],
+]
+const ABILITY_KEYS := ["F", "G", "V"]
 
+var _root: Control
 var _top: PanelContainer
 var _help: Label
 var _clock: Label
+var _phase_label: Label
 var _speed_buttons: Dictionary = {}
-var _orders: PanelContainer
-var _orders_title: Label
+var _bar: PanelContainer
+var _unit_name: Label
+var _unit_info: Label
+var _unit_morale: ColorRect
+var _order_buttons: Dictionary = {}
+var _ability_buttons: Dictionary = {}
+var _ability_box: HBoxContainer
+var _ability_sep: Control
+var _hint: Label
+var _deploy: PanelContainer
 var _result: PanelContainer
 var _result_text: Label
 var _banner_layer: Control
@@ -28,105 +51,160 @@ var _banners: Dictionary = {}
 var _box: Panel
 var _stats: PanelContainer
 var _stats_grid: GridContainer
-var _hint: Label
-var _ability_row: HBoxContainer
-var _ability_buttons: Dictionary = {}
 var _flash: Label
 var _flash_until := 0.0
-var _load_button: Button
+var _setup: SetupScreen
 
 
 func _ready() -> void:
 	layer = 1
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.theme = _make_theme()
+	add_child(_root)
+	var root := _root
 	_banner_layer = Control.new()
 	_banner_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_banner_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_banner_layer)
 
-	var title := _outlined_label("Ages %s — Combat prototype" % ProjectSettings.get_setting("application/config/version"), 14)
+	var title := _outlined_label("Ages %s · Combat prototype" % ProjectSettings.get_setting("application/config/version"), 13)
 	title.position = Vector2(14, 10)
 	root.add_child(title)
+	_help = _outlined_label("Click a soldier or banner to pick his group · drag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
+	root.add_child(_help)
 
-	_top = _panel(root)
+	# Top: the time bar.
+	_top = _panel(root, 26)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_top.add_child(row)
+	var clock_box := VBoxContainer.new()
+	clock_box.add_theme_constant_override("separation", -2)
+	clock_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	clock_box.custom_minimum_size.x = 92
+	row.add_child(clock_box)
 	_clock = Label.new()
-	_clock.custom_minimum_size.x = 96
-	_clock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(_clock)
-	var stats_button := Button.new()
-	stats_button.text = "Stats  [I]"
-	stats_button.focus_mode = Control.FOCUS_NONE
-	stats_button.custom_minimum_size = Vector2(90, 34)
-	stats_button.pressed.connect(toggle_stats)
-	for spec in [["Pause  [Space]", "pause"], ["Slow  [T]", "slow"], ["Normal", "normal"]]:
-		var b := Button.new()
-		b.text = spec[0]
-		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(112, 34)
-		var m: String = spec[1]
+	_clock.add_theme_font_size_override("font_size", 20)
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_box.add_child(_clock)
+	_phase_label = Label.new()
+	_phase_label.add_theme_font_size_override("font_size", 11)
+	_phase_label.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_box.add_child(_phase_label)
+	for spec in [["pause", "pause", "Spc", "Pause (Space bar)"], ["slow", "slow", "T", "Slow motion"], ["normal", "normal", "", "Normal speed"]]:
+		var b := _round(spec[1], spec[2], "%s%s" % [spec[3], "  [%s]" % spec[2] if spec[2] != "" else ""], 42)
+		var m: String = spec[0]
 		b.pressed.connect(func() -> void: speed_pressed.emit(m))
 		row.add_child(b)
 		_speed_buttons[m] = b
-	row.add_child(stats_button)
-	_load_button = Button.new()
-	_load_button.text = "Load test"
-	_load_button.focus_mode = Control.FOCUS_NONE
-	_load_button.custom_minimum_size = Vector2(90, 34)
-	_load_button.pressed.connect(func() -> void: load_test_pressed.emit())
-	row.add_child(_load_button)
+	row.add_child(_vsep())
+	var stats := _round("stats", "I", "Troop stats  [I]", 42)
+	stats.pressed.connect(toggle_stats)
+	row.add_child(stats)
+	var armies := _round("armies", "", "Choose the armies (new battle)", 42)
+	armies.pressed.connect(show_setup)
+	row.add_child(armies)
 
-	_orders = _panel(root)
-	var obox := VBoxContainer.new()
-	_orders.add_child(obox)
-	_orders_title = Label.new()
-	_orders_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	obox.add_child(_orders_title)
-	var orow := HBoxContainer.new()
-	orow.alignment = BoxContainer.ALIGNMENT_CENTER
-	obox.add_child(orow)
-	_ability_row = HBoxContainer.new()
-	_ability_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	obox.add_child(_ability_row)
-	for spec in [["Defend [H]", "defend"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"], ["Split [X]", "split"], ["Rank", "rank"]]:
-		var b := Button.new()
-		b.text = spec[0]
-		b.focus_mode = Control.FOCUS_NONE
-		var o: String = spec[1]
-		b.pressed.connect(func() -> void: order_pressed.emit(o))
-		orow.add_child(b)
+	# Bottom: the order bar.
+	_bar = _panel(root, 30)
+	var bar_box := VBoxContainer.new()
+	bar_box.add_theme_constant_override("separation", 4)
+	_bar.add_child(bar_box)
+	var brow := HBoxContainer.new()
+	brow.add_theme_constant_override("separation", 10)
+	bar_box.add_child(brow)
+	var card := VBoxContainer.new()
+	card.custom_minimum_size.x = 150
+	card.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_theme_constant_override("separation", 3)
+	brow.add_child(card)
+	_unit_name = Label.new()
+	_unit_name.add_theme_font_size_override("font_size", 16)
+	_unit_name.add_theme_color_override("font_color", GOLD)
+	_unit_name.clip_text = true
+	_unit_name.custom_minimum_size.x = 150
+	card.add_child(_unit_name)
+	_unit_info = Label.new()
+	_unit_info.add_theme_font_size_override("font_size", 12)
+	_unit_info.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	card.add_child(_unit_info)
+	var mbg := ColorRect.new()
+	mbg.color = Color(0.2, 0.18, 0.16)
+	mbg.custom_minimum_size = Vector2(130, 6)
+	card.add_child(mbg)
+	_unit_morale = ColorRect.new()
+	_unit_morale.size = Vector2(130, 6)
+	mbg.add_child(_unit_morale)
+	brow.add_child(_vsep())
+	for o in ORDERS:
+		var b := _round(o[0], o[1], "%s  [%s]\n%s" % [o[2], o[1], o[3]])
+		var id: String = o[0]
+		b.pressed.connect(func() -> void: order_pressed.emit(id))
+		brow.add_child(b)
+		_order_buttons[id] = b
+	_ability_sep = _vsep()
+	brow.add_child(_ability_sep)
+	_ability_box = HBoxContainer.new()
+	_ability_box.add_theme_constant_override("separation", 10)
+	brow.add_child(_ability_box)
+	for k: String in ABILITY_KEYS:
+		var b := _round("", k, "")
+		b.accent = ABILITY_ACCENT
+		b.pressed.connect(func() -> void: ability_pressed.emit(k))
+		_ability_box.add_child(b)
+		_ability_buttons[k] = b
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 12)
-	_hint.add_theme_color_override("font_color", Color(0.8, 0.8, 0.75))
-	obox.add_child(_hint)
+	_hint.add_theme_color_override("font_color", Color(0.78, 0.75, 0.68))
+	bar_box.add_child(_hint)
+
+	# Deployment: Start battle.
+	_deploy = _panel(root, 16)
+	var dbox := VBoxContainer.new()
+	dbox.add_theme_constant_override("separation", 6)
+	_deploy.add_child(dbox)
+	var dtitle := Label.new()
+	dtitle.text = "DEPLOYMENT"
+	dtitle.add_theme_font_size_override("font_size", 18)
+	dtitle.add_theme_color_override("font_color", GOLD)
+	dtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dbox.add_child(dtitle)
+	var dtext := Label.new()
+	dtext.text = "Form up on your side of the blue line. The enemy waits."
+	dtext.add_theme_font_size_override("font_size", 13)
+	dtext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dbox.add_child(dtext)
+	var start := Button.new()
+	start.text = "Start battle   [Enter]"
+	start.focus_mode = Control.FOCUS_NONE
+	start.custom_minimum_size = Vector2(260, 46)
+	start.add_theme_font_size_override("font_size", 19)
+	start.add_theme_color_override("font_color", Color(1, 0.92, 0.6))
+	start.pressed.connect(func() -> void: start_pressed.emit())
+	dbox.add_child(start)
 
 	_flash = _outlined_label("", 18)
 	_flash.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
 	_flash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_flash)
 
-	_stats = _panel(root)
+	_stats = _panel(root, 10)
 	_stats.visible = false
 	var sbox := VBoxContainer.new()
 	_stats.add_child(sbox)
 	var stitle := Label.new()
 	stitle.text = "Troops in this battle"
+	stitle.add_theme_color_override("font_color", GOLD)
 	sbox.add_child(stitle)
 	_stats_grid = GridContainer.new()
 	_stats_grid.columns = 9
 	_stats_grid.add_theme_constant_override("h_separation", 14)
 	sbox.add_child(_stats_grid)
-
-	_help = _outlined_label("Click a soldier or banner to pick his group, drag a box to pick soldiers (Shift adds) · WASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
-	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(_help)
 
 	_box = Panel.new()
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -138,19 +216,107 @@ func _ready() -> void:
 	_box.visible = false
 	root.add_child(_box)
 
-	_result = _panel(root)
+	_result = _panel(root, 22)
 	_result.visible = false
 	var rbox := VBoxContainer.new()
 	rbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	rbox.add_theme_constant_override("separation", 10)
 	_result.add_child(rbox)
 	_result_text = Label.new()
 	_result_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result_text.add_theme_font_size_override("font_size", 28)
 	rbox.add_child(_result_text)
+	var rrow := HBoxContainer.new()
+	rrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	rrow.add_theme_constant_override("separation", 10)
+	rbox.add_child(rrow)
 	var again := Button.new()
 	again.text = "Play again"
+	again.custom_minimum_size = Vector2(150, 40)
 	again.pressed.connect(func() -> void: restart_pressed.emit())
-	rbox.add_child(again)
+	rrow.add_child(again)
+	var change := Button.new()
+	change.text = "Change armies"
+	change.custom_minimum_size = Vector2(150, 40)
+	change.pressed.connect(show_setup)
+	rrow.add_child(change)
+
+	_setup = SetupScreen.new()
+	_setup.visible = false
+	root.add_child(_setup)
+	_setup.fight.connect(func(a: Array) -> void:
+		_setup.visible = false
+		armies_chosen.emit(a))
+	_setup.closed.connect(func() -> void: _setup.visible = false)
+
+
+func build_setup(roster: Array) -> void:
+	_setup.build(roster)
+
+
+func show_setup() -> void:
+	_result.visible = false
+	_setup.visible = true
+
+
+func setup_visible() -> bool:
+	return _setup.visible
+
+
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.16, 0.14, 0.12)
+	normal.border_color = Color(0.96, 0.83, 0.48, 0.55)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(6)
+	normal.set_content_margin_all(8)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.24, 0.21, 0.17)
+	hover.border_color = GOLD
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.32, 0.26, 0.16)
+	pressed.border_color = GOLD
+	for type in ["Button", "OptionButton"]:
+		t.set_stylebox("normal", type, normal)
+		t.set_stylebox("hover", type, hover)
+		t.set_stylebox("pressed", type, pressed)
+		t.set_stylebox("focus", type, StyleBoxEmpty.new())
+		t.set_color("font_color", type, Color(0.95, 0.92, 0.84))
+		t.set_color("font_hover_color", type, Color(1, 0.95, 0.75))
+	var edit := normal.duplicate() as StyleBoxFlat
+	edit.bg_color = Color(0.06, 0.05, 0.05)
+	edit.set_content_margin_all(4)
+	t.set_stylebox("normal", "LineEdit", edit)
+	t.set_stylebox("focus", "LineEdit", edit)
+	var tip := StyleBoxFlat.new()
+	tip.bg_color = Color(0.07, 0.06, 0.05, 0.96)
+	tip.border_color = GOLD
+	tip.set_border_width_all(1)
+	tip.set_corner_radius_all(6)
+	tip.set_content_margin_all(10)
+	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_color("font_color", "TooltipLabel", Color(0.95, 0.92, 0.84))
+	t.set_font_size("font_size", "TooltipLabel", 14)
+	t.set_color("font_color", "Label", Color(0.95, 0.92, 0.84))
+	return t
+
+
+func _round(icon: String, key: String, tip: String, diameter := 56.0) -> RoundButton:
+	var b := RoundButton.new()
+	b.icon = icon
+	b.key = key
+	b.diameter = diameter
+	b.tooltip_text = tip
+	return b
+
+
+func _vsep() -> Control:
+	var c := ColorRect.new()
+	c.color = Color(0.96, 0.83, 0.48, 0.25)
+	c.custom_minimum_size = Vector2(1, 50)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return c
 
 
 func _outlined_label(text: String, size: int) -> Label:
@@ -159,17 +325,24 @@ func _outlined_label(text: String, size: int) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
-	l.add_theme_constant_override("outline_size", 2)
+	l.add_theme_constant_override("outline_size", 3)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 	return l
 
 
-func _panel(parent: Control) -> PanelContainer:
+func _panel(parent: Control, radius := 8) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.08, 0.07, 0.78)
-	sb.set_corner_radius_all(6)
-	sb.set_content_margin_all(8)
+	sb.bg_color = Color(0.07, 0.065, 0.06, 0.86)
+	sb.border_color = Color(0.96, 0.83, 0.48, 0.35)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 6
 	p.add_theme_stylebox_override("panel", sb)
 	parent.add_child(p)
 	return p
@@ -182,40 +355,53 @@ func flash(text: String) -> void:
 
 
 func _refresh_abilities(sim: BattleSim, selected: Array[BattleGroup], armed_key: String) -> void:
-	## One button per ability key the selection has, with its cooldown.
-	var wanted: Dictionary = {}
-	for g in selected:
-		for a in sim.abilities_of(g):
-			var key := String(a.get("key", "F"))
-			var left := sim.cooldown_left(g, a["id"])
-			var label := "%s [%s]" % [a["name"], key]
-			if a["id"] == "shield_wall" and g.shield_wall:
-				label = "Break Shield Wall [%s]" % key
-			if left > 0.0:
-				label += "  %ds" % ceili(left)
-			if not wanted.has(key) or left < float(wanted[key][1]):
-				wanted[key] = [label, left, String(a.get("text", ""))]
-	for key: String in _ability_buttons.keys():
-		if not wanted.has(key):
-			(_ability_buttons[key] as Button).queue_free()
-			_ability_buttons.erase(key)
-	var keys := wanted.keys()
-	keys.sort()
-	for key: String in keys:
-		if not _ability_buttons.has(key):
-			var b := Button.new()
-			b.focus_mode = Control.FOCUS_NONE
-			var k := key
-			b.pressed.connect(func() -> void: ability_pressed.emit(k))
-			b.add_theme_color_override("font_color", Color(1, 0.88, 0.5))
-			_ability_row.add_child(b)
-			_ability_buttons[key] = b
-		var btn: Button = _ability_buttons[key]
-		btn.text = wanted[key][0]
-		btn.tooltip_text = wanted[key][2]
-		btn.disabled = float(wanted[key][1]) > 0.0
-		btn.modulate = Color(1.3, 1.2, 0.6) if armed_key == key else Color.WHITE
-	_ability_row.visible = not wanted.is_empty()
+	## One round button per key (F, G, V) with the ability the selection has there.
+	var any := false
+	for key: String in ABILITY_KEYS:
+		var best: Dictionary = {}
+		var best_g: BattleGroup = null
+		for g in selected:
+			for a in sim.abilities_all(g):
+				if a["key"] != key:
+					continue
+				var unlocked := RANKS_ORDER.find(String(a["rank"])) <= RANKS_ORDER.find(g.rank)
+				if best.is_empty() or (unlocked and not best.get("_unlocked", false)) \
+						or (unlocked and sim.cooldown_left(g, a["id"]) < sim.cooldown_left(best_g, best["id"])):
+					best = a
+					best["_unlocked"] = unlocked
+					best_g = g
+		var b: RoundButton = _ability_buttons[key]
+		b.visible = not best.is_empty()
+		if best.is_empty():
+			continue
+		any = true
+		var unlocked: bool = best["_unlocked"]
+		var left := sim.cooldown_left(best_g, best["id"]) if unlocked else 0.0
+		var cd := float(best.get("cooldown", 10))
+		var on: bool = armed_key == key or (best["id"] == "shield_wall" and best_g.shield_wall) \
+			or (best["id"] == "aimed_shot" and sim.time < best_g.aimed_until) \
+			or (best["id"] == "rapid_fire" and sim.time < best_g.rapid_until) \
+			or (best["id"] == "hide" and sim.is_hidden(best_g))
+		var why := sim.can_use(best_g, best["id"]) if unlocked else ""
+		var blocked := unlocked and why != "" and not why.begins_with("Ready in") and not why.begins_with("Pick") and not why.begins_with("Too far")
+		if b.icon != String(best.get("icon", best["id"])):
+			b.icon = String(best.get("icon", best["id"]))
+			b.queue_redraw()
+		var name := String(best["name"])
+		if best["id"] == "shield_wall" and best_g.shield_wall:
+			name = "Break Shield Wall"
+		var tip := "%s  [%s]\n%s\nCooldown %d s" % [name, key, best.get("text", ""), int(cd)]
+		if not unlocked:
+			tip += "\nUnlocks at %s rank" % String(best["rank"]).capitalize()
+		elif why != "":
+			tip += "\n" + why
+		b.tooltip_text = tip
+		b.set_state(clampf(left / cd, 0.0, 1.0), "%d" % ceili(left) if left > 0.0 else "", on, blocked, not unlocked)
+	_ability_box.visible = any
+	_ability_sep.visible = any
+
+
+const RANKS_ORDER := ["recruit", "veteran", "elite"]
 
 
 func toggle_stats() -> void:
@@ -349,40 +535,75 @@ func _process(_delta: float) -> void:
 	## Panels are placed by hand each frame: simple and safe with any window size.
 	var view := get_viewport().get_visible_rect().size
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
-	_orders.position = Vector2((view.x - _orders.size.x) * 0.5, view.y - _orders.size.y - 12)
+	_bar.position = Vector2((view.x - _bar.size.x) * 0.5, view.y - _bar.size.y - 14)
+	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
 	_result.position = (view - _result.size) * 0.5
-	_stats.position = Vector2(view.x - _stats.size.x - 12, 60)
+	_setup.position = (view - _setup.size) * 0.5
+	_stats.position = Vector2(view.x - _stats.size.x - 12, 80)
 	_flash.visible = Time.get_ticks_msec() / 1000.0 < _flash_until
-	_flash.position = Vector2((view.x - _flash.size.x) * 0.5, view.y - _orders.size.y - 60)
-	_help.position = Vector2(14, 32)
-	_help.size.x = minf(_top.position.x - 30, 520)
+	var above := _deploy.position.y if _deploy.visible else (_bar.position.y if _bar.visible else view.y - 20)
+	_flash.position = Vector2((view.x - _flash.size.x) * 0.5, above - 34)
+	_help.position = Vector2(14, 30)
 
 
 func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "") -> void:
-	_clock.text = "%d:%02d  %d fps" % [int(sim.time) / 60, int(sim.time) % 60, Engine.get_frames_per_second()]
-	_load_button.text = "Load test" if sim.groups.size() < 16 else "Small battle"
+	var deploying := sim.phase == "deploy"
+	_clock.text = "--:--" if deploying else "%d:%02d" % [int(sim.time) / 60, int(sim.time) % 60]
+	_phase_label.text = ("Deployment" if deploying else "Battle") + "  ·  %d fps" % Engine.get_frames_per_second()
 	for m: String in _speed_buttons:
-		(_speed_buttons[m] as Button).set_pressed_no_signal(m == speed_mode)
-	_orders.visible = not selected.is_empty() and sim.result == ""
-	if _orders.visible:
-		var names: Array[String] = []
+		(_speed_buttons[m] as RoundButton).set_state(0.0, "", m == speed_mode, false)
+	_deploy.visible = deploying and not _setup.visible
+	_bar.visible = not selected.is_empty() and sim.result == "" and not _setup.visible
+	if _bar.visible:
+		_refresh_card(sim, selected)
+		var all_def := true
 		for g in selected:
-			names.append(g.display_name())
-		_orders_title.text = ", ".join(names)
+			all_def = all_def and g.stance == "defensive"
+		for id: String in _order_buttons:
+			var b: RoundButton = _order_buttons[id]
+			var on: bool = (id == "defend" and all_def) or id == draw_mode
+			b.set_state(0.0, "", on, deploying and id == "retreat")
 		_refresh_abilities(sim, selected, armed_key)
 		if armed_key != "":
-			_hint.text = "Click an enemy to use the ability · Esc or right click cancels"
+			_hint.text = "Click an enemy to use the ability  ·  Esc or right click cancels"
 		elif draw_mode != "":
-			_hint.text = "%s: click the %s point · Esc or right click cancels" % [draw_mode.capitalize(), "second" if second_point else "first"]
+			_hint.text = "%s: click the %s point  ·  Esc or right click cancels" % [draw_mode.capitalize(), "second" if second_point else "first"]
+		elif deploying:
+			_hint.text = "Click the ground to place them  ·  L / C to draw a line or column  ·  right click deselects"
 		else:
-			_hint.text = "Click the ground to move · click an enemy to attack · F/G abilities · Defend stands firm and braces · right click deselects"
+			_hint.text = "Click the ground to move  ·  click an enemy to attack  ·  right click deselects"
 	for g: BattleGroup in _banners:
 		_update_banner(sim, g, _banners[g], g in selected, camera)
-	if sim.result != "" and not _result.visible:
+	if sim.result != "" and not _result.visible and not _setup.visible:
 		_result.visible = true
 		var lost: int = sim.losses[BattleSim.PLAYER]
 		var killed: int = sim.losses[BattleSim.ENEMY]
 		_result_text.text = "%s\nEnemies killed: %d   Your losses: %d" % [sim.result.capitalize(), killed, lost]
+
+
+func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:
+	var men := 0
+	var start := 0
+	var morale := 0.0
+	var max_m := 0.0
+	for g in selected:
+		men += g.alive_count()
+		start += g.start_size
+		morale += g.morale
+		max_m += g.max_morale
+	if selected.size() == 1:
+		var g := selected[0]
+		_unit_name.text = g.display_name()
+		_unit_info.text = "%s  ·  %d / %d men" % [String(g.rank).capitalize(), men, start]
+		var st := state_text(sim, g)
+		if st != "":
+			_unit_info.text += "  ·  " + st
+	else:
+		_unit_name.text = "%d groups" % selected.size()
+		_unit_info.text = "%d / %d men" % [men, start]
+	var f := clampf(morale / maxf(1.0, max_m), 0.0, 1.0)
+	_unit_morale.size = Vector2(130.0 * f, 6)
+	_unit_morale.color = Color(0.4, 0.8, 0.35) if f > 0.35 else Color(0.95, 0.7, 0.2)
 
 
 func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: bool, camera: Camera3D) -> void:
