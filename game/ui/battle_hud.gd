@@ -7,6 +7,8 @@ signal banner_pressed(group: BattleGroup, add: bool)
 signal order_pressed(order: String)
 signal speed_pressed(mode: String)
 signal restart_pressed
+signal load_test_pressed
+signal ability_pressed(key: String)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
@@ -27,6 +29,11 @@ var _box: Panel
 var _stats: PanelContainer
 var _stats_grid: GridContainer
 var _hint: Label
+var _ability_row: HBoxContainer
+var _ability_buttons: Dictionary = {}
+var _flash: Label
+var _flash_until := 0.0
+var _load_button: Button
 
 
 func _ready() -> void:
@@ -49,7 +56,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 6)
 	_top.add_child(row)
 	_clock = Label.new()
-	_clock.custom_minimum_size.x = 52
+	_clock.custom_minimum_size.x = 96
 	_clock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_clock)
 	var stats_button := Button.new()
@@ -68,6 +75,12 @@ func _ready() -> void:
 		row.add_child(b)
 		_speed_buttons[m] = b
 	row.add_child(stats_button)
+	_load_button = Button.new()
+	_load_button.text = "Load test"
+	_load_button.focus_mode = Control.FOCUS_NONE
+	_load_button.custom_minimum_size = Vector2(90, 34)
+	_load_button.pressed.connect(func() -> void: load_test_pressed.emit())
+	row.add_child(_load_button)
 
 	_orders = _panel(root)
 	var obox := VBoxContainer.new()
@@ -78,7 +91,10 @@ func _ready() -> void:
 	var orow := HBoxContainer.new()
 	orow.alignment = BoxContainer.ALIGNMENT_CENTER
 	obox.add_child(orow)
-	for spec in [["Defend [H]", "defend"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"], ["Split [X]", "split"]]:
+	_ability_row = HBoxContainer.new()
+	_ability_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	obox.add_child(_ability_row)
+	for spec in [["Defend [H]", "defend"], ["Retreat [R]", "retreat"], ["Line [L]", "line"], ["Column [C]", "column"], ["Split [X]", "split"], ["Rank", "rank"]]:
 		var b := Button.new()
 		b.text = spec[0]
 		b.focus_mode = Control.FOCUS_NONE
@@ -90,6 +106,11 @@ func _ready() -> void:
 	_hint.add_theme_font_size_override("font_size", 12)
 	_hint.add_theme_color_override("font_color", Color(0.8, 0.8, 0.75))
 	obox.add_child(_hint)
+
+	_flash = _outlined_label("", 18)
+	_flash.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+	_flash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_flash)
 
 	_stats = _panel(root)
 	_stats.visible = false
@@ -152,6 +173,49 @@ func _panel(parent: Control) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", sb)
 	parent.add_child(p)
 	return p
+
+
+func flash(text: String) -> void:
+	## A short message above the order bar (why an ability cannot be used, and so on).
+	_flash.text = text
+	_flash_until = Time.get_ticks_msec() / 1000.0 + 2.5
+
+
+func _refresh_abilities(sim: BattleSim, selected: Array[BattleGroup], armed_key: String) -> void:
+	## One button per ability key the selection has, with its cooldown.
+	var wanted: Dictionary = {}
+	for g in selected:
+		for a in sim.abilities_of(g):
+			var key := String(a.get("key", "F"))
+			var left := sim.cooldown_left(g, a["id"])
+			var label := "%s [%s]" % [a["name"], key]
+			if a["id"] == "shield_wall" and g.shield_wall:
+				label = "Break Shield Wall [%s]" % key
+			if left > 0.0:
+				label += "  %ds" % ceili(left)
+			if not wanted.has(key) or left < float(wanted[key][1]):
+				wanted[key] = [label, left, String(a.get("text", ""))]
+	for key: String in _ability_buttons.keys():
+		if not wanted.has(key):
+			(_ability_buttons[key] as Button).queue_free()
+			_ability_buttons.erase(key)
+	var keys := wanted.keys()
+	keys.sort()
+	for key: String in keys:
+		if not _ability_buttons.has(key):
+			var b := Button.new()
+			b.focus_mode = Control.FOCUS_NONE
+			var k := key
+			b.pressed.connect(func() -> void: ability_pressed.emit(k))
+			b.add_theme_color_override("font_color", Color(1, 0.88, 0.5))
+			_ability_row.add_child(b)
+			_ability_buttons[key] = b
+		var btn: Button = _ability_buttons[key]
+		btn.text = wanted[key][0]
+		btn.tooltip_text = wanted[key][2]
+		btn.disabled = float(wanted[key][1]) > 0.0
+		btn.modulate = Color(1.3, 1.2, 0.6) if armed_key == key else Color.WHITE
+	_ability_row.visible = not wanted.is_empty()
 
 
 func toggle_stats() -> void:
@@ -244,7 +308,8 @@ func _make_banner(g: BattleGroup) -> Dictionary:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(box)
 	var name_label := Label.new()
-	name_label.text = g.display_name()
+	var rank_name := String(g.rank).capitalize()
+	name_label.text = g.display_name() if g.rank == "recruit" else "%s %s" % [rank_name, g.display_name()]
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.add_theme_font_size_override("font_size", 12)
 	name_label.add_theme_color_override("font_color", col.lightened(0.5))
@@ -287,12 +352,15 @@ func _process(_delta: float) -> void:
 	_orders.position = Vector2((view.x - _orders.size.x) * 0.5, view.y - _orders.size.y - 12)
 	_result.position = (view - _result.size) * 0.5
 	_stats.position = Vector2(view.x - _stats.size.x - 12, 60)
+	_flash.visible = Time.get_ticks_msec() / 1000.0 < _flash_until
+	_flash.position = Vector2((view.x - _flash.size.x) * 0.5, view.y - _orders.size.y - 60)
 	_help.position = Vector2(14, 32)
 	_help.size.x = minf(_top.position.x - 30, 520)
 
 
-func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false) -> void:
-	_clock.text = "%d:%02d" % [int(sim.time) / 60, int(sim.time) % 60]
+func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "") -> void:
+	_clock.text = "%d:%02d  %d fps" % [int(sim.time) / 60, int(sim.time) % 60, Engine.get_frames_per_second()]
+	_load_button.text = "Load test" if sim.groups.size() < 16 else "Small battle"
 	for m: String in _speed_buttons:
 		(_speed_buttons[m] as Button).set_pressed_no_signal(m == speed_mode)
 	_orders.visible = not selected.is_empty() and sim.result == ""
@@ -301,10 +369,13 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 		for g in selected:
 			names.append(g.display_name())
 		_orders_title.text = ", ".join(names)
-		if draw_mode != "":
+		_refresh_abilities(sim, selected, armed_key)
+		if armed_key != "":
+			_hint.text = "Click an enemy to use the ability · Esc or right click cancels"
+		elif draw_mode != "":
 			_hint.text = "%s: click the %s point · Esc or right click cancels" % [draw_mode.capitalize(), "second" if second_point else "first"]
 		else:
-			_hint.text = "Click the ground to move · click an enemy to charge it · Defend stands firm and braces · right click deselects"
+			_hint.text = "Click the ground to move · click an enemy to attack · F/G abilities · Defend stands firm and braces · right click deselects"
 	for g: BattleGroup in _banners:
 		_update_banner(sim, g, _banners[g], g in selected, camera)
 	if sim.result != "" and not _result.visible:
@@ -363,6 +434,8 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Wavering")
 	if g.charging:
 		parts.append("Charging")
+	elif g.shield_wall:
+		parts.append("Shield Wall")
 	elif g.stance == "defensive":
 		parts.append("Defending")
 	elif g.order == "hold":
@@ -373,4 +446,6 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Retreating")
 	if g.is_ranged() and g.ammo_left() == 0:
 		parts.append("No ammo")
+	if sim.time < g.aimed_until:
+		parts.append("Aimed")
 	return " · ".join(parts)

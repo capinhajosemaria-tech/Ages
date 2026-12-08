@@ -28,17 +28,20 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Spear Warrior charge: run at the enemy, one stronger hit, then fall back a short distance; a standing line facing the charge punishes it (Defensive stance makes it stronger, next round)
 - [x] Move order goes to the clicked point and fights enemies in range on the way and on arrival; ranged groups walk all the way to the point
 - [x] Defensive stance on H (resists charges and missiles, less morale loss, does not pursue)
+- [x] Ability system: player-triggered, cooldowns, by unit type and rank (Recruit/Veteran/Elite); Charge as an ability (25 m), Volley, Aimed Shot
 - [ ] Offensive stance (hits harder, loses morale faster), if José still wants it after playing Defensive
 - [x] Line and column drawn on the map: select, L or C, click two points, guide preview with every soldier
-- [ ] Formation: shield wall (same formation system as the drawn line)
+- [x] Shields (frontal cover) and the Shield Wall ability
 - [x] Select loose soldiers with a box; on an order they form a new group per unit type (José, 2026-12-08)
 - [x] Shorter missile range (20 m) with a range circle, stats panel (I), movement lines, terrain with more relief and contour lines
 - [x] Each round also ships as Windows Ages.exe
 - [ ] Review missile ranges of later ages (still 35–40 m in the data)
 - [x] Select whole groups, several at once (box drag or Shift), and split a group in two (José, 2026-12-08)
 - [ ] Defense flow on a test city map: attack warning, mobilise groups, contact opens the battle, reinforcements enter from the edge
-- [ ] Load test: 8×12 vs 8×12 at 60 fps on José's PC
-- [ ] Real pathfinding (now: straight lines, river crossed only at fords)
+- [x] Load test battle 8×12 vs 8×12 (button in game, FPS counter; sim step about 8 ms in the cloud)
+- [ ] José runs the load test on his PC and reports the FPS
+- [x] Groups steer round each other (no more shaking when they cross)
+- [ ] Real pathfinding round obstacles (now: straight lines, river crossed only at fords)
 
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).

@@ -8,7 +8,13 @@ var group: BattleGroup:
 		return _group.get_ref() as BattleGroup if _group != null else null
 	set(value):
 		_group = weakref(value) if value != null else null
+		if value != null:
+			team = value.team
+			gid = value.id
 var _group: WeakRef
+## Copies of group.team and group.id: hot loops read these instead of the weak link.
+var team := 0
+var gid := -1
 var pos := Vector2.ZERO
 var facing := Vector2(0, -1)
 var hp := 100.0

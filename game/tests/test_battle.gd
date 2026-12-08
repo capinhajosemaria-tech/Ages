@@ -224,7 +224,8 @@ func _charge_duel(defender_order: String) -> Array:
 		sim.order_move(defender, Vector2(-30, 24))
 	var attacker := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 12), 6)
 	attacker.morale = 10000.0
-	sim.order_attack(attacker, defender)
+	if not sim.use_ability(attacker, "charge", defender):
+		failures.append("charge ability refused: %s" % sim.can_use(attacker, "charge", defender))
 	var charged := false
 	for i in 300:
 		sim.step(sim.tick)
@@ -339,3 +340,66 @@ func test_regroup_soldiers() -> void:
 	var merged := sim.regroup(rest)
 	check_eq(merged[0].alive_count(), 6, "two spear groups merge into one")
 	check_eq(a.state, "merged", "an emptied group leaves the field")
+
+
+
+func test_abilities_by_rank_and_cooldown() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var spear := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 24), 6)
+	var sl := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(10, 24), 6)
+	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, -30), 6)
+	check_eq(sim.abilities_of(spear).size(), 2, "recruit spearmen: Charge and Shield Wall")
+	check_eq(sim.abilities_of(sl).size(), 0, "recruit slingers have no ability yet")
+	sim.set_rank(sl, "veteran")
+	check_eq(sim.abilities_of(sl).size(), 1, "veteran slingers get Volley")
+	check(sl.max_morale > float(d.units["slinger"]["morale"]), "veterans hold longer")
+	check(sim.can_use(spear, "charge", foe).begins_with("Too far"), "charge only within 25 m")
+	check(sim.use_ability(spear, "shield_wall"), "shield wall on")
+	check(sim.can_use(spear, "shield_wall").begins_with("Ready in"), "then a cooldown")
+
+
+func test_shield_wall_blocks_the_front() -> void:
+	var sim := _duel_sim()
+	var d := _data()
+	var spear := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 24), 6)
+	spear.facing = Vector2(0, -1)
+	var foe := sim.add_group(BattleSim.ENEMY, d.units["slinger"], Vector2(0, 10), 6)
+	var s0 := spear.soldiers[0]
+	sim._apply_damage(foe.anchor, foe, s0, 20.0, true)
+	var shield_only := s0.max_hp - s0.hp
+	check(shield_only < 20.0, "a shield takes some of a frontal stone (%.1f)" % shield_only)
+	sim.use_ability(spear, "shield_wall")
+	var s1 := spear.soldiers[1]
+	sim._apply_damage(foe.anchor, foe, s1, 20.0, true)
+	check(s1.max_hp - s1.hp < shield_only, "the wall blocks more")
+	var s2 := spear.soldiers[2]
+	sim._apply_damage(Vector2(0, 40), foe, s2, 20.0, true)
+	check(s2.max_hp - s2.hp > shield_only, "not from behind")
+
+
+func test_groups_cross_without_shaking() -> void:
+	## Two friendly groups swap places through each other; both must arrive in reasonable time.
+	var sim := _duel_sim()
+	var d := _data()
+	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-12, 24), 6)
+	var b := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(12, 24), 6)
+	sim.order_move(a, Vector2(12, 24))
+	sim.order_move(b, Vector2(-12, 24))
+	sim.run(30)
+	check(a.anchor.distance_to(Vector2(12, 24)) < 1.0 and b.anchor.distance_to(Vector2(-12, 24)) < 1.0, "both arrived (%s, %s)" % [a.anchor, b.anchor])
+	var spread := 0.0
+	for s in a.soldiers:
+		spread = maxf(spread, s.pos.distance_to(a.slots.get(s, a.anchor)))
+	check(spread < 1.5, "soldiers are back in formation (%.1f m off)" % spread)
+
+
+func test_load_8x12_each_side() -> void:
+	## The load-test battle runs and stays cheap enough per step.
+	var sim := BattleSim.create(_data(), GameData.read_json("res://data/common/load_battle.json"))
+	check_eq(sim.groups.size(), 16, "8 groups a side")
+	var t0 := Time.get_ticks_usec()
+	sim.run(10)
+	var per_step := (Time.get_ticks_usec() - t0) / 1000.0 / (10.0 / sim.tick)
+	print("    load test: %.2f ms per step (%d soldiers)" % [per_step, 192])
+	check(per_step < 12.0, "a step of 192 soldiers takes under 12 ms here (%.2f ms)" % per_step)

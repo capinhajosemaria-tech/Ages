@@ -4,6 +4,8 @@ extends Node3D
 ## then click the ground to move there or an enemy to attack it.
 
 const SETUP_PATH := "res://data/common/test_battle.json"
+const LOAD_TEST_PATH := "res://data/common/load_battle.json"
+const RANKS := ["recruit", "veteran", "elite"]
 const SPEEDS := {"pause": 0.0, "slow": 0.3, "normal": 1.0}
 const GROUP_SPACING := 10.0
 const DRAG_PIXELS := 10.0
@@ -31,6 +33,9 @@ var _mouse_ground: Variant = null
 ## "" or "line"/"column" while the player draws a formation with two clicks.
 var _draw_mode := ""
 var _draw_from: Variant = null
+## Ability key ("F", "G") waiting for a click on an enemy, or "".
+var _armed_key := ""
+var _setup_path := SETUP_PATH
 var _lines: MeshInstance3D
 var _draw_ball: MeshInstance3D
 
@@ -47,11 +52,15 @@ func _ready() -> void:
 	_hud.banner_pressed.connect(_on_banner)
 	_hud.order_pressed.connect(_on_order)
 	_hud.speed_pressed.connect(_on_speed)
-	_hud.restart_pressed.connect(start_battle)
+	_hud.restart_pressed.connect(func() -> void: start_battle())
+	_hud.load_test_pressed.connect(func() -> void: start_battle(LOAD_TEST_PATH if _setup_path == SETUP_PATH else SETUP_PATH))
+	_hud.ability_pressed.connect(_on_ability_key)
 	start_battle()
 
 
-func start_battle() -> void:
+func start_battle(path := "") -> void:
+	if path != "":
+		_setup_path = path
 	if _world != null:
 		_world.free()
 	_views.clear()
@@ -60,7 +69,7 @@ func start_battle() -> void:
 	selected_soldiers.clear()
 	_cancel_draw()
 	speed_mode = "normal"
-	sim = BattleSim.create(data, GameData.read_json(SETUP_PATH))
+	sim = BattleSim.create(data, GameData.read_json(_setup_path))
 	_world = Node3D.new()
 	_world.name = "World"
 	add_child(_world)
@@ -91,7 +100,7 @@ func _process(delta: float) -> void:
 	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
 	_draw_overlay()
-	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, _draw_mode, _draw_from != null)
+	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, _draw_mode, _draw_from != null, _armed_key)
 
 
 # --- Input --------------------------------------------------------------------
@@ -119,8 +128,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_order("split")
 			KEY_I:
 				_hud.toggle_stats()
+			KEY_F:
+				_on_ability_key("F")
+			KEY_G:
+				_on_ability_key("G")
 			KEY_ESCAPE:
-				if _draw_mode != "":
+				if _draw_mode != "" or _armed_key != "":
 					_cancel_draw()
 				else:
 					selected_soldiers.clear()
@@ -137,7 +150,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			if _draw_mode != "":
+			if _draw_mode != "" or _armed_key != "":
 				_cancel_draw()
 			else:
 				selected_soldiers.clear()
@@ -243,9 +256,62 @@ func _on_banner(g: BattleGroup, add: bool) -> void:
 	## Own group: select it. Enemy group: the selection charges it and follows it.
 	if g.team == BattleSim.PLAYER:
 		_select_group(g, add)
+		_armed_key = ""
 	elif not selected_soldiers.is_empty():
+		if _armed_key != "":
+			_use_targeted(_armed_key, g)
+			_armed_key = ""
+			return
 		for mine in _commit_selection():
 			sim.order_attack(mine, g)
+
+
+func _ability_for_key(g: BattleGroup, key: String) -> Dictionary:
+	for a in sim.abilities_of(g):
+		if String(a.get("key", "")) == key:
+			return a
+	return {}
+
+
+func _on_ability_key(key: String) -> void:
+	## F / G: each selected group uses its ability on that key. Targeted ones wait for a click on an enemy.
+	if selected_soldiers.is_empty():
+		return
+	var targeted := false
+	var reasons: Array[String] = []
+	for g in _commit_selection():
+		var a := _ability_for_key(g, key)
+		if a.is_empty():
+			continue
+		if a.get("targeted", false):
+			targeted = true
+		else:
+			var why := sim.can_use(g, a["id"])
+			if why == "":
+				sim.use_ability(g, a["id"])
+			else:
+				reasons.append("%s: %s" % [a["name"], why])
+	if targeted:
+		_armed_key = key
+		_draw_mode = ""
+		_draw_from = null
+	if not reasons.is_empty():
+		_hud.flash(reasons[0])
+
+
+func _use_targeted(key: String, target: BattleGroup) -> void:
+	var reasons: Array[String] = []
+	for g in _commit_selection():
+		var a := _ability_for_key(g, key)
+		if a.is_empty() or not a.get("targeted", false):
+			continue
+		var why := sim.can_use(g, a["id"], target)
+		if why == "":
+			sim.use_ability(g, a["id"], target)
+		else:
+			reasons.append("%s: %s" % [a["name"], why])
+	if not reasons.is_empty():
+		_hud.flash(reasons[0])
 
 
 func _select_group(g: BattleGroup, add: bool) -> void:
@@ -296,6 +362,10 @@ func _on_order(o: String) -> void:
 		"split":
 			for g in _commit_selection():
 				sim.split_group(g)
+		"rank":
+			for g in _commit_selection():
+				sim.set_rank(g, RANKS[(RANKS.find(g.rank) + 1) % RANKS.size()])
+				_hud.rebuild_group(g)
 
 
 # --- Drawing a line or column: first click, guide line, second click ----------
@@ -318,6 +388,7 @@ func _draw_click(p: Variant) -> void:
 func _cancel_draw() -> void:
 	_draw_mode = ""
 	_draw_from = null
+	_armed_key = ""
 
 
 func _enemy_centre() -> Vector2:
@@ -551,6 +622,19 @@ func _build_group(g: BattleGroup) -> void:
 		w.material_override = wood
 		w.position = Vector3(0.3, 0.95, -0.4 if not g.is_ranged() else -0.1)
 		pivot.add_child(w)
+		var shield: MeshInstance3D = null
+		if g.unit.get("shield", false):
+			shield = MeshInstance3D.new()
+			var sm := CylinderMesh.new()
+			sm.top_radius = 0.36
+			sm.bottom_radius = 0.36
+			sm.height = 0.06
+			sm.radial_segments = 8
+			shield.mesh = sm
+			shield.material_override = _mat("shield%d" % g.team, team_col.darkened(0.35))
+			shield.rotation = Vector3(deg_to_rad(90), 0, 0)
+			shield.position = Vector3(-0.32, 0.8, -0.18)
+			pivot.add_child(shield)
 		var sel := MeshInstance3D.new()
 		sel.mesh = _sel_mesh()
 		sel.material_override = _mat("ring", Color(1.0, 0.9, 0.3), true)
@@ -561,7 +645,9 @@ func _build_group(g: BattleGroup) -> void:
 		root.position = _pos3(s.pos)
 		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
 		_soldier_views[s] = {"root": root, "pivot": pivot, "body": b, "parts": [b, h, w], "weapon": w,
-			"rest_z": w.position.z, "sel": sel, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
+			"rest_z": w.position.z, "sel": sel, "shield": shield, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
+		if shield != null:
+			(_soldier_views[s]["parts"] as Array).append(shield)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.92
@@ -662,6 +748,9 @@ func _update_views(delta: float, sim_dt: float) -> void:
 		pivot.rotation.x = -lunge * 0.35
 		var w: Node3D = v["weapon"]
 		w.position.z = float(v["rest_z"]) - lunge * 1.1
+		var sh: Variant = v["shield"]
+		if sh != null:
+			(sh as Node3D).position = Vector3(-0.05, 0.85, -0.38) if s.group.shield_wall else Vector3(-0.32, 0.8, -0.18)
 		# Hit flash.
 		if float(v["flash"]) > 0.0:
 			v["flash"] = float(v["flash"]) - sim_dt

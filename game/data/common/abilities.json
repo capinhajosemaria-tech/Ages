@@ -1,0 +1,53 @@
+{
+  "_note": "Troop abilities (M1 round 5, 2026-12-08). Always triggered by the player, then a cooldown (s). First guesses.",
+  "abilities": [
+    {
+      "id": "charge",
+      "name": "Charge",
+      "key": "F",
+      "targeted": true,
+      "range": 25,
+      "cooldown": 20,
+      "run_mult": 2.0,
+      "spacing": 0.8,
+      "damage_mult": 2.0,
+      "morale_shock": 4,
+      "fallback": 2.5,
+      "max_time": 12,
+      "text": "Run at an enemy within 25 m in a tight formation. The first blow hits twice as hard and shakes them; then the men step back. A braced line in front punishes it."
+    },
+    {
+      "id": "shield_wall",
+      "name": "Shield Wall",
+      "key": "G",
+      "toggle": true,
+      "cooldown": 3,
+      "speed": 0.35,
+      "spacing": 1.0,
+      "front_missile": 0.25,
+      "front_melee": 0.6,
+      "brace": 1.5,
+      "morale": 0.7,
+      "text": "Shields locked: very hard to hurt from the front, slow, braces against charges. Press again to break the wall."
+    },
+    {
+      "id": "volley",
+      "name": "Volley",
+      "key": "F",
+      "targeted": true,
+      "cooldown": 25,
+      "hit_bonus": 0.15,
+      "text": "Every man throws at once at an enemy in range."
+    },
+    {
+      "id": "aimed_shot",
+      "name": "Aimed Shot",
+      "key": "F",
+      "cooldown": 20,
+      "duration": 8,
+      "hit_bonus": 0.25,
+      "damage_mult": 1.5,
+      "text": "For 8 s every shot is aimed: more hits, harder hits."
+    }
+  ]
+}

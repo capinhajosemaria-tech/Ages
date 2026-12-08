@@ -204,6 +204,16 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Terreno de teste com mais relevo, curvas de nível a cada metro e encostas mais escuras, para se ler a altura de relance.
 - Cada ronda sai também como Ages.exe para Windows.
 
+**Habilidades, escudos e caminhos (decidido a 2026-12-08)**
+
+- Cada tipo de tropa tem uma ou mais habilidades, conforme o tipo e a patente (Recruit, Veteran, Elite). São sempre ativadas pelo jogador (tecla F/G ou botão) e depois têm recarga. No protótipo a patente escolhe-se à mão (botão Rank).
+- Charge (Spear Warriors) passa a ser uma habilidade: só pode ser usada até 25 m do inimigo. Os soldados aproximam-se a correr, em formação cerrada, dão um primeiro golpe mais forte que abala o inimigo e recuam um pouco; depois há recarga. Clicar num inimigo sem a habilidade é um ataque normal. Uma linha parada de frente aguenta a carga.
+- Escudos: as tropas com escudo levam menos dano de frente. Shield Wall (Spear Warriors) fecha a formação: muito difícil de ferir de frente, lenta, aguenta cargas e perde menos moral.
+- Primeiras habilidades dos atiradores: Volley (Slingers Veteran) e Aimed Shot (Hunters Veteran).
+- Caminhos: os grupos desviam-se uns dos outros em vez de se atravessarem (antes tremiam e abrandavam).
+- Teste de carga com 8 grupos de 12 de cada lado, aberto por um botão no jogo, com contador de FPS.
+- A seguir: defesa com reforços pela borda. Arte e animações depois.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

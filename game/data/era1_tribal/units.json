@@ -1,5 +1,5 @@
 {
-  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest.",
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest. abilities: ids from data/common/abilities.json and the lowest rank that has them; shield: frontal cover (battle_rules shield_*).",
   "units": [
     {
       "id": "spear_warrior",
@@ -18,10 +18,17 @@
         "hides"
       ],
       "note": "line infantry, stops charges",
-      "charge": {
-        "damage_mult": 2.0,
-        "fallback": 2.5
-      }
+      "shield": true,
+      "abilities": [
+        {
+          "id": "charge",
+          "rank": "recruit"
+        },
+        {
+          "id": "shield_wall",
+          "rank": "recruit"
+        }
+      ]
     },
     {
       "id": "slinger",
@@ -37,7 +44,13 @@
       "gear": [
         "hides"
       ],
-      "ammo": 20
+      "ammo": 20,
+      "abilities": [
+        {
+          "id": "volley",
+          "rank": "veteran"
+        }
+      ]
     },
     {
       "id": "hunter",
@@ -57,7 +70,13 @@
       "ammo": 15,
       "note": "good in forest (no forest slowdown, better aim from cover), flanks",
       "flanker": true,
-      "forest_expert": true
+      "forest_expert": true,
+      "abilities": [
+        {
+          "id": "aimed_shot",
+          "rank": "veteran"
+        }
+      ]
     }
   ]
 }

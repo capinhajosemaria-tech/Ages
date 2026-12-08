@@ -77,6 +77,10 @@ func _think_group(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> v
 			sim.order_move(g, target.anchor + side * reach - target.facing * 4.0)
 			g.ai_state = "flank"
 			return
+	if sim.can_use(g, "charge", target) == "":
+		sim.use_ability(g, "charge", target)
+		g.ai_state = "charge"
+		return
 	if g.order != "attack" or g.target_group != target:
 		sim.order_attack(g, target)
 	g.ai_state = "advance"

@@ -1,5 +1,13 @@
 # Changelog
 
+## Alpha 0.1.5 — 2026-12-08
+- Abilities: each troop has abilities by type and rank, used with F/G or the buttons, then a cooldown. Spear Warriors: Charge and Shield Wall. Veteran Slingers: Volley. Veteran Hunters: Aimed Shot. The Rank button sets Recruit/Veteran/Elite by hand (veterans and elites hit harder and hold longer).
+- Charge is now an ability: only within 25 m of the enemy, the men run in a tight formation, the first blow hits twice as hard and shakes the enemy, then they step back. Clicking an enemy without it is a normal attack. Enemy spearmen charge too.
+- Shields: Spear Warriors take less damage from the front. Shield Wall locks the shields: very hard to hurt from the front, slow, braces against charges.
+- Groups steer round each other instead of walking through and shaking.
+- Load test button: 8 groups of 12 a side, with an FPS counter at the top.
+- Faster battle rules (spatial grid) so big battles stay smooth.
+
 ## Alpha 0.1.4 — 2026-12-08
 - Drag a box to pick soldiers; when you give an order, soldiers from several groups become a new group (one per unit type). Clicking a soldier or banner picks the whole group.
 - Line [L] and Column [C]: click a first point (a ball marks it), move the mouse to see the guide line and where every soldier will stand, click the second point.

@@ -1,0 +1,177 @@
+{
+  "_note": "Load test (M1): 8 groups of 12 a side on the test map. Open it from the Load test button.",
+  "seed": 3,
+  "era": "tribal",
+  "group_size": 12,
+  "map": {
+    "size": 80,
+    "hills": [
+      {
+        "x": -18,
+        "z": 20,
+        "r": 16,
+        "h": 7
+      },
+      {
+        "x": -30,
+        "z": 32,
+        "r": 10,
+        "h": 4
+      },
+      {
+        "x": 22,
+        "z": -22,
+        "r": 14,
+        "h": 6
+      },
+      {
+        "x": 30,
+        "z": -6,
+        "r": 9,
+        "h": 3
+      },
+      {
+        "x": 32,
+        "z": 24,
+        "r": 11,
+        "h": 5
+      },
+      {
+        "x": 24,
+        "z": 32,
+        "r": 9,
+        "h": 3.5
+      },
+      {
+        "x": 0,
+        "z": -34,
+        "r": 10,
+        "h": 3
+      },
+      {
+        "x": -30,
+        "z": -30,
+        "r": 12,
+        "h": 5
+      }
+    ],
+    "forests": [
+      {
+        "x": 20,
+        "z": 11,
+        "r": 8
+      },
+      {
+        "x": -26,
+        "z": -14,
+        "r": 8
+      }
+    ],
+    "river": {
+      "z": 0,
+      "half_width": 3.5,
+      "fords": [
+        {
+          "x": -20,
+          "half_width": 5
+        },
+        {
+          "x": 12,
+          "half_width": 4
+        }
+      ]
+    }
+  },
+  "teams": [
+    {
+      "name": "Your tribe",
+      "groups": [
+        {
+          "unit": "spear_warrior",
+          "x": -31,
+          "z": 28
+        },
+        {
+          "unit": "spear_warrior",
+          "x": -22,
+          "z": 28
+        },
+        {
+          "unit": "spear_warrior",
+          "x": -13,
+          "z": 28
+        },
+        {
+          "unit": "spear_warrior",
+          "x": -4,
+          "z": 28
+        },
+        {
+          "unit": "slinger",
+          "x": 5,
+          "z": 34
+        },
+        {
+          "unit": "slinger",
+          "x": 14,
+          "z": 34
+        },
+        {
+          "unit": "hunter",
+          "x": 23,
+          "z": 34
+        },
+        {
+          "unit": "hunter",
+          "x": 32,
+          "z": 34
+        }
+      ]
+    },
+    {
+      "name": "Raiders",
+      "groups": [
+        {
+          "unit": "spear_warrior",
+          "x": -31,
+          "z": -26
+        },
+        {
+          "unit": "spear_warrior",
+          "x": -22,
+          "z": -26
+        },
+        {
+          "unit": "spear_warrior",
+          "x": -13,
+          "z": -26
+        },
+        {
+          "unit": "spear_warrior",
+          "x": -4,
+          "z": -26
+        },
+        {
+          "unit": "slinger",
+          "x": 5,
+          "z": -33
+        },
+        {
+          "unit": "slinger",
+          "x": 14,
+          "z": -33
+        },
+        {
+          "unit": "hunter",
+          "x": 23,
+          "z": -33
+        },
+        {
+          "unit": "hunter",
+          "x": 32,
+          "z": -33
+        }
+      ]
+    }
+  ]
+}

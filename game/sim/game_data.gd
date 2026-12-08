@@ -17,6 +17,8 @@ var units: Dictionary = {}
 var resources: Dictionary = {}
 ## Age id -> mission record from data/common/missions.json.
 var missions: Dictionary = {}
+## Ability id -> ability record from data/common/abilities.json.
+var abilities: Dictionary = {}
 ## Game minutes per in-game year at 1x speed.
 var minutes_per_year: float = 5.0
 
@@ -38,6 +40,8 @@ static func load_all() -> GameData:
 				d.units[unit["id"]] = unit
 	for res: Dictionary in _read_json(DATA_DIR + "/common/resources.json").get("resources", []):
 		d.resources[res["id"]] = res
+	for a: Dictionary in _read_json(DATA_DIR + "/common/abilities.json").get("abilities", []):
+		d.abilities[a["id"]] = a
 	for m: Dictionary in _read_json(DATA_DIR + "/common/missions.json").get("missions", []):
 		d.missions[m["era"]] = m
 	return d

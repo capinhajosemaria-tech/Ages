@@ -43,17 +43,35 @@
   "waver_damage": 0.7,
   "waver_attack_time": 1.3,
   "run_mult": 1.6,
-  "charge_distance": 14,
   "forest_expert_hit": 0.15,
   "knockback": 0.25,
   "walk_mult": 0.6,
-  "charge_morale": 3,
   "brace_counter": 1.0,
   "fallback_time": 0.7,
-  "recharge_time": 4,
   "guard_radius": 10,
   "defensive_missile": 0.7,
   "defensive_melee": 0.85,
   "defensive_morale": 0.75,
-  "defensive_brace": 1.5
+  "defensive_brace": 1.5,
+  "shield_front_missile": 0.6,
+  "shield_front_melee": 0.9,
+  "ranks": {
+    "recruit": {
+      "name": "Recruit",
+      "damage": 1.0,
+      "morale": 0
+    },
+    "veteran": {
+      "name": "Veteran",
+      "damage": 1.1,
+      "morale": 10
+    },
+    "elite": {
+      "name": "Elite",
+      "damage": 1.2,
+      "morale": 20
+    }
+  },
+  "avoid_radius": 2.5,
+  "grid_cell": 4
 }
