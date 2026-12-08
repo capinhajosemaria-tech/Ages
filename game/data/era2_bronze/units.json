@@ -83,7 +83,8 @@
         "wood",
         "hides"
       ],
-      "ammo": 15
+      "ammo": 15,
+      "flanker": true
     }
   ]
 }

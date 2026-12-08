@@ -87,6 +87,10 @@ func bought_only_resources(era_id: String) -> Array[String]:
 	return out
 
 
+static func read_json(path: String) -> Dictionary:
+	return _read_json(path)
+
+
 static func _read_json(path: String) -> Dictionary:
 	var text := FileAccess.get_file_as_string(path)
 	if text.is_empty():

@@ -1,0 +1,97 @@
+class_name BattleCamera
+extends Node3D
+## Rotating battle camera. WASD/arrows pan, Q/E or middle mouse rotate, wheel zooms.
+## Uses real time, so it still moves while the battle is paused.
+
+@export var pan_speed := 0.9
+@export var rotate_speed := 1.6
+@export var min_distance := 10.0
+@export var max_distance := 90.0
+
+var yaw := 0.0
+var pitch := deg_to_rad(-52.0)
+var distance := 48.0
+var bounds := 40.0
+var camera: Camera3D
+var _rotating := false
+
+
+func _ready() -> void:
+	camera = get_node_or_null("Camera") as Camera3D
+	if camera == null:
+		camera = Camera3D.new()
+		camera.name = "Camera"
+		add_child(camera)
+	camera.current = true
+	camera.fov = 50.0
+	_apply()
+
+
+func _process(delta: float) -> void:
+	var real := delta
+	var move := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		move.y -= 1
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		move.y += 1
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		move.x -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		move.x += 1
+	if move != Vector2.ZERO:
+		var v := move.normalized().rotated(-yaw) * pan_speed * distance * real
+		position.x = clampf(position.x + v.x, -bounds, bounds)
+		position.z = clampf(position.z + v.y, -bounds, bounds)
+	if Input.is_key_pressed(KEY_Q):
+		yaw -= rotate_speed * real
+	if Input.is_key_pressed(KEY_E):
+		yaw += rotate_speed * real
+	_apply()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			distance = maxf(min_distance, distance * 0.9)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			distance = minf(max_distance, distance * 1.1)
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+			_rotating = mb.pressed
+	elif event is InputEventMouseMotion and _rotating:
+		var mm := event as InputEventMouseMotion
+		yaw += mm.relative.x * 0.006
+		pitch = clampf(pitch - mm.relative.y * 0.004, deg_to_rad(-85.0), deg_to_rad(-20.0))
+
+
+func _apply() -> void:
+	rotation = Vector3(0, yaw, 0)
+	if camera != null:
+		var back := Vector3(0, 0, 1).rotated(Vector3.RIGHT, pitch)
+		camera.position = back * distance
+		camera.rotation = Vector3(pitch, 0, 0)
+
+
+func ground_point(screen: Vector2, height_at: Callable) -> Variant:
+	## Where the mouse ray meets the terrain, as Vector2(x, z), or null.
+	var o := camera.project_ray_origin(screen)
+	var n := camera.project_ray_normal(screen)
+	var prev := 0.0
+	var t := 0.0
+	while t < 400.0:
+		var p := o + n * t
+		if p.y <= float(height_at.call(Vector2(p.x, p.z))):
+			var lo := prev
+			var hi := t
+			for i in 8:
+				var mid := (lo + hi) * 0.5
+				var q := o + n * mid
+				if q.y <= float(height_at.call(Vector2(q.x, q.z))):
+					hi = mid
+				else:
+					lo = mid
+			var hit := o + n * hi
+			return Vector2(hit.x, hit.z)
+		prev = t
+		t += 0.5
+	return null
