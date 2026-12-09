@@ -57,6 +57,7 @@ var _stats_grid: GridContainer
 var _flash: Label
 var _flash_until := 0.0
 var _setup: SetupScreen
+var _backdrop: TextureRect
 var _advance_all: RoundButton
 
 
@@ -73,7 +74,7 @@ func _ready() -> void:
 	_banner_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_banner_layer)
 
-	var title := _outlined_label("Ages %s · Combat prototype" % ProjectSettings.get_setting("application/config/version"), 13)
+	var title := _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 13)
 	title.position = Vector2(14, 10)
 	root.add_child(title)
 	_help = _outlined_label("Click a soldier or banner to pick his group · drag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
@@ -248,6 +249,16 @@ func _ready() -> void:
 	change.pressed.connect(show_setup)
 	rrow.add_child(change)
 
+	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
+	_backdrop = TextureRect.new()
+	_backdrop.texture = load("res://assets/ui/strata_backdrop.jpg")
+	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.modulate = Color(0.55, 0.55, 0.55)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backdrop.visible = false
+	root.add_child(_backdrop)
 	_setup = SetupScreen.new()
 	_setup.visible = false
 	root.add_child(_setup)
@@ -565,6 +576,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 	for g in sim.groups_of(BattleSim.PLAYER):
 		any_adv = any_adv or g.order == "advance"
 	_advance_all.set_state(0.0, "", any_adv, deploying)
+	_backdrop.visible = _setup.visible
 	_deploy.visible = deploying and not _setup.visible
 	_bar.visible = not selected.is_empty() and sim.result == "" and not _setup.visible
 	if _bar.visible:

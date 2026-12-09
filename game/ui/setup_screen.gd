@@ -72,9 +72,16 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	add_child(box)
+	# The game's wordmark on top (zé's final logo, 2026-12-09), then the screen's own title.
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/ui/strata_wordmark.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(0, 150)
+	box.add_child(logo)
 	var title := Label.new()
-	title.text = "Choose the armies"
-	title.add_theme_font_size_override("font_size", 26)
+	title.text = "Battle Simulator · Choose the armies"
+	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.96, 0.83, 0.48))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
