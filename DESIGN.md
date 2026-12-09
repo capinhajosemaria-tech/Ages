@@ -265,7 +265,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.
-- Os exércitos das cidades rivais vêm raramente e vão ao centro; dependem da diplomacia. Há 15 minutos de graça no início de cada era.
+- Os exércitos das cidades rivais vêm raramente e vão ao centro; dependem da diplomacia. Há 15 minutos de graça no início de cada era; a única exceção é a escaramuça guiada do início do jogo (ver Primeiros minutos).
 - Alvos no mapa-mundo: aldeias e acampamentos de raiders, cidades rivais com muralhas e ruínas com tesouro. Ao vencer uma cidade rival escolhe-se Sack (saque grande, inimizade longa) ou Tribute (pagamentos periódicos, a cidade fica vassala). Não há conquista nem anexação: o jogador tem só uma cidade.
 
 ## Mercado e diplomacia (decidido a 2026-12-08)
@@ -309,6 +309,17 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - **Tempo:** 1 ano de jogo = 5 minutos a 1× (substitui a proposta de 1 ano por minuto da secção Tempo). Velocidades ½×, 1×, 2×, 4× e pausa. Impostos, manutenção e crises contam-se por ano; a comida estraga 10% por ano (3% com casa de salga). Ao passar de era, o calendário salta gerações com uma cena de transição.
 - **Duração por era:** Tribal 1,5–2 h, Bronze 2,5–3 h, Iron 3 h, Classical 3,5 h, Medieval 4 h, Renaissance 4,5 h, 1700s 5 h. Total de cerca de 25–27 h; a primeira versão (eras 1–3) dura cerca de 7–8 h.
 - **Dificuldade:** Chieftain (fácil), King (normal) e Emperor (difícil), mais a opção ironman em qualquer nível. Muda a frequência e a força dos raiders, a agressividade dos rivais, a inteligência da IA em batalha, os preços do mercado e a frequência das crises. Não muda a produção nem os custos de construção. No fácil as missões perdidas repetem-se logo.
+
+**Primeiros minutos (decidido a 2026-12-09)**
+
+Nos primeiros 10 minutos o jogador tem de perceber o que fazer, porque importa e como sabe que está a correr bem.
+
+- **Cena de abertura** de 20–30 segundos: a tribo exilada chega à costa, expulsa pelo povo que será o grande rival.
+- **Um objetivo de cada vez no ecrã** durante o Tribal, tirado dos requisitos da árvore (por exemplo: o batedor encontra pedra, construir a pedreira, chegar às 15 pessoas).
+- **Escaramuça guiada aos 5–8 minutos**: um grupo pequeno (batedores rivais ou lobos) ataca o acampamento de coletores e abre uma batalha curta e fácil. Mostra o combate cedo; é exceção aos 15 minutos de graça.
+- **Sistemas revelados aos poucos**: barras de moral, éditos e ouro só aparecem quando passam a contar.
+- **Pequenas vitórias à vista**: o nevoeiro a abrir, a primeira obra a acabar, a primeira carroça a chegar ao depósito.
+- **Teste silencioso**: quando houver cidade jogável, alguém joga 15 minutos sem ajuda e anota-se onde hesita.
 
 ## Religião, política, música e nome (decidido a 2026-12-08)
 
