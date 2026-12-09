@@ -706,7 +706,11 @@ func test_battle_maps_load_and_connect() -> void:
 		for p in path:
 			clear = clear and sim.terrain.clear_line(prev, p)
 			prev = p
-		check(clear and path.back().distance_to(b) < 3.0, "%s: a clear way from one army to the other" % m["name"])
+		if base.get("sealed", false):
+			# Siege (0.1.23): the gate is shut until the siege rules come; nobody may walk in.
+			check(not sim.terrain.reachable(a, b), "%s: the shut fort can't be walked into" % m["name"])
+		else:
+			check(clear and path.back().distance_to(b) < 3.0, "%s: a clear way from one army to the other" % m["name"])
 		check_eq(sim.ai.posture, "defend" if m["mode"] == "attack" else "attack", "%s: enemy posture" % m["name"])
 
 

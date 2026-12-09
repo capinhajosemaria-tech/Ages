@@ -86,7 +86,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 			t.fords.append(bb)
 	for o: Dictionary in map.get("obstacles", []):
 		match String(o.get("type", "rock")):
-			"wall", "palisade":
+			"wall", "palisade", "stone_wall", "gate":
 				t.walls.append(o)
 			"hut":
 				t.huts.append(o)

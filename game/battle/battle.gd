@@ -888,6 +888,9 @@ func _build_features() -> void:
 	for r: Dictionary in t.rocks:
 		var c := Vector2(r["x"], r["z"])
 		var rad := float(r.get("r", 2.0))
+		if String(r.get("type", "rock")) == "tower":
+			_build_tower(c, rad)
+			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(c.x * 13.0 + c.y * 7.0)
 		var pieces := 3 + int(rad)
@@ -910,7 +913,11 @@ func _build_features() -> void:
 	for w: Dictionary in t.walls:
 		var pts: Array = w["points"]
 		var palisade := String(w.get("type", "wall")) == "palisade"
+		var kind := String(w.get("type", "wall"))
 		var th := float(w.get("thick", 0.9))
+		if kind in ["stone_wall", "gate"]:
+			_build_fort_wall(pts, th, kind == "gate")
+			continue
 		for i in pts.size() - 1:
 			var a := Vector2(pts[i][0], pts[i][1])
 			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
@@ -950,7 +957,7 @@ func _build_features() -> void:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(w, 2.2, d)
 		body.mesh = bm
-		body.material_override = daub
+		body.material_override = _mat("fort_stone", Color(0.52, 0.49, 0.44)) if hut.get("stone", false) else daub
 		body.position.y = 0.9
 		node.add_child(body)
 		var roof := MeshInstance3D.new()
@@ -960,6 +967,79 @@ func _build_features() -> void:
 		roof.material_override = thatch
 		roof.position.y = 2.0 + 0.85
 		node.add_child(roof)
+
+
+func _build_fort_wall(pts: Array, th: float, gate: bool) -> void:
+	## A fort's curtain wall (4.5 m of dressed stone with merlons) or its shut gate (two oak leaves
+	## under a stone lintel). Siege map, 0.1.23.
+	var t := sim.terrain
+	var stone := _mat("fort_stone", Color(0.52, 0.49, 0.44))
+	var stone_dark := _mat("fort_stone_dark", Color(0.42, 0.39, 0.35))
+	var oak := _mat("gate_oak", Color(0.36, 0.24, 0.14))
+	for i in pts.size() - 1:
+		var a := Vector2(pts[i][0], pts[i][1])
+		var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+		var len := a.distance_to(b)
+		var m := (a + b) * 0.5
+		var base := minf(t.ground_height(a), t.ground_height(b)) - 0.3
+		var rot := atan2(b.x - a.x, b.y - a.y)
+		var h := 4.5
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(th, h if not gate else 3.6, len + (0.1 if not gate else 0.0))
+		mi.mesh = bm
+		mi.material_override = oak if gate else stone
+		mi.position = Vector3(m.x, base + bm.size.y * 0.5, m.y)
+		mi.rotation.y = rot
+		_world.add_child(mi)
+		if gate:
+			var lintel := MeshInstance3D.new()
+			var lm := BoxMesh.new()
+			lm.size = Vector3(th + 0.6, 1.0, len + 1.0)
+			lintel.mesh = lm
+			lintel.material_override = stone_dark
+			lintel.position = Vector3(m.x, base + 3.6 + 0.5, m.y)
+			lintel.rotation.y = rot
+			_world.add_child(lintel)
+			continue
+		var merlons := maxi(1, int(len / 1.6))
+		for k in merlons:
+			var q := a.lerp(b, (k + 0.5) / merlons)
+			var me := MeshInstance3D.new()
+			var mb := BoxMesh.new()
+			mb.size = Vector3(th * 0.9, 0.7, 0.8)
+			me.mesh = mb
+			me.material_override = stone_dark
+			me.position = Vector3(q.x, base + h + 0.35, q.y)
+			me.rotation.y = rot
+			_world.add_child(me)
+
+
+func _build_tower(c: Vector2, rad: float) -> void:
+	## A round stone tower with a ring of merlons (Siege map, 0.1.23).
+	var t := sim.terrain
+	var base := t.ground_height(c) - 0.3
+	var body := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = rad * 0.92
+	cy.bottom_radius = rad
+	cy.height = 7.0
+	cy.radial_segments = 10
+	body.mesh = cy
+	body.material_override = _mat("fort_stone", Color(0.52, 0.49, 0.44))
+	body.position = Vector3(c.x, base + 3.5, c.y)
+	_world.add_child(body)
+	for k in 10:
+		var a := k * TAU / 10.0
+		var q := c + Vector2.from_angle(a) * rad * 0.85
+		var me := MeshInstance3D.new()
+		var mb := BoxMesh.new()
+		mb.size = Vector3(0.9, 0.8, 0.9)
+		me.mesh = mb
+		me.material_override = _mat("fort_stone_dark", Color(0.42, 0.39, 0.35))
+		me.position = Vector3(q.x, base + 7.4, q.y)
+		me.rotation.y = -a
+		_world.add_child(me)
 
 
 func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, rough: bool) -> void:
