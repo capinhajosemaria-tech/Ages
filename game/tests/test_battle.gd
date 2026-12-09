@@ -1123,3 +1123,56 @@ func test_friendly_groups_sent_to_one_spot_slide_apart() -> void:
 				mixed += 1
 	check(a.anchor.distance_to(b.anchor) > 8.0, "the two lines stand apart (%.1f m)" % a.anchor.distance_to(b.anchor))
 	check_eq(mixed, 0, "no man stands inside another group")
+
+
+func test_encircle_surrounds_the_enemy() -> void:
+	## zé 0.1.23: Encircle spreads the men round the enemy group, close, and strikes it from all sides.
+	var sim := _duel_sim()
+	sim.phase = "battle"
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 26), 16)
+	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 10), 6)
+	foe.facing = Vector2(0, 1)
+	sim.order_hold(foe)
+	foe.morale = 100000.0
+	sim.order_encircle(g, foe)
+	var hit_side := false
+	for i in int(20.0 / sim.tick):
+		sim.step(sim.tick)
+		hit_side = hit_side or sim.is_flanked(foe)
+	check(hit_side, "the enemy was struck from the side or behind")
+	var c := foe.centroid()
+	var quadrants := {}
+	for s in g.soldiers:
+		if s.on_field() and s.pos.distance_to(c) < 7.0:
+			quadrants[int(floor(((s.pos - c).angle() + PI) / (PI / 2.0))) % 4] = true
+	check(quadrants.size() >= 3, "men stand round it on at least three sides (%d)" % quadrants.size())
+
+
+func test_fall_back_runs_twelve_metres() -> void:
+	var sim := _duel_sim()
+	sim.phase = "battle"
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 20), 8)
+	sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, -10), 8)
+	var start := g.anchor
+	sim.order_fall_back(g)
+	sim.run(8)
+	check(absf(g.anchor.distance_to(start) - 12.0) < 1.5, "12 m back (%.1f)" % g.anchor.distance_to(start))
+	check(g.anchor.y > start.y, "away from the enemy")
+
+
+func test_idle_melee_waits_until_three_metres() -> void:
+	## zé 0.1.23: with no orders, melee men go only for enemies within 3 m.
+	var sim := _duel_sim()
+	sim.phase = "battle"
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 20), 6)
+	sim.order_guard(g)
+	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 12), 6)
+	sim.order_hold(foe)
+	sim.run(3)
+	check_eq(g.order, "guard", "an enemy 8 m away is left alone")
+	sim.order_move(foe, Vector2(0, 17.5))
+	sim.run(6)
+	check(g.order == "attack" or g.last_contact > 0.0, "an enemy within 3 m is fought (%s)" % g.order)

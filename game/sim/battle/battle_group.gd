@@ -100,6 +100,9 @@ var slots: Dictionary = {}
 var slot_order: Array[BattleSoldier] = []
 var slot_facing := Vector2.ZERO
 var slot_form := ""
+## Encircle (0.1.23): ring radius round the target and the angle of the middle of our arc.
+var ring_radius := 0.0
+var ring_mid := 0.0
 ## Front rank width used right now: narrower than the formation's own while it squeezes through a
 ## gap or onto a bridge (0.1.22), 0 = the formation's own.
 var squeeze := 0

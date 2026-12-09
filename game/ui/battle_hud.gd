@@ -22,14 +22,13 @@ const BANNER_LIFT := 3.0
 const BAR_WIDTH := 96.0
 const MARKER_BAR := 30.0
 const ORDERS := [
-	["defend", "H", "Defend", "Stand firm and brace: much stronger against charges, never chases."],
-	["retreat", "R", "Retreat", "Leave the field by your own edge. Groups never break and run: this is the only way to save the survivors."],
+	["advance", "Z", "Advance", "Each selected group marches on the nearest enemy and attacks it: melee troops close in, missile troops stop in range and shoot. With nothing selected, Z sends the whole army."],
+	["retreat", "R", "Retreat", "Run 12 m back, away from the nearest enemy, and turn to face it."],
 	["line", "L", "Line", "Click two points on the ground to draw a line."],
 	["column", "C", "Column", "Click two points for a column: narrow, good for fords and paths."],
-	["advance", "Z", "Advance / Stop", "The selected groups walk slowly forward together, keeping the line; missile troops shoot as they go. Each group stops when it meets the enemy. Press again to halt. With nothing selected, Z moves your whole army."],
-	["flank", "B", "Flank", "Then click an enemy: go wide round its side and hit it from the flank or the rear. A group struck from two sides fights much worse."],
+	["flank", "B", "Encircle", "Then click an enemy: the men spread round it in a ring, close in and strike from every side. Blows from the side and back can't be blocked, and a group struck from two sides fights much worse."],
 	["split", "X", "Split", "Split the group in two."],
-	["rank", "K", "Rank (test)", "Prototype only: change rank Recruit > Veteran > Elite."],
+	["defend", "H", "Hold", "Defensive stance: stand firm and wait for the enemy to reach you; harder to hurt and much stronger against charges. Without Hold, melee troops go for any enemy within 3 m."],
 ]
 const ABILITY_KEYS := ["F", "G", "V"]
 
@@ -124,7 +123,7 @@ func _ready() -> void:
 	var stats := _round("stats", "I", "Troop stats  [I]", 52)
 	stats.pressed.connect(toggle_stats)
 	row.add_child(stats)
-	_advance_all = _round("advance_all", "Z", "General advance  [Z]\nYour whole army walks forward in formation. Press again to halt.", 52)
+	_advance_all = _round("advance_all", "Z", "General advance  [Z]\nEvery group of yours marches on the nearest enemy and attacks it.", 52)
 	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
 	row.add_child(_advance_all)
 	var armies := _round("armies", "", "Choose the armies (new battle)", 52)
@@ -775,10 +774,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 	_phase_label.text = ("Deployment" if deploying else "Battle") + "  ·  %d fps" % Engine.get_frames_per_second()
 	for m: String in _speed_buttons:
 		(_speed_buttons[m] as RoundButton).set_state(0.0, "", m == speed_mode, false)
-	var any_adv := false
-	for g in sim.groups_of(BattleSim.PLAYER):
-		any_adv = any_adv or g.order == "advance"
-	_advance_all.set_state(0.0, "", any_adv, deploying)
+	_advance_all.set_state(0.0, "", false, deploying)
 	_backdrop.visible = _setup.visible
 	var men := [0, 0]
 	for g in sim.groups:
@@ -799,14 +795,11 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			all_def = all_def and g.stance == "defensive"
 		for id: String in _order_buttons:
 			var b: RoundButton = _order_buttons[id]
-			var adv := false
-			for g in selected:
-				adv = adv or g.order == "advance"
-			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK") or (id == "advance" and adv)
+			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK")
 			b.set_state(0.0, "", on, deploying and (id == "retreat" or id == "flank" or id == "advance"))
 		_refresh_abilities(sim, selected, armed_key)
 		if armed_key == "FLANK":
-			_hint.text = "Click the enemy group to go round  ·  Esc or right click cancels"
+			_hint.text = "Click the enemy group to encircle  ·  Esc or right click cancels"
 		elif armed_key != "":
 			_hint.text = "Click an enemy to use the ability  ·  Esc or right click cancels"
 		elif draw_mode != "":
@@ -936,15 +929,19 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 	elif g.shield_wall:
 		parts.append("Shield Wall")
 	elif g.stance == "defensive":
-		parts.append("Defending")
-	elif g.order == "hold":
 		parts.append("Holding")
+	elif g.order == "hold":
+		parts.append("Standing")
 	elif g.order == "move":
 		parts.append("Moving")
 	elif g.order == "retreat":
 		parts.append("Retreating")
 	elif g.order == "flank":
 		parts.append("Flanking")
+	elif g.order == "encircle":
+		parts.append("Encircling")
+	elif g.order == "attack":
+		parts.append("Attacking")
 	elif g.order == "advance":
 		parts.append("Advancing")
 	if sim.time < g.fury_until:

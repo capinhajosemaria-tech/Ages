@@ -222,8 +222,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_ability_key("G")
 			KEY_V:
 				_on_ability_key("V")
-			KEY_K:
-				_on_order("rank")
 			KEY_Z:
 				_on_order("advance" if not selected_soldiers.is_empty() else "advance_all")
 			KEY_A:
@@ -379,7 +377,7 @@ func _on_banner(g: BattleGroup, add: bool) -> void:
 	elif not selected_soldiers.is_empty():
 		if _armed_key == "FLANK":
 			for mine in _commit_selection():
-				sim.order_flank(mine, g)
+				sim.order_encircle(mine, g)
 			_armed_key = ""
 			return
 		if _armed_key != "":
@@ -484,7 +482,7 @@ func _on_order(o: String) -> void:
 				sim.order_defend(g)
 		"retreat":
 			for g in _commit_selection():
-				sim.order_retreat(g)
+				sim.order_fall_back(g)
 		"line", "column":
 			_draw_mode = o
 			_draw_from = null
@@ -500,10 +498,6 @@ func _on_order(o: String) -> void:
 		"split":
 			for g in _commit_selection():
 				sim.split_group(g)
-		"rank":
-			for g in _commit_selection():
-				sim.set_rank(g, RANKS[(RANKS.find(g.rank) + 1) % RANKS.size()])
-				_hud.rebuild_group(g)
 
 
 # --- Drawing a line or column: first click, guide line, second click ----------
@@ -524,17 +518,18 @@ func _draw_click(p: Variant) -> void:
 
 
 func _toggle_advance(gs: Array[BattleGroup]) -> void:
-	## Z: start a slow advance in formation, or halt it if any of them is already advancing.
+	## Z (zé 0.1.23): each group marches on the nearest enemy and attacks it.
 	if sim.phase == "deploy":
 		_hud.flash("Start the battle first")
 		return
+	var any := false
 	for g in gs:
-		if g.order == "advance":
-			sim.order_stop(gs)
-			_hud.flash("Halt!")
-			return
-	sim.order_advance(gs, _foe_centre())
-	_hud.flash("Advance!")
+		var foe := sim.nearest_foe(g)
+		if foe != null:
+			sim.order_attack(g, foe)
+			any = true
+	if any:
+		_hud.flash("Advance!")
 
 
 func _cancel_draw() -> void:
@@ -1190,6 +1185,9 @@ func _draw_overlay() -> void:
 		elif g.order in ["move", "retreat", "flank"]:
 			pts.append_array(g.waypoints)
 			attacking = g.order == "flank"
+		elif g.order == "encircle" and g.target_group != null and g.target_group.on_field():
+			pts.append(g.target_group.centroid())
+			attacking = true
 		if pts.size() < 2:
 			continue
 		var mine := g.team == BattleSim.PLAYER
@@ -1229,7 +1227,7 @@ func _draw_rings() -> void:
 			continue
 		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
 			marks.append([g.target_group.centroid(), "ring_attack", 3.2])
-		elif g.order == "flank" and g.target_group != null and g.target_group.on_field():
+		elif g.order in ["flank", "encircle"] and g.target_group != null and g.target_group.on_field():
 			marks.append([g.target_group.centroid(), "ring_flank", 3.2])
 		elif g.order in ["move", "retreat"] and not g.waypoints.is_empty():
 			marks.append([g.waypoints[g.waypoints.size() - 1], "ring_move", 2.4])

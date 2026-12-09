@@ -232,6 +232,41 @@ func order_flank(g: BattleGroup, target: BattleGroup) -> void:
 	events.append({"type": "flank", "group": g, "target": target})
 
 
+func order_encircle(g: BattleGroup, target: BattleGroup) -> void:
+	## Spread round the enemy group in a ring, close to it, and strike it from every side (zé 0.1.23,
+	## replaces the wide flank march for the player). Missile troops just attack.
+	if phase == "deploy" or not g.can_fight() or target == null or not target.on_field() or target.team == g.team:
+		return
+	if g.is_ranged():
+		order_attack(g, target)
+		return
+	g.order = "encircle"
+	g.target_group = target
+	g.stance = "normal"
+	g.shield_wall = false
+	g.waypoints.clear()
+	g.end_facing = Vector2.ZERO
+	g.slot_form = ""
+	events.append({"type": "flank", "group": g, "target": target})
+
+
+func order_fall_back(g: BattleGroup) -> void:
+	## Run fall_back_distance m back, away from the nearest enemy, and turn to face it (zé 0.1.23).
+	if phase == "deploy" or not g.can_fight():
+		return
+	var foe := _nearest_group(g, 1000.0)
+	var away := edge_dir(g.team)
+	if foe != null and foe.centroid().distance_to(g.anchor) > 0.1:
+		away = (g.anchor - foe.centroid()).normalized()
+	var to := terrain.out_of_deep(terrain.clamp_to_map(g.anchor + away * _r("fall_back_distance", 12.0), 2.0), g.anchor)
+	order_move(g, to, -away)
+	g.run_until = time + _r("fall_back_run", 5.0)
+
+
+func nearest_foe(g: BattleGroup) -> BattleGroup:
+	return _nearest_group(g, INF)
+
+
 func order_attack(g: BattleGroup, target: BattleGroup) -> void:
 	if phase == "deploy" or not g.can_fight() or target == null or target.team == g.team or not target.on_field():
 		return
@@ -396,7 +431,7 @@ func order_advance(gs: Array[BattleGroup], toward: Vector2) -> void:
 func order_stop(gs: Array[BattleGroup]) -> void:
 	## Halt where they are and stand guard.
 	for g in gs:
-		if g.can_fight() and g.order in ["advance", "move", "attack", "flank"]:
+		if g.can_fight() and g.order in ["advance", "move", "attack", "flank", "encircle"]:
 			order_guard(g)
 
 
@@ -557,7 +592,7 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 	g.fight = fight_mult(g)
 	# A shield wall holds as long as the men stand; told to walk anywhere, they break it (zé, 0.1.23).
 	if g.shield_wall and phase == "battle" and (not g.waypoints.is_empty() or g.charging \
-			or g.order in ["move", "attack", "flank", "advance", "retreat"]):
+			or g.order in ["move", "attack", "flank", "advance", "retreat", "encircle"]):
 		g.shield_wall = false
 		events.append({"type": "ability", "group": g, "id": "shield_wall"})
 	var was_wavering := is_wavering(g)
@@ -565,13 +600,21 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		g.charging = false
 	match g.order:
 		"guard":
-			if not g.is_ranged():
-				var foe := _nearest_group(g, _r("guard_radius", 10))
-				# A foe coming in to fight is met standing, braced, in rank; running out to meet it threw
-				# away the brace and the set line (0.1.22, balance: the attacker won every such fight).
-				# Missile troops, or men just standing there, are gone for.
-				if foe != null and not (_r("guard_receive", 1.0) > 0.0 and _coming_at(foe, g)):
+			# With no orders (zé 0.1.23): melee men go for an enemy that comes within guard_contact m of
+			# them; missile troops shoot whatever is in range (and fight hand to hand what reaches them).
+			if not g.is_ranged() and (_steps + g.id) % 6 == 0:  # (a fifth of a second is soon enough)
+				var foe := _foe_within(g, _r("guard_contact", 3.0))
+				if foe != null:
 					order_attack(g, foe)
+		"encircle":
+			var et := g.target_group
+			if et == null or not et.on_field():
+				order_guard(g)
+			else:
+				g.anchor = g.centroid()
+				var ec := et.centroid()
+				if ec.distance_to(g.anchor) > 0.5:
+					g.desired_facing = (ec - g.anchor).normalized()
 		"advance":
 			# Walk slowly, in the group's own formation, toward the nearest enemy (round obstacles);
 			# in range, melee troops go in and missile troops stand and shoot (zé, 2026-12-08).
@@ -655,7 +698,7 @@ func _coming_at(foe: BattleGroup, g: BattleGroup) -> bool:
 		return false
 	if time - g.last_contact < 1.0:
 		return true
-	if foe.charging or foe.order in ["attack", "flank", "advance"]:
+	if foe.charging or foe.order in ["attack", "flank", "advance", "encircle"]:
 		var tg := foe.target_group
 		return tg == g or tg == null or foe.center.distance_to(g.center) < _r("guard_radius", 10)
 	return false
@@ -1030,12 +1073,12 @@ func _keep_apart() -> void:
 	var rate := _r("apart_speed", 0.8) * tick
 	for i in groups.size():
 		var a := groups[i]
-		if not a.can_fight() or not a.waypoints.is_empty() or a.charging or a.order in ["attack", "flank", "advance", "retreat"]:
+		if not a.can_fight() or not a.waypoints.is_empty() or a.charging or a.order in ["attack", "flank", "advance", "retreat", "encircle"]:
 			continue
 		for j in range(i + 1, groups.size()):
 			var b := groups[j]
 			if b.team != a.team or not b.can_fight() or not b.waypoints.is_empty() or b.charging \
-					or b.order in ["attack", "flank", "advance", "retreat"]:
+					or b.order in ["attack", "flank", "advance", "retreat", "encircle"]:
 				continue
 			# Each formation is a box from its front rank (the anchor) back through its ranks.
 			var hda := _half_depth(a, spacing)
@@ -1077,6 +1120,9 @@ func _compute_slots(g: BattleGroup) -> void:
 		spacing = float(_ability("shield_wall").get("spacing", 1.0))
 	elif g.charging:
 		spacing *= float(_ability("charge").get("spacing", 0.8))
+	if g.order == "encircle" and g.target_group != null and g.target_group.on_field():
+		_ring_slots(g, alive)
+		return
 	var right := Vector2(-g.facing.y, g.facing.x)
 	_update_squeeze(g, alive.size(), spacing, right)
 	var offs := g.formation_offsets(alive.size(), spacing, int(_r("line_width", 8)), int(_r("column_width", 2)))
@@ -1116,6 +1162,55 @@ func _compute_slots(g: BattleGroup) -> void:
 	g.slots.clear()
 	for i in spots.size():
 		g.slots[g.slot_order[i]] = spots[i]
+
+
+func _ring_slots(g: BattleGroup, alive: Array[BattleSoldier]) -> void:
+	## Encircle: places on a ring round the enemy group, just beyond its outer men, spread over an
+	## arc as long as our men side by side (a full ring if there are enough), centred on our side.
+	var tg := g.target_group
+	var tc := tg.centroid()
+	var r := 0.0
+	for e in tg.soldiers:
+		if e.on_field():
+			r = maxf(r, e.pos.distance_to(tc))
+	r += _reach(g) + _r("ring_gap", 0.4)
+	g.ring_radius = r
+	var n := alive.size()
+	var arc := minf(TAU, n * _r("ring_spacing", 1.3) / r)
+	var mid := (g.centroid() - tc).angle() if g.slot_form != "ring" else g.ring_mid
+	g.ring_mid = mid
+	var spots: Array[Vector2] = []
+	var angles: Array[float] = []
+	for i in n:
+		var a := mid + ((i + 0.5) / n - 0.5) * arc if arc < TAU - 0.01 else mid + i * TAU / n
+		angles.append(a)
+		var p := tc + Vector2.from_angle(a) * r
+		if not terrain.walkable(p):
+			p = terrain.reachable_toward(p, tc)
+		spots.append(terrain.clamp_to_map(p, 0.5))
+	if g.slot_form != "ring" or g.slot_order.size() != n or g.slot_order.any(func(x: BattleSoldier) -> bool: return not x.on_field()):
+		# Each man takes the place on his own side of the ring: men sorted by their angle round the
+		# enemy, relative to the middle of the arc, fill the places in the same order.
+		var men := alive.duplicate()
+		men.sort_custom(func(a: BattleSoldier, b: BattleSoldier) -> bool:
+			return wrapf((a.pos - tc).angle() - mid, -PI, PI) < wrapf((b.pos - tc).angle() - mid, -PI, PI))
+		g.slot_order = men
+		g.slot_form = "ring"
+	g.slots.clear()
+	for i in n:
+		g.slots[g.slot_order[i]] = spots[i]
+
+
+func _ring_waypoint(s: BattleSoldier, g: BattleGroup, slot: Vector2) -> Vector2:
+	## Walk round the enemy, not through it: while far round the ring from his place, a man heads for
+	## a point a little further round on a wider circle.
+	var tc := g.target_group.centroid()
+	var r := g.ring_radius + _r("ring_walk_out", 1.5)
+	var a := (s.pos - tc).angle()
+	var to := wrapf((slot - tc).angle() - a, -PI, PI)
+	if absf(to) < 0.5 or s.pos.distance_to(tc) > r + 6.0:
+		return slot
+	return tc + Vector2.from_angle(a + clampf(to, -0.6, 0.6)) * r
 
 
 func _update_squeeze(g: BattleGroup, n: int, spacing: float, right: Vector2) -> void:
@@ -1232,6 +1327,17 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		_move_soldier(s, slot, follow, dt)
 		return
 	var threat := _nearest_enemy(s, _r("melee_threat", 3.5))
+	if g.order == "encircle" and g.target_group != null and g.target_group.on_field():
+		# Round the ring to his place; he fights once there (or when cut off on the way).
+		var near_place := s.pos.distance_to(slot) < _r("ring_engage", 2.5)
+		if not near_place and (threat == null or s.pos.distance_to(threat.pos) > _reach(g) + 0.3 or s.stuck > 0.5):
+			_move_soldier(s, _ring_waypoint(s, g, slot), follow, dt)
+			return
+		if threat == null:
+			var foe := _nearest_enemy(s, _reach(g) + 2.0)
+			if foe == null:
+				_move_soldier(s, slot, follow, dt)
+				return
 	if g.order == "move" or g.order == "flank" or (g.order == "advance" and not g.is_ranged()):
 		# Walk on to the point; fight only enemies that are already at arm's length.
 		if threat == null or s.pos.distance_to(threat.pos) > _reach(g) + 1.0:
@@ -1250,7 +1356,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	if kept != null:
 		enemy = kept
 	elif enemy == null:
-		var radius := _r("engage_radius", 8) if g.order == "attack" else _r("hold_leash", 3) + float(g.unit.get("range", 2)) + 1.0
+		var radius := _r("engage_radius", 8) if g.order in ["attack", "encircle"] else _r("hold_leash", 3) + float(g.unit.get("range", 2)) + 1.0
 		enemy = _nearest_enemy(s, radius)
 	if kept == null and enemy != null and g.order == "hold" and enemy.pos.distance_to(slot) > _r("hold_leash", 3) + _reach(g) + 0.5:
 		enemy = null
@@ -1266,7 +1372,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	if kept == null and _engaged.get(enemy.get_instance_id(), 0) >= _attack_cap(enemy, s.pos):
 		# Attacking: look further for a man nobody is fighting yet, so the men spread round the
 		# enemy's sides and back instead of queueing at its front.
-		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard"] else maxf(_reach(g) + 2.5, 3.0)
+		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard", "encircle"] else maxf(_reach(g) + 2.5, 3.0)
 		var free := _free_enemy(s, look)
 		if free != null and free.pos.distance_to(slot) > leash + _r("wrap_leash", 2.0):
 			free = null
@@ -1378,6 +1484,22 @@ func _nearest_group(g: BattleGroup, radius: float) -> BattleGroup:
 	return best
 
 
+func _foe_within(g: BattleGroup, d: float) -> BattleGroup:
+	## The enemy group of the nearest enemy man within d m of any of our men, or null.
+	var best: BattleSoldier = null
+	var best_d := INF
+	for s in g.soldiers:
+		if not s.on_field():
+			continue
+		var e := _nearest_enemy(s, d)
+		if e != null and not is_hidden(e.group):
+			var dd := e.pos.distance_squared_to(s.pos)
+			if dd < best_d:
+				best_d = dd
+				best = e
+	return best.group if best != null else null
+
+
 func _reach(g: BattleGroup) -> float:
 	return _r("ranged_melee_reach", 1.2) if g.is_ranged() else float(g.unit.get("range", 1.8))
 
@@ -1474,6 +1596,8 @@ func _flow(s: BattleSoldier) -> Vector2:
 					continue
 				var to_me := s.pos - o.pos
 				var l2 := to_me.length_squared()
+				if l2 >= align_r2 and l2 >= rad * rad:
+					continue
 				if l2 < rad * rad and l2 > 0.000001:
 					var l := sqrt(l2)
 					var k := 1.0 - l / rad
