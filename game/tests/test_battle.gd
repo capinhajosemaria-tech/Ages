@@ -37,8 +37,12 @@ func test_test_map_terrain() -> void:
 func test_route_uses_a_ford() -> void:
 	var t := _duel_sim().terrain
 	var path := t.route(Vector2(0, 20), Vector2(0, -20))
-	check_eq(path.size(), 3, "crossing needs ford waypoints")
+	check(path.size() >= 2, "crossing needs a ford waypoint")
 	check(t.ford_at(path[0].x) >= 0, "first waypoint is at a ford")
+	var prev := Vector2(0, 20)
+	for p in path:
+		check(t.clear_line(prev, p), "no leg crosses deep water")
+		prev = p
 	check_eq(t.route(Vector2(0, 20), Vector2(5, 10)).size(), 1, "same bank goes straight")
 
 
@@ -207,7 +211,7 @@ func test_ai_marches_halts_then_charges() -> void:
 	check_eq(sim.ai.plan, "march", "marches first")
 	var spear: BattleGroup = enemy[0]
 	var hunter: BattleGroup = enemy[1]
-	check(spear.ai_state in ["march", "column"] and hunter.ai_state in ["march", "column"], "everyone marches (%s, %s)" % [spear.ai_state, hunter.ai_state])
+	check(spear.ai_state in ["march", "column", "wait"] and hunter.ai_state in ["march", "column", "wait"], "everyone marches (%s, %s)" % [spear.ai_state, hunter.ai_state])
 	check(spear.pace_cap > 0.0 and sim.pace(spear) <= sim.pace(hunter) + 0.01, "at one slow pace")
 	var dir := sim.edge_dir(BattleSim.ENEMY)
 	check(hunter.anchor.dot(dir) > spear.anchor.dot(dir) - 2.0, "missile troops behind the melee")
@@ -792,7 +796,10 @@ func test_general_advance_keeps_the_line() -> void:
 	check_eq(a.order, "advance", "advance order")
 	sim.run(6)
 	check(a.anchor.y < 36.0, "they walk forward")
-	check(absf(a.anchor.y - c.anchor.y) < 1.0, "together, in line (%.1f vs %.1f)" % [a.anchor.y, c.anchor.y])
+	# Each group takes its own way round the river, but all at the same pace.
+	var gone_a := a.anchor.distance_to(Vector2(-12, 40))
+	var gone_c := c.anchor.distance_to(Vector2(12, 40))
+	check(absf(gone_a - gone_c) < 0.6, "together, at one pace (%.1f vs %.1f m)" % [gone_a, gone_c])
 	check(a.anchor.distance_to(Vector2(-12, 40)) < sim.pace(a) * 6.0 * 0.8, "slower than a normal walk")
 	sim.order_stop(gs)
 	var y := a.anchor.y
@@ -942,3 +949,127 @@ func test_bridge_is_walked_dry() -> void:
 	check(ok and path.back().distance_to(Vector2(-4, -22)) < 1.0, "the route goes straight over the bridge")
 	var hut_at := Vector2(38, 14)
 	check(not t.walkable(hut_at) and t.is_blocked(hut_at), "huts are solid")
+
+
+func test_no_standing_in_water_beside_a_bridge() -> void:
+	## zé (2026-12-09): men stood in the water next to the end of the bridge. Wherever the water is
+	## over the ground, away from a bridge or a ford, nobody can stand.
+	var sim := BattleSim.create(_data(), GameData.read_json(GameData.DATA_DIR + "/common/maps/old_bridge.json"))
+	var t := sim.terrain
+	var wet := 0
+	var z := t.river_z - t.river_hw - BattleTerrain.BANK
+	while z <= t.river_z + t.river_hw + BattleTerrain.BANK:
+		var x := -20.0
+		while x <= 12.0:
+			var p := Vector2(x, z)
+			if t.walkable(p) and not t.is_bridge(p) and t.ground_height(p) < BattleTerrain.WATER_LEVEL - 0.05:
+				wet += 1
+			x += 0.5
+		z += 0.5
+	check_eq(wet, 0, "no walkable ground under the water beside the bridge")
+
+
+func test_attacking_army_marches_toward_the_enemy() -> void:
+	## zé (2026-12-09): the attacking AI walked off to its own map corner (a column was placed behind
+	## the army's middle, which pulled the middle back each time). It must close in, all together.
+	var d := _data()
+	var sc: Dictionary = GameData.read_json(GameData.DATA_DIR + "/common/scenarios.json")["scenarios"][0]
+	var setup := GameData.read_json(GameData.DATA_DIR + "/common/maps/old_bridge.json")
+	setup["teams"] = [{"groups": sc["teams"][0]}, {"groups": sc["teams"][1]}]
+	var sim := BattleSim.create(d, setup)
+	var start := INF
+	for g in sim.groups_of(BattleSim.ENEMY):
+		start = minf(start, absf(g.anchor.y - 8.0))
+	sim.start_battle()
+	sim.run(20)
+	var worst := 0.0
+	for g in sim.groups_of(BattleSim.ENEMY):
+		worst = maxf(worst, absf(g.anchor.y - 8.0))
+		check(g.anchor.y > -70.0, "%s stays off the back edge (%s)" % [g.unit["id"], g.anchor])
+	check(worst < start + 10.0, "every group has come closer to the enemy (farthest %.0f m, front started %.0f m away)" % [worst, start])
+
+
+func _bridge_sim() -> BattleSim:
+	var setup := GameData.read_json(GameData.DATA_DIR + "/common/maps/old_bridge.json")
+	setup["teams"] = []
+	setup.erase("deploy_line")
+	var sim := BattleSim.create(_data(), setup)
+	sim.ai = null
+	return sim
+
+
+func test_line_narrows_over_a_bridge_and_opens_out_after() -> void:
+	## 0.1.22 (zé: crowd control like Total War): a wide line squeezes onto the bridge, deeper and
+	## narrower, nobody steps in the water, and it opens out to its own width on the far bank.
+	var sim := _bridge_sim()
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-4, 16), 10)
+	check_eq(g.files_now(10, 8, 2), 8, "starts eight wide")
+	sim.order_move(g, Vector2(-4, -24), Vector2(0, -1))
+	var narrowest := 99
+	var wet := 0
+	for i in 1500:
+		sim.step(sim.tick)
+		narrowest = mini(narrowest, g.files_now(g.alive_count(), 8, 2))
+		for s in g.soldiers:
+			if sim.terrain.is_deep(s.pos):
+				wet += 1
+	check(narrowest <= 3, "narrowed to the bridge (%d wide)" % narrowest)
+	check_eq(wet, 0, "nobody in the water")
+	check(g.anchor.distance_to(Vector2(-4, -24)) < 1.5, "crossed (at %s)" % g.anchor)
+	check_eq(g.squeeze, 0, "opened out again on the far bank")
+	for s in g.soldiers:
+		check(s.pos.y < -10.5, "every man crossed (%s)" % s.pos)
+
+
+func test_standing_line_turns_about_on_the_spot() -> void:
+	## 0.1.22: told to face the other way, a standing line doesn't wheel round its middle (men running
+	## across, the old spin); each man turns where he stands and the back rank is the new front.
+	var sim := _duel_sim()
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(-30, 30), 16)
+	sim.run(1)
+	var before: Dictionary = {}
+	for s in g.soldiers:
+		before[s] = s.pos
+	g.desired_facing = Vector2(0, 1)
+	sim.run(3)
+	check(g.facing.dot(Vector2(0, 1)) > 0.99, "faces about")
+	var far := 0.0
+	for s in g.soldiers:
+		far = maxf(far, s.pos.distance_to(before[s]))
+	check(far < 3.0, "nobody walked across the block (farthest %.1f m)" % far)
+
+
+func test_group_closes_ranks_after_a_fight() -> void:
+	## 0.1.22: once a fight is over the group re-forms where its men stand, facing the nearest foe,
+	## instead of walking back to where its line was before.
+	var sim := _duel_sim()
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-30, 30), 8)
+	# Pretend a fight just shoved every man 5 m to the east and ended 3 s ago.
+	for s in g.soldiers:
+		s.pos += Vector2(5, 0)
+	g.last_contact = 0.1
+	g.last_hit = 0.1
+	sim.time = 3.0
+	sim.step(sim.tick)
+	check(g.reformed_at > 0.0, "re-formed")
+	check(g.anchor.distance_to(Vector2(-25, 30)) < 1.5, "around its men (%s)" % g.anchor)
+
+
+func test_friendly_groups_sent_to_one_spot_slide_apart() -> void:
+	## 0.1.22: two groups ordered to the same place don't stand inside each other.
+	var sim := _duel_sim()
+	var d := _data()
+	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-36, 30), 8)
+	var b := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-24, 30), 8)
+	sim.order_move(a, Vector2(-30, 30), Vector2(0, -1))
+	sim.order_move(b, Vector2(-30, 30), Vector2(0, -1))
+	sim.run(14)
+	var mixed := 0
+	for s in a.soldiers:
+		for o in b.soldiers:
+			if s.pos.distance_to(o.pos) < 0.8:
+				mixed += 1
+	check(a.anchor.distance_to(b.anchor) > 8.0, "the two lines stand apart (%.1f m)" % a.anchor.distance_to(b.anchor))
+	check_eq(mixed, 0, "no man stands inside another group")

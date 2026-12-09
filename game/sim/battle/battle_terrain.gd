@@ -53,6 +53,8 @@ var climb_from := 0.3
 var climb_to := 2.2
 var climb_min := 0.15
 const NAV_STEP := 2.0
+## Extra cost of a nav cell next to water, a cliff, a wall or the map edge.
+const EDGE_WEIGHT := 1.6
 var _nav: AStarGrid2D
 var _nav_n := 0
 var _route_cache: Dictionary = {}
@@ -398,6 +400,24 @@ func _build_nav() -> void:
 				# Routes prefer level ground and climb only when it saves a lot of walking.
 				# Squared, so a long walk on the flat beats a short climb (zé, 2026-12-08).
 				_nav.set_point_weight_scale(Vector2i(ix, iz), pow(1.0 / climb_mult(c), 2.0))
+	# Cells along an edge (water, cliff, wall) cost more, so routes keep to the middle of a pass or a
+	# bridge approach instead of scraping along its side, where a formation's outer men snag (0.1.22).
+	var edge := PackedByteArray()
+	edge.resize(_nav_n * _nav_n)
+	for iz in _nav_n:
+		for ix in _nav_n:
+			if _nav.is_point_solid(Vector2i(ix, iz)):
+				continue
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					var n := Vector2i(ix + dx, iz + dz)
+					if (dx != 0 or dz != 0) and (not _nav.is_in_boundsv(n) or _nav.is_point_solid(n)):
+						edge[iz * _nav_n + ix] = 1
+	for iz in _nav_n:
+		for ix in _nav_n:
+			if edge[iz * _nav_n + ix] == 1:
+				var c2 := Vector2i(ix, iz)
+				_nav.set_point_weight_scale(c2, _nav.get_point_weight_scale(c2) * EDGE_WEIGHT)
 
 
 func _nav_cell(p: Vector2) -> Vector2i:
@@ -459,13 +479,22 @@ func ford_factor(x: float) -> float:
 
 
 func in_river(p: Vector2) -> bool:
-	return has_river and absf(p.y - river_z) < river_hw
+	## In the water: the channel, or the drowned foot of a bank where the water stands over the
+	## ground (zé, 2026-12-09: men stood in the water beside the end of a bridge).
+	if not has_river:
+		return false
+	var dz := absf(p.y - river_z)
+	if dz < river_hw:
+		return true
+	return dz < river_hw + BANK and ground_height(p) < WATER_LEVEL - 0.05
 
 
 func ford_at(x: float, margin := 0.5) -> int:
 	## Index of the ford that covers this x, or -1.
 	for i in fords.size():
-		if absf(x - float(fords[i]["x"])) <= float(fords[i]["half_width"]) + margin:
+		# A bridge has railings: nobody stands past its deck.
+		var m := 0.0 if fords[i].get("bridge", false) else margin
+		if absf(x - float(fords[i]["x"])) <= float(fords[i]["half_width"]) + m:
 			return i
 	return -1
 
@@ -538,6 +567,20 @@ func walkable(p: Vector2) -> bool:
 	return in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p)
 
 
+func free_width(p: Vector2, right: Vector2, limit: float, step := 0.5) -> float:
+	## Walkable width across "right" at p, counting at most "limit" metres to each side (0.1.22: a
+	## formation narrows where the way is narrower than its front).
+	if not walkable(p):
+		return 0.0
+	var w := 0.0
+	for side in [-1.0, 1.0]:
+		var k := step
+		while k <= limit and walkable(p + right * side * k):
+			k += step
+		w += k - step
+	return w
+
+
 func in_forest(p: Vector2) -> bool:
 	for f in forests:
 		if p.distance_to(Vector2(f["x"], f["z"])) < float(f["r"]):
@@ -604,11 +647,33 @@ func reachable(from: Vector2, to: Vector2) -> bool:
 	return fc == tc or not _nav.get_id_path(fc, tc).is_empty()
 
 
-func route(from: Vector2, to: Vector2) -> Array[Vector2]:
+func wide_line(a: Vector2, b: Vector2, clearance: float) -> bool:
+	## easy_line, and also clear "clearance" metres to each side along the way (not at its two ends,
+	## which may be against an edge on purpose): a formation, not one man, walks it (0.1.22).
+	if not easy_line(a, b):
+		return false
+	if clearance <= 0.0:
+		return true
+	var d := a.distance_to(b)
+	if d < 2.5:
+		return true
+	var n := (b - a).orthogonal() / d
+	var steps := int(d / 0.7)
+	for i in range(1, steps):
+		var q := a.lerp(b, float(i) / steps)
+		if q.distance_to(a) < 1.2 or q.distance_to(b) < 1.2:
+			continue
+		if not walkable(q + n * clearance) or not walkable(q - n * clearance):
+			return false
+	return true
+
+
+func route(from: Vector2, to: Vector2, clearance := 0.0) -> Array[Vector2]:
 	## Waypoints from -> to round water and cliffs. Straight when the way is clear. Last point is the goal.
+	## clearance: room kept to each side of a straight leg (groups pass 1 m; one man passes 0).
 	var out: Array[Vector2] = []
 	to = out_of_deep(to, from)
-	if from.distance_squared_to(to) < 0.01 or easy_line(from, to):
+	if from.distance_squared_to(to) < 0.01 or wide_line(from, to, clearance):
 		out.append(to)
 		return out
 	var fc := _open_cell(_nav_cell(from))
@@ -633,9 +698,9 @@ func route(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var i := 0
 	while i < path.size():
 		var j := path.size() - 1
-		while j > i and not easy_line(cur, path[j]):
+		while j > i and not wide_line(cur, path[j], clearance):
 			j -= 1
-		if easy_line(cur, to):
+		if wide_line(cur, to, clearance):
 			break
 		cur = path[j]
 		out.append(cur)

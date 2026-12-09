@@ -1,5 +1,34 @@
 # Changelog
 
+## Alpha 0.1.22 — 2026-12-09
+- Formations like Total War: a group squeezes onto a bridge or through a gap (narrower and deeper, nobody steps in the water) and opens out to its own width on the far side.
+- A standing group told to face the other way turns about where it stands (the back rank becomes the front) instead of wheeling the whole block round.
+- After a fight a group closes its ranks where its men now stand, facing the nearest enemy, instead of walking back to where its line used to be.
+- Two of your groups sent to the same place slide apart and stand side by side instead of mixing their ranks.
+- Ranks stay closed on the march: a group slows down smoothly while its men catch up instead of stopping in jerks.
+- Better routes: groups keep to the middle of a pass or a bridge approach and keep a metre of room at corners, so the outer men don't snag on rocks, walls or cliff edges.
+- Men fight man to man: each keeps his foe while both stand, instead of spreading blows thinly along the enemy line.
+- A group on guard meets an enemy coming at it standing and braced, instead of running out to meet it.
+- Balance (measured with AI against AI, hundreds of battles): the player's side no longer gets the first blow in every exchange; a standing line strikes 2.5% harder (was 25%); Defend no longer softens melee blows, and its one-man-per-man front only works when the line closes a narrow place (both ends against water, cliffs, walls or the map edge); a braced line's counter to a charge is a little weaker; morale costs less per death and a shaken group still fights at 70% at worst. Even fight, line against line in the open: about 50/50 (was 100/0).
+- Enemy AI: it no longer charges a line that stands braced to meet it; a defending group pushed off its post fights where it stands instead of walking back while struck; it no longer splits a post in half to chase a group that is already fighting.
+
+## Alpha 0.1.21 — 2026-12-09
+- Bars and menus redrawn so nothing sits on a frame. Every icon is trimmed of its empty margin and centred in its tile's window, all the same size. Shortcut keys moved off the tile corners onto a small badge beside the name underneath. Ability tiles are the same size as the orders and now show their name.
+- Thinner frames (smaller copies of the Gemini art) on the top and bottom bars, the group cards, the text buttons and the troop plates, with text and bars kept clear of the frame.
+- Setup screen: scenario names stay on the parchment; the sandbox table uses plain fields for the drop-downs and the whole screen fits without the logo.
+
+## Alpha 0.1.20 — 2026-12-09
+- Second Gemini kit in battle: thin-framed tiles so every order icon sits wholly inside its frame, new icons (split, rank, stats, armies, rapid fire, aimed shot, volley, hide, fall back, fury, music, menu), wide stone plaques for text buttons, ornate top bar, roster cards with troop icon and rank badge, portraits of the selected group, plates over troops with a state glyph (surrounded, flanked, shaken, out of ammo), victory and defeat banners.
+- Mouse cursors for select, move, attack and draw, and rings on the ground under where the selected group goes or whom it attacks.
+- Setup screen: scenario cards with a picture of the battle, icons for the AI styles and tabs.
+- The attacking AI fights like an army: it marches at a steady pace behind one guide point, groups that fall behind close up instead of walking back to their mark, and nobody gets stuck behind a field wall or hut. When close it skirmishes briefly, then each melee group takes on its own opposite number; a group goes round an open end to hit the flank; a small reserve waits behind the middle and joins where it is needed.
+- No more spinning: men keep their place in the formation while it moves and only swap places when the group really turns; a line faces where it is going, and a man taking a short step back doesn't turn round.
+
+## Alpha 0.1.19 — 2026-12-09
+- New look, painted from zé's Gemini art: carved stone tiles and bars, parchment menus in a stone frame, ink icons for the orders and speeds. Text is dark ink on parchment, cream with a dark outline on stone, in a serif font, and bigger everywhere.
+- Battle screen laid out anew. Top: clock, speed, stats, general advance, armies, and men left on each side. Left: a card for each of your groups (its number key, men and morale bars, state); click it to pick the group. Bottom: the selected group, and the orders with icon, name and key; abilities beside them with their cooldown. Bottom right: a round map in a stone ring with the ground, every soldier and where the camera looks; click or drag on it to move the camera.
+- Setup screen (Scenarios and Sandbox) on parchment with stone buttons; the chosen button glows.
+
 ## Alpha 0.1.18 — 2026-12-09
 - The game is called Strata: new name, window and exe icon, and the logo on the setup screen over the sunset backdrop. Menus use the logo's colours (dark plum, terracotta, sand) and see-through panels.
 - Real bridges: a narrow wooden deck over deep water, about four men wide, crossed at full speed and without the wading penalty.
@@ -8,6 +37,10 @@
 - Scenarios: six ready-made battles with both armies laid out in formation (Hold the Bridge, The Throat, Farmstead Clash, Storm the Hill Fort, Force the Crossing, Bronze Raid).
 - Sandbox: the free setup as before; while deploying, place both armies and press Save battle to keep it under Scenarios > Your battles (delete with ✕).
 - Music: zé's theme plays in a loop. Music On/Off button at the top right (also N); the choice is remembered.
+- Melee keeps its shape in the open: a formation that attacks stops where the two front ranks meet instead of walking its middle into the enemy's; men fight only foes a few steps from their place, and the rear ranks wait in rank instead of heaping up (on a bridge it is still a tight, slow press).
+- Nobody stands in the water beside a bridge or steps past its deck.
+- Smooth movement at any speed: men are drawn between their last two positions, so slow motion no longer stutters.
+- The attacking AI no longer walks off to its own map corner (its column was placed behind the army's middle, which pulled the middle back every time). It marches in line and goes into column only in a really narrow way; it sends at most one small party at missile troops up high, and only when the main body has closed up. A defender set down by its own edge moves up to better ground. Flank goes less wide round.
 - The defending AI also watches river crossings nobody is heading for yet, and keeps its missile troops behind the crossings the enemy is really coming to.
 
 ## Alpha 0.1.17 — 2026-12-09

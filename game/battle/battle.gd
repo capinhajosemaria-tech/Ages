@@ -42,6 +42,11 @@ var _map_file := "common/test_battle.json"
 var _options: Dictionary = {}
 var _lines: MeshInstance3D
 var _draw_ball: MeshInstance3D
+## Painted rings on the ground where the selected groups are going (kit 2), and the cursor in use.
+var _rings: Array[Sprite3D] = []
+var _cursor := ""
+const CURSOR_HOT := {"arrow": Vector2(3, 2), "select": Vector2(3, 2), "attack": Vector2(4, 3),
+	"move": Vector2(10, 36), "draw": Vector2(3, 3), "no": Vector2(20, 20)}
 
 
 func _ready() -> void:
@@ -54,6 +59,9 @@ func _ready() -> void:
 	_hud.name = "HUD"
 	add_child(_hud)
 	_hud.banner_pressed.connect(_on_banner)
+	_hud.minimap_clicked.connect(func(w: Vector2) -> void:
+		_camera.position.x = w.x
+		_camera.position.z = w.y)
 	_hud.order_pressed.connect(_on_order)
 	_hud.speed_pressed.connect(_on_speed)
 	_hud.restart_pressed.connect(func() -> void: start_battle(_armies, _map_file, _options))
@@ -163,6 +171,9 @@ func _process(delta: float) -> void:
 	_acc += sim_dt
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
+		for g in sim.groups:
+			for s in g.soldiers:
+				s.prev_pos = s.pos
 		sim.step(sim.tick)
 		_acc -= sim.tick
 		steps += 1
@@ -175,6 +186,8 @@ func _process(delta: float) -> void:
 	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
 	_draw_overlay()
+	_draw_rings()
+	_update_cursor()
 	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, _draw_mode, _draw_from != null, _armed_key)
 
 
@@ -1058,7 +1071,6 @@ func _pos3(p: Vector2, lift := 0.0) -> Vector3:
 func _update_views(delta: float, sim_dt: float) -> void:
 	var dead_mat := _mat("dead", Color(0.3, 0.27, 0.25))
 	var flash_mat := _mat("flash", Color(1, 0.95, 0.85), true)
-	var follow := clampf(delta * 14.0, 0.0, 1.0)
 	var chosen := {}
 	for s in selected_soldiers:
 		chosen[s] = true
@@ -1082,14 +1094,17 @@ func _update_views(delta: float, sim_dt: float) -> void:
 			pivot.rotation.x = deg_to_rad(-88.0) * k
 			pivot.position = Vector3(0, 0.12 * k, 0)
 			continue
-		var target := _pos3(s.pos)
-		var moved := Vector2(target.x - root.position.x, target.z - root.position.z).length()
-		root.position = root.position.lerp(target, follow)
-		root.rotation.y = lerp_angle(root.rotation.y, atan2(-s.facing.x, -s.facing.y), follow)
-		# Walk bob while moving.
-		var bob := 0.0
-		if moved > 0.02 and sim_dt > 0.0:
-			bob = absf(sin(_anim_time * 11.0 + float(v["phase"]))) * 0.09
+		# Drawn between his last two sim positions: smooth at any game speed (zé, 2026-12-09:
+		# men stuttered in slow motion when the view chased the sim in jumps).
+		var from := s.pos if s.prev_pos == Vector2.INF or s.prev_pos.distance_squared_to(s.pos) > 4.0 else s.prev_pos
+		var alpha := clampf(_acc / sim.tick, 0.0, 1.0)
+		var at := from.lerp(s.pos, alpha)
+		root.position = _pos3(at)
+		root.rotation.y = lerp_angle(root.rotation.y, atan2(-s.facing.x, -s.facing.y), clampf(delta * 10.0, 0.0, 1.0))
+		# Walk bob while moving, eased in and out so it does not flicker.
+		var spd := from.distance_to(s.pos) / sim.tick
+		v["walk"] = move_toward(float(v.get("walk", 0.0)), 1.0 if spd > 0.25 else 0.0, delta * 4.0)
+		var bob := absf(sin(_anim_time * 11.0 + float(v["phase"]))) * 0.09 * float(v["walk"])
 		# Lunge: the whole body steps into the blow, then back.
 		var lunge := 0.0
 		if s.swing < 0.3:
@@ -1203,6 +1218,68 @@ func _draw_overlay() -> void:
 	for i in 3:
 		im.surface_add_vertex(Vector3.ZERO)
 	im.surface_end()
+
+
+func _draw_rings() -> void:
+	## A ring under where each selected group is headed: blue for a move, red on the enemy it
+	## attacks, the spiked red ring on a flank target. It breathes slowly.
+	var marks: Array = []
+	for g in selected_groups():
+		if not g.on_field() or g.team != BattleSim.PLAYER:
+			continue
+		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
+			marks.append([g.target_group.centroid(), "ring_attack", 3.2])
+		elif g.order == "flank" and g.target_group != null and g.target_group.on_field():
+			marks.append([g.target_group.centroid(), "ring_flank", 3.2])
+		elif g.order in ["move", "retreat"] and not g.waypoints.is_empty():
+			marks.append([g.waypoints[g.waypoints.size() - 1], "ring_move", 2.4])
+	while _rings.size() < marks.size():
+		var sp := Sprite3D.new()
+		sp.rotation_degrees = Vector3(-90, 0, 0)
+		sp.no_depth_test = true
+		sp.shaded = false
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sp.render_priority = 1
+		_world.add_child(sp)
+		_rings.append(sp)
+	var pulse := 1.0 + 0.06 * sin(Time.get_ticks_msec() / 1000.0 * 3.0)
+	for i in _rings.size():
+		var sp := _rings[i]
+		sp.visible = i < marks.size()
+		if not sp.visible:
+			continue
+		var m: Array = marks[i]
+		var p: Vector2 = m[0]
+		sp.texture = HudArt.tex("hud2/" + String(m[1]))
+		sp.pixel_size = float(m[2]) * pulse / float(sp.texture.get_width())
+		sp.modulate = Color(1, 1, 1, 0.8)
+		sp.position = _pos3(p, 0.15)
+
+
+func _update_cursor() -> void:
+	## Painted cursors (kit 2): pen while drawing a line, sword over an enemy (or with an ability or
+	## a flank armed), boot over open ground with troops picked, ringed arrow over your own troops.
+	var want := "arrow"
+	var picked := not selected_soldiers.is_empty()
+	var over: BattleGroup = _group_at(_mouse_ground) if _mouse_ground != null else null
+	if _draw_mode != "":
+		want = "draw"
+	elif _armed_key != "":
+		want = "attack"
+	elif over != null and over.team == BattleSim.ENEMY and picked and sim.phase != "deploy":
+		want = "attack"
+	elif over != null and (over.team == BattleSim.PLAYER or sim.phase == "deploy"):
+		want = "select"
+	elif picked and _mouse_ground != null:
+		want = "move"
+	if want == _cursor:
+		return
+	_cursor = want
+	var t := HudArt.tex("hud2/cursors/" + want)
+	if t != null and DisplayServer.get_name() != "headless":
+		Input.set_custom_mouse_cursor(t, Input.CURSOR_ARROW, CURSOR_HOT.get(want, Vector2.ZERO))
 
 
 const ARROW_STEP := 1.6

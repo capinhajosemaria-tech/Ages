@@ -48,5 +48,6 @@ Delegate routine work to the agents in `.claude/agents/`: `tester` (Haiku) for c
 ```
 sh tools/check_godot.sh                         # import + tests (GODOT=/path/to/godot)
 godot --headless --path game --export-release "Windows Desktop" ../build/windows/Ages.exe
+godot --headless --path game -s res://tools/balance_batch.gd -- duel 8   # AI vs AI win rates (only when José asks): duel|open|maps|scenarios|all, seeds, [max s], [filter], [rule=value,...]
 ```
 In the cloud, Godot 4.7.2 can be downloaded from the GitHub release into `~/godot-dl/` and run headless.

@@ -24,6 +24,8 @@ var _scen_text: Label
 var _scen_armies: Label
 var _scen_buttons: Array[Button] = []
 var _logo: TextureRect
+## Plain parchment field (number boxes and the drop-downs of the army table).
+var _field: StyleBoxFlat
 const PRESETS := {
 	"Small raid": [
 		[{"unit": "spear_warrior", "groups": 1, "size": 6}, {"unit": "slinger", "groups": 1, "size": 6}],
@@ -77,17 +79,33 @@ func build(roster: Array, map_list: Array = []) -> void:
 	units.clear()
 	for u: Dictionary in roster:
 		units.append(u)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.16, 0.08, 0.08, 0.58)
-	sb.border_color = Color(0.93, 0.71, 0.52, 0.8)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(22)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 12
+	# Parchment in a stone frame (zé's Gemini art); text on it is dark ink.
+	var sb := HudArt.sheet(0)
+	var th := Theme.new()
+	th.set_color("font_color", "Label", HudArt.INK)
+	th.set_constant("outline_size", "Label", 0)
+	th.default_font_size = 16
+	# Smaller stone buttons here: the sandbox has many rows.
+	for type in ["Button", "OptionButton"]:
+		th.set_stylebox("normal", type, HudArt.button("", 8, 16))
+		th.set_stylebox("hover", type, HudArt.button("hover", 8, 16))
+		th.set_stylebox("pressed", type, HudArt.button("pressed", 8, 16))
+		th.set_stylebox("hover_pressed", type, HudArt.button("pressed", 8, 16))
+		th.set_constant("icon_max_width", type, 30)
+	var edit := StyleBoxFlat.new()
+	edit.bg_color = Color(0.98, 0.93, 0.82)
+	edit.border_color = Color(0.45, 0.28, 0.17)
+	edit.set_border_width_all(1)
+	edit.set_corner_radius_all(3)
+	edit.set_content_margin_all(2)
+	edit.content_margin_left = 6
+	th.set_stylebox("normal", "LineEdit", edit)
+	th.set_stylebox("focus", "LineEdit", edit)
+	_field = edit
+	theme = th
 	add_theme_stylebox_override("panel", sb)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	# The game's wordmark on top (zé's final logo, 2026-12-09), then the screen's own title.
 	var logo := TextureRect.new()
@@ -100,7 +118,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var title := Label.new()
 	title.text = "Battle Simulator · Choose the armies"
 	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.93, 0.71, 0.52))
+	title.add_theme_color_override("font_color", HudArt.INK_RED)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var mrow0 := HBoxContainer.new()
@@ -113,8 +131,9 @@ func build(roster: Array, map_list: Array = []) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.text = it[1]
 		b.custom_minimum_size = Vector2(190, 40)
+		b.icon = HudArt.tex("hud2/icons/scroll_scenario" if it[0] == "scenarios" else "hud2/icons/scroll_map")
 		b.add_theme_font_size_override("font_size", 17)
-		b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
+		b.add_theme_color_override("font_pressed_color", HudArt.INK_RED)
 		var id: String = it[0]
 		b.pressed.connect(func() -> void: set_mode(id))
 		mrow0.add_child(b)
@@ -140,7 +159,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 			b.focus_mode = Control.FOCUS_NONE
 			b.custom_minimum_size = Vector2(170, 52)
 			b.text = "%s\n%s" % [m["name"], {"defend": "DEFEND", "attack": "ATTACK", "open": "OPEN BATTLE"}.get(String(m["mode"]), "")]
-			b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
+			b.add_theme_color_override("font_pressed_color", HudArt.INK_RED)
 			var idx := i
 			b.pressed.connect(func() -> void: pick_map(idx))
 			mrow.add_child(b)
@@ -148,7 +167,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 		_map_text = Label.new()
 		_map_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_map_text.add_theme_font_size_override("font_size", 13)
-		_map_text.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+		_map_text.add_theme_color_override("font_color", HudArt.INK)
 		box.add_child(_map_text)
 	box.add_child(_choice_row("Who attacks", ATTACKERS, _attacker_buttons, func(id: String) -> void: _swap_roles(id)))
 	box.add_child(_choice_row("Enemy behaviour", STYLES, _style_buttons, func(id: String) -> void: set_style(id)))
@@ -157,7 +176,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var plabel := Label.new()
 	plabel.text = "Armies"
 	plabel.add_theme_font_size_override("font_size", 12)
-	plabel.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	plabel.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	plabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(plabel)
 	var presets := HBoxContainer.new()
@@ -179,7 +198,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var tip := Label.new()
 	tip.text = "While deploying you can pick and place the enemy too, then Save battle to keep it under Scenarios > Your battles."
 	tip.add_theme_font_size_override("font_size", 12)
-	tip.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	tip.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tip)
 	box = outer
@@ -198,7 +217,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	go.focus_mode = Control.FOCUS_NONE
 	go.custom_minimum_size = Vector2(200, 42)
 	go.add_theme_font_size_override("font_size", 18)
-	go.add_theme_color_override("font_color", Color(1, 0.86, 0.7))
+	go.add_theme_color_override("font_color", HudArt.INK_RED)
 	go.pressed.connect(_go)
 	buttons.add_child(go)
 	if maps.is_empty():
@@ -229,7 +248,8 @@ func set_mode(id: String) -> void:
 	_scen_box.visible = id == "scenarios"
 	_sand_box.visible = id == "sandbox"
 	# The sandbox table is tall: a smaller wordmark keeps it on a 900 px screen.
-	_logo.custom_minimum_size.y = 150 if id == "scenarios" else 84
+	_logo.custom_minimum_size.y = 150
+	_logo.visible = id == "scenarios"
 	reset_size()
 
 
@@ -269,7 +289,7 @@ func _build_scenarios() -> void:
 	_user_title = Label.new()
 	_user_title.text = "Your battles"
 	_user_title.add_theme_font_size_override("font_size", 13)
-	_user_title.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	_user_title.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	_user_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scen_box.add_child(_user_title)
 	_user_grid = GridContainer.new()
@@ -290,9 +310,44 @@ func _build_scenarios() -> void:
 	_scen_armies.custom_minimum_size = Vector2(760, 0)
 	_scen_armies.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scen_armies.add_theme_font_size_override("font_size", 13)
-	_scen_armies.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+	_scen_armies.add_theme_color_override("font_color", HudArt.INK)
 	_scen_box.add_child(_scen_armies)
 	load_user_battles()
+
+
+func _scenario_card(b: Button, thumb: Texture2D, title: String, sub: String) -> void:
+	## A painted scenario card (kit 2): the picture in the frame's window, the name on its parchment.
+	const W := 272.0
+	const H := 170.0
+	b.custom_minimum_size = Vector2(W, H)
+	for st: Array in [["normal", "card"], ["hover", "card_hover"], ["pressed", "card_sel"], ["hover_pressed", "card_sel"]]:
+		var sb := StyleBoxTexture.new()
+		sb.texture = HudArt.tex("hud2/scenarios/" + String(st[1]))
+		b.add_theme_stylebox_override(String(st[0]), sb)
+	var pic := HudArt.icon_rect(thumb, 10)
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.position = Vector2(W * 39.0 / 320.0, H * 40.0 / 200.0)
+	pic.size = Vector2(W * 113.0 / 320.0, H * 121.0 / 200.0)
+	b.add_child(pic)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	# The parchment right of the picture runs from x 172 to 290 of 320 (frame after that).
+	box.position = Vector2(W * 174.0 / 320.0, H * 0.16)
+	box.size = Vector2(W * 112.0 / 320.0, H * 0.68)
+	b.add_child(box)
+	var t := HudArt.ink(Label.new(), 16, HudArt.INK_RED)
+	t.text = title
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = W * 112.0 / 320.0
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(t)
+	var l := HudArt.ink(Label.new(), 13, HudArt.INK_SOFT)
+	l.text = sub
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = W * 112.0 / 320.0
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(l)
 
 
 func load_user_battles() -> void:
@@ -326,9 +381,14 @@ func _fill_scenario_buttons() -> void:
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		var role: String = {"enemy": "DEFEND", "player": "ATTACK", "both": "OPEN BATTLE"}.get(String(sc.get("attacker", "enemy")), "")
-		b.text = "%s\n%s · %s" % [sc.get("name", "?"), _map_name(sc), role]
-		b.custom_minimum_size = Vector2(250, 54) if i < scenarios.size() else Vector2(200, 46)
-		b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
+		var thumb := HudArt.tex("hud2/scenarios/" + String(sc.get("id", "")))
+		if i < scenarios.size() and thumb != null:
+			_scenario_card(b, thumb, String(sc.get("name", "?")), "%s\n%s" % [_map_name(sc), role])
+		else:
+			b.text = "%s\n%s · %s" % [sc.get("name", "?"), _map_name(sc), role]
+			b.icon = HudArt.tex("hud2/icons/scroll_saved")
+			b.custom_minimum_size = Vector2(250, 54) if i < scenarios.size() else Vector2(220, 46)
+		b.add_theme_color_override("font_pressed_color", HudArt.INK_RED)
 		var idx := i
 		b.pressed.connect(func() -> void: pick_scenario(idx))
 		_scen_buttons.append(b)
@@ -438,7 +498,7 @@ func _choice_row(title: String, items: Array, store: Dictionary, on_pick: Callab
 	l.text = title
 	l.custom_minimum_size.x = 130
 	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	l.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	row.add_child(l)
 	for it: Array in items:
 		var b := Button.new()
@@ -446,9 +506,12 @@ func _choice_row(title: String, items: Array, store: Dictionary, on_pick: Callab
 		b.focus_mode = Control.FOCUS_NONE
 		b.text = it[1]
 		b.custom_minimum_size.x = 118
+		var ic := HudArt.tex("hud2/icons/ai_" + String(it[0]))
+		if ic != null:
+			b.icon = ic
 		if it.size() > 2:
 			b.tooltip_text = it[2]
-		b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
+		b.add_theme_color_override("font_pressed_color", HudArt.INK_RED)
 		var id: String = it[0]
 		b.pressed.connect(func() -> void: on_pick.call(id))
 		row.add_child(b)
@@ -462,7 +525,7 @@ func _side(team: int) -> Control:
 	var head := Label.new()
 	head.text = "Your army" if team == 0 else "Enemy army (AI)"
 	head.add_theme_font_size_override("font_size", 18)
-	head.add_theme_color_override("font_color", Color(0.45, 0.65, 1.0) if team == 0 else Color(1.0, 0.45, 0.38))
+	head.add_theme_color_override("font_color", Color(0.1, 0.22, 0.55) if team == 0 else Color(0.6, 0.12, 0.06))
 	col.add_child(head)
 	var lrow := HBoxContainer.new()
 	lrow.add_theme_constant_override("separation", 8)
@@ -470,10 +533,11 @@ func _side(team: int) -> Control:
 	var ll := Label.new()
 	ll.text = "Starting formation"
 	ll.add_theme_font_size_override("font_size", 12)
-	ll.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	ll.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	lrow.add_child(ll)
 	var pick := OptionButton.new()
 	pick.focus_mode = Control.FOCUS_NONE
+	_flat_pick(pick)
 	for id: String in BattleSetup.LAYOUTS:
 		pick.add_item(id.capitalize())
 	pick.tooltip_text = "Line: rows in the middle. Wide: spread across the map. Deep: one group behind the other.\nWings: two wings, open centre. Left / Right: all on one side. Scattered: spread at random."
@@ -482,26 +546,27 @@ func _side(team: int) -> Control:
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
 	col.add_child(grid)
 	for text in ["Troop", "Groups", "Men each", "Rank"]:
 		var l := Label.new()
 		l.text = text
 		l.add_theme_font_size_override("font_size", 12)
-		l.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+		l.add_theme_color_override("font_color", HudArt.INK_SOFT)
 		grid.add_child(l)
 	for u in units:
 		var name := Label.new()
 		name.text = String(u.get("name", u["id"]))
 		if u.get("_era", "tribal") != "tribal" and not name.text.contains(String(u["_era"]).capitalize()):
 			name.text += "  (%s)" % String(u["_era"]).capitalize()
-			name.add_theme_color_override("font_color", Color(0.85, 0.75, 0.55))
+			name.add_theme_color_override("font_color", HudArt.INK_RED)
 		name.custom_minimum_size.x = 170
 		grid.add_child(name)
 		var groups := _spin(0, 8)
 		var size := _spin(3, 20)
 		var rank := OptionButton.new()
 		rank.focus_mode = Control.FOCUS_NONE
+		_flat_pick(rank)
 		for r in RANKS:
 			rank.add_item(r.capitalize())
 		grid.add_child(groups)
@@ -511,10 +576,29 @@ func _side(team: int) -> Control:
 		size.value_changed.connect(func(_v: float) -> void: _update_totals())
 		_rows[team].append({"groups": groups, "size": size, "rank": rank})
 	var total := Label.new()
-	total.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+	total.add_theme_color_override("font_color", HudArt.INK)
 	col.add_child(total)
 	_totals.append(total)
 	return col
+
+
+func _flat_pick(o: OptionButton) -> void:
+	## Drop-downs in the army table are plain parchment fields like the number boxes: a stone plaque
+	## per row made the table too tall, and its frame ran into the arrow.
+	var f := _field.duplicate() as StyleBoxFlat
+	f.content_margin_top = 4
+	f.content_margin_bottom = 4
+	f.content_margin_right = 26
+	var h := f.duplicate() as StyleBoxFlat
+	h.bg_color = Color(1.0, 0.97, 0.88)
+	for st in ["normal", "pressed", "focus", "disabled"]:
+		o.add_theme_stylebox_override(st, f)
+	o.add_theme_stylebox_override("hover", h)
+	o.add_theme_stylebox_override("hover_pressed", h)
+	o.add_theme_color_override("font_color", HudArt.INK)
+	o.add_theme_color_override("font_hover_color", HudArt.INK_RED)
+	o.add_theme_color_override("font_pressed_color", HudArt.INK)
+	o.custom_minimum_size.x = 104
 
 
 func _spin(lo: int, hi: int) -> SpinBox:

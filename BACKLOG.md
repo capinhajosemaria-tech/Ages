@@ -64,7 +64,18 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Real bridges (few, narrow), obstacles (rocks, walls, palisades, huts), revamped maps with bigger flat hilltops (0.1.18)
 - [x] Ready-made scenarios in formation, and a sandbox that saves your own battles (0.1.18)
 - [ ] José plays the 0.1.18 scenarios and says which feel unfair or dull (then tune the armies)
+- [x] UI remade with zé's Gemini art: stone and parchment, ink icons, group cards, round minimap (0.1.19)
+- [x] More Gemini icons in the same style for split, rank, stats, armies, rapid fire, hide, fall back (kit 2, 0.1.20)
+- [ ] Missing Gemini portraits (Archers, Chariots, Horsemen, Javelineers, Iron Spearmen) and full-screen HD mockups
+- [ ] AI from zé's spec (2026-12-09), proposed for 0.1.22: threat map to find weak points (isolated group, unscreened shooters) and own gaps; re-plan mid-battle with a commitment timer; a feint group that provokes and pulls back; difficulty as parameters. Not used: withdraw posture (fight to death), fog of war, HTN/flow fields.
+- [x] Bars and menus redrawn so icons sit centred and nothing overlaps the frames (0.1.21)
+- [ ] José plays 0.1.20: does the attacking AI now come on and fight realistically? Any spins left?
 - [ ] Walls and palisades could give cover from missiles (not yet: they only block movement)
+- [x] Crowd control and formations like Total War: squeeze through bridges and gaps, about face on the spot, close ranks after a fight, friendly groups slide apart, smooth pace on the march (zé, 0.1.22)
+- [x] Better pathing: group routes keep to the middle of passes and keep room at corners (0.1.22)
+- [x] Balance attacker and defender (zé asked for batch simulations): tools/balance_batch.gd; two biases fixed (first blow, spread blows), stand bonus and Defend retuned (0.1.22)
+- [ ] José plays 0.1.22: do formations look right on the bridge and after a fight? Is holding the bridge still the right answer?
+- [ ] Defending AI on open ground (found by the batch, for the AI round): it puts only two groups in line and keeps a reserve behind, so a wider attacking line flanks it; it should form a line as wide as the enemy's when there is no narrow place to hold. Attacking AI: marches three melee groups abreast into a wider line with missile troops on its wings.
 
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).
