@@ -125,11 +125,12 @@ func test_no_breaking_but_fight_worse() -> void:
 	check(low < fresh, "but worse (%.2f vs %.2f)" % [low, fresh])
 	g.hit_from = [sim.time, sim.time, -100.0]
 	check(sim.fight_mult(g) < low, "and worse again when surrounded")
-	var mob := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 36), 24)
-	check(sim.outnumbered(g) > 3.0, "outnumbered 4 to 1")
+	sim.order_move(g, Vector2(0, 60))
+	for x in g.soldiers:
+		sim._engaged_last[x.get_instance_id()] = 3
+	check(sim.outnumbered(g) > 2.5, "three foes striking each man")
 	g.hit_from = [-100.0, -100.0, -100.0]
-	check(sim.fight_mult(g) < low, "a crowd of enemies around makes it fight worse")
-	mob.state = "dead"
+	check(sim.fight_mult(g) < low, "being badly outnumbered makes it fight worse")
 
 
 func test_two_groups_wrap_round_one() -> void:
@@ -196,17 +197,33 @@ func test_retreat_saves_the_group() -> void:
 	check_eq(sim.result, "defeat", "no player group left on the field")
 
 
-func test_ai_probes_then_assaults() -> void:
-	## Against a player who waits, the AI shoots at him first and only later attacks with its melee troops.
+func test_ai_marches_halts_then_charges() -> void:
+	## zé (2026-12-08): the attacker moves as one body, melee in front and missile troops behind,
+	## in column through the ford, halts near the enemy to invite an attack, then charges.
 	var sim := BattleSim.create(_data(), GameData.read_json("res://data/common/test_battle.json"))
 	sim.start_battle()
 	var enemy := sim.groups_of(BattleSim.ENEMY)
-	sim.run(5)
-	check_eq(sim.ai.plan, "probe", "probes a waiting player")
-	check(enemy[1].ai_state in ["step_up", "shoot"], "hunters step up to shoot (%s)" % enemy[1].ai_state)
-	check(enemy[0].ai_state in ["wait", "hold"], "spearmen wait (%s)" % enemy[0].ai_state)
-	sim.run(60)
-	check_eq(sim.ai.plan, "assault", "then assaults")
+	sim.run(4)
+	check_eq(sim.ai.plan, "march", "marches first")
+	var spear: BattleGroup = enemy[0]
+	var hunter: BattleGroup = enemy[1]
+	check(spear.ai_state in ["march", "column"] and hunter.ai_state in ["march", "column"], "everyone marches (%s, %s)" % [spear.ai_state, hunter.ai_state])
+	check(spear.pace_cap > 0.0 and sim.pace(spear) <= sim.pace(hunter) + 0.01, "at one slow pace")
+	var dir := sim.edge_dir(BattleSim.ENEMY)
+	check(hunter.anchor.dot(dir) > spear.anchor.dot(dir) - 2.0, "missile troops behind the melee")
+	var saw_column := false
+	var saw_halt := false
+	var saw_engage := false
+	for i in 120:
+		sim.run(1)
+		saw_column = saw_column or spear.formation == "column"
+		saw_halt = saw_halt or sim.ai.plan == "halt"
+		if sim.ai.plan == "engage":
+			saw_engage = true
+			break
+	check(saw_column, "column through the ford")
+	check(saw_halt, "halts near the enemy")
+	check(saw_engage, "then goes in")
 
 
 func test_ai_punishes_a_group_that_crosses() -> void:
@@ -218,10 +235,10 @@ func test_ai_punishes_a_group_that_crosses() -> void:
 	var punished := false
 	for i in 50:
 		sim.run(1)
-		if sim.groups[2].ai_state == "punish" and sim.groups[2].target_group == bait:
+		if sim.groups[2].target_group == bait:
 			punished = true
 			break
-	check(punished, "enemy spearmen fall on the group that crossed")
+	check(punished, "enemy spearmen fall on the group that comes over")
 
 
 func test_full_battle_finishes() -> void:
@@ -403,9 +420,11 @@ func test_regroup_soldiers() -> void:
 		rest.append(s)
 	for s in made[0].soldiers:
 		rest.append(s)
-	var merged := sim.regroup(rest)
-	check_eq(merged[0].alive_count(), 6, "two spear groups merge into one")
-	check_eq(a.state, "merged", "an emptied group leaves the field")
+	var kept := sim.regroup(rest)
+	check_eq(kept.size(), 2, "whole groups chosen together keep their own groups (zé, 2026-12-08)")
+	var part: Array[BattleSoldier] = [a.soldiers[0], a.soldiers[1], made[0].soldiers[0]]
+	var merged := sim.regroup(part)
+	check_eq(merged[0].alive_count(), 3, "men picked out of two groups form one new group")
 
 
 
@@ -637,16 +656,15 @@ func test_battle_maps_load_and_connect() -> void:
 		check_eq(sim.ai.posture, "attack" if m["mode"] == "defend" else "defend", "%s: enemy posture" % m["name"])
 
 
-func test_valley_walls_are_slow_and_exposed() -> void:
-	## José (2026-12-08): the walls can be climbed, but slowly, and climbers are easy targets.
+func test_valley_shape() -> void:
+	## The valley is deep, its walls are cliffs (zé, 2026-12-08: no climbing them), wide in the south.
 	var sim := BattleSim.create(_data(), GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json"))
 	var t := sim.terrain
 	check(t.height(Vector2(36, -15)) - t.height(Vector2(3, -15)) > 10.0, "the valley is deep")
-	var slowest := 1.0
+	var cliff := false
 	for x in range(5, 30):
-		slowest = minf(slowest, t.climb_mult(Vector2(x, -15)))
-	check(slowest < 0.3, "the wall is very slow to climb (%.2f)" % slowest)
-	check(t.route(Vector2(3, -15), Vector2(36, -15)).back().distance_to(Vector2(36, -15)) < 3.0, "but it can be climbed")
+		cliff = cliff or t.is_cliff(Vector2(x, -15))
+	check(cliff, "the wall is a cliff")
 	var widths: Array[int] = []
 	for z in [70.0, -75.0]:
 		var lo := INF
@@ -738,7 +756,12 @@ func test_general_advance_keeps_the_line() -> void:
 	var a := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(-12, 40), 6)
 	var b := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 40), 6)
 	var c := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(12, 40), 6)
-	var gs: Array[BattleGroup] = [a, b, c]
+	sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, -60), 6)
+	var all: Array[BattleSoldier] = []
+	for g in [a, b, c]:
+		all.append_array(g.soldiers)
+	var gs := sim.regroup(all)
+	check_eq(gs.size(), 3, "selecting everything keeps the groups as they are (zé, 2026-12-08)")
 	sim.order_advance(gs, Vector2(0, -40))
 	check_eq(a.order, "advance", "advance order")
 	sim.run(6)
@@ -779,8 +802,11 @@ func test_ai_sends_a_party_at_archers_on_high_ground() -> void:
 			check_eq(g.ai_target_id, sl.id, "the party goes for the slingers")
 		elif g.target_group == sl:
 			main_on_slingers += 1
-	check(parties >= 1, "a party is split off")
+	# zé (2026-12-08): the valley walls can't be climbed, so slingers on the rim are out of reach.
+	check(not sim.terrain.reachable(Vector2(2, 0), rim), "the rim can't be reached from the floor")
+	check_eq(parties, 0, "no party is sent at slingers it can't reach")
 	check_eq(main_on_slingers, 0, "the main body does not chase the slingers up the wall")
+	check(sl.anchor.distance_to(rim) < 3.0, "but the slingers could be placed up there before the battle")
 
 
 func test_slopes_have_no_snags() -> void:
@@ -800,19 +826,8 @@ func test_slopes_have_no_snags() -> void:
 			if comp.size() < 400:
 				pockets += 1
 		check_eq(pockets, 0, "%s: no shut-in ledges" % m["name"])
-	var sim := BattleSim.create(d, GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json"))
-	sim.ai = null
-	for g in sim.groups.duplicate():
-		sim.groups.erase(g)
-	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(3, -15), 8)
-	sim.start_battle()
-	sim.order_move(g, Vector2(36, -15))
-	sim.run(150)
-	var up := 0
-	for s in g.soldiers:
-		if s.alive and s.pos.distance_to(Vector2(36, -15)) < 8.0:
-			up += 1
-	check(up >= 6, "the group climbs the valley wall (%d of 8 at the top)" % up)
+	var t2 := BattleSim.create(d, GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json")).terrain
+	check(not t2.reachable(Vector2(3, -15), Vector2(36, -15)), "the valley walls can't be climbed (zé, 2026-12-08)")
 
 
 func test_line_at_a_cliff_edge_stays_on_top() -> void:
@@ -836,3 +851,18 @@ func test_line_at_a_cliff_edge_stays_on_top() -> void:
 				ok += 1
 		check_eq(ok, 12, "line at the edge near %s: every man on top and in place" % spot)
 		sim.groups.erase(g)
+
+
+func test_routes_keep_to_the_flat() -> void:
+	## zé (2026-12-08): in the valley the AI walked up the steep wall; routes go round on the flat.
+	var sim := BattleSim.create(_data(), GameData.read_json(GameData.DATA_DIR + "/common/maps/valley.json"))
+	var t := sim.terrain
+	var worst := 0.0
+	for a: Vector2 in [Vector2(-13, -60), Vector2(1, -26)]:
+		var b := Vector2(7.8, 57)
+		var prev := a
+		for p in t.route(a, b):
+			for i in 20:
+				worst = maxf(worst, t.slope_at(prev.lerp(p, i / 20.0)))
+			prev = p
+	check(worst < 1.0, "a route along the valley floor stays off the steep walls (worst slope %.2f)" % worst)

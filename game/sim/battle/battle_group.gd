@@ -54,6 +54,8 @@ var routs := 0
 var fight := 1.0
 ## Enemy men per man of ours near the group (updated with fight).
 var outnum := 0.0
+## Top walking speed (m/s) while marching with the army; 0 = none.
+var pace_cap := 0.0
 ## General advance: direction and the shared walking speed of the whole line.
 var advance_dir := Vector2.ZERO
 var advance_speed := 0.0

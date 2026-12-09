@@ -24,7 +24,7 @@
       "speed": 0.35,
       "spacing": 1.0,
       "front_missile": 0.25,
-      "front_melee": 0.6,
+      "front_melee": 0.45,
       "brace": 1.5,
       "morale": 0.7,
       "text": "Shields locked: very hard to hurt from the front, slow, braces against charges. Press again to break the wall.",

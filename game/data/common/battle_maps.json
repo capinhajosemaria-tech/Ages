@@ -13,7 +13,7 @@
       "name": "The Valley",
       "mode": "defend",
       "file": "common/maps/valley.json",
-      "text": "A deep valley, wide on your side and narrow up north, with a tight throat. The walls can be climbed but very slowly, under fire."
+      "text": "A deep valley, wide on your side and narrow up north, with a tight throat. The walls are cliffs: missile troops can be placed on the rim before the battle, out of reach."
     },
     {
       "id": "hill_fort",

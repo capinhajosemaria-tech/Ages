@@ -268,19 +268,19 @@
       },
       {
         "unit": "slinger",
-        "groups": 2,
+        "groups": 3,
         "size": 8
       }
     ],
     [
       {
         "unit": "spear_warrior",
-        "groups": 4,
+        "groups": 5,
         "size": 10
       },
       {
         "unit": "hunter",
-        "groups": 2,
+        "groups": 1,
         "size": 8
       }
     ]

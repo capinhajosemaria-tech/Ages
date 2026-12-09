@@ -34,6 +34,8 @@ var ridges: Array[Dictionary] = []
 ## Valleys: polylines [[x, z, floor_half_width], ...]; ground outside the floor rises by depth over "wall" m.
 var valleys: Array[Dictionary] = []
 var max_slope := 1.1
+## Routes take a straight shortcut only over ground gentler than this.
+var route_steep := 0.5
 ## Cliffs (too steep) on the cache grid, and the nav grid for routing.
 var _steep := PackedByteArray()
 ## Slope on the cache grid (river banks left at 0: the river rules handle them).
@@ -85,6 +87,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t.climb_from = float(rules.get("climb_from", 0.3))
 	t.climb_to = float(rules.get("climb_to", 2.2))
 	t.climb_min = float(rules.get("climb_min", 0.15))
+	t.route_steep = float(rules.get("route_steep", 0.5))
 	t._build_cache()
 	t._smooth_cache(int(rules.get("terrain_smooth_passes", 2)))
 	t._build_steep()
@@ -349,7 +352,8 @@ func _build_nav() -> void:
 			_nav.set_point_solid(Vector2i(ix, iz), not ok)
 			if ok:
 				# Routes prefer level ground and climb only when it saves a lot of walking.
-				_nav.set_point_weight_scale(Vector2i(ix, iz), 1.0 / climb_mult(c))
+				# Squared, so a long walk on the flat beats a short climb (zé, 2026-12-08).
+				_nav.set_point_weight_scale(Vector2i(ix, iz), pow(1.0 / climb_mult(c), 2.0))
 
 
 func _nav_cell(p: Vector2) -> Vector2i:
@@ -383,6 +387,20 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
 		if not walkable(a.lerp(b, float(i) / (steps + 1))):
 			return false
 	return walkable(b) or not walkable(a)
+
+
+func easy_line(a: Vector2, b: Vector2) -> bool:
+	## A clear line that also stays off steep slopes (unless it starts or ends on one), so routes
+	## don't cut straight over a valley wall when the flat way round is there.
+	if not clear_line(a, b):
+		return false
+	var limit := route_steep
+	var d := a.distance_to(b)
+	var steps := int(d / 1.0)
+	var worst := 0.0
+	for i in range(1, steps + 1):
+		worst = maxf(worst, slope_at(a.lerp(b, float(i) / (steps + 1))))
+	return worst <= maxf(limit, maxf(slope_at(a), slope_at(b)) + 0.05)
 
 
 func ford_factor(x: float) -> float:
@@ -479,11 +497,20 @@ func out_of_deep(p: Vector2, ref: Vector2) -> Vector2:
 	return _nav_center(_open_cell(_nav_cell(p)))
 
 
+func reachable(from: Vector2, to: Vector2) -> bool:
+	## True if men can walk from one point to the other (round cliffs and deep water).
+	if clear_line(from, to):
+		return true
+	var fc := _open_cell(_nav_cell(from))
+	var tc := _open_cell(_nav_cell(to))
+	return fc == tc or not _nav.get_id_path(fc, tc).is_empty()
+
+
 func route(from: Vector2, to: Vector2) -> Array[Vector2]:
 	## Waypoints from -> to round water and cliffs. Straight when the way is clear. Last point is the goal.
 	var out: Array[Vector2] = []
 	to = out_of_deep(to, from)
-	if from.distance_squared_to(to) < 0.01 or clear_line(from, to):
+	if from.distance_squared_to(to) < 0.01 or easy_line(from, to):
 		out.append(to)
 		return out
 	var fc := _open_cell(_nav_cell(from))
@@ -508,9 +535,9 @@ func route(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var i := 0
 	while i < path.size():
 		var j := path.size() - 1
-		while j > i and not clear_line(cur, path[j]):
+		while j > i and not easy_line(cur, path[j]):
 			j -= 1
-		if clear_line(cur, to):
+		if easy_line(cur, to):
 			break
 		cur = path[j]
 		out.append(cur)

@@ -21,8 +21,8 @@ const PRESETS := {
 		[{"unit": "spear_warrior", "groups": 4, "size": 12}, {"unit": "slinger", "groups": 2, "size": 12}, {"unit": "hunter", "groups": 2, "size": 12}],
 	],
 	"Hold the ford": [
-		[{"unit": "spear_warrior", "groups": 2, "size": 10}, {"unit": "slinger", "groups": 2, "size": 8}],
-		[{"unit": "spear_warrior", "groups": 5, "size": 10}, {"unit": "hunter", "groups": 2, "size": 8}],
+		[{"unit": "spear_warrior", "groups": 2, "size": 10}, {"unit": "slinger", "groups": 3, "size": 8}],
+		[{"unit": "spear_warrior", "groups": 5, "size": 10}, {"unit": "hunter", "groups": 1, "size": 8}],
 	],
 	"Bronze age": [
 		[{"unit": "bronze_spearman", "groups": 2, "size": 10}, {"unit": "archer", "groups": 2, "size": 10}, {"unit": "axeman", "groups": 1, "size": 10}, {"unit": "chariot", "groups": 1, "size": 6}],
@@ -41,9 +41,9 @@ var map_index := 0
 var _map_buttons: Array[Button] = []
 var _map_text: Label
 const ATTACKERS := [["enemy", "Enemy attacks"], ["player", "You attack"], ["both", "Both attack"]]
-const STYLES := [["balanced", "Balanced", "Probes with missile troops for about 50 s, then attacks."],
-	["aggressive", "Aggressive", "Attacks at once; when defending it strikes out further and counter-attacks early."],
-	["cautious", "Cautious", "Probes for a long time; when defending it stays close and never counter-attacks."],
+const STYLES := [["balanced", "Balanced", "Marches up in formation, halts near you for a while to draw you out, then charges."],
+	["aggressive", "Aggressive", "Marches straight in and charges; when defending it counter-attacks early."],
+	["cautious", "Cautious", "Halts near you for a long time before it charges; when defending it never counter-attacks."],
 	["flanking", "Flanking", "Sends half its melee troops round the sides or to the far fords."]]
 var attacker := "enemy"
 var style := "balanced"
@@ -100,7 +100,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 		_map_text.add_theme_font_size_override("font_size", 13)
 		_map_text.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
 		box.add_child(_map_text)
-	box.add_child(_choice_row("Who attacks", ATTACKERS, _attacker_buttons, func(id: String) -> void: set_attacker(id)))
+	box.add_child(_choice_row("Who attacks", ATTACKERS, _attacker_buttons, func(id: String) -> void: _swap_roles(id)))
 	box.add_child(_choice_row("Enemy behaviour", STYLES, _style_buttons, func(id: String) -> void: set_style(id)))
 	set_attacker("enemy")
 	set_style("balanced")
@@ -172,6 +172,16 @@ func options() -> Dictionary:
 	for p in _layout_pick:
 		layouts.append(BattleSetup.LAYOUTS[p.selected])
 	return {"attacker": attacker, "ai_style": style, "layouts": layouts}
+
+
+func _swap_roles(id: String) -> void:
+	## The attacker brings more infantry and the defender more missile troops (zé, 2026-12-08):
+	## when the sides swap roles, the two armies swap too.
+	var flip := (attacker == "enemy" and id == "player") or (attacker == "player" and id == "enemy")
+	if flip:
+		var a := armies()
+		apply([a[1], a[0]])
+	set_attacker(id)
 
 
 func set_attacker(id: String) -> void:

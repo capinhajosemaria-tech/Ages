@@ -1,5 +1,16 @@
 # Changelog
 
+## Alpha 0.1.16 — 2026-12-09
+- The attacking AI marches as one army. Its melee groups walk side by side in line at the front with the missile troops a little behind, all at the pace of the slowest. They go through fords and narrow ways in column and open out again after. Near you it halts for a while to draw you out (not when Aggressive or much stronger), and then its melee troops charge while the missile troops shoot. A group of yours that comes over gets attacked.
+- Routes keep to flat ground: troops go round a slope instead of up it.
+- The Valley's walls are cliffs nobody can climb. You can still place troops on the rim while deploying, and the AI no longer sends anyone at troops it can't reach.
+- Defending pays again. Without routs the attacker used to grind a defending line down by numbers alone. Now a line set to Defend or in a Shield Wall can be struck from the front by only one man each, it strikes harder at men in front of it, it barely gets shoved, and the shield wall stops more of each blow. Men wading a ford fight badly. Fighting worse from low morale only starts below half morale. "Outnumbered" counts only enemies actually striking, not those queueing behind.
+- The side of a blow is judged from the man struck, so the end men of a wide line are no longer "flanked" by men right in front of them.
+- Missile troops do 75% of their damage in melee (was 50%).
+- Default armies: the attacker brings more infantry and the defender more missile troops. Changing who attacks on the setup screen swaps the two armies.
+- Advance (Z) keeps every group as it is, in its own formation (selecting everything no longer merges groups of the same type). Each group walks slowly toward the nearest enemy, round obstacles. Missile troops stop and shoot when in range, and melee troops go in at about 12 m.
+- Men re-plan their route a few times a second instead of every step (faster).
+
 ## Alpha 0.1.15 — 2026-12-08
 - No more breaking and running: groups fight to the last man, or until you (or the AI) order them to retreat. Morale now decides how well a group fights. Low morale, a flank or rear attack, being surrounded or being badly outnumbered make it strike weaker and guard worse. The marker shows "Shaken", "Outnumbered" and "fights at N%".
 - Men pick their own foe: the nearest enemy who is not already fought by as many men as can reach him. When the front is busy they go round, so two groups sent at one wrap round its sides and back. This works for both sides.
