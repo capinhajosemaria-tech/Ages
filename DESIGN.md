@@ -350,6 +350,12 @@ Nos anos 1700 o exército principal depende de dois bens comprados (enxofre para
 - Sem limite de construção: minas e campos longe da cidade ligam-se por estradas e podem crescer até outposts de produção. Cada outpost tem um depósito próprio e carroças levam os bens pelas estradas. Casas no outpost são opcionais; sem elas os trabalhadores vêm da vila e produzem menos (decidido a 2026-12-08).
 - As secções de muralha, as torres e as portas constroem-se na cidade e definem o mapa de cerco.
 
+**Valor dos bens, sumidouros e gargalos (decidido a 2026-12-09)**
+
+- **Valor-base**: cada bem tem um valor nos dados, mesmo no Tribal, onde o jogador não vê ouro. Preços, saque, tributo e custos saem desse valor. Um bem transformado vale mais do que a soma dos ingredientes, para premiar cadeias longas.
+- **Sumidouros de ouro**: para o ouro não perder sentido no fim do jogo, há manutenção pequena dos edifícios grandes, monumentos caros que mudam a cara da cidade e um limite de bens por armazém (grande no início, aumenta com melhorias).
+- **Gargalos visíveis**: cada edifício diz porque está parado (falta matéria-prima, trabalhadores, estrada ou carroças) e há um resumo anual de produção contra consumo e de onde vem e vai o ouro. Feito de forma simples no primeiro protótipo da cidade; o detalhe afina-se depois.
+
 **Pressão (substitui o inverno)**
 
 Sem inverno, a tensão tem de vir de outro lado. Proposta:
@@ -361,10 +367,10 @@ Sem inverno, a tensão tem de vir de outro lado. Proposta:
 
 ## Árvore tecnológica (decidido a 2026-12-08)
 
-- **Pesquisa** num edifício próprio, que muda com as eras (fogueira dos anciãos, escribas, biblioteca, academia, sociedade científica). Só custa tempo; o papel acelera a partir da Medieval.
+- **Pesquisa** num edifício próprio, que muda com as eras (fogueira dos anciãos, escribas, biblioteca, academia, sociedade científica). Custa tempo e um pouco de ouro ou de bens (no Tribal, só bens), para competir com o exército (decidido a 2026-12-09); o papel acelera a partir da Medieval.
 - **No jogo** a árvore é um gráfico de ramos que mostra a progressão; cada nó tem o nome da tecnologia e o edifício ou receita que desbloqueia. Ramos: Comida, Recursos, Cidade, Militar e Marítimo (este a partir do Bronze).
 - **Cada nó tem um requisito da cidade** (ter uma mina a funcionar, um número de casas), para a árvore pedir que se jogue e não só que se espere.
-- **Passar de era** exige pesquisar todos os nós da era, a missão do meio da era e o capítulo final. Ao passar, o centro muda logo de aspeto; as casas mudam em proporção aos edifícios melhorados.
+- **Passar de era** exige pesquisar cerca de 80% dos nós da era, à escolha do jogador (decidido a 2026-12-09; antes eram todos), a missão do meio da era e o capítulo final. Ao passar, o centro muda logo de aspeto; as casas mudam em proporção aos edifícios melhorados.
 
 ### Tribal
 
@@ -380,7 +386,7 @@ No início já existem a cabana do chefe, a cabana básica, o acampamento de col
 | Militar | Slings | Fundibulários | Campo de guerra |
 | Militar | Palisade | Paliçada e portão | Pedreira a funcionar |
 | Militar | Lookouts | Torre de vigia, posto de vigia | Paliçada |
-| Chave | Copper Lore | Abre o Bronze | Todas + missão do meio |
+| Chave | Copper Lore | Abre o Bronze | ~80% dos nós + missão do meio |
 
 ### Bronze
 
@@ -401,7 +407,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Chariots | Carros de guerra | Primeiro saque por mar |
 | Marítimo | Shipbuilding | Estaleiro (mais barcos) | Porto + 1 ataque por mar |
 | Marítimo | Navigation | Mais costa no mapa-mundo | 3 viagens |
-| Chave | Iron Lore | Abre o Ferro | Todas + missão do meio |
+| Chave | Iron Lore | Abre o Ferro | ~80% dos nós + missão do meio |
 
 ### Ferro
 
@@ -419,7 +425,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Stone Walls | Muralha de pedra, portões, torres | Stonemasonry |
 | Marítimo | Larger Ships | Barcos levam mais 1 grupo | Estaleiro |
 | Marítimo | Sea Trade | Rotas automáticas por mar | 5 trocas no mercado |
-| Chave | Engineering | Abre a Clássica | Todas + missão do meio |
+| Chave | Engineering | Abre a Clássica | ~80% dos nós + missão do meio |
 
 ### Clássica
 
@@ -436,7 +442,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Siege Engines | Balistas, aríetes, escadas | Engineering |
 | Marítimo | Galleys | Galeras de apoio | Estaleiro |
 | Marítimo | Lighthouse | Farol (vê raiders no mar mais cedo) | Porto |
-| Chave | Feudalism | Abre a Medieval | Todas + missão do meio |
+| Chave | Feudalism | Abre a Medieval | ~80% dos nós + missão do meio |
 
 ### Medieval
 
@@ -456,7 +462,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Trebuchets | Trabucos | Siege Engines |
 | Marítimo | Cogs | Navios de carga maiores | 3 rotas por mar |
 | Marítimo | Compass | Viagens mais rápidas | Farol |
-| Chave | Printing Press | Abre o Renascimento | Todas + missão do meio |
+| Chave | Printing Press | Abre o Renascimento | ~80% dos nós + missão do meio |
 
 ### Renascimento
 
@@ -475,7 +481,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Star Forts | Baluartes em estrela | Canhões |
 | Marítimo | Carracks | Naus armadas | Estaleiro + canhões |
 | Marítimo | Age of Discovery | Terras além-mar no mapa-mundo | Bússola + 2 naus |
-| Chave | Enlightenment | Abre os anos 1700 | Todas + missão do meio |
+| Chave | Enlightenment | Abre os anos 1700 | ~80% dos nós + missão do meio |
 
 ### Anos 1700
 
@@ -505,7 +511,7 @@ Os anos 1700 não têm tecnologia-chave: acabam com o capítulo final da campanh
 - **Crescimento**: chegam famílias quando há casa livre, comida a sobrar e moral acima de 50. Uma casa média ou alta só se ocupa se as necessidades do seu tier estiverem cumpridas. Com fome ou moral baixa, famílias vão-se embora, primeiro as das casas altas. Os soldados saem da população e voltam a ela; os mortos em batalha perdem-se. Sem nascimentos nem idades.
 - **Moral**: uma barra por tier, de 0 a 100. Vitórias, derrotas e impostos mexem nas três. Ricos descontentes saem e pagam menos; pobres descontentes trabalham pior e podem revoltar-se.
 - **Ouro**: a moeda é um contador à parte, que aparece no Bronze. Entra por comércio, saque, tributo e impostos (as casas altas pagam mais); sai em compras, manutenção do exército, melhorias e estradas de pedra. O nível de impostos mexe na moral.
-- **Armazém**: tem de ser construído; o número permitido sobe um pouco por era; não há limite de bens guardados. A comida estraga-se devagar (cerca de 10% por ano); um edifício de salga (era do Ferro) gasta sal e reduz a perda para cerca de 3%.
+- **Armazém**: tem de ser construído; o número permitido sobe um pouco por era; cada armazém tem um limite de bens, grande no início, que se aumenta com melhorias (decidido a 2026-12-09). A comida estraga-se devagar (cerca de 10% por ano); um edifício de salga (era do Ferro) gasta sal e reduz a perda para cerca de 3%.
 
 | Tier | Bens que consome (acumula) | Serviço |
 | --- | --- | --- |
