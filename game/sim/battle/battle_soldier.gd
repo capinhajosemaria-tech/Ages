@@ -43,8 +43,16 @@ var stuck := 0.0
 var path: Array[Vector2] = []
 var path_goal := Vector2.INF
 var path_time := -1.0
+## The foe this man is fighting man to man (weak); he keeps him while both stand within reach, so
+## blows are not spread thinly over a whole line (0.1.22). claimed: he holds a place on that foe this step.
+var foe_ref: WeakRef
+var claimed := false
 var unstick_until := -1.0
 var unstick_dir := Vector2.ZERO
+
+
+func foe() -> BattleSoldier:
+	return foe_ref.get_ref() as BattleSoldier if foe_ref != null else null
 
 
 func on_field() -> bool:

@@ -884,18 +884,21 @@ func _patch_holes(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGr
 	for f in foes:
 		if f.centroid().distance_to(_core) > _core_r - 2.0:
 			continue
-		var met := false
+		var met := sim.time - f.last_contact < 2.0
 		for g in mine:
 			if not g.is_ranged() and g.target_group == f and g.order == "attack":
 				met = true
+		# A foe already locked in a fight with one of our lines is no hole: splitting a post to meet it
+		# only threw away the line's strength (0.1.22).
 		if met:
 			continue
 		var plug: BattleGroup = null
 		for g in mine:
 			if g.ai_role == "reserve":
 				plug = g
-		if plug == null:
-			# Thin the quietest post: half of its men go.
+		if plug == null and float(sim.rules.get("ai_split_posts", 0)) > 0.0:
+			# Thin the quietest post: half of its men go. Off since 0.1.22: half-groups sent out of the
+			# line were cut down and left the post too thin (AI against AI, the defender lost on open ground).
 			var quiet: BattleGroup = null
 			var quiet_foes := INF
 			for g in mine:
@@ -971,12 +974,20 @@ func _think_defender(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -
 		_attack(sim, g, near)
 		g.ai_state = "strike"
 		return
+	var fighting := sim.time - g.last_contact < 3.0 or sim.time - g.last_hit < 2.0
 	if g.order == "move":
-		return
-	if g.anchor.distance_to(g.ai_post) > 3.0:
-		sim.order_move(g, g.ai_post, g.ai_post_face)
-		g.ai_state = "return"
-		return
+		if not fighting:
+			return
+		# Caught walking: stand and fight where we are, as a set line (0.1.22); back to the post later.
+	elif g.anchor.distance_to(g.ai_post) > 3.0:
+		if fighting:
+			# Shoved off the post in a fight: hold here; walking back while struck threw the line's
+			# bracing and its defence away (0.1.22). Go back once it is quiet.
+			pass
+		else:
+			sim.order_move(g, g.ai_post, g.ai_post_face)
+			g.ai_state = "return"
+			return
 	if g.stance != "defensive" or g.order != "hold":
 		sim.order_defend(g)
 	if sim.time - g.last_hit < 2.0 and not g.shield_wall and sim.can_use(g, "shield_wall") == "":
@@ -1094,7 +1105,9 @@ func _pick_ford(sim: BattleSim, g: BattleGroup) -> int:
 func _attack(sim: BattleSim, g: BattleGroup, target: BattleGroup) -> void:
 	if sim.can_use(g, "fury") == "" and g.anchor.distance_to(target.centroid()) < 12.0:
 		sim.use_ability(g, "fury")
-	if sim.can_use(g, "charge", target) == "":
+	# No charging into a line standing braced to meet it (it costs every charger a blow for nothing);
+	# charge what is walking, shooting or open from the side (0.1.22).
+	if sim.can_use(g, "charge", target) == "" and not sim.is_braced(target, g.anchor):
 		sim.use_ability(g, "charge", target)
 		return
 	if g.order != "attack" or g.target_group != target:
