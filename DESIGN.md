@@ -265,7 +265,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.
-- Os exércitos das cidades rivais vêm raramente e vão ao centro; dependem da diplomacia. Há 15 minutos de graça no início de cada era.
+- Os exércitos das cidades rivais vêm raramente e vão ao centro; dependem da diplomacia. Há 15 minutos de graça no início de cada era; a única exceção é a escaramuça guiada do início do jogo (ver Primeiros minutos).
 - Alvos no mapa-mundo: aldeias e acampamentos de raiders, cidades rivais com muralhas e ruínas com tesouro. Ao vencer uma cidade rival escolhe-se Sack (saque grande, inimizade longa) ou Tribute (pagamentos periódicos, a cidade fica vassala). Não há conquista nem anexação: o jogador tem só uma cidade.
 
 ## Mercado e diplomacia (decidido a 2026-12-08)
@@ -309,6 +309,17 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - **Tempo:** 1 ano de jogo = 5 minutos a 1× (substitui a proposta de 1 ano por minuto da secção Tempo). Velocidades ½×, 1×, 2×, 4× e pausa. Impostos, manutenção e crises contam-se por ano; a comida estraga 10% por ano (3% com casa de salga). Ao passar de era, o calendário salta gerações com uma cena de transição.
 - **Duração por era:** Tribal 1,5–2 h, Bronze 2,5–3 h, Iron 3 h, Classical 3,5 h, Medieval 4 h, Renaissance 4,5 h, 1700s 5 h. Total de cerca de 25–27 h; a primeira versão (eras 1–3) dura cerca de 7–8 h.
 - **Dificuldade:** Chieftain (fácil), King (normal) e Emperor (difícil), mais a opção ironman em qualquer nível. Muda a frequência e a força dos raiders, a agressividade dos rivais, a inteligência da IA em batalha, os preços do mercado e a frequência das crises. Não muda a produção nem os custos de construção. No fácil as missões perdidas repetem-se logo.
+
+**Primeiros minutos (decidido a 2026-12-09)**
+
+Nos primeiros 10 minutos o jogador tem de perceber o que fazer, porque importa e como sabe que está a correr bem.
+
+- **Cena de abertura** de 20–30 segundos: a tribo exilada chega à costa, expulsa pelo povo que será o grande rival.
+- **Um objetivo de cada vez no ecrã** durante o Tribal, tirado dos requisitos da árvore (por exemplo: o batedor encontra pedra, construir a pedreira, chegar às 15 pessoas).
+- **Escaramuça guiada aos 5–8 minutos**: um grupo pequeno (batedores rivais ou lobos) ataca o acampamento de coletores e abre uma batalha curta e fácil. Mostra o combate cedo; é exceção aos 15 minutos de graça.
+- **Sistemas revelados aos poucos**: barras de moral, éditos e ouro só aparecem quando passam a contar.
+- **Pequenas vitórias à vista**: o nevoeiro a abrir, a primeira obra a acabar, a primeira carroça a chegar ao depósito.
+- **Teste silencioso**: quando houver cidade jogável, alguém joga 15 minutos sem ajuda e anota-se onde hesita.
 
 ## Religião, política, música e nome (decidido a 2026-12-08)
 
@@ -357,6 +368,12 @@ Nos anos 1700 o exército principal depende de dois bens comprados (enxofre para
 - Sem limite de construção: minas e campos longe da cidade ligam-se por estradas e podem crescer até outposts de produção. Cada outpost tem um depósito próprio e carroças levam os bens pelas estradas. Casas no outpost são opcionais; sem elas os trabalhadores vêm da vila e produzem menos (decidido a 2026-12-08).
 - As secções de muralha, as torres e as portas constroem-se na cidade e definem o mapa de cerco.
 
+**Valor dos bens, sumidouros e gargalos (decidido a 2026-12-09)**
+
+- **Valor-base**: cada bem tem um valor nos dados, mesmo no Tribal, onde o jogador não vê ouro. Preços, saque, tributo e custos saem desse valor. Um bem transformado vale mais do que a soma dos ingredientes, para premiar cadeias longas.
+- **Sumidouros de ouro**: para o ouro não perder sentido no fim do jogo, há manutenção pequena dos edifícios grandes, monumentos caros que mudam a cara da cidade e um limite de bens por armazém (grande no início, aumenta com melhorias).
+- **Gargalos visíveis**: cada edifício diz porque está parado (falta matéria-prima, trabalhadores, estrada ou carroças) e há um resumo anual de produção contra consumo e de onde vem e vai o ouro. Feito de forma simples no primeiro protótipo da cidade; o detalhe afina-se depois.
+
 **Pressão (substitui o inverno)**
 
 Sem inverno, a tensão tem de vir de outro lado. Proposta:
@@ -368,10 +385,10 @@ Sem inverno, a tensão tem de vir de outro lado. Proposta:
 
 ## Árvore tecnológica (decidido a 2026-12-08)
 
-- **Pesquisa** num edifício próprio, que muda com as eras (fogueira dos anciãos, escribas, biblioteca, academia, sociedade científica). Só custa tempo; o papel acelera a partir da Medieval.
+- **Pesquisa** num edifício próprio, que muda com as eras (fogueira dos anciãos, escribas, biblioteca, academia, sociedade científica). Custa tempo e um pouco de ouro ou de bens (no Tribal, só bens), para competir com o exército (decidido a 2026-12-09); o papel acelera a partir da Medieval.
 - **No jogo** a árvore é um gráfico de ramos que mostra a progressão; cada nó tem o nome da tecnologia e o edifício ou receita que desbloqueia. Ramos: Comida, Recursos, Cidade, Militar e Marítimo (este a partir do Bronze).
 - **Cada nó tem um requisito da cidade** (ter uma mina a funcionar, um número de casas), para a árvore pedir que se jogue e não só que se espere.
-- **Passar de era** exige pesquisar todos os nós da era, a missão do meio da era e o capítulo final. Ao passar, o centro muda logo de aspeto; as casas mudam em proporção aos edifícios melhorados.
+- **Passar de era** exige pesquisar cerca de 80% dos nós da era, à escolha do jogador (decidido a 2026-12-09; antes eram todos), a missão do meio da era e o capítulo final. Ao passar, o centro muda logo de aspeto; as casas mudam em proporção aos edifícios melhorados.
 
 ### Tribal
 
@@ -387,7 +404,7 @@ No início já existem a cabana do chefe, a cabana básica, o acampamento de col
 | Militar | Slings | Fundibulários | Campo de guerra |
 | Militar | Palisade | Paliçada e portão | Pedreira a funcionar |
 | Militar | Lookouts | Torre de vigia, posto de vigia | Paliçada |
-| Chave | Copper Lore | Abre o Bronze | Todas + missão do meio |
+| Chave | Copper Lore | Abre o Bronze | ~80% dos nós + missão do meio |
 
 ### Bronze
 
@@ -408,7 +425,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Chariots | Carros de guerra | Primeiro saque por mar |
 | Marítimo | Shipbuilding | Estaleiro (mais barcos) | Porto + 1 ataque por mar |
 | Marítimo | Navigation | Mais costa no mapa-mundo | 3 viagens |
-| Chave | Iron Lore | Abre o Ferro | Todas + missão do meio |
+| Chave | Iron Lore | Abre o Ferro | ~80% dos nós + missão do meio |
 
 ### Ferro
 
@@ -426,7 +443,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Stone Walls | Muralha de pedra, portões, torres | Stonemasonry |
 | Marítimo | Larger Ships | Barcos levam mais 1 grupo | Estaleiro |
 | Marítimo | Sea Trade | Rotas automáticas por mar | 5 trocas no mercado |
-| Chave | Engineering | Abre a Clássica | Todas + missão do meio |
+| Chave | Engineering | Abre a Clássica | ~80% dos nós + missão do meio |
 
 ### Clássica
 
@@ -443,7 +460,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Siege Engines | Balistas, aríetes, escadas | Engineering |
 | Marítimo | Galleys | Galeras de apoio | Estaleiro |
 | Marítimo | Lighthouse | Farol (vê raiders no mar mais cedo) | Porto |
-| Chave | Feudalism | Abre a Medieval | Todas + missão do meio |
+| Chave | Feudalism | Abre a Medieval | ~80% dos nós + missão do meio |
 
 ### Medieval
 
@@ -463,7 +480,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Trebuchets | Trabucos | Siege Engines |
 | Marítimo | Cogs | Navios de carga maiores | 3 rotas por mar |
 | Marítimo | Compass | Viagens mais rápidas | Farol |
-| Chave | Printing Press | Abre o Renascimento | Todas + missão do meio |
+| Chave | Printing Press | Abre o Renascimento | ~80% dos nós + missão do meio |
 
 ### Renascimento
 
@@ -482,7 +499,7 @@ Ao entrar: porto, primeiro barco, mapa-mundo e ouro.
 | Militar | Star Forts | Baluartes em estrela | Canhões |
 | Marítimo | Carracks | Naus armadas | Estaleiro + canhões |
 | Marítimo | Age of Discovery | Terras além-mar no mapa-mundo | Bússola + 2 naus |
-| Chave | Enlightenment | Abre os anos 1700 | Todas + missão do meio |
+| Chave | Enlightenment | Abre os anos 1700 | ~80% dos nós + missão do meio |
 
 ### Anos 1700
 
@@ -512,7 +529,7 @@ Os anos 1700 não têm tecnologia-chave: acabam com o capítulo final da campanh
 - **Crescimento**: chegam famílias quando há casa livre, comida a sobrar e moral acima de 50. Uma casa média ou alta só se ocupa se as necessidades do seu tier estiverem cumpridas. Com fome ou moral baixa, famílias vão-se embora, primeiro as das casas altas. Os soldados saem da população e voltam a ela; os mortos em batalha perdem-se. Sem nascimentos nem idades.
 - **Moral**: uma barra por tier, de 0 a 100. Vitórias, derrotas e impostos mexem nas três. Ricos descontentes saem e pagam menos; pobres descontentes trabalham pior e podem revoltar-se.
 - **Ouro**: a moeda é um contador à parte, que aparece no Bronze. Entra por comércio, saque, tributo e impostos (as casas altas pagam mais); sai em compras, manutenção do exército, melhorias e estradas de pedra. O nível de impostos mexe na moral.
-- **Armazém**: tem de ser construído; o número permitido sobe um pouco por era; não há limite de bens guardados. A comida estraga-se devagar (cerca de 10% por ano); um edifício de salga (era do Ferro) gasta sal e reduz a perda para cerca de 3%.
+- **Armazém**: tem de ser construído; o número permitido sobe um pouco por era; cada armazém tem um limite de bens, grande no início, que se aumenta com melhorias (decidido a 2026-12-09). A comida estraga-se devagar (cerca de 10% por ano); um edifício de salga (era do Ferro) gasta sal e reduz a perda para cerca de 3%.
 
 | Tier | Bens que consome (acumula) | Serviço |
 | --- | --- | --- |
