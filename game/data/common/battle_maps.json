@@ -35,6 +35,13 @@
       "mode": "attack",
       "file": "common/maps/river_crossing.json",
       "text": "The enemy holds a low ridge behind a deep river. One narrow bridge in the west, one wide ford in the east."
+    },
+    {
+      "id": "siege",
+      "name": "Siege",
+      "mode": "attack",
+      "file": "common/maps/siege.json",
+      "text": "A walled fort with five towers on a broad rise, ringed by woods. The gate is shut: siege rules (rams, breaking the gate, fighting on the walls) come later, so for now nobody gets in."
     }
   ]
 }

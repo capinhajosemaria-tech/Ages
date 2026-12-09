@@ -48,6 +48,10 @@ var path_time := -1.0
 var foe_ref: WeakRef
 var claimed := false
 var unstick_until := -1.0
+## Walking velocity (0.1.23, zé: groups should flow like water, not shake as a blob). Men speed up
+## and slow down instead of jumping between steps; vel_step is the sim step it was last set in.
+var vel := Vector2.ZERO
+var vel_step := -10
 var unstick_dir := Vector2.ZERO
 
 

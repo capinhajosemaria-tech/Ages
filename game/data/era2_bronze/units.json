@@ -1,13 +1,13 @@
 {
-  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Combat prototype round 7 (2026-12-08): Archers 26 m and Hunters 20 m to match the tribal ranges; abilities added so they can be tried on the setup screen.",
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Combat prototype round 7 (2026-12-08): Archers 26 m and Hunters 20 m to match the tribal ranges; abilities added so they can be tried on the setup screen. 0.1.23 (zé): blows kill in 3-4 (axes ~3), arrows in 2-3; melee_damage for missile troops hand to hand.",
   "units": [
     {
       "id": "bronze_spearman",
       "name": "Bronze Spearmen",
       "role": "infantry",
       "hp": 115,
-      "damage": 14,
-      "attack_time": 1.2,
+      "damage": 36,
+      "attack_time": 1.6,
       "range": 1.9,
       "speed": 3.0,
       "morale": 62,
@@ -42,8 +42,8 @@
       "name": "Archers",
       "role": "ranged",
       "hp": 75,
-      "damage": 10,
-      "attack_time": 2.0,
+      "damage": 48,
+      "attack_time": 2.2,
       "range": 26,
       "speed": 3.2,
       "morale": 48,
@@ -69,15 +69,17 @@
           "rank": "veteran",
           "key": "V"
         }
-      ]
+      ],
+      "melee_damage": 17,
+      "melee_attack_time": 1.6
     },
     {
       "id": "axeman",
       "name": "Axemen",
       "role": "infantry",
       "hp": 105,
-      "damage": 18,
-      "attack_time": 1.4,
+      "damage": 44,
+      "attack_time": 1.8,
       "range": 1.6,
       "speed": 3.2,
       "morale": 58,
@@ -109,8 +111,8 @@
       "name": "Chariots",
       "role": "cavalry",
       "hp": 140,
-      "damage": 16,
-      "attack_time": 1.6,
+      "damage": 40,
+      "attack_time": 1.8,
       "range": 1.8,
       "speed": 7.0,
       "morale": 60,
@@ -143,7 +145,7 @@
       "name": "Hunters",
       "role": "ranged",
       "hp": 75,
-      "damage": 10,
+      "damage": 46,
       "attack_time": 2.4,
       "range": 20,
       "speed": 3.4,
@@ -172,7 +174,9 @@
           "key": "V"
         }
       ],
-      "forest_expert": true
+      "forest_expert": true,
+      "melee_damage": 16,
+      "melee_attack_time": 1.6
     }
   ]
 }

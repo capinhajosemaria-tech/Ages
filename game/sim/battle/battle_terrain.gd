@@ -44,6 +44,8 @@ var valleys: Array[Dictionary] = []
 var max_slope := 1.1
 ## Routes take a straight shortcut only over ground gentler than this.
 var route_steep := 0.5
+## Nav cost of steep ground: (1 / climb_mult) to this power (2 until 0.1.23; 3 keeps the AI off valley walls).
+var climb_power := 3.0
 ## Cliffs (too steep) on the cache grid, and the nav grid for routing.
 var _steep := PackedByteArray()
 ## Slope on the cache grid (river banks left at 0: the river rules handle them).
@@ -84,7 +86,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 			t.fords.append(bb)
 	for o: Dictionary in map.get("obstacles", []):
 		match String(o.get("type", "rock")):
-			"wall", "palisade":
+			"wall", "palisade", "stone_wall", "gate":
 				t.walls.append(o)
 			"hut":
 				t.huts.append(o)
@@ -110,6 +112,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t.climb_to = float(rules.get("climb_to", 2.2))
 	t.climb_min = float(rules.get("climb_min", 0.15))
 	t.route_steep = float(rules.get("route_steep", 0.5))
+	t.climb_power = float(rules.get("route_climb_power", 3.0))
 	t._build_cache()
 	t._smooth_cache(int(rules.get("terrain_smooth_passes", 2)))
 	t._build_steep()
@@ -399,7 +402,7 @@ func _build_nav() -> void:
 			if ok:
 				# Routes prefer level ground and climb only when it saves a lot of walking.
 				# Squared, so a long walk on the flat beats a short climb (zé, 2026-12-08).
-				_nav.set_point_weight_scale(Vector2i(ix, iz), pow(1.0 / climb_mult(c), 2.0))
+				_nav.set_point_weight_scale(Vector2i(ix, iz), pow(1.0 / climb_mult(c), climb_power))
 	# Cells along an edge (water, cliff, wall) cost more, so routes keep to the middle of a pass or a
 	# bridge approach instead of scraping along its side, where a formation's outer men snag (0.1.22).
 	var edge := PackedByteArray()
@@ -666,6 +669,19 @@ func wide_line(a: Vector2, b: Vector2, clearance: float) -> bool:
 		if not walkable(q + n * clearance) or not walkable(q - n * clearance):
 			return false
 	return true
+
+
+func route_steepness(from: Vector2, to: Vector2) -> float:
+	## The steepest slope on the way from -> to (sampled every metre and a half along the route).
+	var worst := slope_at(to)
+	var cur := from
+	for p in route(from, to, 1.0):
+		var d := cur.distance_to(p)
+		var n := maxi(1, int(d / 1.5))
+		for i in range(1, n + 1):
+			worst = maxf(worst, slope_at(cur.lerp(p, float(i) / n)))
+		cur = p
+	return worst
 
 
 func route(from: Vector2, to: Vector2, clearance := 0.0) -> Array[Vector2]:

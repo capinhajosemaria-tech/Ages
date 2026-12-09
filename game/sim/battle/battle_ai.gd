@@ -162,15 +162,19 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 	var charge_r := float(sim.rules.get("ai_charge_range", 24))
 	match plan:
 		"march":
-			if dist <= skirmish_r and style != "aggressive" and ratio < float(sim.rules.get("ai_overwhelm_ratio", 2.5)):
+			# zé 0.1.23: the line stops 6-15 m from the enemy (ai_halt_max), or a little further out if
+			# that keeps it just outside the enemy's missile range (up to skirmish_r); then attacks.
+			var halt_here := dist <= float(sim.rules.get("ai_halt_max", 15)) \
+				or (dist <= skirmish_r and _missile_margin(sim, front, foes) <= float(sim.rules.get("ai_halt_margin", 2)))
+			if halt_here and style != "aggressive" and ratio < float(sim.rules.get("ai_overwhelm_ratio", 2.5)):
 				plan = "halt"
 				plan_since = sim.time
 				_halt_dist = dist
-			elif dist <= charge_r or (melee.is_empty() and reserve == null):
+			elif (style == "aggressive" and dist <= charge_r) or (melee.is_empty() and reserve == null):
 				plan = "engage"
 				plan_since = sim.time
 		"halt":
-			var wait := float(sim.rules.get("ai_halt_time", 14)) * (2.0 if style == "cautious" else 1.0)
+			var wait := float(sim.rules.get("ai_halt_time", 4)) * (2.0 if style == "cautious" else 1.0)
 			if shooters.is_empty():
 				wait = minf(wait, 4.0)
 			if sim.time - plan_since > wait or dist < _halt_dist - 8.0:
@@ -218,8 +222,23 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 				_think_shooter(sim, g, foes)
 		"engage":
 			var pairs := _assign_targets(sim, melee, foes, mid)
+			var held := _second_wave(sim, melee, plan_since)
 			for g in melee:
 				if g.ai_role == "detach":
+					continue
+				if held.has(g):
+					# Second wave: stand in line facing the enemy while the first wave goes in; fight
+					# whoever comes at it, go in once released (_second_wave).
+					if not exposed.is_empty():
+						var bait := _nearest(exposed, g.anchor, false)
+						if bait.centroid().distance_to(g.anchor) < float(sim.rules.get("ai_punish_range", 35)) * 0.5:
+							_attack(sim, g, bait)
+							g.ai_state = "punish"
+							continue
+					if g.order != "hold" and g.order != "attack":
+						sim.order_hold(g)
+						g.desired_facing = (target.centroid() - g.anchor).normalized()
+					g.ai_state = "second_wave"
 					continue
 				var job: Array = pairs.get(g, [])
 				if job.is_empty():
@@ -240,6 +259,49 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 				_think_reserve(sim, reserve, melee, foes, mid, target)
 			for g in shooters:
 				_think_shooter(sim, g, foes)
+
+
+var _wave1: Dictionary = {}
+var _wave_since := -1.0
+var _wave_released := false
+
+
+func _second_wave(sim: BattleSim, melee: Array[BattleGroup], since: float) -> Dictionary:
+	## zé 0.1.23: the first wave (or everyone, in a small army or an aggressive one) charges; the rest
+	## hold until ai_second_wave_time s have passed, the first wave is badly hurt, or none is left.
+	## Returns the groups still held back.
+	var held := {}
+	if style == "aggressive" or _wave_released or melee.size() <= int(sim.rules.get("ai_wave_all_upto", 2)):
+		return held
+	if _wave_since != since:
+		_wave_since = since
+		_wave1.clear()
+		var right := Vector2.ZERO
+		var c := Vector2.ZERO
+		for g in melee:
+			c += g.anchor
+		c /= melee.size()
+		var fdir := -sim.edge_dir(team)
+		right = Vector2(-fdir.y, fdir.x)
+		var sorted := melee.duplicate()
+		sorted.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool:
+			return absf((a.anchor - c).dot(right)) < absf((b.anchor - c).dot(right)))
+		for i in ceili(melee.size() / 2.0):
+			_wave1[sorted[i].id] = true
+	var alive := 0
+	var start := 0
+	for g in melee:
+		if _wave1.has(g.id):
+			alive += g.alive_count()
+			start += g.start_size
+	if sim.time - since > float(sim.rules.get("ai_second_wave_time", 10)) or alive == 0 \
+			or alive < start * float(sim.rules.get("ai_second_wave_losses", 0.7)):
+		_wave_released = true
+		return held
+	for g in melee:
+		if not _wave1.has(g.id):
+			held[g] = true
+	return held
 
 
 func _assign_targets(sim: BattleSim, melee: Array[BattleGroup], foes: Array[BattleGroup], mid: Vector2) -> Dictionary:
@@ -363,7 +425,7 @@ func _march(sim: BattleSim, melee: Array[BattleGroup], shooters: Array[BattleGro
 		slow0 = minf(slow0, float(g.unit.get("speed", 3)) * float(sim.rules.get("walk_mult", 0.6)))
 	if reserve != null:
 		slow0 = minf(slow0, float(reserve.unit.get("speed", 3)) * float(sim.rules.get("walk_mult", 0.6)))
-	var pace0 := slow0 * float(sim.rules.get("ai_march_pace", 0.75))
+	var pace0 := slow0 * (float(sim.rules.get("ai_march_pace_aggressive", 1.0)) if style == "aggressive" else float(sim.rules.get("ai_march_pace", 0.75)))
 	if _ref == Vector2.INF or sim.time - _ref_t > 5.0:
 		_ref = front
 		_ref_t = sim.time
@@ -385,6 +447,7 @@ func _march(sim: BattleSim, melee: Array[BattleGroup], shooters: Array[BattleGro
 	_ref_dir = dir
 	var right := Vector2(-dir.y, dir.x)
 	var gap := float(sim.rules.get("ai_march_gap", 2.5))
+	_match_width(sim, melee, right, gap)
 	var need := 0.0
 	for g in melee:
 		need += _line_w(sim, g) + gap
@@ -399,7 +462,7 @@ func _march(sim: BattleSim, melee: Array[BattleGroup], shooters: Array[BattleGro
 	var slow := INF
 	for g in all:
 		slow = minf(slow, float(g.unit.get("speed", 3)) * float(sim.rules.get("walk_mult", 0.6)))
-	var pace := slow * float(sim.rules.get("ai_march_pace", 0.75))
+	var pace := slow * (float(sim.rules.get("ai_march_pace_aggressive", 1.0)) if style == "aggressive" else float(sim.rules.get("ai_march_pace", 0.75)))
 	melee.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.anchor.dot(right) < b.anchor.dot(right))
 	shooters.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.anchor.dot(right) < b.anchor.dot(right))
 	var behind := float(sim.rules.get("ai_ranged_behind", 10))
@@ -423,7 +486,8 @@ func _march(sim: BattleSim, melee: Array[BattleGroup], shooters: Array[BattleGro
 			x += w + gap
 		var n := shooters.size()
 		for i in n:
-			marks.append(p - dir * behind + right * ((i - (n - 1) * 0.5) * 10.0))
+			# Aggressive: missile troops come on behind and spread wide to shoot from many sides.
+			marks.append(p - dir * behind + right * ((i - (n - 1) * 0.5) * (18.0 if style == "aggressive" else 10.0)))
 			order.append(shooters[i])
 		if reserve != null:
 			marks.append(p - dir * behind * 1.6)
@@ -445,6 +509,31 @@ func _march(sim: BattleSim, melee: Array[BattleGroup], shooters: Array[BattleGro
 		if g.order != "move" or g.waypoints.is_empty() or g.waypoints.back().distance_to(mark) > 1.5:
 			sim.order_move(g, mark, dir)
 		g.ai_state = "column" if column else "march"
+
+
+func _match_width(sim: BattleSim, melee: Array[BattleGroup], right: Vector2, gap: float) -> void:
+	## zé 0.1.23: the AI's melee line is as wide as the enemy's front (its melee men, measured across
+	## our line of march), split between our groups by size; the column logic still narrows it.
+	var lo := INF
+	var hi := -INF
+	for f in sim.groups:
+		if f.team == team or not f.can_fight() or f.is_ranged() or sim.is_hidden(f):
+			continue
+		for s in f.soldiers:
+			if s.on_field():
+				var x := s.pos.dot(right)
+				lo = minf(lo, x)
+				hi = maxf(hi, x)
+	if hi <= lo or melee.is_empty():
+		return
+	var spacing := float(sim.rules.get("spacing", 1.4))
+	var total := 0
+	for g in melee:
+		total += g.alive_count()
+	var width := maxf(hi - lo - gap * (melee.size() - 1), spacing * 3.0)
+	for g in melee:
+		var n := g.alive_count()
+		g.files = clampi(int(round(width * n / float(total) / spacing)) + 1, mini(3, n), n)
 
 
 func _walkable_near(t: BattleTerrain, p: Vector2, from: Vector2) -> Vector2:
@@ -653,7 +742,7 @@ func _better_ground(sim: BattleSim, at: Vector2, foes: Array[BattleGroup]) -> Ve
 		for side in range(-3, 4):
 			var p := at + dir * (k * 5.0) + Vector2(-dir.y, dir.x) * side * 6.0
 			p = t.clamp_to_map(p, 6.0)
-			if not t.walkable(p) or not t.reachable(at, p) or p.distance_to(fc) < 25.0:
+			if not t.walkable(p) or not t.reachable(at, p) or p.distance_to(fc) < 25.0 or _too_steep(sim, at, p):
 				continue
 			var score := t.height(p) * 1.5 + minf(t.half() - absf(p.y), 40.0) * 0.4 - absf(float(side)) * 0.5
 			if score > best_score:
@@ -753,7 +842,7 @@ func _shooter_spot(sim: BattleSim, g: BattleGroup, e: Dictionary, taken: Array[V
 	while back <= reach * 0.75:
 		for side in range(-16, 17, 4):
 			var p := at - out * back + right * float(side)
-			if not t.walkable(p) or not t.reachable(p, _core) or p.distance_to(at) > reach * 0.8:
+			if not t.walkable(p) or not t.reachable(p, _core) or p.distance_to(at) > reach * 0.8 or _too_steep(sim, g.anchor, p):
 				continue
 			var clash := false
 			for q in taken:
@@ -1042,6 +1131,8 @@ func _firing_spot(sim: BattleSim, g: BattleGroup, target: BattleGroup, dist: flo
 	if dir == Vector2.ZERO:
 		dir = sim.edge_dir(team)
 	# Read the ground: of the spots at this distance on our side, take the highest one we can walk to.
+	if style == "aggressive":
+		dir = dir.rotated(deg_to_rad(float((g.id % 3) - 1) * 35.0))  # scattered round the target
 	var best := tc + dir * dist
 	var best_score := -INF
 	for deg in [0.0, -20.0, 20.0, -40.0, 40.0]:
@@ -1050,7 +1141,7 @@ func _firing_spot(sim: BattleSim, g: BattleGroup, target: BattleGroup, dist: flo
 			# Shoot across the water instead of wading over.
 			p.y = t.river_z + t.bank_side(g.anchor) * (t.river_hw + 1.5)
 		p = t.out_of_deep(t.clamp_to_map(p, 3.0), g.anchor)
-		if not t.reachable(g.anchor, p):
+		if not t.reachable(g.anchor, p) or _too_steep(sim, g.anchor, p):
 			continue
 		var score := t.height(p) - absf(deg) * 0.05
 		if score > best_score:
@@ -1112,6 +1203,22 @@ func _attack(sim: BattleSim, g: BattleGroup, target: BattleGroup) -> void:
 		return
 	if g.order != "attack" or g.target_group != target:
 		sim.order_attack(g, target)
+
+
+func _too_steep(sim: BattleSim, from: Vector2, to: Vector2) -> bool:
+	## A spot on a steep slope, or reached only over one (zé 0.1.23: the AI climbed the valley walls).
+	var t := sim.terrain
+	var lim := float(sim.rules.get("ai_max_climb", 0.7))
+	return t.slope_at(to) > t.route_steep or t.route_steepness(from, to) > lim
+
+
+func _missile_margin(sim: BattleSim, at: Vector2, foes: Array[BattleGroup]) -> float:
+	## How far "at" is outside the range of the nearest enemy missile group (negative: inside it).
+	var m := INF
+	for f in foes:
+		if f.is_ranged():
+			m = minf(m, f.centroid().distance_to(at) - float(f.unit.get("range", 20)))
+	return m
 
 
 func _nearest(groups: Array[BattleGroup], at: Vector2, melee_only: bool) -> BattleGroup:

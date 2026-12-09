@@ -74,7 +74,14 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Crowd control and formations like Total War: squeeze through bridges and gaps, about face on the spot, close ranks after a fight, friendly groups slide apart, smooth pace on the march (zé, 0.1.22)
 - [x] Better pathing: group routes keep to the middle of passes and keep room at corners (0.1.22)
 - [x] Balance attacker and defender (zé asked for batch simulations): tools/balance_batch.gd; two biases fixed (first blow, spread blows), stand bonus and Defend retuned (0.1.22)
-- [ ] José plays 0.1.22: do formations look right on the bridge and after a fight? Is holding the bridge still the right answer?
+- [x] José played 0.1.22 (2026-12-09): AI formation better; wants deadlier blows, better ranged, fluid group movement, simpler orders, a set AI plan
+- [x] Damage model: kills in 3–4 blows / 2–3 arrows, block and critical, ranged melee at half, infinite ammo, Shield Wall 90% vs missiles and breaks on moving (0.1.23)
+- [x] Orders: Advance, Retreat 12 m, Encircle, Hold, idle behaviour (melee 3 m, ranged in range), no Rank button (0.1.23)
+- [x] Fluid group movement (per-man velocity, soft crowd pressure, tools/motion_probe.gd) (0.1.23)
+- [x] AI attack plan from zé's spec: halt 6–15 m, first wave charges, second wave; aggressive style; no steep valley walls (0.1.23)
+- [x] One fixed cursor; First Blood scenario; combat mix of the theme (0.1.23)
+- [ ] Next round: zé's 5 simulator maps replace the scenarios (sketch: project files design/mapas/mapas-simulador-zé-2026-12-09.jpg): First Blood (S, attack, river + bridge), Vale Defense (S, defend, valley corridor), Over the River (M, attack, 2 bridges), War (L, either side), Siege (L, attack, fort on high ground, towers, gate; simple first version)
+- [ ] José plays 0.1.23: battle length and how strong missile troops are with infinite ammo; does Encircle look right?
 - [ ] Defending AI on open ground (found by the batch, for the AI round): it puts only two groups in line and keeps a reserve behind, so a wider attacking line flanks it; it should form a line as wide as the enemy's when there is no narrow place to hold. Attacking AI: marches three melee groups abreast into a wider line with missile troops on its wings.
 
 ## M2 Style tests (can run alongside M1)

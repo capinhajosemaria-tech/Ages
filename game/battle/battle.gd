@@ -222,8 +222,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_ability_key("G")
 			KEY_V:
 				_on_ability_key("V")
-			KEY_K:
-				_on_order("rank")
 			KEY_Z:
 				_on_order("advance" if not selected_soldiers.is_empty() else "advance_all")
 			KEY_A:
@@ -379,7 +377,7 @@ func _on_banner(g: BattleGroup, add: bool) -> void:
 	elif not selected_soldiers.is_empty():
 		if _armed_key == "FLANK":
 			for mine in _commit_selection():
-				sim.order_flank(mine, g)
+				sim.order_encircle(mine, g)
 			_armed_key = ""
 			return
 		if _armed_key != "":
@@ -484,7 +482,7 @@ func _on_order(o: String) -> void:
 				sim.order_defend(g)
 		"retreat":
 			for g in _commit_selection():
-				sim.order_retreat(g)
+				sim.order_fall_back(g)
 		"line", "column":
 			_draw_mode = o
 			_draw_from = null
@@ -500,10 +498,6 @@ func _on_order(o: String) -> void:
 		"split":
 			for g in _commit_selection():
 				sim.split_group(g)
-		"rank":
-			for g in _commit_selection():
-				sim.set_rank(g, RANKS[(RANKS.find(g.rank) + 1) % RANKS.size()])
-				_hud.rebuild_group(g)
 
 
 # --- Drawing a line or column: first click, guide line, second click ----------
@@ -524,17 +518,18 @@ func _draw_click(p: Variant) -> void:
 
 
 func _toggle_advance(gs: Array[BattleGroup]) -> void:
-	## Z: start a slow advance in formation, or halt it if any of them is already advancing.
+	## Z (zé 0.1.23): each group marches on the nearest enemy and attacks it.
 	if sim.phase == "deploy":
 		_hud.flash("Start the battle first")
 		return
+	var any := false
 	for g in gs:
-		if g.order == "advance":
-			sim.order_stop(gs)
-			_hud.flash("Halt!")
-			return
-	sim.order_advance(gs, _foe_centre())
-	_hud.flash("Advance!")
+		var foe := sim.nearest_foe(g)
+		if foe != null:
+			sim.order_attack(g, foe)
+			any = true
+	if any:
+		_hud.flash("Advance!")
 
 
 func _cancel_draw() -> void:
@@ -893,6 +888,9 @@ func _build_features() -> void:
 	for r: Dictionary in t.rocks:
 		var c := Vector2(r["x"], r["z"])
 		var rad := float(r.get("r", 2.0))
+		if String(r.get("type", "rock")) == "tower":
+			_build_tower(c, rad)
+			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(c.x * 13.0 + c.y * 7.0)
 		var pieces := 3 + int(rad)
@@ -915,7 +913,11 @@ func _build_features() -> void:
 	for w: Dictionary in t.walls:
 		var pts: Array = w["points"]
 		var palisade := String(w.get("type", "wall")) == "palisade"
+		var kind := String(w.get("type", "wall"))
 		var th := float(w.get("thick", 0.9))
+		if kind in ["stone_wall", "gate"]:
+			_build_fort_wall(pts, th, kind == "gate")
+			continue
 		for i in pts.size() - 1:
 			var a := Vector2(pts[i][0], pts[i][1])
 			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
@@ -955,7 +957,7 @@ func _build_features() -> void:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(w, 2.2, d)
 		body.mesh = bm
-		body.material_override = daub
+		body.material_override = _mat("fort_stone", Color(0.52, 0.49, 0.44)) if hut.get("stone", false) else daub
 		body.position.y = 0.9
 		node.add_child(body)
 		var roof := MeshInstance3D.new()
@@ -965,6 +967,79 @@ func _build_features() -> void:
 		roof.material_override = thatch
 		roof.position.y = 2.0 + 0.85
 		node.add_child(roof)
+
+
+func _build_fort_wall(pts: Array, th: float, gate: bool) -> void:
+	## A fort's curtain wall (4.5 m of dressed stone with merlons) or its shut gate (two oak leaves
+	## under a stone lintel). Siege map, 0.1.23.
+	var t := sim.terrain
+	var stone := _mat("fort_stone", Color(0.52, 0.49, 0.44))
+	var stone_dark := _mat("fort_stone_dark", Color(0.42, 0.39, 0.35))
+	var oak := _mat("gate_oak", Color(0.36, 0.24, 0.14))
+	for i in pts.size() - 1:
+		var a := Vector2(pts[i][0], pts[i][1])
+		var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+		var len := a.distance_to(b)
+		var m := (a + b) * 0.5
+		var base := minf(t.ground_height(a), t.ground_height(b)) - 0.3
+		var rot := atan2(b.x - a.x, b.y - a.y)
+		var h := 4.5
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(th, h if not gate else 3.6, len + (0.1 if not gate else 0.0))
+		mi.mesh = bm
+		mi.material_override = oak if gate else stone
+		mi.position = Vector3(m.x, base + bm.size.y * 0.5, m.y)
+		mi.rotation.y = rot
+		_world.add_child(mi)
+		if gate:
+			var lintel := MeshInstance3D.new()
+			var lm := BoxMesh.new()
+			lm.size = Vector3(th + 0.6, 1.0, len + 1.0)
+			lintel.mesh = lm
+			lintel.material_override = stone_dark
+			lintel.position = Vector3(m.x, base + 3.6 + 0.5, m.y)
+			lintel.rotation.y = rot
+			_world.add_child(lintel)
+			continue
+		var merlons := maxi(1, int(len / 1.6))
+		for k in merlons:
+			var q := a.lerp(b, (k + 0.5) / merlons)
+			var me := MeshInstance3D.new()
+			var mb := BoxMesh.new()
+			mb.size = Vector3(th * 0.9, 0.7, 0.8)
+			me.mesh = mb
+			me.material_override = stone_dark
+			me.position = Vector3(q.x, base + h + 0.35, q.y)
+			me.rotation.y = rot
+			_world.add_child(me)
+
+
+func _build_tower(c: Vector2, rad: float) -> void:
+	## A round stone tower with a ring of merlons (Siege map, 0.1.23).
+	var t := sim.terrain
+	var base := t.ground_height(c) - 0.3
+	var body := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = rad * 0.92
+	cy.bottom_radius = rad
+	cy.height = 7.0
+	cy.radial_segments = 10
+	body.mesh = cy
+	body.material_override = _mat("fort_stone", Color(0.52, 0.49, 0.44))
+	body.position = Vector3(c.x, base + 3.5, c.y)
+	_world.add_child(body)
+	for k in 10:
+		var a := k * TAU / 10.0
+		var q := c + Vector2.from_angle(a) * rad * 0.85
+		var me := MeshInstance3D.new()
+		var mb := BoxMesh.new()
+		mb.size = Vector3(0.9, 0.8, 0.9)
+		me.mesh = mb
+		me.material_override = _mat("fort_stone_dark", Color(0.42, 0.39, 0.35))
+		me.position = Vector3(q.x, base + 7.4, q.y)
+		me.rotation.y = -a
+		_world.add_child(me)
 
 
 func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, rough: bool) -> void:
@@ -1190,6 +1265,9 @@ func _draw_overlay() -> void:
 		elif g.order in ["move", "retreat", "flank"]:
 			pts.append_array(g.waypoints)
 			attacking = g.order == "flank"
+		elif g.order == "encircle" and g.target_group != null and g.target_group.on_field():
+			pts.append(g.target_group.centroid())
+			attacking = true
 		if pts.size() < 2:
 			continue
 		var mine := g.team == BattleSim.PLAYER
@@ -1229,7 +1307,7 @@ func _draw_rings() -> void:
 			continue
 		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
 			marks.append([g.target_group.centroid(), "ring_attack", 3.2])
-		elif g.order == "flank" and g.target_group != null and g.target_group.on_field():
+		elif g.order in ["flank", "encircle"] and g.target_group != null and g.target_group.on_field():
 			marks.append([g.target_group.centroid(), "ring_flank", 3.2])
 		elif g.order in ["move", "retreat"] and not g.waypoints.is_empty():
 			marks.append([g.waypoints[g.waypoints.size() - 1], "ring_move", 2.4])
@@ -1259,27 +1337,15 @@ func _draw_rings() -> void:
 
 
 func _update_cursor() -> void:
-	## Painted cursors (kit 2): pen while drawing a line, sword over an enemy (or with an ability or
-	## a flank armed), boot over open ground with troops picked, ringed arrow over your own troops.
-	var want := "arrow"
-	var picked := not selected_soldiers.is_empty()
-	var over: BattleGroup = _group_at(_mouse_ground) if _mouse_ground != null else null
-	if _draw_mode != "":
-		want = "draw"
-	elif _armed_key != "":
-		want = "attack"
-	elif over != null and over.team == BattleSim.ENEMY and picked and sim.phase != "deploy":
-		want = "attack"
-	elif over != null and (over.team == BattleSim.PLAYER or sim.phase == "deploy"):
-		want = "select"
-	elif picked and _mouse_ground != null:
-		want = "move"
-	if want == _cursor:
+	## One painted cursor, the plain arrow from kit 2, that never changes (zé, 0.1.23: the switching
+	## cursors and the blue ring were distracting).
+	if _cursor == "arrow":
 		return
-	_cursor = want
-	var t := HudArt.tex("hud2/cursors/" + want)
+	_cursor = "arrow"
+	var t := HudArt.tex("hud2/cursors/arrow")
 	if t != null and DisplayServer.get_name() != "headless":
-		Input.set_custom_mouse_cursor(t, Input.CURSOR_ARROW, CURSOR_HOT.get(want, Vector2.ZERO))
+		Input.set_custom_mouse_cursor(t, Input.CURSOR_ARROW, CURSOR_HOT["arrow"])
+		Input.set_custom_mouse_cursor(t, Input.CURSOR_POINTING_HAND, CURSOR_HOT["arrow"])
 
 
 const ARROW_STEP := 1.6
