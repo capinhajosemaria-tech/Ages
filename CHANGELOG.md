@@ -1,5 +1,10 @@
 # Changelog
 
+## Alpha 0.1.17 — 2026-12-09
+- The defending AI reads the ground. On each way the enemy can come in, it finds the narrowest place near its position (the top of a causeway, a gap between cliffs, the mouth of a ford) and closes it with a melee line exactly as wide as the gap. A second group backs it up in a narrow place or extends the line in a wide one. At a river it stands on its own bank, square across the ford, facing the water.
+- Its missile troops take the highest ground behind the line with the gap in range, spread so they don't stand on each other.
+- Attacking missile troops climb to the highest spot in range when they step up to shoot.
+
 ## Alpha 0.1.16 — 2026-12-09
 - The attacking AI marches as one army. Its melee groups walk side by side in line at the front with the missile troops a little behind, all at the pace of the slowest. They go through fords and narrow ways in column and open out again after. Near you it halts for a while to draw you out (not when Aggressive or much stronger), and then its melee troops charge while the missile troops shoot. A group of yours that comes over gets attacked.
 - Routes keep to flat ground: troops go round a slope instead of up it.

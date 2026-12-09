@@ -138,5 +138,9 @@
   "defend_front_attackers": 1,
   "planted_push": 0.04,
   "planted_damage": 1.25,
-  "wading_damage": 0.75
+  "wading_damage": 0.75,
+  "ai_choke_search": 45,
+  "ai_choke_min": 6,
+  "ai_bank_back": 2.5,
+  "_note_r17": "Alpha 0.1.17 (2026-12-09, z\u00e9): the defending AI reads the ground. On each enemy route into its position it takes the narrowest place within ai_choke_search m of the core (not closer than ai_choke_min m), or the bank of a ford on its side (ai_bank_back m from the water), and closes it with a melee line as wide as the gap; a second group backs it up in a narrow place or extends the line in a wide one. Missile troops take the highest walkable spot behind the line with the gap in range. Attacking missile troops pick the highest spot in range when stepping up."
 }

@@ -691,12 +691,38 @@ func test_defending_ai_holds_its_post() -> void:
 	var sim := BattleSim.create(d, BattleSetup.build(base, units, base["armies"]))
 	sim.start_battle()
 	sim.run(40)
-	var core: Vector2 = sim.ai._core
-	var ok := true
+	var top := sim.terrain.height(Vector2(0, -36.4))
+	var on_hill := true
+	var at_gate := false
 	for g in sim.groups_of(BattleSim.ENEMY):
-		ok = ok and g.anchor.distance_to(core) < sim.ai._core_r + 4.0
-	check(ok, "defenders stay in the fort while the enemy comes")
+		on_hill = on_hill and sim.terrain.height(g.anchor) > top - 2.0
+		# The causeway comes up at the south rim (about z -17): someone stands across it.
+		if not g.is_ranged() and g.anchor.distance_to(Vector2(0, -19)) < 6.0:
+			at_gate = true
+	check(on_hill, "defenders stay up on the hill while the enemy comes")
+	check(at_gate, "a melee group closes the top of the causeway")
 	check(not sim.ai.entrances.is_empty(), "it knows where the enemy will come in")
+
+
+func test_defence_holds_the_fords_on_its_bank() -> void:
+	## River Crossing: the melee groups stand square across the ford mouths on their own bank.
+	var d := _data()
+	var units := {}
+	for u: Dictionary in d.rosters["tribal"]:
+		units[u["id"]] = u
+	var base := GameData.read_json(GameData.DATA_DIR + "/common/maps/river_crossing.json")
+	var sim := BattleSim.create(d, BattleSetup.build(base, units, base["armies"]))
+	sim.start_battle()
+	sim.run(40)
+	var t := sim.terrain
+	var held := 0
+	for f: Dictionary in t.fords:
+		for g in sim.groups_of(BattleSim.ENEMY):
+			if not g.is_ranged() and absf(g.anchor.x - float(f["x"])) < 4.0 and absf(g.anchor.y - t.river_z) < t.river_hw + 6.0 \
+					and t.bank_side(g.anchor) == t.bank_side(Vector2(0, -60)):
+				held += 1
+				break
+	check_eq(held, t.fords.size(), "every ford is held on the defender's bank")
 
 
 func test_defence_holds_the_main_way_in_when_short() -> void:

@@ -433,11 +433,98 @@ func _entry_point(sim: BattleSim, from: Vector2) -> Vector2:
 	return _core
 
 
+func _choke(sim: BattleSim, from: Vector2) -> Dictionary:
+	## Read the ground on the enemy's way in: walking out from our core along his route, the
+	## narrowest place (a ford, a causeway, a gap between cliffs or woods) within reach of the core.
+	## {"at", "out" (facing the enemy), "width"}.
+	var t := sim.terrain
+	var path: Array[Vector2] = [from]
+	path.append_array(t.route(from, _core))
+	var pts: Array[Vector2] = []
+	var dirs: Array[Vector2] = []
+	var walked := 0.0
+	var limit := float(sim.rules.get("ai_choke_search", 45))
+	# Walk the route backwards, from the core outwards, a metre at a time.
+	for i in range(path.size() - 1, 0, -1):
+		var a := path[i]
+		var b := path[i - 1]
+		var seg := a.distance_to(b)
+		var k := 0.0
+		while k < seg and walked < limit:
+			var p := a.lerp(b, k / maxf(seg, 0.001))
+			pts.append(p)
+			dirs.append((b - a).normalized())
+			k += 1.0
+			walked += 1.0
+		if walked >= limit:
+			break
+	var best := {"at": _entry_point(sim, from), "out": (from - _core).normalized(), "width": 99.0}
+	var core_safe := float(sim.rules.get("ai_choke_min", 6))
+	for i in pts.size():
+		var p := pts[i]
+		if p.distance_to(_core) < core_safe or t.in_river(p):
+			continue
+		var right := Vector2(-dirs[i].y, dirs[i].x)
+		var w := _free_width(t, p, right)
+		# Narrower wins; nearly as narrow and closer to home wins too.
+		if w < float(best["width"]) - 1.0:
+			best = {"at": p, "out": dirs[i], "width": w}
+	# A ford: hold its bank on our side, where the enemy comes out of the water.
+	if t.has_river:
+		for i in pts.size():
+			if t.in_river(pts[i]):
+				# Square across the ford mouth on our bank, facing over the water.
+				var ours := signf(_core.y - t.river_z)
+				var fx := pts[i].x
+				var fw := 6.0
+				var best_fd := INF
+				for f: Dictionary in t.fords:
+					var fd := absf(float(f["x"]) - pts[i].x)
+					if fd < best_fd:
+						best_fd = fd
+						fx = float(f["x"])
+						fw = float(f["half_width"]) * 2.0 + 2.0
+				var bank := Vector2(fx, t.river_z + ours * (t.river_hw + float(sim.rules.get("ai_bank_back", 2.5))))
+				best = {"at": bank, "out": Vector2(0, -ours), "width": fw}
+				break
+	return best
+
+
+func _shooter_spot(sim: BattleSim, g: BattleGroup, e: Dictionary, taken: Array[Vector2]) -> Vector2:
+	## High ground behind the line, with the way in inside our range, not on top of another group.
+	var t := sim.terrain
+	var at: Vector2 = e["at"]
+	var out: Vector2 = e["out"]
+	var right := Vector2(-out.y, out.x)
+	var reach := float(g.unit.get("range", 20))
+	var best := at - out * 8.0
+	var best_score := -INF
+	var back := 5.0
+	while back <= reach * 0.75:
+		for side in range(-16, 17, 4):
+			var p := at - out * back + right * float(side)
+			if not t.walkable(p) or not t.reachable(p, _core) or p.distance_to(at) > reach * 0.8:
+				continue
+			var clash := false
+			for q in taken:
+				if q.distance_to(p) < 7.0:
+					clash = true
+			if clash:
+				continue
+			var score := t.height(p) * 1.5 - absf(back - reach * 0.45) * 0.15 - absf(float(side)) * 0.05
+			if score > best_score:
+				best_score = score
+				best = p
+		back += 2.0
+	return best
+
+
 func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup]) -> void:
 	# Entrances: where each enemy group's way in meets our ground, merged when close together.
 	entrances.clear()
 	for f in foes:
-		var e := _entry_point(sim, f.centroid())
+		var c := _choke(sim, f.centroid())
+		var e: Vector2 = c["at"]
 		var merged := false
 		for x: Dictionary in entrances:
 			if (x["at"] as Vector2).distance_to(e) < float(sim.rules.get("ai_entrance_merge", 12)):
@@ -445,7 +532,7 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 				merged = true
 				break
 		if not merged:
-			entrances.append({"at": e, "men": f.alive_count()})
+			entrances.append({"at": e, "out": c["out"], "width": c["width"], "men": f.alive_count()})
 	entrances.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["men"]) > int(b["men"]))
 	var melee: Array[BattleGroup] = []
 	var men := 0
@@ -476,20 +563,42 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 			if score > best_score:
 				best_score = score
 				best = i
+		var first_here := int(load[best]) == 0
 		load[best] = int(load[best]) + g.alive_count()
-		var at: Vector2 = entrances[best]["at"]
-		var out := (at - _core).normalized() if at.distance_to(_core) > 0.5 else -sim.edge_dir(team)
-		# Stand just inside the entrance, facing out; several groups at one entrance stand side by side.
-		var post := at - out * 2.0
-		var n_here := int(load[best] / maxf(1, g.alive_count())) - 1
-		if n_here > 0:
-			post += Vector2(-out.y, out.x) * (6.0 * n_here * (1 if n_here % 2 == 1 else -1))
+		var e: Dictionary = entrances[best]
+		var at: Vector2 = e["at"]
+		var out: Vector2 = e["out"]
+		var spacing := float(sim.rules.get("spacing", 1.4))
+		var width := float(e["width"])
+		var post := at
+		if first_here:
+			# Close the gap from side to side: as many files as the gap is wide, the rest in depth.
+			g.files = clampi(int(width / spacing) + 1, 3, g.alive_count())
+		elif width < 20.0:
+			# A second group backs up the first one in a narrow place...
+			post = at - out * 4.0
+			g.files = clampi(int(width / spacing) + 1, 3, g.alive_count())
+		else:
+			# ...or extends the line in a wide one.
+			post = at + Vector2(-out.y, out.x) * (_line_w(sim, g) + 2.0) * (1.0 if g.id % 2 == 0 else -1.0)
+		g.formation = "line"
 		g.ai_post = sim.terrain.reachable_toward(post, _core)
 		g.ai_post_face = out
 		g.ai_role = "hold"
+	var taken: Array[Vector2] = []
+	for g in melee:
+		taken.append(g.ai_post)
+	var i_e := 0
+	for g in mine:
+		if g.is_ranged() and g.ai_role != "detach":
+			var e2: Dictionary = entrances[i_e % mini(k, entrances.size())]
+			g.ai_post = _shooter_spot(sim, g, e2, taken)
+			g.ai_post_face = e2["out"]
+			taken.append(g.ai_post)
+			i_e += 1
 	if reserve != null:
 		reserve.ai_post = _core
-		reserve.ai_post_face = (entrances[0]["at"] - _core).normalized() if entrances[0]["at"].distance_to(_core) > 0.5 else -sim.edge_dir(team)
+		reserve.ai_post_face = entrances[0]["out"]
 		reserve.ai_role = "reserve"
 
 
@@ -644,11 +753,22 @@ func _firing_spot(sim: BattleSim, g: BattleGroup, target: BattleGroup, dist: flo
 	var dir := (g.anchor - tc).normalized()
 	if dir == Vector2.ZERO:
 		dir = sim.edge_dir(team)
-	var p := tc + dir * dist
-	if t.has_river and t.bank_side(p) != t.bank_side(g.anchor):
-		# Shoot across the water instead of wading over.
-		p.y = t.river_z + t.bank_side(g.anchor) * (t.river_hw + 1.5)
-	return t.out_of_deep(t.clamp_to_map(p, 3.0), g.anchor)
+	# Read the ground: of the spots at this distance on our side, take the highest one we can walk to.
+	var best := tc + dir * dist
+	var best_score := -INF
+	for deg in [0.0, -20.0, 20.0, -40.0, 40.0]:
+		var p := tc + dir.rotated(deg_to_rad(deg)) * dist
+		if t.has_river and t.bank_side(p) != t.bank_side(g.anchor):
+			# Shoot across the water instead of wading over.
+			p.y = t.river_z + t.bank_side(g.anchor) * (t.river_hw + 1.5)
+		p = t.out_of_deep(t.clamp_to_map(p, 3.0), g.anchor)
+		if not t.reachable(g.anchor, p):
+			continue
+		var score := t.height(p) - absf(deg) * 0.05
+		if score > best_score:
+			best_score = score
+			best = p
+	return t.out_of_deep(t.clamp_to_map(best, 3.0), g.anchor)
 
 
 func _assault(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -> void:
