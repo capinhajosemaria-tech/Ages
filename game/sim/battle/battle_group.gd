@@ -94,6 +94,10 @@ var center := Vector2.ZERO
 var count := 0
 ## Slot of each soldier on the field, recomputed every step.
 var slots: Dictionary = {}
+## Men in place order, and the facing and shape they were matched to their places for.
+var slot_order: Array[BattleSoldier] = []
+var slot_facing := Vector2.ZERO
+var slot_form := ""
 
 
 func display_name() -> String:

@@ -682,7 +682,11 @@ func _advance_anchor(g: BattleGroup, dt: float) -> void:
 	var to := g.waypoints[0]
 	var d := g.anchor.distance_to(to)
 	if d > 0.01 and g.order != "attack":
-		g.desired_facing = (to - g.anchor).normalized()
+		# A line faces where it is finally going, not every bend of the route (turning at each bend
+		# swung the whole line round); a column follows the road.
+		var aim := to if g.formation == "column" else g.waypoints[g.waypoints.size() - 1]
+		if aim.distance_to(g.anchor) > 0.5:
+			g.desired_facing = (aim - g.anchor).normalized()
 	if d <= speed * dt:
 		g.anchor = to
 		g.waypoints.pop_front()
@@ -945,10 +949,65 @@ func _compute_slots(g: BattleGroup) -> void:
 		spacing *= float(_ability("charge").get("spacing", 0.8))
 	var offs := g.formation_offsets(alive.size(), spacing, int(_r("line_width", 8)), int(_r("column_width", 2)))
 	var right := Vector2(-g.facing.y, g.facing.x)
-	g.slots.clear()
+	var spots: Array[Vector2] = []
 	for i in alive.size():
 		var p := terrain.reachable_toward(g.anchor + right * offs[i].x - g.facing * offs[i].y, g.anchor)
-		g.slots[alive[i]] = terrain.clamp_to_map(p, 0.5)
+		p = terrain.clamp_to_map(p, 0.5)
+		# Places pulled back from a cliff or wall can land on top of each other: then the man can't get
+		# in. Shift such a place to the nearest free spot round it.
+		if _crowded(p, spots, spacing * 0.6):
+			var found := false
+			for ring in range(1, 4):
+				for k in 8:
+					var q := p + Vector2.from_angle(k * TAU / 8.0) * spacing * 0.7 * ring
+					if terrain.reachable_toward(q, g.anchor).distance_to(q) < 0.05 and not _crowded(q, spots, spacing * 0.6):
+						p = terrain.clamp_to_map(q, 0.5)
+						found = true
+						break
+				if found:
+					break
+		spots.append(p)
+	# Who stands where is kept until the formation turns a lot, changes shape or loses men; then each
+	# place goes to the nearest man. Fixed places made the whole block wheel round its middle when it
+	# turned, every man running across to the far side (zé, 2026-12-09: "weird spins when moving").
+	var stale := g.slot_order.size() != alive.size() or g.slot_form != g.formation \
+			or absf(g.slot_facing.angle_to(g.facing)) > _r("slot_reassign_angle", 0.45)
+	if not stale:
+		for x in g.slot_order:
+			if not x.on_field():
+				stale = true
+				break
+	if stale:
+		g.slot_order = _match_slots(alive, spots)
+		g.slot_facing = g.facing
+		g.slot_form = g.formation
+	g.slots.clear()
+	for i in spots.size():
+		g.slots[g.slot_order[i]] = spots[i]
+
+
+func _crowded(p: Vector2, spots: Array[Vector2], d: float) -> bool:
+	for q in spots:
+		if q.distance_squared_to(p) < d * d:
+			return true
+	return false
+
+
+func _match_slots(men: Array[BattleSoldier], spots: Array[Vector2]) -> Array[BattleSoldier]:
+	## Each place, front rank first, takes the nearest man still free (greedy; groups are small).
+	var out: Array[BattleSoldier] = []
+	var free := men.duplicate()
+	for p in spots:
+		var best := 0
+		var best_d := INF
+		for k in free.size():
+			var dd: float = (free[k] as BattleSoldier).pos.distance_squared_to(p)
+			if dd < best_d:
+				best_d = dd
+				best = k
+		out.append(free[best])
+		free.remove_at(best)
+	return out
 
 
 func is_final_rout(g: BattleGroup) -> bool:
@@ -1174,7 +1233,10 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	else:
 		s.stuck = maxf(0.0, s.stuck - dt)
 	if dist > 0.3:
-		s.facing = dir
+		# A short step back into place is taken facing the enemy, not by turning round.
+		var gf := groups[s.gid].facing
+		if not (dir.dot(gf) < -0.2 and s.pos.distance_to(to) < 3.0):
+			s.facing = dir
 
 
 func _build_grid() -> void:

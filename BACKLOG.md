@@ -65,7 +65,10 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Ready-made scenarios in formation, and a sandbox that saves your own battles (0.1.18)
 - [ ] José plays the 0.1.18 scenarios and says which feel unfair or dull (then tune the armies)
 - [x] UI remade with zé's Gemini art: stone and parchment, ink icons, group cards, round minimap (0.1.19)
-- [ ] More Gemini icons in the same style for split, rank, stats, armies, rapid fire, hide, fall back (still drawn by code)
+- [x] More Gemini icons in the same style for split, rank, stats, armies, rapid fire, hide, fall back (kit 2, 0.1.20)
+- [ ] Missing Gemini portraits (Archers, Chariots, Horsemen, Javelineers, Iron Spearmen) and full-screen HD mockups
+- [ ] AI from zé's spec (2026-12-09), proposed for 0.1.21: threat map to find weak points (isolated group, unscreened shooters) and own gaps; re-plan mid-battle with a commitment timer; a feint group that provokes and pulls back; difficulty as parameters. Not used: withdraw posture (fight to death), fog of war, HTN/flow fields.
+- [ ] José plays 0.1.20: does the attacking AI now come on and fight realistically? Any spins left?
 - [ ] Walls and palisades could give cover from missiles (not yet: they only block movement)
 
 ## M2 Style tests (can run alongside M1)

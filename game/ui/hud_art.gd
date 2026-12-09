@@ -1,22 +1,41 @@
 class_name HudArt
 extends RefCounted
-## The painted UI pieces (zé's Gemini art, 2026-12-09): carved stone tiles and frames, a parchment
-## sheet framed in stone, a round stone ring for the minimap, and ink icons for the orders.
-## Text rules: dark ink on parchment, cream with a dark outline on stone.
+## The painted UI pieces, from zé's Gemini art (kit 1 and kit 2, 2026-12-09): thin carved-stone
+## tiles and bars with plain parchment centres, parchment sheets, ink icons, unit and rank icons,
+## portraits, scenario cards, cursors and ground rings.
+## Text rules: dark ink on the parchment centres; cream with a dark outline on the battlefield.
 
-const DIR := "res://assets/ui/hud/"
+const DIR := "res://assets/ui/"
 const INK := Color(0.2, 0.11, 0.06)
 const INK_SOFT := Color(0.36, 0.22, 0.13)
 const INK_RED := Color(0.5, 0.16, 0.08)
 const CREAM := Color(1.0, 0.94, 0.82)
 const OUTLINE := Color(0.13, 0.06, 0.03, 0.95)
-## Order and ability ids -> icon file. Ids without a picture keep their drawn icon.
+## Order and ability ids -> icon file (under assets/ui/). Ids without one keep a drawn icon.
 const ICONS := {
-	"defend": "hold", "retreat": "retreat", "line": "line", "column": "column",
-	"advance": "move", "flank": "flank", "charge": "charge", "shield_wall": "shield_wall",
-	"rally": "rally", "volley": "sling", "aimed_shot": "bow", "fury": "attack",
-	"pause": "pause", "slow": "slow", "normal": "play", "play": "play",
+	"defend": "hud/icons/hold", "retreat": "hud/icons/retreat", "line": "hud/icons/line",
+	"column": "hud/icons/column", "advance": "hud/icons/move", "flank": "hud/icons/flank",
+	"charge": "hud/icons/charge", "shield_wall": "hud/icons/shield_wall", "rally": "hud/icons/rally",
+	"pause": "hud/icons/pause", "slow": "hud/icons/slow", "normal": "hud/icons/play", "play": "hud/icons/play",
+	"volley": "hud2/icons/volley", "aimed_shot": "hud2/icons/aimed_shot", "rapid_fire": "hud2/icons/rapid_fire",
+	"fall_back": "hud2/icons/fall_back", "hide": "hud2/icons/hide", "fury": "hud2/icons/fury",
+	"split": "hud2/icons/split", "rank": "hud2/icons/rank", "stats": "hud2/icons/stats",
+	"armies": "hud2/icons/armies", "advance_all": "hud2/icons/advance_all", "fast": "hud2/icons/fast",
+	"music_on": "hud2/icons/music_on", "music_off": "hud2/icons/music_off",
+	"settings": "hud2/icons/settings", "menu": "hud2/icons/menu",
 }
+## Unit id keywords -> unit icon, first match wins.
+const UNIT_ICONS := [
+	["sling", "hud/icons/sling"], ["chariot", "hud2/icons/unit_chariot"], ["cannon", "hud2/icons/unit_chariot"],
+	["artillery", "hud2/icons/unit_chariot"], ["hunter", "hud2/icons/unit_knife"], ["javelin", "hud2/icons/unit_knife"],
+	["light_infantry", "hud2/icons/unit_knife"], ["archer", "hud/icons/bow"], ["bow", "hud/icons/bow"],
+	["arquebus", "hud/icons/bow"], ["line_infantry", "hud/icons/bow"], ["axe", "hud2/icons/unit_axe"],
+	["horse", "hud2/icons/unit_horse"], ["cavalry", "hud2/icons/unit_horse"], ["knight", "hud2/icons/unit_horse"],
+	["companion", "hud2/icons/unit_horse"], ["reiter", "hud2/icons/unit_horse"], ["gendarme", "hud2/icons/unit_horse"],
+	["dragoon", "hud2/icons/unit_horse"], ["cuirassier", "hud2/icons/unit_horse"], ["sword", "hud2/icons/unit_sword"],
+	["legion", "hud2/icons/unit_sword"], ["man_at_arms", "hud2/icons/unit_sword"], ["rodelero", "hud2/icons/unit_sword"],
+	["grenadier", "hud2/icons/unit_sword"],
+]
 
 ## Loaded pieces are kept here: a texture loaded inside _draw() and dropped at once would be
 ## freed before the frame is drawn (it shows white).
@@ -24,8 +43,10 @@ static var _cache: Dictionary = {}
 
 
 static func tex(name: String) -> Texture2D:
+	## name is a path under assets/ui/ without ".png", e.g. "hud2/tile".
 	if not _cache.has(name):
-		_cache[name] = load(DIR + name + ".png")
+		var path := DIR + name + ".png"
+		_cache[name] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[name]
 
 
@@ -37,7 +58,23 @@ static func clear() -> void:
 static func icon(id: String) -> Texture2D:
 	if not ICONS.has(id):
 		return null
-	return tex("icons/" + String(ICONS[id]))
+	return tex(String(ICONS[id]))
+
+
+static func unit_icon(unit_id: String) -> Texture2D:
+	for pair: Array in UNIT_ICONS:
+		if unit_id.contains(String(pair[0])):
+			return tex(String(pair[1]))
+	return tex("hud2/icons/unit_spear")
+
+
+static func rank_icon(rank: String) -> Texture2D:
+	return tex("hud2/icons/rank_" + rank)
+
+
+static func portrait(unit_id: String) -> Texture2D:
+	## A painted portrait when there is one (the Tribal three, Bronze spearman, axeman, swordsman).
+	return tex("hud2/portraits/" + unit_id)
 
 
 static func font(bold := true) -> Font:
@@ -47,35 +84,64 @@ static func font(bold := true) -> Font:
 	return _cache[key]
 
 
-static func stone(lit := false, pad := 12.0, pad_x := -1.0) -> StyleBoxTexture:
-	## A carved stone tile; 9-slice so the frame keeps its size at any width.
+static func _box(name: String, margin: Vector4, pad: Vector4) -> StyleBoxTexture:
+	## margin and pad are left, top, right, bottom.
 	var sb := StyleBoxTexture.new()
-	sb.texture = tex("stone_lit" if lit else "stone")
-	sb.set_texture_margin_all(20)
-	sb.set_content_margin_all(pad)
-	if pad_x >= 0.0:
-		sb.content_margin_left = pad_x
-		sb.content_margin_right = pad_x
+	sb.texture = tex(name)
+	sb.texture_margin_left = margin.x
+	sb.texture_margin_top = margin.y
+	sb.texture_margin_right = margin.z
+	sb.texture_margin_bottom = margin.w
+	sb.content_margin_left = pad.x
+	sb.content_margin_top = pad.y
+	sb.content_margin_right = pad.z
+	sb.content_margin_bottom = pad.w
 	return sb
 
 
-static func parchment(pad := 18.0) -> StyleBoxTexture:
-	## Parchment in a stone frame, for menus, tooltips and the result.
-	var sb := StyleBoxTexture.new()
-	sb.texture = tex("parchment")
-	sb.texture_margin_left = 49
-	sb.texture_margin_top = 49
-	sb.texture_margin_right = 62
-	sb.texture_margin_bottom = 46
-	sb.content_margin_left = 40 + pad
-	sb.content_margin_right = 50 + pad
-	sb.content_margin_top = 38 + pad * 0.5
-	sb.content_margin_bottom = 36 + pad * 0.5
+static func tile(state := "", pad := 10.0, pad_x := 16.0) -> StyleBoxTexture:
+	## The thin-bordered stone button tile. state: "", hover, pressed, disabled, active (glowing;
+	## painted a little larger, so its slices are wider and it spills a few pixels past the button).
+	var n := "hud2/tile" + ("_" + state if state != "" else "")
+	var sb := _box(n, Vector4(26, 26, 26, 26), Vector4(pad_x, pad, pad_x, pad))
+	if state == "active":
+		sb.set_texture_margin_all(36)
+		sb.set_expand_margin_all(4)
 	return sb
+
+
+static func button(state := "", pad := 9.0, pad_x := 18.0) -> StyleBoxTexture:
+	## Wide stone plaque for text buttons. state: "", hover (glow), pressed (pushed in), disabled.
+	var n := "hud2/btn" + ("_" + state if state != "" else "")
+	return _box(n, Vector4(16, 16, 16, 16), Vector4(pad_x, pad, pad_x, pad))
+
+
+static func bar(pad := 12.0) -> StyleBoxTexture:
+	## Long stone bar with a parchment centre (top and bottom HUD bars).
+	return _box("hud2/bar", Vector4(90, 30, 90, 30), Vector4(92, pad + 6, 92, pad + 6))
+
+
+static func card(selected := false, pad := 12.0) -> StyleBoxTexture:
+	## Small stone card for one group; glowing edge when selected.
+	return _box("hud2/card_sel" if selected else "hud2/card", Vector4(28, 28, 28, 28), Vector4(pad + 14, pad + 9, pad + 14, pad + 11))
+
+
+static func sheet(pad := 18.0) -> StyleBoxTexture:
+	## Parchment in a thin stone frame, for menus and the result.
+	return _box("hud2/sheet", Vector4(40, 40, 40, 40), Vector4(30 + pad, 26 + pad, 30 + pad, 26 + pad))
+
+
+static func tooltip() -> StyleBoxTexture:
+	return _box("hud2/tooltip", Vector4(24, 24, 24, 24), Vector4(16, 12, 16, 12))
+
+
+static func plate(kind: String) -> StyleBoxTexture:
+	## Small tag over a group on the field: "blue", "red" or "sel".
+	return _box("hud2/plate_" + kind, Vector4(10, 10, 10, 10), Vector4(9, 4, 9, 5))
 
 
 static func on_stone(l: Label, size := 14) -> Label:
-	## Cream text with a dark outline, readable on stone and on the battlefield.
+	## Cream text with a dark outline, readable over the battlefield.
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", CREAM)
 	l.add_theme_constant_override("outline_size", 5)
@@ -89,3 +155,13 @@ static func ink(l: Label, size := 14, col := INK) -> Label:
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_constant_override("outline_size", 0)
 	return l
+
+
+static func icon_rect(t: Texture2D, size: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(size, size)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r

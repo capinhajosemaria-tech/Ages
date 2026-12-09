@@ -1,5 +1,12 @@
 # Changelog
 
+## Alpha 0.1.20 — 2026-12-09
+- Second Gemini kit in battle: thin-framed tiles so every order icon sits wholly inside its frame, new icons (split, rank, stats, armies, rapid fire, aimed shot, volley, hide, fall back, fury, music, menu), wide stone plaques for text buttons, ornate top bar, roster cards with troop icon and rank badge, portraits of the selected group, plates over troops with a state glyph (surrounded, flanked, shaken, out of ammo), victory and defeat banners.
+- Mouse cursors for select, move, attack and draw, and rings on the ground under where the selected group goes or whom it attacks.
+- Setup screen: scenario cards with a picture of the battle, icons for the AI styles and tabs.
+- The attacking AI fights like an army: it marches at a steady pace behind one guide point, groups that fall behind close up instead of walking back to their mark, and nobody gets stuck behind a field wall or hut. When close it skirmishes briefly, then each melee group takes on its own opposite number; a group goes round an open end to hit the flank; a small reserve waits behind the middle and joins where it is needed.
+- No more spinning: men keep their place in the formation while it moves and only swap places when the group really turns; a line faces where it is going, and a man taking a short step back doesn't turn round.
+
 ## Alpha 0.1.19 — 2026-12-09
 - New look, painted from zé's Gemini art: carved stone tiles and bars, parchment menus in a stone frame, ink icons for the orders and speeds. Text is dark ink on parchment, cream with a dark outline on stone, in a serif font, and bigger everywhere.
 - Battle screen laid out anew. Top: clock, speed, stats, general advance, armies, and men left on each side. Left: a card for each of your groups (its number key, men and morale bars, state); click it to pick the group. Bottom: the selected group, and the orders with icon, name and key; abilities beside them with their cooldown. Bottom right: a round map in a stone ring with the ground, every soldier and where the camera looks; click or drag on it to move the camera.

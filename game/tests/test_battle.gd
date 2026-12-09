@@ -207,7 +207,7 @@ func test_ai_marches_halts_then_charges() -> void:
 	check_eq(sim.ai.plan, "march", "marches first")
 	var spear: BattleGroup = enemy[0]
 	var hunter: BattleGroup = enemy[1]
-	check(spear.ai_state in ["march", "column"] and hunter.ai_state in ["march", "column"], "everyone marches (%s, %s)" % [spear.ai_state, hunter.ai_state])
+	check(spear.ai_state in ["march", "column", "wait"] and hunter.ai_state in ["march", "column", "wait"], "everyone marches (%s, %s)" % [spear.ai_state, hunter.ai_state])
 	check(spear.pace_cap > 0.0 and sim.pace(spear) <= sim.pace(hunter) + 0.01, "at one slow pace")
 	var dir := sim.edge_dir(BattleSim.ENEMY)
 	check(hunter.anchor.dot(dir) > spear.anchor.dot(dir) - 2.0, "missile troops behind the melee")

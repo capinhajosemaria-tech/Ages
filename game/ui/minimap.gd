@@ -126,7 +126,7 @@ func _draw() -> void:
 			var tri := PackedVector2Array([cp + fwd * 16.0 + right * 11.0, cp, cp + fwd * 16.0 - right * 11.0])
 			draw_polyline(tri, Color(1, 0.95, 0.8, 0.9), 2.0, true)
 			draw_circle(cp, 3.0, Color(1, 0.95, 0.8))
-	draw_texture_rect(HudArt.tex("ring"), Rect2(Vector2.ZERO, Vector2(diameter, diameter)), false)
+	draw_texture_rect(HudArt.tex("hud/ring"), Rect2(Vector2.ZERO, Vector2(diameter, diameter)), false)
 	# North mark.
 	var font := HudArt.font()
 	draw_string_outline(font, Vector2(c.x - 5, 22), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, HudArt.OUTLINE)

@@ -66,66 +66,79 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	## A carved stone tile (glowing when active or under the mouse), the ink icon, the cooldown
-	## sweep, the shortcut on a small dark badge, and the order's name underneath.
+	## The thin-bordered stone tile (kit 2): plain, glowing when active, bronze-rimmed for abilities,
+	## grey when disabled; the ink icon inside the frame, the cooldown ring and sweep, the shortcut on
+	## an iron badge, and the order's name underneath in ink.
 	var d := diameter
 	var r := d * 0.5
 	var lift := 2.0 if _down else 0.0
 	var c := Vector2(r, r + lift)
 	var faded := disabled or locked
-	var tile := Rect2(Vector2(0, lift), Vector2(d, d))
-	var lit := (active or _hover) and not faded
-	draw_rect(Rect2(tile.position + Vector2(2, 4), tile.size).grow(-3), Color(0, 0, 0, 0.35))
-	draw_style_box(HudArt.stone(lit), tile)
+	var rect := Rect2(Vector2(0, lift), Vector2(d, d))
+	var ability := accent != GOLD
+	var name := "hud2/tile"
 	if faded:
-		draw_rect(tile.grow(-4), Color(0.1, 0.07, 0.05, 0.35))
+		name = "hud2/tile_disabled"
+	elif active:
+		name = "hud2/tile_ability_active" if ability else "hud2/tile_active"
+	elif ability:
+		name = "hud2/tile_ability"
+	elif _down:
+		name = "hud2/tile_pressed"
+	elif _hover:
+		name = "hud2/tile_hover"
+	var t := HudArt.tex(name)
+	# The glowing and bronze tiles are painted a little larger, glow included.
+	var big := name.begins_with("hud2/tile_a")
+	var tr := rect.grow(d * 0.112) if big else rect
+	draw_rect(Rect2(rect.position + Vector2(3, 5), rect.size).grow(-6), Color(0, 0, 0, 0.3))
+	draw_texture_rect(t, tr, false, Color(1.08, 1.04, 1.0) if _hover and not faded and big else Color.WHITE)
 	var tex := HudArt.icon(icon)
-	var ink := Color(1, 1, 1, 0.35 if faded else 1.0)
+	var tint := Color(1, 1, 1, 0.4 if faded else 1.0)
 	if tex != null:
-		var s := d * 0.5
-		draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, ink)
+		var s := d * 0.6
+		draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, tint)
 	elif icon != "":
 		var col := HudArt.INK if not faded else Color(0.3, 0.22, 0.16, 0.5)
-		draw_set_transform(c, 0.0, Vector2.ONE * (r / 36.0))
+		draw_set_transform(c, 0.0, Vector2.ONE * (r / 34.0))
 		_draw_icon(icon, col)
 		draw_set_transform(Vector2.ZERO)
-	# Cooldown sweep.
+	# Cooldown: iron ring and a dark sweep inside it.
 	if cooldown > 0.0:
 		var pts := PackedVector2Array([c])
 		var steps := 32
 		for i in steps + 1:
 			var a := -PI * 0.5 + TAU * cooldown * float(i) / steps
-			pts.append(c + Vector2(cos(a), sin(a)) * (r - 6.0))
-		draw_colored_polygon(pts, Color(0, 0, 0, 0.55))
+			pts.append(c + Vector2(cos(a), sin(a)) * (r * 0.62))
+		draw_colored_polygon(pts, Color(0.08, 0.05, 0.03, 0.6))
+		var ring := HudArt.tex("hud2/cooldown_ring")
+		var rs := d * 0.7
+		draw_texture_rect(ring, Rect2(c - Vector2(rs, rs) * 0.5, Vector2(rs, rs)), false)
 		if cooldown_text != "":
 			var font := HudArt.font()
-			var sz := font.get_string_size(cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
-			draw_string_outline(font, c + Vector2(-sz.x * 0.5, 6), cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, HudArt.OUTLINE)
-			draw_string(font, c + Vector2(-sz.x * 0.5, 6), cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudArt.CREAM)
+			var sz := font.get_string_size(cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19)
+			draw_string_outline(font, c + Vector2(-sz.x * 0.5, 7), cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, HudArt.OUTLINE)
+			draw_string(font, c + Vector2(-sz.x * 0.5, 7), cooldown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, HudArt.CREAM)
 	if locked:
-		_draw_lock(c + Vector2(r * 0.55, -r * 0.55))
-	# Shortcut badge, top right corner.
+		var lk := HudArt.tex("hud2/icons/lock")
+		var ls := d * 0.36
+		draw_texture_rect(lk, Rect2(c + Vector2(r * 0.18, -r * 0.95), Vector2(ls, ls)), false)
+	# Shortcut on an iron badge, top right corner.
 	if key != "":
 		var font := HudArt.font()
-		var fs := 16 if key.length() == 1 else 12
+		var fs := 15 if key.length() == 1 else 11
 		var sz := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var w := maxf(23.0, sz.x + 10.0)
-		var badge := Rect2(Vector2(d - w + 3, lift - 3), Vector2(w, 23))
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.16, 0.08, 0.05, 0.95)
-		sb.border_color = Color(1.0, 0.8, 0.45) if lit else Color(0.75, 0.52, 0.35)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(5)
-		draw_style_box(sb, badge)
-		draw_string(font, badge.position + Vector2((w - sz.x) * 0.5, 17 if fs == 16 else 16), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudArt.CREAM if not faded else Color(0.6, 0.55, 0.5))
-	# Name underneath.
+		var w := maxf(24.0, sz.x + 12.0)
+		var badge := Rect2(Vector2(d - w + 4, lift - 4), Vector2(w, 24))
+		draw_texture_rect(HudArt.tex("hud2/badge"), badge, false)
+		draw_string(font, badge.position + Vector2((w - sz.x) * 0.5, 17 if fs == 15 else 16), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudArt.CREAM if not faded else Color(0.65, 0.6, 0.55))
+	# Name underneath, in ink (the bars have parchment centres).
 	if label != "":
 		var font := HudArt.font()
 		var fs := 15
 		var sz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		var p := Vector2((d - sz.x) * 0.5, d + 18 + lift)
-		draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, HudArt.OUTLINE)
-		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudArt.CREAM if not faded else Color(0.7, 0.65, 0.6))
+		draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HudArt.INK if not faded else Color(0.45, 0.38, 0.32))
 
 
 func _draw_lock(p: Vector2) -> void:
