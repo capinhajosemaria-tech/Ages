@@ -621,6 +621,20 @@ O mapa-mundo abre na era do Bronze, com o primeiro barco, e cresce com as eras: 
 
 **Estilo escolhido (2026-12-08):** low-poly com muito pormenor, textura "pintada" e contornos pretos finos, sem contornos nos efeitos (fogo, fumo, água, faíscas, pólvora). Não é realista como Manor Lords. Render de referência: cabana tribal em /mnt/project-files/design/estilo/cabana-tribal-contornos.png (o script do Blender está ao lado). Faltam a casa clássica e o grupo de 6 soldados.
 
+**Interface por era (decidido a 2026-12-09):** o kit base da interface (pedra, pergaminho, ferro e brasa, com as cores do logo) é igual em todas as eras. Cada era muda só os acentos: as placas de título, o emblema da era, os ecrãs de carregamento e pequenos motivos nas molduras.
+
+| Era | Cor de acento | Motivos |
+| --- | --- | --- |
+| Tribal | a do kit base | madeira, osso, peles, corda |
+| Bronze | bronze #B8860B, verde de pátina suave (em vez de turquesa) | espirais gravadas, chifres de touro |
+| Ferro | ferrugem #C85A32 | ferro forjado, nós, rebites |
+| Clássica | azul #1E3A5F, ouro velho #C5A059 | grega, caneluras de mármore, louros |
+| Medieval | verde #2E4A3E, ouro #D4AF37 | arco ogival, brasões, margens iluminadas |
+| Renascimento | vermelho #8C3B2B, ouro #D9A441 | rosa-dos-ventos, cartelas, astrolábio |
+| Anos 1700 | azul-escuro #2B3A4A, carmim #8B2635 | volutas gravadas, selo de cera, compasso de desenho |
+
+As notas de era do zé estão em design/eras/. Os recursos iniciais dessas notas não se usam, porque a cidade continua de era para era.
+
 | Prova | Ideia | Custo para 7 eras |
 | --- | --- | --- |
 | A. Realista acolhedor | Continua a linha "Frostpunk relaxado" com texturas realistas e luz quente | O mais alto: cada era pede muitos modelos detalhados |
