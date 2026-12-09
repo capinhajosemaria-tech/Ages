@@ -584,7 +584,7 @@ func _on_our_bank(sim: BattleSim, p: Vector2) -> bool:
 	var t := sim.terrain
 	if not t.has_river:
 		return (p.y - sim.midline) * sim.edge_dir(team).y > float(sim.rules.get("ai_exposed_margin", 4))
-	return t.bank_side(p) == sim.edge_dir(team).y and absf(p.y - t.river_z) > t.river_hw + float(sim.rules.get("ai_exposed_margin", 4))
+	return t.bank_side(p) == sim.edge_dir(team).y and absf(p.y - t.river_center(p.x)) > t.river_hw + float(sim.rules.get("ai_exposed_margin", 4))
 
 
 func _exposed(sim: BattleSim, foes: Array[BattleGroup]) -> Array[BattleGroup]:
@@ -813,7 +813,7 @@ func _choke(sim: BattleSim, from: Vector2) -> Dictionary:
 		for i in pts.size():
 			if t.in_river(pts[i]):
 				# Square across the ford mouth on our bank, facing over the water.
-				var ours := signf(_core.y - t.river_z)
+				var ours := signf(_core.y - t.river_center(_core.x))
 				var fx := pts[i].x
 				var fw := 6.0
 				var best_fd := INF
@@ -823,7 +823,7 @@ func _choke(sim: BattleSim, from: Vector2) -> Dictionary:
 						best_fd = fd
 						fx = float(f["x"])
 						fw = float(f["half_width"]) * 2.0 + 2.0
-				var bank := Vector2(fx, t.river_z + ours * (t.river_hw + float(sim.rules.get("ai_bank_back", 2.5))))
+				var bank := Vector2(fx, t.river_center(fx) + ours * (t.river_hw + float(sim.rules.get("ai_bank_back", 2.5))))
 				best = {"at": bank, "out": Vector2(0, -ours), "width": fw}
 				break
 	return best
@@ -876,12 +876,12 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 	# watched last, with men to spare (0.1.18: a bridge and a ford, the ford left open was a gift).
 	var t := sim.terrain
 	if t.has_river and not foes.is_empty():
-		var ours := signf(_core.y - t.river_z)
+		var ours := signf(_core.y - t.river_center(_core.x))
 		for f: Dictionary in t.fords:
 			var fx := float(f["x"])
 			if absf(fx - _core.x) > float(sim.rules.get("ai_watch_crossings", 70)):
 				continue
-			var e := Vector2(fx, t.river_z + ours * (t.river_hw + float(sim.rules.get("ai_bank_back", 2.5))))
+			var e := Vector2(fx, t.river_center(fx) + ours * (t.river_hw + float(sim.rules.get("ai_bank_back", 2.5))))
 			var c := {"out": Vector2(0, -ours), "width": float(f["half_width"]) * 2.0 + 2.0}
 			var known := false
 			for x: Dictionary in entrances:
@@ -1139,7 +1139,7 @@ func _firing_spot(sim: BattleSim, g: BattleGroup, target: BattleGroup, dist: flo
 		var p := tc + dir.rotated(deg_to_rad(deg)) * dist
 		if t.has_river and t.bank_side(p) != t.bank_side(g.anchor):
 			# Shoot across the water instead of wading over.
-			p.y = t.river_z + t.bank_side(g.anchor) * (t.river_hw + 1.5)
+			p.y = t.river_center(p.x) + t.bank_side(g.anchor) * (t.river_hw + 1.5)
 		p = t.out_of_deep(t.clamp_to_map(p, 3.0), g.anchor)
 		if not t.reachable(g.anchor, p) or _too_steep(sim, g.anchor, p):
 			continue
@@ -1157,11 +1157,11 @@ func _assault(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup], given: B
 		g.ai_ford = _pick_ford(sim, g)
 	if t.has_river and g.ai_ford >= 0 and t.bank_side(g.anchor) == sim.edge_dir(team).y and not t.in_river(g.anchor):
 		var fx := float(t.fords[g.ai_ford]["x"])
-		var far_side := t.river_z - sim.edge_dir(team).y * (t.river_hw + 3.0)
+		var far_side := t.river_center(fx) - sim.edge_dir(team).y * (t.river_hw + 3.0)
 		var target := given if given != null else _main_target(sim, g, foes)
 		if given == null and target.centroid().distance_to(Vector2(fx, far_side)) > 40.0:
 			target = _nearest_to(foes, Vector2(fx, far_side))
-		var gate := Vector2(fx, t.river_z + sim.edge_dir(team).y * (t.river_hw + 2.0))
+		var gate := Vector2(fx, t.river_center(fx) + sim.edge_dir(team).y * (t.river_hw + 2.0))
 		if g.anchor.distance_to(gate) > 4.0:
 			if g.order != "move" or g.waypoints.is_empty() or g.waypoints.back().distance_to(gate) > 1.0:
 				sim.order_move(g, gate, -sim.edge_dir(team))

@@ -1,47 +1,45 @@
 {
-  "_note": "Battle maps for the sandbox (0.1.18). mode: defend = the enemy attacks you, attack = you attack the enemy, who holds its ground, open = both attack.",
+  "_note": "Battle maps for the sandbox and the scenarios: z\u00e9's five simulator maps (sketch 2026-12-09, Alpha 0.1.24); they become mission maps later. mode: defend = the enemy attacks you, attack = you attack the enemy, who holds its ground, open = both attack. The old test maps (old_bridge, valley, farmstead, hill_fort, river_crossing) stay in maps/ for the tests and for battles saved from the sandbox.",
   "maps": [
     {
-      "id": "old_bridge",
-      "name": "Old Bridge",
-      "mode": "defend",
-      "file": "common/maps/old_bridge.json",
-      "text": "A deep river with one narrow wooden bridge and a shallow ford far to the east. A flat-topped hill watches the bridge; a walled farm sits by the ford."
+      "id": "first_blood",
+      "name": "First Blood",
+      "mode": "attack",
+      "size": "S",
+      "file": "common/maps/first_blood.json",
+      "text": "Small. A winding river with one wooden bridge in the east. The raiders camp on the far bank among woods and two hills; your bank has a long low hill and thick woods."
     },
     {
-      "id": "valley",
-      "name": "The Valley",
+      "id": "vale_defense",
+      "name": "Vale Defense",
       "mode": "defend",
-      "file": "common/maps/valley.json",
-      "text": "A deep valley, wide on your side and narrow up north, with a tight throat. The walls are cliffs: missile troops can be placed on the rim before the battle, out of reach."
+      "size": "S",
+      "file": "common/maps/vale_defense.json",
+      "text": "Small. A winding valley between cliffs; the wooded high ground above is out of reach for everyone. Hold the valley where it narrows."
     },
     {
-      "id": "farmstead",
-      "name": "Farmstead",
+      "id": "over_the_river",
+      "name": "Over the River",
+      "mode": "attack",
+      "size": "M",
+      "file": "common/maps/over_the_river.json",
+      "text": "Medium. A long river with two bridges, far apart. The enemy holds the north bank; woods and hills on both sides."
+    },
+    {
+      "id": "war",
+      "name": "War",
       "mode": "open",
-      "file": "common/maps/farmstead.json",
-      "text": "Open farmland with stone field walls, a walled hamlet in the middle, a broad flat hill to the west and a rocky knoll to the east."
-    },
-    {
-      "id": "hill_fort",
-      "name": "Hill Fort",
-      "mode": "attack",
-      "file": "common/maps/hill_fort.json",
-      "text": "The enemy holds a big hilltop with cliff sides and a palisade. A causeway climbs to the south gate; a long path goes round to the east gate."
-    },
-    {
-      "id": "river_crossing",
-      "name": "River Crossing",
-      "mode": "attack",
-      "file": "common/maps/river_crossing.json",
-      "text": "The enemy holds a low ridge behind a deep river. One narrow bridge in the west, one wide ford in the east."
+      "size": "L",
+      "file": "common/maps/war.json",
+      "text": "Large. Room for big armies: a mountain in the north-west nobody can climb, a long hill along the north edge, wooded hills on both flanks. Either side may attack."
     },
     {
       "id": "siege",
       "name": "Siege",
       "mode": "attack",
+      "size": "L",
       "file": "common/maps/siege.json",
-      "text": "A walled fort with five towers on a broad rise, ringed by woods. The gate is shut: siege rules (rams, breaking the gate, fighting on the walls) come later, so for now nobody gets in."
+      "text": "Large. A walled fort with five towers on a broad rise, ringed by woods. The gate is shut: siege rules (rams, breaking the gate, fighting on the walls) come later, so for now nobody gets in."
     }
   ]
 }

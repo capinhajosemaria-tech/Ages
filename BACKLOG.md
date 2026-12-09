@@ -80,7 +80,9 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Fluid group movement (per-man velocity, soft crowd pressure, tools/motion_probe.gd) (0.1.23)
 - [x] AI attack plan from zé's spec: halt 6–15 m, first wave charges, second wave; aggressive style; no steep valley walls (0.1.23)
 - [x] One fixed cursor; First Blood scenario; combat mix of the theme (0.1.23)
-- [ ] Next round: zé's 5 simulator maps replace the scenarios (sketch: project files design/mapas/mapas-simulador-zé-2026-12-09.jpg): First Blood (S, attack, river + bridge), Vale Defense (S, defend, valley corridor), Over the River (M, attack, 2 bridges), War (L, either side), Siege (L, attack, fort on high ground, towers, gate; simple first version)
+- [x] zé's 5 simulator maps replace the old maps and scenarios: First Blood (S), Vale Defense (S), Over the River (M), War (L), Siege (L, gate shut, layout only) (0.1.24)
+- [ ] Siege rules: ram, breaking the gate, ladders, men on the walls (zé: later)
+- [ ] José plays the 0.1.24 maps: sizes right? anything to move?
 - [ ] José plays 0.1.23: battle length and how strong missile troops are with infinite ammo; does Encircle look right?
 - [ ] Defending AI on open ground (found by the batch, for the AI round): it puts only two groups in line and keeps a reserve behind, so a wider attacking line flanks it; it should form a line as wide as the enemy's when there is no narrow place to hold. Attacking AI: marches three melee groups abreast into a wider line with missile troops on its wings.
 

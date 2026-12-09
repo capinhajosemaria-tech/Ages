@@ -1,0 +1,251 @@
+{
+  "_note": "z\u00e9's sketch 3 (2026-12-09). Medium map: a long river with two bridges, the enemy on the north bank. Wood on the islet of ground just past the river's middle, a wooded hill in the north-east corner, a hill on each side of your bank.",
+  "seed": 83,
+  "era": "tribal",
+  "group_size": 8,
+  "enemy_posture": "defend",
+  "deploy_line": 32.0,
+  "midline": 0.0,
+  "spawn": {
+    "player": {
+      "x": 40,
+      "z": 66,
+      "width": 50
+    },
+    "enemy": {
+      "x": -30,
+      "z": -40,
+      "width": 40
+    }
+  },
+  "armies": [
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 4,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 8
+      }
+    ],
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 3,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 8
+      }
+    ]
+  ],
+  "map": {
+    "size": 170,
+    "max_slope": 1.1,
+    "noise": {
+      "amp": 1.5,
+      "scale": 22,
+      "octaves": 4,
+      "warp": 9,
+      "ridged": 0.25,
+      "seed": 83
+    },
+    "river": {
+      "z": 0,
+      "half_width": 4.5,
+      "points": [
+        [
+          -85,
+          20
+        ],
+        [
+          -62,
+          16
+        ],
+        [
+          -36,
+          8
+        ],
+        [
+          -6,
+          6
+        ],
+        [
+          22,
+          2
+        ],
+        [
+          50,
+          -4
+        ],
+        [
+          85,
+          -8
+        ]
+      ],
+      "fords": [],
+      "bridges": [
+        {
+          "x": -62,
+          "half_width": 2
+        },
+        {
+          "x": 22,
+          "half_width": 2.5
+        }
+      ]
+    },
+    "plateaus": [
+      {
+        "x": 44,
+        "z": -72,
+        "r": 14,
+        "h": 5,
+        "edge": 10
+      }
+    ],
+    "ridges": [
+      {
+        "points": [
+          [
+            -34,
+            42,
+            9,
+            3.5
+          ],
+          [
+            -4,
+            38,
+            9,
+            3.5
+          ]
+        ],
+        "soft": 0.95
+      }
+    ],
+    "hills": [
+      {
+        "x": 70,
+        "z": 30,
+        "r": 16,
+        "h": 5
+      },
+      {
+        "x": 44,
+        "z": -72,
+        "r": 24,
+        "h": 2
+      },
+      {
+        "x": -50,
+        "z": -30,
+        "r": 14,
+        "h": 2
+      }
+    ],
+    "forests": [
+      {
+        "x": 72,
+        "z": -62,
+        "r": 12
+      },
+      {
+        "x": 64,
+        "z": -78,
+        "r": 9
+      },
+      {
+        "x": 30,
+        "z": -40,
+        "r": 7
+      },
+      {
+        "x": 6,
+        "z": -22,
+        "r": 6
+      },
+      {
+        "x": -6,
+        "z": -14,
+        "r": 4
+      },
+      {
+        "x": -12,
+        "z": 20,
+        "r": 8
+      },
+      {
+        "x": 6,
+        "z": 18,
+        "r": 6
+      },
+      {
+        "x": -76,
+        "z": 46,
+        "r": 7
+      },
+      {
+        "x": -76,
+        "z": 64,
+        "r": 7
+      },
+      {
+        "x": -72,
+        "z": 80,
+        "r": 6
+      }
+    ],
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": -40,
+        "z": 24,
+        "r": 2.2
+      },
+      {
+        "type": "rock",
+        "x": 36,
+        "z": 16,
+        "r": 2.0
+      },
+      {
+        "type": "rock",
+        "x": -10,
+        "z": -40,
+        "r": 2.4
+      },
+      {
+        "type": "hut",
+        "x": -34,
+        "z": -52,
+        "w": 4.5,
+        "d": 3.2,
+        "angle": 10
+      },
+      {
+        "type": "hut",
+        "x": -22,
+        "z": -58,
+        "w": 4,
+        "d": 3,
+        "angle": -25
+      }
+    ]
+  },
+  "teams": []
+}

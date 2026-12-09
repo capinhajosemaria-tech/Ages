@@ -1,5 +1,18 @@
 # Changelog
 
+## Alpha 0.1.24 — 2026-12-09
+- zé's five simulator maps replace the old maps and scenarios (they become mission maps later). Sizes: small ~120 m, medium ~170 m, large ~240 m. Your side is always south.
+  - First Blood (small, you attack): a winding river with one wooden bridge, a long low hill on your bank, woods and two hills on theirs. Replaces the provisional First Blood of 0.1.23.
+  - Vale Defense (small, you defend): a winding valley between cliffs; the wooded high ground above is out of reach for everyone, also while deploying.
+  - Over the River (medium, you attack): a long river with two bridges far apart, hills and woods on both banks.
+  - War (large, either side attacks): a mountain corner nobody can climb, a long hill along the north edge, wooded hills on both flanks.
+  - Siege (large, you attack): a walled fort with five towers and a shut gate on a rise, ringed by woods. Siege rules come later, so nobody gets in yet; in the scenario part of the garrison waits outside the gate and their missile troops shoot from inside.
+- One ready-made scenario per map, armies in formation. Scenario cards show the map size.
+- Rivers can bend (winding river, bridges follow it).
+- The camera zooms out further on big maps.
+- Tool: tools/map_preview.gd draws every map from above with the scenario armies.
+- The old test maps stay for the tests and for battles you saved in the sandbox.
+
 ## Alpha 0.1.23 — 2026-12-09
 - Blows kill. Warriors kill in 3–4 blows, hunters in 2–3 arrows, slingers in about 4 stones; missile troops fighting hand to hand need about twice the blows. Each blow from the front can be blocked (20%, 35% with a shield, which also catches 40% of missiles); a blow from the side or behind is never blocked. Any blow that lands can be a critical (10%): most of a man's life, and a hunter's arrow kills outright. Swings are a little slower so a battle still lasts a few minutes. Same for the Bronze Age troops.
 - Missile troops never run out of ammunition.

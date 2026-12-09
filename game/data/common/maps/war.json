@@ -1,0 +1,276 @@
+{
+  "_note": "z\u00e9's sketch 4 (2026-12-09). Large map for big battles, either side may attack: a mountain in the north-west corner nobody can climb, a long hill along the north edge, two wooded hills on the flanks and woods down both sides.",
+  "seed": 84,
+  "era": "tribal",
+  "group_size": 10,
+  "enemy_posture": "attack",
+  "deploy_line": 40.0,
+  "midline": 0.0,
+  "spawn": {
+    "player": {
+      "x": 0,
+      "z": 84,
+      "width": 70
+    },
+    "enemy": {
+      "x": 0,
+      "z": -54,
+      "width": 70
+    }
+  },
+  "armies": [
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 5,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 10
+      },
+      {
+        "unit": "hunter",
+        "groups": 2,
+        "size": 8
+      }
+    ],
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 5,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 10
+      },
+      {
+        "unit": "hunter",
+        "groups": 2,
+        "size": 8
+      }
+    ]
+  ],
+  "map": {
+    "size": 240,
+    "max_slope": 1.1,
+    "noise": {
+      "amp": 1.8,
+      "scale": 26,
+      "octaves": 4,
+      "warp": 10,
+      "ridged": 0.3,
+      "seed": 84
+    },
+    "plateaus": [
+      {
+        "x": -132,
+        "z": -132,
+        "r": 62,
+        "h": 16,
+        "edge": 5
+      }
+    ],
+    "ridges": [
+      {
+        "points": [
+          [
+            -30,
+            -112,
+            14,
+            5
+          ],
+          [
+            50,
+            -114,
+            14,
+            5
+          ]
+        ],
+        "soft": 0.95
+      },
+      {
+        "points": [
+          [
+            -60,
+            -6,
+            13,
+            5
+          ],
+          [
+            -54,
+            40,
+            13,
+            5
+          ]
+        ],
+        "soft": 0.95
+      },
+      {
+        "points": [
+          [
+            74,
+            -18,
+            13,
+            5
+          ],
+          [
+            70,
+            30,
+            13,
+            5
+          ]
+        ],
+        "soft": 0.95
+      },
+      {
+        "points": [
+          [
+            112,
+            -80,
+            9,
+            4
+          ],
+          [
+            114,
+            -12,
+            9,
+            4
+          ]
+        ],
+        "soft": 0.95
+      }
+    ],
+    "hills": [
+      {
+        "x": -20,
+        "z": 30,
+        "r": 18,
+        "h": 2
+      },
+      {
+        "x": 30,
+        "z": -30,
+        "r": 16,
+        "h": 2
+      }
+    ],
+    "forests": [
+      {
+        "x": -100,
+        "z": -10,
+        "r": 14
+      },
+      {
+        "x": -98,
+        "z": 24,
+        "r": 15
+      },
+      {
+        "x": -92,
+        "z": 58,
+        "r": 16
+      },
+      {
+        "x": -70,
+        "z": 90,
+        "r": 17
+      },
+      {
+        "x": -36,
+        "z": 104,
+        "r": 13
+      },
+      {
+        "x": -82,
+        "z": -38,
+        "r": 10
+      },
+      {
+        "x": -36,
+        "z": -28,
+        "r": 9
+      },
+      {
+        "x": -32,
+        "z": 2,
+        "r": 7
+      },
+      {
+        "x": -50,
+        "z": -86,
+        "r": 10
+      },
+      {
+        "x": -38,
+        "z": -66,
+        "r": 8
+      },
+      {
+        "x": 80,
+        "z": -94,
+        "r": 13
+      },
+      {
+        "x": 88,
+        "z": -58,
+        "r": 14
+      },
+      {
+        "x": 98,
+        "z": -30,
+        "r": 10
+      },
+      {
+        "x": 56,
+        "z": 2,
+        "r": 11
+      },
+      {
+        "x": 62,
+        "z": 38,
+        "r": 13
+      },
+      {
+        "x": 86,
+        "z": 84,
+        "r": 17
+      },
+      {
+        "x": 106,
+        "z": 56,
+        "r": 13
+      }
+    ],
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": -12,
+        "z": -12,
+        "r": 2.6
+      },
+      {
+        "type": "rock",
+        "x": 20,
+        "z": 56,
+        "r": 2.2
+      },
+      {
+        "type": "rock",
+        "x": 40,
+        "z": -70,
+        "r": 2.4
+      },
+      {
+        "type": "rock",
+        "x": -64,
+        "z": -60,
+        "r": 3
+      }
+    ]
+  },
+  "teams": []
+}
