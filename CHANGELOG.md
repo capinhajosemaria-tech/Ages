@@ -1,5 +1,17 @@
 # Changelog
 
+## Alpha 0.1.22 — 2026-12-09
+- Formations like Total War: a group squeezes onto a bridge or through a gap (narrower and deeper, nobody steps in the water) and opens out to its own width on the far side.
+- A standing group told to face the other way turns about where it stands (the back rank becomes the front) instead of wheeling the whole block round.
+- After a fight a group closes its ranks where its men now stand, facing the nearest enemy, instead of walking back to where its line used to be.
+- Two of your groups sent to the same place slide apart and stand side by side instead of mixing their ranks.
+- Ranks stay closed on the march: a group slows down smoothly while its men catch up instead of stopping in jerks.
+- Better routes: groups keep to the middle of a pass or a bridge approach and keep a metre of room at corners, so the outer men don't snag on rocks, walls or cliff edges.
+- Men fight man to man: each keeps his foe while both stand, instead of spreading blows thinly along the enemy line.
+- A group on guard meets an enemy coming at it standing and braced, instead of running out to meet it.
+- Balance (measured with AI against AI, hundreds of battles): the player's side no longer gets the first blow in every exchange; a standing line strikes 2.5% harder (was 25%); Defend no longer softens melee blows, and its one-man-per-man front only works when the line closes a narrow place (both ends against water, cliffs, walls or the map edge); a braced line's counter to a charge is a little weaker; morale costs less per death and a shaken group still fights at 70% at worst. Even fight, line against line in the open: about 50/50 (was 100/0).
+- Enemy AI: it no longer charges a line that stands braced to meet it; a defending group pushed off its post fights where it stands instead of walking back while struck; it no longer splits a post in half to chase a group that is already fighting.
+
 ## Alpha 0.1.21 — 2026-12-09
 - Bars and menus redrawn so nothing sits on a frame. Every icon is trimmed of its empty margin and centred in its tile's window, all the same size. Shortcut keys moved off the tile corners onto a small badge beside the name underneath. Ability tiles are the same size as the orders and now show their name.
 - Thinner frames (smaller copies of the Gemini art) on the top and bottom bars, the group cards, the text buttons and the troop plates, with text and bars kept clear of the frame.

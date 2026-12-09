@@ -68,6 +68,8 @@ var rally_time := 0.0
 var hit_from := [-100.0, -100.0, -100.0]
 ## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
 var anchored := 0
+## Line ends against ground nobody can walk (0..2): 2 = it closes a narrow place.
+var walled := 0
 ## AI: the ford this group was sent to cross (-1 none).
 var ai_ford := -1
 ## AI defending: the spot this group holds and the way it faces there.
@@ -98,6 +100,11 @@ var slots: Dictionary = {}
 var slot_order: Array[BattleSoldier] = []
 var slot_facing := Vector2.ZERO
 var slot_form := ""
+## Front rank width used right now: narrower than the formation's own while it squeezes through a
+## gap or onto a bridge (0.1.22), 0 = the formation's own.
+var squeeze := 0
+## When the group last closed its ranks after a fight (it re-forms once per fight).
+var reformed_at := -100.0
 
 
 func display_name() -> String:
@@ -157,6 +164,8 @@ func centroid() -> Vector2:
 func formation_offsets(n: int, spacing: float, line_width: int, column_width: int) -> Array[Vector2]:
 	## Offsets (right, back) for n soldiers, front rank first.
 	var width := _width(n, line_width, column_width)
+	if squeeze > 0:
+		width = mini(width, squeeze)
 	var out: Array[Vector2] = []
 	var i := 0
 	while i < n:
@@ -171,6 +180,12 @@ func formation_offsets(n: int, spacing: float, line_width: int, column_width: in
 func width_m(spacing: float, line_width: int, column_width: int) -> float:
 	var n := maxi(alive_count(), 1)
 	return maxf(_width(n, line_width, column_width) - 1, 0) * spacing
+
+
+func files_now(n: int, line_width: int, column_width: int) -> int:
+	## Men in the front rank right now (squeezed or not).
+	var w := _width(n, line_width, column_width)
+	return mini(w, squeeze) if squeeze > 0 else w
 
 
 func _width(n: int, line_width: int, column_width: int) -> int:
