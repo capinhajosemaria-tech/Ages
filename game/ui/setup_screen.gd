@@ -277,6 +277,16 @@ func _map_name(sc: Dictionary) -> String:
 	return "?"
 
 
+func _map_label(sc: Dictionary) -> String:
+	## "Small map" for zé's simulator maps (0.1.24), else the map's name.
+	var f := _scenario_map_file(sc)
+	for m: Dictionary in maps:
+		if m["file"] == f:
+			var size: String = {"S": "Small map", "M": "Medium map", "L": "Large map"}.get(String(m.get("size", "")), "")
+			return size if size != "" and String(m["name"]) == String(sc.get("name", "")) else String(m["name"])
+	return "?"
+
+
 func _build_scenarios() -> void:
 	scenarios = GameData.read_json(GameData.DATA_DIR + "/common/scenarios.json").get("scenarios", [])
 	_scen_grid = GridContainer.new()
@@ -381,9 +391,9 @@ func _fill_scenario_buttons() -> void:
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		var role: String = {"enemy": "DEFEND", "player": "ATTACK", "both": "OPEN BATTLE"}.get(String(sc.get("attacker", "enemy")), "")
-		var thumb := HudArt.tex("hud2/scenarios/" + String(sc.get("id", "")))
+		var thumb := HudArt.tex("hud2/scenarios/" + String(sc.get("thumb", sc.get("id", ""))))
 		if i < scenarios.size() and thumb != null:
-			_scenario_card(b, thumb, String(sc.get("name", "?")), "%s\n%s" % [_map_name(sc), role])
+			_scenario_card(b, thumb, String(sc.get("name", "?")), "%s\n%s" % [_map_label(sc), role])
 		else:
 			b.text = "%s\n%s · %s" % [sc.get("name", "?"), _map_name(sc), role]
 			b.icon = HudArt.tex("hud2/icons/scroll_saved")

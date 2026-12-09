@@ -1,0 +1,236 @@
+{
+  "_note": "z\u00e9's sketch 1 (2026-12-09), turned so your side is south. Small map: a winding river with one wooden bridge in the east; you attack the raiders camped on the far bank. Woods on both banks, a long low hill on your side, two hills on theirs.",
+  "seed": 81,
+  "era": "tribal",
+  "group_size": 8,
+  "enemy_posture": "defend",
+  "deploy_line": 18.0,
+  "midline": 0.0,
+  "spawn": {
+    "player": {
+      "x": 14,
+      "z": 38,
+      "width": 34
+    },
+    "enemy": {
+      "x": -14,
+      "z": -26,
+      "width": 30
+    }
+  },
+  "armies": [
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 3,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 1,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 6
+      }
+    ],
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 2,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 1,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 6
+      }
+    ]
+  ],
+  "map": {
+    "size": 120,
+    "max_slope": 1.1,
+    "noise": {
+      "amp": 1.2,
+      "scale": 18,
+      "octaves": 4,
+      "warp": 8,
+      "ridged": 0.25,
+      "seed": 81
+    },
+    "river": {
+      "z": 0,
+      "half_width": 3.5,
+      "points": [
+        [
+          -60,
+          -4
+        ],
+        [
+          -38,
+          2
+        ],
+        [
+          -14,
+          -3
+        ],
+        [
+          10,
+          3
+        ],
+        [
+          32,
+          6
+        ],
+        [
+          60,
+          2
+        ]
+      ],
+      "fords": [],
+      "bridges": [
+        {
+          "x": 30,
+          "half_width": 2
+        }
+      ]
+    },
+    "ridges": [
+      {
+        "points": [
+          [
+            -40,
+            22,
+            7,
+            3.5
+          ],
+          [
+            -12,
+            16,
+            7,
+            3.5
+          ]
+        ],
+        "soft": 0.95
+      }
+    ],
+    "plateaus": [
+      {
+        "x": -46,
+        "z": -48,
+        "r": 9,
+        "h": 4,
+        "edge": 9
+      }
+    ],
+    "hills": [
+      {
+        "x": 34,
+        "z": -22,
+        "r": 13,
+        "h": 4.5
+      },
+      {
+        "x": -46,
+        "z": -48,
+        "r": 16,
+        "h": 2
+      }
+    ],
+    "forests": [
+      {
+        "x": -50,
+        "z": 26,
+        "r": 9
+      },
+      {
+        "x": -46,
+        "z": 46,
+        "r": 11
+      },
+      {
+        "x": -24,
+        "z": 44,
+        "r": 9
+      },
+      {
+        "x": -6,
+        "z": 34,
+        "r": 6
+      },
+      {
+        "x": 46,
+        "z": 50,
+        "r": 9
+      },
+      {
+        "x": 52,
+        "z": 30,
+        "r": 6
+      },
+      {
+        "x": -18,
+        "z": -50,
+        "r": 9
+      },
+      {
+        "x": 8,
+        "z": -48,
+        "r": 10
+      },
+      {
+        "x": 34,
+        "z": -46,
+        "r": 9
+      },
+      {
+        "x": 52,
+        "z": -34,
+        "r": 7
+      },
+      {
+        "x": 52,
+        "z": -8,
+        "r": 5
+      }
+    ],
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": 20,
+        "z": 14,
+        "r": 2.0
+      },
+      {
+        "type": "rock",
+        "x": -30,
+        "z": -14,
+        "r": 2.2
+      },
+      {
+        "type": "hut",
+        "x": -20,
+        "z": -30,
+        "w": 4.5,
+        "d": 3.2,
+        "angle": 15
+      },
+      {
+        "type": "hut",
+        "x": -8,
+        "z": -34,
+        "w": 4,
+        "d": 3,
+        "angle": -20
+      }
+    ]
+  },
+  "teams": []
+}

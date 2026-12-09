@@ -1,1088 +1,833 @@
 {
-  "_note": "Ready-made battles on the setup screen (0.1.18). map: an id from battle_maps.json. attacker: enemy (you defend), player (you attack) or both. teams: [your groups, enemy groups], each {unit, size, x, z, files (front width), face [x, z], rank, era, stance}. deploy_line moves your deployment line.",
+  "_note": "Ready-made battles on z\u00e9's five simulator maps (Alpha 0.1.24; replace the 0.1.18 list). map: an id from battle_maps.json. attacker: enemy (you defend), player (you attack) or both. thumb: picture for the card in assets/ui/hud2/scenarios. teams: [your groups, enemy groups], each {unit, size, x, z, files (front width), face [x, z], rank, era, stance}. deploy_line moves your deployment line.",
   "scenarios": [
     {
       "id": "first_blood",
       "name": "First Blood",
-      "map": "farmstead",
-      "attacker": "enemy",
-      "ai_style": "balanced",
-      "text": "Your first fight. A small raiding band comes for your fields, a few more men than you. Hold the low hill: spearmen side by side in front, slingers behind them on the crest. Your hunters wait in the wood ahead; let the raiders go past, then shoot them in the side. Blows from the side or behind can't be blocked.",
-      "teams": [
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 17,
-            "z": 48,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "veteran",
-            "files": 5
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 30,
-            "z": 48,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 5
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": 24,
-            "z": 58,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "hunter",
-            "size": 6,
-            "x": 27,
-            "z": 34,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 3
-          }
-        ],
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -12,
-            "z": -40,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 2,
-            "z": -40,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 16,
-            "z": -40,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": 2,
-            "z": -48,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 8
-          }
-        ]
-      ]
-    },
-    {
-      "id": "hold_the_bridge",
-      "name": "Hold the Bridge",
-      "map": "old_bridge",
-      "attacker": "enemy",
-      "ai_style": "balanced",
-      "text": "A raiding band comes down to the Old Bridge, more than twice your number. The bridge is four men wide: close its end with your spearmen and put the slingers on the flat hill to the west. Watch the ford far to the east.",
-      "teams": [
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -4,
-            "z": 6,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "veteran",
-            "files": 5
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -4,
-            "z": 11,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 5
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": -18,
-            "z": 14,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": -26,
-            "z": 18,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": 36,
-            "z": 8,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ],
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -14,
-            "z": -42,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 0,
-            "z": -42,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 14,
-            "z": -42,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -7,
-            "z": -50,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 7,
-            "z": -50,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": 0,
-            "z": -58,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": 30,
-            "z": -46,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ]
-      ]
-    },
-    {
-      "id": "the_throat",
-      "name": "The Throat",
-      "map": "valley",
-      "attacker": "enemy",
-      "ai_style": "aggressive",
-      "text": "A war band fills the north end of the valley and comes on fast. The throat is only a dozen paces wide and the walls are cliffs. Hold it with a few veterans, or put slingers on the rim before the battle, where nobody can reach them.",
-      "teams": [
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 4.3,
-            "z": -12,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "veteran",
-            "files": 9
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 4.3,
-            "z": -7,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "veteran",
-            "files": 9
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": -0.7,
-            "z": -1,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": 9.3,
-            "z": -1,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ],
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -14.1,
-            "z": -52,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -5.1,
-            "z": -52,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -17.5,
-            "z": -60,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -8.5,
-            "z": -60,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -15.4,
-            "z": -68,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": -6.4,
-            "z": -68,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": -13.2,
-            "z": -76,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": -4.2,
-            "z": -76,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ]
-      ]
-    },
-    {
-      "id": "farmstead_clash",
-      "name": "Farmstead Clash",
-      "map": "farmstead",
-      "attacker": "both",
-      "ai_style": "aggressive",
-      "text": "Two even bands meet in open farmland. The walled hamlet in the middle, the flat hill to the west and the rocky knoll to the east are worth taking first. Field walls break up the lines.",
-      "teams": [
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -14,
-            "z": 40,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 0,
-            "z": 40,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 14,
-            "z": 40,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": -7,
-            "z": 47,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": 7,
-            "z": 47,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": -40,
-            "z": 42,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ],
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -14,
-            "z": -40,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 0,
-            "z": -40,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 14,
-            "z": -40,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": -7,
-            "z": -47,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": 7,
-            "z": -47,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": 40,
-            "z": -42,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ]
-      ]
-    },
-    {
-      "id": "storm_the_fort",
-      "name": "Storm the Hill Fort",
-      "map": "hill_fort",
+      "map": "first_blood",
       "attacker": "player",
       "ai_style": "balanced",
-      "text": "The enemy holds the hill fort behind a palisade. The causeway to the south gate is short but narrow and under the slingers; the path round to the east gate is long. Split them, or go in hard at one gate.",
+      "thumb": "hold_the_bridge",
+      "text": "Your first fight. Raiders who burned a farm are camped across the river, and the only way over is the wooden bridge in the east. Cross with your spearmen side by side, and let your slingers shoot over the water from the bank first. Hunters fight best in the woods. Blows from the side or behind can't be blocked.",
       "teams": [
         [
           {
             "unit": "spear_warrior",
             "size": 10,
-            "x": -24,
+            "x": 24,
             "z": 30,
+            "files": 5,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "veteran"
           },
           {
             "unit": "spear_warrior",
             "size": 10,
-            "x": -12,
+            "x": 36,
             "z": 30,
+            "files": 5,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 0,
-            "z": 30,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "recruit"
           },
           {
             "unit": "spear_warrior",
             "size": 10,
             "x": 12,
             "z": 30,
+            "files": 5,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": 24,
+            "z": 40,
+            "files": 8,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 6,
+            "x": 44,
+            "z": 44,
+            "files": 3,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          }
+        ],
+        [
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -10,
+            "z": -22,
+            "files": 7,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 6,
+            "z": -20,
+            "files": 7,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": -2,
+            "z": -30,
+            "files": 8,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 6,
+            "x": 30,
+            "z": -18,
+            "files": 3,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "vale_defense",
+      "name": "Vale Defense",
+      "map": "vale_defense",
+      "attacker": "enemy",
+      "ai_style": "aggressive",
+      "thumb": "the_throat",
+      "text": "A war band comes down the valley, half as many again as you. The cliffs can't be climbed and the woods above them are out of reach for everyone, so the only way is the valley floor. Hold it where it narrows: spearmen across the whole width, slingers behind them, hunters ready to close a gap.",
+      "teams": [
+        [
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -14,
+            "z": 12,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "veteran"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -3,
+            "z": 12,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": -14,
+            "z": 22,
+            "files": 6,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": -3,
+            "z": 22,
+            "files": 6,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 6,
+            "x": -9,
+            "z": 30,
+            "files": 3,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          }
+        ],
+        [
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -17,
+            "z": -40,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -4,
+            "z": -40,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -17,
+            "z": -50,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -4,
+            "z": -50,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": -14,
+            "z": -58,
+            "files": 8,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 6,
+            "x": -4,
+            "z": -60,
+            "files": 3,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "over_the_river",
+      "name": "Over the River",
+      "map": "over_the_river",
+      "attacker": "player",
+      "ai_style": "balanced",
+      "thumb": "force_the_crossing",
+      "text": "The enemy holds the far bank of a long river with two bridges, far apart. They can't guard both well: feint at one, cross at the other, or force both at once. A bridge is narrow, so men come off it a few at a time; clear the far end with missiles before you cross.",
+      "teams": [
+        [
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 10,
+            "z": 46,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "veteran"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 22,
+            "z": 46,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 34,
+            "z": 46,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 46,
+            "z": 46,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": 16,
+            "z": 56,
+            "files": 8,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": 40,
+            "z": 56,
+            "files": 8,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 8,
+            "x": 58,
+            "z": 58,
+            "files": 4,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          }
+        ],
+        [
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 20,
+            "z": -14,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -60,
+            "z": 2,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -22,
+            "z": -24,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": 30,
+            "z": -22,
+            "files": 8,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": -46,
+            "z": -8,
+            "files": 8,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 8,
+            "x": 8,
+            "z": -22,
+            "files": 4,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "war",
+      "name": "War",
+      "map": "war",
+      "attacker": "both",
+      "ai_style": "aggressive",
+      "thumb": "farmstead_clash",
+      "text": "Two full war bands meet on open ground with room to move. Keep your line together, use the hills and the woods on the flanks, and don't let them get round you. (In the sandbox, War lets you choose who attacks.)",
+      "teams": [
+        [
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -48,
+            "z": 78,
+            "files": 6,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -24,
+            "z": 78,
+            "files": 6,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 0,
+            "z": 78,
+            "files": 6,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "veteran"
           },
           {
             "unit": "spear_warrior",
             "size": 10,
             "x": 24,
-            "z": 30,
+            "z": 78,
+            "files": 6,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 48,
+            "z": 78,
+            "files": 6,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
           },
           {
             "unit": "slinger",
             "size": 10,
-            "x": 0,
-            "z": 37,
+            "x": -12,
+            "z": 88,
+            "files": 10,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 8
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 10,
+            "x": 12,
+            "z": 88,
+            "files": 10,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
           },
           {
             "unit": "hunter",
             "size": 8,
-            "x": 40,
-            "z": 32,
+            "x": -64,
+            "z": 90,
+            "files": 4,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "recruit"
           },
           {
             "unit": "hunter",
             "size": 8,
-            "x": 50,
-            "z": 36,
+            "x": 64,
+            "z": 90,
+            "files": 4,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "recruit"
           }
         ],
         [
           {
             "unit": "spear_warrior",
             "size": 10,
-            "x": 0,
-            "z": -19,
+            "x": -48,
+            "z": -50,
+            "files": 6,
             "face": [
               0,
               1
             ],
-            "rank": "recruit",
-            "files": 7,
-            "stance": "defensive"
+            "rank": "recruit"
           },
           {
             "unit": "spear_warrior",
             "size": 10,
-            "x": 15.4,
-            "z": -49.2,
-            "face": [
-              0.81,
-              -0.59
-            ],
-            "rank": "recruit",
-            "files": 7,
-            "stance": "defensive"
-          },
-          {
-            "unit": "slinger",
-            "size": 8,
-            "x": -8,
-            "z": -22,
+            "x": -24,
+            "z": -50,
+            "files": 6,
             "face": [
               0,
               1
             ],
-            "rank": "recruit",
-            "files": 8
+            "rank": "recruit"
           },
           {
-            "unit": "slinger",
-            "size": 8,
-            "x": 8,
-            "z": -22,
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 0,
+            "z": -50,
+            "files": 6,
             "face": [
               0,
               1
             ],
-            "rank": "recruit",
-            "files": 8
+            "rank": "veteran"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 24,
+            "z": -50,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 48,
+            "z": -50,
+            "files": 6,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
           },
           {
             "unit": "slinger",
-            "size": 8,
-            "x": 7.3,
-            "z": -50.2,
+            "size": 10,
+            "x": -12,
+            "z": -60,
+            "files": 10,
             "face": [
-              0.81,
-              -0.59
+              0,
+              1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 10,
+            "x": 12,
+            "z": -60,
+            "files": 10,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 8,
+            "x": -64,
+            "z": -60,
+            "files": 4,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 8,
+            "x": 64,
+            "z": -60,
+            "files": 4,
+            "face": [
+              0,
+              1
+            ],
+            "rank": "recruit"
           }
         ]
       ]
     },
     {
-      "id": "force_the_crossing",
-      "name": "Force the Crossing",
-      "map": "river_crossing",
+      "id": "siege",
+      "name": "Siege",
+      "map": "siege",
       "attacker": "player",
       "ai_style": "balanced",
-      "text": "The enemy waits on a low ridge behind a deep river. The bridge in the west is narrow and close; the ford in the east is wide but slow to wade, and its far bank is held too. Pin one crossing and push through the other.",
+      "thumb": "storm_the_fort",
+      "text": "A walled fort on a rise. The gate is shut and there is no way in yet: rams, breaking the gate and fighting on the walls come in a later version. Part of the garrison has come out to meet you in front of the gate; beat it. Their missile troops shoot from inside the walls, so only your own slingers and hunters can reach them.",
       "teams": [
         [
           {
             "unit": "spear_warrior",
             "size": 10,
-            "x": -20,
-            "z": 40,
+            "x": -22,
+            "z": 70,
+            "files": 5,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "recruit"
           },
           {
             "unit": "spear_warrior",
             "size": 10,
-            "x": -8,
-            "z": 40,
+            "x": -10,
+            "z": 70,
+            "files": 5,
             "face": [
               0,
               -1
             ],
-            "rank": "recruit",
-            "files": 6
+            "rank": "veteran"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 2,
+            "z": 70,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": 14,
+            "z": 70,
+            "files": 5,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": -16,
+            "z": 80,
+            "files": 8,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "slinger",
+            "size": 8,
+            "x": 8,
+            "z": 80,
+            "files": 8,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          },
+          {
+            "unit": "hunter",
+            "size": 8,
+            "x": 26,
+            "z": 80,
+            "files": 4,
+            "face": [
+              0,
+              -1
+            ],
+            "rank": "recruit"
+          }
+        ],
+        [
+          {
+            "unit": "spear_warrior",
+            "size": 10,
+            "x": -10,
+            "z": 12,
+            "files": 6,
+            "face": [
+              -0.3,
+              0.95
+            ],
+            "rank": "recruit"
           },
           {
             "unit": "spear_warrior",
             "size": 10,
             "x": 4,
-            "z": 40,
+            "z": 14,
+            "files": 6,
             "face": [
-              0,
-              -1
+              -0.3,
+              0.95
             ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 16,
-            "z": 40,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "slinger",
-            "size": 10,
-            "x": -2,
-            "z": 47,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": 36,
-            "z": 40,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ],
-        [
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": -12,
-            "z": -15,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 5,
-            "stance": "defensive"
-          },
-          {
-            "unit": "spear_warrior",
-            "size": 10,
-            "x": 40,
-            "z": -15,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 8
+            "rank": "recruit"
           },
           {
             "unit": "slinger",
             "size": 8,
-            "x": -18,
-            "z": -26,
+            "x": -4,
+            "z": 22,
+            "files": 8,
             "face": [
-              0,
-              1
+              -0.3,
+              0.95
             ],
-            "rank": "recruit",
-            "files": 8
+            "rank": "recruit"
           },
           {
             "unit": "slinger",
             "size": 8,
-            "x": -6,
-            "z": -27,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 8
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": 36,
-            "z": -27,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          },
-          {
-            "unit": "hunter",
-            "size": 8,
-            "x": -28,
-            "z": -24,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 6
-          }
-        ]
-      ]
-    },
-    {
-      "id": "bronze_raid",
-      "name": "Bronze Raid",
-      "map": "farmstead",
-      "attacker": "enemy",
-      "ai_style": "balanced",
-      "deploy_line": -12,
-      "text": "Bronze Age. Axemen and a chariot come for the walled hamlet. Hold the gaps in the walls with your spearmen; your archers outrange theirs from inside the yard.",
-      "teams": [
-        [
-          {
-            "unit": "bronze_spearman",
-            "size": 10,
             "x": 8,
-            "z": 0.5,
+            "z": -12,
+            "files": 6,
             "face": [
-              1,
-              0
+              -0.42,
+              0.91
             ],
-            "rank": "recruit",
-            "files": 5,
-            "era": "bronze"
+            "rank": "recruit"
           },
           {
-            "unit": "bronze_spearman",
-            "size": 10,
-            "x": -0.5,
-            "z": 8,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 5,
-            "era": "bronze"
-          },
-          {
-            "unit": "archer",
-            "size": 10,
-            "x": 3,
-            "z": -7,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
-            "files": 8,
-            "era": "bronze"
-          },
-          {
-            "unit": "archer",
-            "size": 10,
-            "x": -9,
-            "z": -7.5,
-            "face": [
-              0,
-              -1
-            ],
-            "rank": "recruit",
+            "unit": "hunter",
+            "size": 8,
+            "x": 22,
+            "z": -24,
             "files": 4,
-            "era": "bronze"
-          },
-          {
-            "unit": "axeman",
-            "size": 10,
-            "x": -7,
-            "z": 2,
             "face": [
-              1,
-              0
+              0.6,
+              0.8
             ],
-            "rank": "recruit",
-            "files": 5,
-            "era": "bronze"
-          }
-        ],
-        [
-          {
-            "unit": "axeman",
-            "size": 10,
-            "x": -14,
-            "z": -44,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7,
-            "era": "bronze"
-          },
-          {
-            "unit": "axeman",
-            "size": 10,
-            "x": 0,
-            "z": -44,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7,
-            "era": "bronze"
-          },
-          {
-            "unit": "axeman",
-            "size": 10,
-            "x": 14,
-            "z": -44,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7,
-            "era": "bronze"
-          },
-          {
-            "unit": "bronze_spearman",
-            "size": 10,
-            "x": -7,
-            "z": -52,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7,
-            "era": "bronze"
-          },
-          {
-            "unit": "bronze_spearman",
-            "size": 10,
-            "x": 7,
-            "z": -52,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 7,
-            "era": "bronze"
-          },
-          {
-            "unit": "archer",
-            "size": 10,
-            "x": 0,
-            "z": -59,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 8,
-            "era": "bronze"
-          },
-          {
-            "unit": "chariot",
-            "size": 6,
-            "x": 36,
-            "z": -46,
-            "face": [
-              0,
-              1
-            ],
-            "rank": "recruit",
-            "files": 3,
-            "era": "bronze"
+            "rank": "recruit"
           }
         ]
       ]

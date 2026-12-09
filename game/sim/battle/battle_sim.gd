@@ -22,6 +22,9 @@ var phase := "battle"
 var deploy_line := 0.0
 ## Maps without a river: the AI treats ground north of this z as its own side.
 var midline := 0.0
+## Troops may be placed on high ground they can't walk to (a valley rim) while deploying; false on
+## maps where that ground is out of reach for everyone (Vale Defense, 0.1.24).
+var rim_deploy := true
 ## Things that happened, for the scene to show (shots, deaths, routs). The scene clears it.
 var events: Array[Dictionary] = []
 ## Soldiers killed per team, for the result screen.
@@ -87,6 +90,7 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 	sim.ai.posture = String(setup.get("enemy_posture", "attack"))
 	sim.ai.style = String(setup.get("ai_style", "balanced"))
 	sim.midline = float(setup.get("midline", 0))
+	sim.rim_deploy = bool(setup.get("rim_deploy", true))
 	if setup.has("deploy_line"):
 		sim.phase = "deploy"
 		sim.deploy_line = float(setup["deploy_line"])
@@ -191,7 +195,7 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 	g.stance = "normal"
 	g.target_group = null
 	g.end_facing = face.normalized()
-	if phase == "deploy" and not terrain.reachable(g.anchor, to) and terrain.walkable(to):
+	if phase == "deploy" and rim_deploy and not terrain.reachable(g.anchor, to) and terrain.walkable(to):
 		# Deployment is placing, not marching: a spot the men can't walk to (a rim above cliffs)
 		# is still a place to put them before the battle.
 		g.anchor = to
