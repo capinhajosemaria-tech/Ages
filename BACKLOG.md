@@ -24,7 +24,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Bad North style control: banner over each group, click a group then the ground or an enemy
 - [x] First pass at fluid combat: lunges, knockback, hit flash, animated falls, smooth movement
 - [ ] José plays Alpha 0.1.2 and says if difficulty, pace and morale feel right
-- [ ] Combat feel, second pass (Bad North reference): impact effects, sound, better soldier models
+- [ ] Combat feel, second pass (Bad North reference): impact effects, sound (simple troop models done in 0.1.13; Blender models later)
 - [x] Spear Warrior charge: run at the enemy, one stronger hit, then fall back a short distance; a standing line facing the charge punishes it (Defensive stance makes it stronger, next round)
 - [x] Move order goes to the clicked point and fights enemies in range on the way and on arrival; ranged groups walk all the way to the point
 - [x] Defensive stance on H (resists charges and missiles, less morale loss, does not pursue)
@@ -57,9 +57,14 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Four bigger test maps (2 defence, 2 attack) with valleys, plateaus, ramps, cliffs and rocks
 - [x] Setup options: who attacks, AI behaviour, starting formation per army
 - [x] Defending AI (holds posts, strikes what comes close, counter-attacks when strong)
-- [x] Broken groups rally at their edge; the third break is final
+- [x] Broken groups rally at their edge; the third break is final (replaced in 0.1.15: no breaking, fight worse instead)
 - [x] Small group markers instead of big banners
-- [ ] José plays Alpha 0.1.8 on the four maps
+- [x] Place the enemy troops during deployment (José, 2026-12-08)
+- [ ] José plays Alpha 0.1.9 on the four maps
+- [x] Real bridges (few, narrow), obstacles (rocks, walls, palisades, huts), revamped maps with bigger flat hilltops (0.1.18)
+- [x] Ready-made scenarios in formation, and a sandbox that saves your own battles (0.1.18)
+- [ ] José plays the 0.1.18 scenarios and says which feel unfair or dull (then tune the armies)
+- [ ] Walls and palisades could give cover from missiles (not yet: they only block movement)
 
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).

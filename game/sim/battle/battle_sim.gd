@@ -34,6 +34,8 @@ var _grid: Dictionary = {}
 var _cell := 4.0
 ## Melee attackers on each enemy soldier this step (instance id -> count): limits how many can gang up.
 var _engaged: Dictionary = {}
+## Last step's count, read while groups are updated (how many foes are striking each man).
+var _engaged_last: Dictionary = {}
 var _crowd_r2 := 1.21
 
 
@@ -64,7 +66,22 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 			var grp := sim.add_group(team, unit, at, int(g.get("size", size)))
 			grp.hold_until = float(g.get("hold_until", 0))
 			grp.formation = String(g.get("formation", "line"))
+			grp.era = String(g.get("era", ""))
 			sim.set_rank(grp, String(g.get("rank", "recruit")))
+			# Scenarios lay the groups out in real formations: front width and facing (0.1.18).
+			if g.has("files") or g.has("face"):
+				grp.files = int(g.get("files", 0))
+				if g.has("face"):
+					var face := Vector2(float(g["face"][0]), float(g["face"][1]))
+					if face.length() > 0.01:
+						grp.facing = face.normalized()
+						grp.desired_facing = grp.facing
+				sim._compute_slots(grp)
+				for s in grp.soldiers:
+					s.pos = sim.terrain.reachable_toward(grp.slots[s], grp.anchor)
+					s.facing = grp.facing
+			if String(g.get("stance", "")) == "defensive":
+				sim.order_defend(grp)
 	sim.ai = BattleAI.new(ENEMY)
 	sim.ai.posture = String(setup.get("enemy_posture", "attack"))
 	sim.ai.style = String(setup.get("ai_style", "balanced"))
@@ -73,6 +90,28 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 		sim.phase = "deploy"
 		sim.deploy_line = float(setup["deploy_line"])
 	return sim
+
+
+func deployment() -> Array:
+	## Both armies as they stand now, in the scenario format (to save a battle set up by hand).
+	var out: Array = [[], []]
+	for g in groups:
+		if not g.can_fight() or g.team > 1:
+			continue
+		var e := {"unit": String(g.unit["id"]), "size": g.alive_count(), "rank": g.rank,
+			"x": snappedf(g.anchor.x, 0.1), "z": snappedf(g.anchor.y, 0.1), "formation": g.formation,
+			"files": g.files, "face": [snappedf(g.facing.x, 0.01), snappedf(g.facing.y, 0.01)]}
+		if g.era != "":
+			e["era"] = g.era
+		if g.stance == "defensive":
+			e["stance"] = "defensive"
+		out[g.team].append(e)
+	return out
+
+
+func enemy_deploy_line() -> float:
+	## The enemy deploys north of this z (a gap away from the player's line).
+	return deploy_line - _r("deploy_gap", 12)
 
 
 func start_battle() -> void:
@@ -145,11 +184,28 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 	to = terrain.clamp_to_map(to, 2.0)
 	if phase == "deploy" and g.team == PLAYER:
 		to.y = maxf(to.y, deploy_line)
+	elif phase == "deploy":
+		to.y = minf(to.y, enemy_deploy_line())
 	g.order = "move"
 	g.stance = "normal"
 	g.target_group = null
-	g.waypoints = terrain.route(g.anchor, to)
 	g.end_facing = face.normalized()
+	if phase == "deploy" and not terrain.reachable(g.anchor, to) and terrain.walkable(to):
+		# Deployment is placing, not marching: a spot the men can't walk to (a rim above cliffs)
+		# is still a place to put them before the battle.
+		g.anchor = to
+		if g.end_facing != Vector2.ZERO:
+			g.facing = g.end_facing
+			g.desired_facing = g.end_facing
+		_compute_slots(g)
+		for s in g.soldiers:
+			if s.on_field():
+				s.pos = g.slots[s]
+				s.path.clear()
+		g.waypoints.clear()
+		g.order = "guard"
+		return
+	g.waypoints = terrain.route(g.anchor, to)
 
 
 func order_flank(g: BattleGroup, target: BattleGroup) -> void:
@@ -248,7 +304,23 @@ func regroup(chosen: Array[BattleSoldier]) -> Array[BattleGroup]:
 			by_unit[key].append(s)
 	var out: Array[BattleGroup] = []
 	for key: String in by_unit:
-		var picked: Array = by_unit[key]
+		var all_picked: Array = by_unit[key]
+		# Groups chosen whole stay as they are, in their own formation (zé, 2026-12-08: selecting
+		# everything for an advance must not melt the army into one group per type).
+		var per_group: Dictionary = {}
+		for s: BattleSoldier in all_picked:
+			if not per_group.has(s.group):
+				per_group[s.group] = 0
+			per_group[s.group] += 1
+		var picked: Array = []
+		for s: BattleSoldier in all_picked:
+			if per_group[s.group] == s.group.alive_count():
+				if not s.group in out:
+					out.append(s.group)
+			else:
+				picked.append(s)
+		if picked.is_empty():
+			continue
 		var first: BattleGroup = (picked[0] as BattleSoldier).group
 		var whole := true
 		for s: BattleSoldier in picked:
@@ -288,6 +360,43 @@ func regroup(chosen: Array[BattleSoldier]) -> Array[BattleGroup]:
 		events.append({"type": "regroup", "group": ng, "from": olds})
 		out.append(ng)
 	return out
+
+
+func order_advance(gs: Array[BattleGroup], toward: Vector2) -> void:
+	## Walk forward together, slowly, keeping the line: everyone at the pace of the slowest group.
+	if phase == "deploy" or gs.is_empty():
+		return
+	var avg := Vector2.ZERO
+	var speed := INF
+	var n := 0
+	for g in gs:
+		if g.can_fight():
+			avg += g.anchor
+			speed = minf(speed, pace(g))
+			n += 1
+	if n == 0:
+		return
+	avg /= n
+	var dir := (toward - avg).normalized()
+	if dir == Vector2.ZERO:
+		dir = -edge_dir(gs[0].team)
+	for g in gs:
+		if not g.can_fight():
+			continue
+		g.order = "advance"
+		g.advance_dir = dir
+		g.advance_speed = speed * _r("advance_mult", 0.7)
+		g.waypoints.clear()
+		g.target_group = null
+		g.end_facing = Vector2.ZERO
+		g.desired_facing = dir
+
+
+func order_stop(gs: Array[BattleGroup]) -> void:
+	## Halt where they are and stand guard.
+	for g in gs:
+		if g.can_fight() and g.order in ["advance", "move", "attack", "flank"]:
+			order_guard(g)
 
 
 func order_guard(g: BattleGroup) -> void:
@@ -362,7 +471,8 @@ func step(dt: float) -> void:
 		ai.update(self)
 	_resolve_hits()
 	_build_grid()
-	_engaged.clear()
+	_engaged_last = _engaged
+	_engaged = {}
 	for g in groups:
 		_update_group(g, dt)
 	for g in groups:
@@ -414,16 +524,18 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		g.anchor = g.centroid()
 		if is_final_rout(g):
 			return
-		# Rally only once back at the rally point near our own edge, and left alone for a while.
-		var home := g.anchor.distance_to(g.rally_point) < _r("rally_radius", 7)
-		if home and time - g.last_hit > _r("rally_quiet_time", 4):
-			g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * _r("rally_regen", 1.5) * dt)
-		if home and g.morale >= _r("rally_fraction", 0.4) * g.max_morale:
+		# A short run out of the fight, then a countdown; a blow in the back holds the countdown.
+		if time - g.last_hit < 1.0:
+			g.rally_time = maxf(g.rally_time, time + 1.0)
+		if time >= g.rally_time:
+			g.morale = _r("rally_fraction", 0.4) * g.max_morale
 			_rally(g)
 		return
 	if g.morale <= 0.0:
-		_start_rout(g)
-		return
+		if _r("routs", 0.0) > 0.0:
+			_start_rout(g)
+			return
+		g.morale = 0.0
 	if time - g.last_hit > 3.0:
 		g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * dt)
 	# Attacked from the side or behind: morale drains every second; worst when surrounded.
@@ -431,6 +543,8 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		g.morale -= _r("surrounded_morale", 4.0) * dt
 	elif is_flanked(g):
 		g.morale -= _r("flanked_morale", 1.5) * dt
+	g.morale = maxf(g.morale, 0.0)
+	g.fight = fight_mult(g)
 	var was_wavering := is_wavering(g)
 	if g.charging and (time > g.charge_until or g.order != "attack" or not _charge_left(g)):
 		g.charging = false
@@ -440,6 +554,30 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 				var foe := _nearest_group(g, _r("guard_radius", 10))
 				if foe != null:
 					order_attack(g, foe)
+		"advance":
+			# Walk slowly, in the group's own formation, toward the nearest enemy (round obstacles);
+			# in range, melee troops go in and missile troops stand and shoot (zé, 2026-12-08).
+			var foe := _nearest_group(g, INF)
+			if time - g.last_contact < 0.3 or foe == null:
+				order_guard(g)
+			else:
+				var fc := foe.centroid()
+				var dist := g.anchor.distance_to(fc)
+				if g.is_ranged() and g.ammo_left() > 0 and dist <= float(g.unit.get("range", 20)) * 0.9:
+					order_hold(g)
+					g.desired_facing = (fc - g.anchor).normalized()
+				elif not g.is_ranged() and dist <= _r("advance_engage", 12):
+					order_attack(g, foe)
+				else:
+					var path := terrain.route(g.anchor, fc)
+					var dir := (path[0] - g.anchor).normalized()
+					if path.size() > 1 and g.anchor.distance_to(path[0]) < 0.5:
+						dir = (path[1] - g.anchor).normalized()
+					var next := g.anchor + dir * g.advance_speed * terrain.climb_mult(g.anchor) * terrain.speed_mult(g.anchor, g.forest_expert()) * dt
+					if terrain.walkable(next):
+						g.anchor = next
+					if dir != Vector2.ZERO:
+						g.desired_facing = dir
 		"flank":
 			var ft := g.target_group
 			if ft == null or not ft.on_field():
@@ -590,6 +728,8 @@ func pace(g: BattleGroup) -> float:
 		p *= _r("run_mult", 1.6)
 	if g.order == "flank":
 		p *= _r("flank_speed", 1.3)
+	if g.pace_cap > 0.0 and not g.charging:
+		p = minf(p, g.pace_cap)
 	return p
 
 
@@ -728,6 +868,37 @@ func _charge_left(g: BattleGroup) -> bool:
 	return false
 
 
+func fight_mult(g: BattleGroup) -> float:
+	## zé (2026-12-08): no breaking and running; a group fights to the last man or until ordered off,
+	## but low morale, a flank or rear attack, being surrounded or badly outnumbered make it fight worse.
+	# Morale only bites in its lower half: a steady group fights at full strength.
+	var f := lerpf(_r("fight_low_morale", 0.7), 1.0, clampf(2.0 * g.morale / maxf(1.0, g.max_morale), 0.0, 1.0))
+	if is_surrounded(g):
+		f *= _r("surrounded_fight", 0.7)
+	elif is_flanked(g):
+		f *= _r("flanked_fight", 0.88)
+	var ratio := outnumbered(g)
+	g.outnum = ratio
+	var crush := smoothstep(_r("outnumber_from", 1.8), _r("outnumber_to", 4.0), ratio)
+	if is_planted(g):
+		# A line standing its ground (holding, defending, shield wall) shrugs off numbers better.
+		crush *= _r("planted_outnumber", 0.5)
+	f *= lerpf(1.0, _r("outnumber_fight", 0.65), crush)
+	return clampf(f, _r("fight_min", 0.3), 1.0)
+
+
+func outnumbered(g: BattleGroup) -> float:
+	## Enemy men striking the group per man of ours (last step). Men queueing behind a narrow
+	## front, or kept off by a defended line, don't count: they can't strike.
+	var striking := 0
+	var mine := 0
+	for s in g.soldiers:
+		if s.on_field():
+			mine += 1
+			striking += int(_engaged_last.get(s.get_instance_id(), 0))
+	return float(striking) / maxf(1.0, mine)
+
+
 func is_wavering(g: BattleGroup) -> bool:
 	## Shaken but still fighting: hits harder to land, slower blows. Comes before the rout.
 	return g.state == "ready" and g.morale < _r("waver_fraction", 0.35) * g.max_morale
@@ -764,9 +935,7 @@ func _compute_slots(g: BattleGroup) -> void:
 	var right := Vector2(-g.facing.y, g.facing.x)
 	g.slots.clear()
 	for i in alive.size():
-		var p := g.anchor + right * offs[i].x - g.facing * offs[i].y
-		if not terrain.walkable(p):
-			p = g.anchor
+		var p := terrain.reachable_toward(g.anchor + right * offs[i].x - g.facing * offs[i].y, g.anchor)
 		g.slots[alive[i]] = terrain.clamp_to_map(p, 0.5)
 
 
@@ -779,8 +948,14 @@ func _start_rout(g: BattleGroup) -> void:
 	g.routs += 1
 	var edge := edge_dir(g.team)
 	var c := g.centroid()
-	var rp := Vector2(c.x, edge.y * (terrain.half() - _r("rally_margin", 10)))
+	# Run a little way from the nearest enemy, leaning towards our own side.
+	var away := edge
+	var foe := _nearest_group(g, 60.0)
+	if foe != null and foe.center.distance_to(c) > 0.1:
+		away = ((c - foe.center).normalized() + edge * 0.6).normalized()
+	var rp := c + away * _r("rout_distance", 16)
 	g.rally_point = terrain.out_of_deep(terrain.clamp_to_map(rp, 4.0), c)
+	g.rally_time = time + _r("rally_countdown", 8)
 	g.state = "routing"
 	g.order = "rout"
 	g.morale = 0.0
@@ -826,7 +1001,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		_move_soldier(s, slot, follow, dt)
 		return
 	var threat := _nearest_enemy(s, _r("melee_threat", 3.5))
-	if g.order == "move" or g.order == "flank":
+	if g.order == "move" or g.order == "flank" or (g.order == "advance" and not g.is_ranged()):
 		# Walk on to the point; fight only enemies that are already at arm's length.
 		if threat == null or s.pos.distance_to(threat.pos) > _reach(g) + 1.0:
 			_move_soldier(s, slot, follow, dt)
@@ -850,7 +1025,10 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		return
 	# Only a few can strike one man at once: the rest wait behind or look for a free enemy.
 	if _engaged.get(enemy.get_instance_id(), 0) >= _attack_cap(enemy, s.pos):
-		var free := _free_enemy(s, maxf(_reach(g) + 2.5, 3.0))
+		# Attacking: look further for a man nobody is fighting yet, so the men spread round the
+		# enemy's sides and back instead of queueing at its front.
+		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard"] else maxf(_reach(g) + 2.5, 3.0)
+		var free := _free_enemy(s, look)
 		if free == null:
 			s.facing = (enemy.pos - s.pos).normalized()
 			if s.pos.distance_to(enemy.pos) > _reach(g) + 1.6:
@@ -868,9 +1046,11 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 			if g.is_ranged():
 				dmg *= _r("ranged_melee_damage", 0.5)
 			s.cooldown = float(g.unit.get("attack_time", 1.2))
-			if is_wavering(g):
-				dmg *= _r("waver_damage", 0.7)
-				s.cooldown *= _r("waver_attack_time", 1.3)
+			# A set line strikes harder at what comes at its front; a man wading a ford strikes badly.
+			if s.planted and side_of_attack(g, enemy.pos, s.pos) == 0:
+				dmg *= _r("planted_damage", 1.25)
+			if terrain.is_ford(s.pos):
+				dmg *= _r("wading_damage", 0.75)
 			if s.crowd >= int(_r("crowd_limit", 4)):
 				s.cooldown *= _r("crowd_attack_time", 1.3)
 			if g.unit.get("anti_cavalry", false) and enemy.group.unit.get("role", "") == "cavalry":
@@ -936,20 +1116,44 @@ func _reach(g: BattleGroup) -> float:
 func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> void:
 	if s.pos.distance_squared_to(to) < 0.0025:
 		return
-	var goal := terrain.route(s.pos, to)[0]
+	# Routing is the costly part: reuse the soldier's route unless the goal moved or it is stale.
+	if s.path.is_empty() or s.path_goal.distance_squared_to(to) > 0.64 or time >= s.path_time:
+		s.path = terrain.route(s.pos, to)
+		s.path_goal = to
+		s.path_time = time + _r("repath_time", 0.4) + rng.randf() * 0.2
+	else:
+		s.path[s.path.size() - 1] = to
+	while s.path.size() > 1 and s.pos.distance_squared_to(s.path[0]) < 0.09:
+		s.path.pop_front()
+	var goal := s.path[0]
 	var d := goal - s.pos
 	var dist := d.length()
 	if dist < 0.05:
 		return
 	var step := minf(dist, speed * _terrain_speed(groups[s.gid], s.pos) * dt)
 	var dir := _sidestep(s, d / dist)
+	if time < s.unstick_until:
+		dir = s.unstick_dir
+	var before := s.pos
 	var np := s.pos + dir * step
 	if terrain.walkable(np) or not terrain.walkable(s.pos):
 		s.pos = np
-	elif terrain.walkable(Vector2(np.x, s.pos.y)):
-		s.pos = Vector2(np.x, s.pos.y)
-	elif terrain.walkable(Vector2(s.pos.x, np.y)):
-		s.pos = Vector2(s.pos.x, np.y)
+	else:
+		# Blocked by a cliff corner: slide along it (try turning up to 90 degrees either way).
+		for a in [0.5, -0.5, 1.0, -1.0, 1.57, -1.57]:
+			var tp: Vector2 = s.pos + dir.rotated(a) * step
+			if terrain.walkable(tp):
+				s.pos = tp
+				break
+	# Not getting anywhere for a while (wedged between men or against a rock): step aside briefly.
+	if dist > 1.0 and s.pos.distance_to(before) < step * 0.2:
+		s.stuck += dt
+		if s.stuck > _r("stuck_time", 1.5):
+			s.stuck = 0.0
+			s.unstick_dir = (d / dist).rotated(PI * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0))
+			s.unstick_until = time + _r("unstick_time", 0.6)
+	else:
+		s.stuck = maxf(0.0, s.stuck - dt)
 	if dist > 0.3:
 		s.facing = dir
 
@@ -1030,8 +1234,13 @@ func _nearest_enemy(s: BattleSoldier, radius: float) -> BattleSoldier:
 func _attack_cap(enemy: BattleSoldier, from: Vector2) -> int:
 	## Two can strike a man from the front; one more from the side or behind.
 	var cap := int(_r("melee_attackers", 2))
-	if side_of_attack(enemy.group, from) != 0:
+	var side := side_of_attack(enemy.group, from, enemy.pos)
+	if side != 0:
 		cap += 1
+	elif enemy.group.can_fight() and (enemy.group.shield_wall or enemy.group.stance == "defensive") and is_planted(enemy.group):
+		# A line set to defend (H) or in a shield wall keeps its front to one foe per man: the
+		# defender's edge in a narrow place (zé, 2026-12-08).
+		cap = int(_r("defend_front_attackers", 1))
 	return cap
 
 
@@ -1071,9 +1280,7 @@ func _shoot_target(s: BattleSoldier, g: BattleGroup) -> BattleSoldier:
 
 func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier, bonus := 0.0) -> void:
 	s.ammo -= 1
-	s.cooldown = float(g.unit.get("attack_time", 2))
-	if is_wavering(g):
-		s.cooldown *= _r("waver_attack_time", 1.3)
+	s.cooldown = float(g.unit.get("attack_time", 2)) / sqrt(g.fight)
 	if time < g.rapid_until:
 		s.cooldown *= float(_ability("rapid_fire").get("attack_time", 0.5))
 	g.hidden_until = -1.0
@@ -1117,11 +1324,13 @@ func _resolve_hits() -> void:
 	_pending_hits = keep
 
 
-func side_of_attack(target_group: BattleGroup, from: Vector2) -> int:
-	## 0 front, 1 flank, 2 rear, seen from the target group's facing.
+func side_of_attack(target_group: BattleGroup, from: Vector2, at := Vector2.INF) -> int:
+	## 0 front, 1 flank, 2 rear, seen from the target group's facing. With "at" (the man struck), the
+	## angle is taken from him: a blow straight at the end man of a wide line is a frontal one,
+	## not a flank attack as it was when measured from the middle of the line.
 	if target_group.state == "routing":
 		return 2
-	var dir := from - target_group.anchor
+	var dir := from - (target_group.anchor if at == Vector2.INF else at)
 	if dir.length() < 0.01:
 		return 0
 	var angle := absf(rad_to_deg(target_group.facing.angle_to(dir)))
@@ -1134,7 +1343,7 @@ func side_of_attack(target_group: BattleGroup, from: Vector2) -> int:
 
 func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base: float, missile := false) -> void:
 	var tg := t.group
-	var side := side_of_attack(tg, from)
+	var side := side_of_attack(tg, from, t.pos)
 	var mult: float = [1.0, _r("flank_damage", 1.25), _r("rear_damage", 1.5)][side]
 	var defensive := tg.stance == "defensive" and tg.can_fight()
 	if defensive:
@@ -1149,7 +1358,14 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 		mult *= _r("height_damage", 1.2)
 	if time < tg.fury_until:
 		mult *= float(_ability("fury").get("taken_mult", 1.25))
-	var dmg := maxf(1.0, base - float(tg.unit.get("armor", 0))) * mult
+	# Bad footing on a steep slope: no formation, no shields set; easy prey, above all for missiles.
+	if terrain.slope_at(t.pos) > _r("climb_exposed_slope", 0.8):
+		mult *= _r("climb_exposed_missile", 1.4) if missile else _r("climb_exposed_melee", 1.2)
+	# A group fighting badly (low morale, flanked, outnumbered) also guards itself badly.
+	mult *= 1.0 + (1.0 - tg.fight) * _r("weak_taken", 0.5)
+	# How well the striker's group fights scales what gets through the armour (after it, so a weak
+	# group still hurts: before, armour ate almost all of a shaken group's blows).
+	var dmg := maxf(1.0, base - float(tg.unit.get("armor", 0))) * mult * attacker.fight
 	t.hp -= dmg
 	if not missile:
 		tg.hit_from[side] = time
@@ -1212,8 +1428,8 @@ func _push_apart(a: BattleSoldier, aid: int, others: Array, min_d: float) -> voi
 			d = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
 			l = maxf(d.length(), 0.001)
 		var foes := a.team != b.team
-		var wa := 0.12 if a.planted and foes else 1.0
-		var wb := 0.12 if b.planted and foes else 1.0
+		var wa := _r("planted_push", 0.04) if a.planted and foes else 1.0
+		var wb := _r("planted_push", 0.04) if b.planted and foes else 1.0
 		var push := d / l * (min_d - l)
 		var pa := push * (wa / (wa + wb))
 		var pb := push * (wb / (wa + wb))

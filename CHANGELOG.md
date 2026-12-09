@@ -1,5 +1,59 @@
 # Changelog
 
+## Alpha 0.1.18 — 2026-12-09
+- The game is called Strata: new name, window and exe icon, and the logo on the setup screen over the sunset backdrop. Menus use the logo's colours (dark plum, terracotta, sand) and see-through panels.
+- Real bridges: a narrow wooden deck over deep water, about four men wide, crossed at full speed and without the wading penalty.
+- Obstacles: rock outcrops, dry-stone walls, palisades and huts. Nobody walks through them; routes go round.
+- New and revised maps. Old Bridge (defend): one bridge in the middle and one ford far to the east, a flat-topped hill over the bridge and a walled farm by the ford. Farmstead (open battle): field walls, a walled hamlet, a broad flat hill and a rocky knoll. Hill Fort: a much bigger flat top with a palisade and two gates. River Crossing: one bridge and one ford instead of two fords. A few boulders in The Valley. Fords leaves the menu.
+- Scenarios: six ready-made battles with both armies laid out in formation (Hold the Bridge, The Throat, Farmstead Clash, Storm the Hill Fort, Force the Crossing, Bronze Raid).
+- Sandbox: the free setup as before; while deploying, place both armies and press Save battle to keep it under Scenarios > Your battles (delete with ✕).
+- Music: zé's theme plays in a loop. Music On/Off button at the top right (also N); the choice is remembered.
+- The defending AI also watches river crossings nobody is heading for yet, and keeps its missile troops behind the crossings the enemy is really coming to.
+
+## Alpha 0.1.17 — 2026-12-09
+- The defending AI reads the ground. On each way the enemy can come in, it finds the narrowest place near its position (the top of a causeway, a gap between cliffs, the mouth of a ford) and closes it with a melee line exactly as wide as the gap. A second group backs it up in a narrow place or extends the line in a wide one. At a river it stands on its own bank, square across the ford, facing the water.
+- Its missile troops take the highest ground behind the line with the gap in range, spread so they don't stand on each other.
+- Attacking missile troops climb to the highest spot in range when they step up to shoot.
+
+## Alpha 0.1.16 — 2026-12-09
+- The attacking AI marches as one army. Its melee groups walk side by side in line at the front with the missile troops a little behind, all at the pace of the slowest. They go through fords and narrow ways in column and open out again after. Near you it halts for a while to draw you out (not when Aggressive or much stronger), and then its melee troops charge while the missile troops shoot. A group of yours that comes over gets attacked.
+- Routes keep to flat ground: troops go round a slope instead of up it.
+- The Valley's walls are cliffs nobody can climb. You can still place troops on the rim while deploying, and the AI no longer sends anyone at troops it can't reach.
+- Defending pays again. Without routs the attacker used to grind a defending line down by numbers alone. Now a line set to Defend or in a Shield Wall can be struck from the front by only one man each, it strikes harder at men in front of it, it barely gets shoved, and the shield wall stops more of each blow. Men wading a ford fight badly. Fighting worse from low morale only starts below half morale. "Outnumbered" counts only enemies actually striking, not those queueing behind.
+- The side of a blow is judged from the man struck, so the end men of a wide line are no longer "flanked" by men right in front of them.
+- Missile troops do 75% of their damage in melee (was 50%).
+- Default armies: the attacker brings more infantry and the defender more missile troops. Changing who attacks on the setup screen swaps the two armies.
+- Advance (Z) keeps every group as it is, in its own formation (selecting everything no longer merges groups of the same type). Each group walks slowly toward the nearest enemy, round obstacles. Missile troops stop and shoot when in range, and melee troops go in at about 12 m.
+- Men re-plan their route a few times a second instead of every step (faster).
+
+## Alpha 0.1.15 — 2026-12-08
+- No more breaking and running: groups fight to the last man, or until you (or the AI) order them to retreat. Morale now decides how well a group fights. Low morale, a flank or rear attack, being surrounded or being badly outnumbered make it strike weaker and guard worse. The marker shows "Shaken", "Outnumbered" and "fights at N%".
+- Men pick their own foe: the nearest enemy who is not already fought by as many men as can reach him. When the front is busy they go round, so two groups sent at one wrap round its sides and back. This works for both sides.
+- The defending AI holds its ground. It works out where your groups will come in, stands on those entrances facing out instead of running out to meet you, holds only the main way in when it has too few men, keeps a reserve, and plugs a breach with the reserve or with half of its quietest post.
+- The AI pulls a nearly destroyed group out of the fight, as you can.
+- A man who gets wedged and makes no progress steps aside for a moment and finds another way.
+
+## Alpha 0.1.14 — 2026-12-08
+- Men no longer get stuck at cliff rims. The route map used to let a path cut across thin bits of cliff that men can't walk, so they stood still at the edge; now a route only uses ground that is clear all the way, men slide along a cliff instead of stopping, and formation places past a cliff edge are pulled back onto the men's side.
+
+## Alpha 0.1.13 — 2026-12-08
+- New troop looks, so each type is told apart by sight: Spear Warriors in hides with a team shield and long spear, Slingers in team tunics with headbands and slings, Hunters in green pointed hoods and cloaks with bows, Bronze Spearmen with crested bronze helmets and big bronze shields, Archers in white linen caps with long bows, Axemen bare-chested with bearskin hats and a big axe, and Chariots with a horse and a helmeted driver. Every model has a thin black outline and shows the team colour. Simple placeholders until the Blender models.
+- Smoother slopes on every map: no more little steps, stray cliff specks or shut-in ledges on hillsides and valley walls, where men used to get stuck while climbing.
+
+## Alpha 0.1.12 — 2026-12-08
+- Broken groups no longer run far: they get a short way out of the fight and regroup after a countdown of about 8 s shown on their marker (a blow in the back holds it). The third break still takes them off the field.
+- The AI fights more like a real army: its main body goes for your fighting line on level ground instead of chasing missile troops up a slope, and it splits a big group to send a small party after missile troops on high ground (up to 2 parties).
+
+## Alpha 0.1.11 — 2026-12-08
+- General advance [Z]: the selected groups walk slowly forward together, keeping the line at the pace of the slowest group; missile troops shoot as they go, and each group stops when it meets the enemy. Press Z again (or the button) to halt. With nothing selected, Z or the new button on the top bar moves your whole army. Ctrl+A selects all your groups.
+
+## Alpha 0.1.10 — 2026-12-08
+- Steep ground is slow: the steeper the slope, the slower men climb or go down it, down to about 15% of their speed. Men on a steep slope take more damage, most of all from missiles, and their marker says Climbing. Routes prefer level ground.
+- The Valley is wide on your side (south) and narrow up north. Its walls are no longer cliffs: troops can be placed on top and climb down, but it takes a long time and they are easy targets on the way.
+
+## Alpha 0.1.9 — 2026-12-08
+- While deploying you can also pick and move the enemy troops, the same way as yours (click, box, Line, Column, Defend, Shield Wall), north of the red line. When the battle starts, the AI holds or attacks from where you put them.
+
 ## Alpha 0.1.8 — 2026-12-08
 - Four test maps, bigger than before. Defence: Fords (river with four fords) and The Valley (a deep valley with rock walls and a narrow throat). Attack: Hill Fort (a hill with cliff sides, a causeway from the south and a long path round the east) and River Crossing (the enemy holds a ridge behind a river with two fords).
 - More natural terrain: rolling noise, valleys, plateaus and ramps. Very steep slopes are cliffs nobody can climb, and troops find their way round them. Rock on steep ground, scattered stones, leafy trees and pines.

@@ -59,6 +59,8 @@ func _ready() -> void:
 	_hud.restart_pressed.connect(func() -> void: start_battle(_armies, _map_file, _options))
 	_hud.armies_chosen.connect(start_battle)
 	_hud.start_pressed.connect(_start_fight)
+	_hud.save_requested.connect(func(title: String) -> void:
+		_hud.flash("Saved \"%s\" under Scenarios > Your battles." % title if save_battle(title) != "" else "Could not save the battle."))
 	_hud.ability_pressed.connect(_on_ability_key)
 	# Tribal troops plus the Bronze ones, to try out on the setup screen.
 	var list: Array = []
@@ -91,7 +93,13 @@ func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) 
 	_cancel_draw()
 	speed_mode = "normal"
 	var setup := GameData.read_json(GameData.DATA_DIR + "/" + _map_file)
-	if not _armies.is_empty():
+	if _options.has("teams"):
+		# A scenario (built in or saved from the sandbox): every group where it was placed.
+		var teams: Array = _options["teams"]
+		setup["teams"] = [{"groups": teams[0].duplicate(true)}, {"groups": teams[1].duplicate(true)}]
+		if _options.has("deploy_line"):
+			setup["deploy_line"] = float(_options["deploy_line"])
+	elif not _armies.is_empty():
 		setup = BattleSetup.build(setup, _roster, _armies, _options.get("layouts", []))
 	match String(_options.get("attacker", "")):
 		"player":
@@ -109,12 +117,37 @@ func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) 
 	add_child(_world)
 	_build_terrain()
 	_build_trees()
+	_build_features()
 	for g in sim.groups:
 		_build_group(g)
 	_camera.bounds = sim.terrain.half()
 	var spawn: Dictionary = setup.get("spawn", {}).get("player", {})
 	_camera.position = Vector3(float(spawn.get("x", 0)), 0, float(spawn.get("z", 26)) - 18.0)
 	_hud.setup(sim)
+
+
+func save_battle(title: String) -> String:
+	## Sandbox: keep this deployment (both armies where they stand), the map and the options as a
+	## scenario of zé's own, listed under Scenarios > Your battles. Returns the file, "" if it failed.
+	if sim == null or title.strip_edges() == "":
+		return ""
+	var slug := title.strip_edges().to_lower().validate_filename().replace(" ", "_")
+	DirAccess.make_dir_recursive_absolute(SetupScreen.USER_DIR)
+	var path := SetupScreen.USER_DIR + "/" + slug + ".json"
+	var opts := _options.duplicate(true)
+	opts.erase("teams")
+	var rec := {"format": 1, "name": title.strip_edges(), "map_file": _map_file,
+		"attacker": String(opts.get("attacker", "enemy")), "ai_style": String(opts.get("ai_style", "balanced")),
+		"text": "Your own battle, saved %s." % Time.get_date_string_from_system(), "teams": sim.deployment()}
+	if _options.has("deploy_line"):
+		rec["deploy_line"] = _options["deploy_line"]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_string(JSON.stringify(rec, "  "))
+	f.close()
+	_hud.refresh_scenarios()
+	return path
 
 
 func _start_fight() -> void:
@@ -136,7 +169,8 @@ func _process(delta: float) -> void:
 	for e in sim.events:
 		_on_event(e)
 	sim.events.clear()
-	selected_soldiers.assign(selected_soldiers.filter(func(s: BattleSoldier) -> bool: return s.on_field() and s.group.can_fight()))
+	selected_soldiers.assign(selected_soldiers.filter(func(s: BattleSoldier) -> bool:
+		return s.on_field() and s.group.can_fight() and (s.team == BattleSim.PLAYER or sim.phase == "deploy")))
 	_anim_time += sim_dt
 	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
@@ -177,8 +211,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_ability_key("V")
 			KEY_K:
 				_on_order("rank")
+			KEY_Z:
+				_on_order("advance" if not selected_soldiers.is_empty() else "advance_all")
+			KEY_A:
+				if key.ctrl_pressed:
+					selected_soldiers.clear()
+					for g in _player_groups():
+						_select_group(g, true)
 			KEY_B:
 				_on_order("flank")
+			KEY_N:
+				_hud.toggle_music()
 			KEY_ENTER, KEY_KP_ENTER:
 				_start_fight()
 			KEY_ESCAPE:
@@ -233,15 +276,23 @@ func _left_release(mb: InputEventMouseButton) -> void:
 
 
 func _box_select(box: Rect2, add: bool) -> void:
-	## Exactly the soldiers of yours inside the box.
+	## Exactly the soldiers of yours inside the box. While deploying, the enemy's too if the box holds none of yours.
 	if not add:
 		selected_soldiers.clear()
-	for g in _player_groups():
-		for s in g.soldiers:
-			if s.on_field() and not s in selected_soldiers:
-				var world := _pos3(s.pos, 0.8)
-				if not _camera.camera.is_position_behind(world) and box.has_point(_camera.camera.unproject_position(world)):
-					selected_soldiers.append(s)
+	var teams := [BattleSim.PLAYER, BattleSim.ENEMY] if sim.phase == "deploy" else [BattleSim.PLAYER]
+	for team: int in teams:
+		if team == BattleSim.ENEMY and not selected_soldiers.is_empty():
+			break
+		if not selected_soldiers.is_empty() and selected_soldiers[0].team != team:
+			continue
+		for g in sim.groups_of(team):
+			if not g.can_fight():
+				continue
+			for s in g.soldiers:
+				if s.on_field() and not s in selected_soldiers:
+					var world := _pos3(s.pos, 0.8)
+					if not _camera.camera.is_position_behind(world) and box.has_point(_camera.camera.unproject_position(world)):
+						selected_soldiers.append(s)
 
 
 func _player_groups() -> Array[BattleGroup]:
@@ -274,8 +325,11 @@ func _give_move(to: Vector2) -> void:
 	for g in gs:
 		avg += g.anchor
 	avg /= gs.size()
-	if sim.phase == "deploy" and to.y < sim.deploy_line:
+	var enemy_sel := selected_soldiers[0].team == BattleSim.ENEMY if not selected_soldiers.is_empty() else false
+	if sim.phase == "deploy" and not enemy_sel and to.y < sim.deploy_line:
 		_hud.flash("Stay on your side until the battle starts")
+	if sim.phase == "deploy" and enemy_sel and to.y > sim.enemy_deploy_line():
+		_hud.flash("The enemy stays on its side until the battle starts")
 	var dir := (to - avg).normalized()
 	if dir == Vector2.ZERO:
 		dir = Vector2(0, -1)
@@ -305,7 +359,8 @@ func _group_at(p: Variant) -> BattleGroup:
 
 func _on_banner(g: BattleGroup, add: bool) -> void:
 	## Own group: select it. Enemy group: the selection charges it and follows it.
-	if g.team == BattleSim.PLAYER:
+	## While deploying, enemy groups can be picked and placed too (to set up test scenarios).
+	if g.team == BattleSim.PLAYER or sim.phase == "deploy":
 		_select_group(g, add)
 		_armed_key = ""
 	elif not selected_soldiers.is_empty():
@@ -377,6 +432,8 @@ func _select_group(g: BattleGroup, add: bool) -> void:
 	for s in g.soldiers:
 		if s.on_field() and not s in selected_soldiers:
 			all_in = false
+	if not selected_soldiers.is_empty() and selected_soldiers[0].team != g.team:
+		add = false
 	if not add:
 		selected_soldiers.clear()
 	elif all_in:
@@ -403,6 +460,9 @@ func _on_order(o: String) -> void:
 	if o == "stats":
 		_hud.toggle_stats()
 		return
+	if o == "advance_all":
+		_toggle_advance(_player_groups())
+		return
 	if selected_soldiers.is_empty():
 		return
 	match o:
@@ -415,6 +475,8 @@ func _on_order(o: String) -> void:
 		"line", "column":
 			_draw_mode = o
 			_draw_from = null
+		"advance":
+			_toggle_advance(_commit_selection())
 		"flank":
 			if sim.phase == "deploy":
 				_hud.flash("Start the battle first")
@@ -444,8 +506,22 @@ func _draw_click(p: Variant) -> void:
 	if a.distance_to(b) < 1.0:
 		_give_move(a)
 	else:
-		sim.order_formation(_commit_selection(), a, b, _draw_mode, _enemy_centre())
+		sim.order_formation(_commit_selection(), a, b, _draw_mode, _foe_centre())
 	_cancel_draw()
+
+
+func _toggle_advance(gs: Array[BattleGroup]) -> void:
+	## Z: start a slow advance in formation, or halt it if any of them is already advancing.
+	if sim.phase == "deploy":
+		_hud.flash("Start the battle first")
+		return
+	for g in gs:
+		if g.order == "advance":
+			sim.order_stop(gs)
+			_hud.flash("Halt!")
+			return
+	sim.order_advance(gs, _foe_centre())
+	_hud.flash("Advance!")
 
 
 func _cancel_draw() -> void:
@@ -454,14 +530,18 @@ func _cancel_draw() -> void:
 	_armed_key = ""
 
 
-func _enemy_centre() -> Vector2:
+func _foe_centre() -> Vector2:
+	## Centre of the other army from the selection's point of view (the enemy's, or yours when placing the enemy).
+	var foe := BattleSim.ENEMY
+	if not selected_soldiers.is_empty() and selected_soldiers[0].team == BattleSim.ENEMY:
+		foe = BattleSim.PLAYER
 	var c := Vector2.ZERO
 	var n := 0
-	for g in sim.groups_of(BattleSim.ENEMY):
+	for g in sim.groups_of(foe):
 		if g.on_field():
 			c += g.centroid()
 			n += 1
-	return c / n if n > 0 else Vector2(0, -sim.terrain.half())
+	return c / n if n > 0 else Vector2(0, sim.terrain.half() * (1.0 if foe == BattleSim.PLAYER else -1.0))
 
 
 func _draw_preview() -> Array[Vector2]:
@@ -477,7 +557,7 @@ func _draw_preview() -> Array[Vector2]:
 	var dir := (b - a).normalized()
 	if _draw_mode == "line":
 		var face := Vector2(-dir.y, dir.x)
-		if face.dot(_enemy_centre() - (a + b) * 0.5) < 0.0:
+		if face.dot(_foe_centre() - (a + b) * 0.5) < 0.0:
 			face = -face
 		var files := clampi(int(round(a.distance_to(b) / 1.4)) + 1, 1, n)
 		for i in n:
@@ -572,14 +652,14 @@ func _build_terrain() -> void:
 				var lo := INF
 				var hi := -INF
 				for v: Vector2 in tri:
-					var hv := t.height(v)
+					var hv := t.ground_height(v)
 					v3.append(Vector3(v.x, hv, v.y))
 					lo = minf(lo, hv)
 					hi = maxf(hi, hv)
 				var centre: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
 				var normal := (v3[1] - v3[0]).cross(v3[2] - v3[0]).normalized()
 				var steep := 1.0 - absf(normal.y)
-				var col := _ground_color(centre, t.height(centre), steep)
+				var col := _ground_color(centre, t.ground_height(centre), steep)
 				col = col.darkened(clampf(steep * 1.2, 0.0, 0.25))
 				for v in v3:
 					st.set_color(col)
@@ -625,7 +705,7 @@ func _build_contours() -> void:
 	hs.resize(n * n)
 	for iz in n:
 		for ix in n:
-			hs[iz * n + ix] = t.height(Vector2(h0 + ix * step, h0 + iz * step))
+			hs[iz * n + ix] = t.ground_height(Vector2(h0 + ix * step, h0 + iz * step))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var col := Color(0.12, 0.18, 0.08, 0.32)
@@ -704,7 +784,7 @@ func _build_trees() -> void:
 		while z < h - 1.0:
 			var p := Vector2(x + rng.randf_range(-1.2, 1.2), z + rng.randf_range(-1.2, 1.2))
 			var sl := t.slope(p)
-			if not t.in_river(p):
+			if not t.in_river(p) and not t.is_blocked(p):
 				if sl > 0.8 and rng.randf() < 0.3:
 					rocks.append(Vector3(p.x, t.height(p) - 0.2, p.y))
 				elif sl < 0.4 and not t.in_forest(p) and rng.randf() < 0.012:
@@ -739,6 +819,141 @@ func _build_trees() -> void:
 	_multimesh(stone, Color(0.42, 0.4, 0.37), rocks, 0.2, true)
 
 
+func _build_features() -> void:
+	## Bridges (plank deck on posts with rails), rock outcrops, stone walls, palisades and huts.
+	var t := sim.terrain
+	var wood := _mat("wood", Color(0.45, 0.32, 0.2))
+	var dark_wood := _mat("wood_dark", Color(0.32, 0.22, 0.14))
+	for f: Dictionary in t.fords:
+		if not f.get("bridge", false):
+			continue
+		var bx := float(f["x"])
+		var hw := float(f["half_width"]) + 0.3
+		var reach := t.river_hw + BattleTerrain.BANK + 0.5
+		var plank := BoxMesh.new()
+		plank.size = Vector3(hw * 2.0, 0.14, 0.5)
+		var z := t.river_z - reach
+		while z <= t.river_z + reach:
+			var y := t.height(Vector2(bx, z))
+			if y > t.ground_height(Vector2(bx, z)) + 0.05:
+				var mi := MeshInstance3D.new()
+				mi.mesh = plank
+				mi.material_override = wood if int(z * 2.0) % 3 != 0 else dark_wood
+				mi.position = Vector3(bx, y - 0.07, z)
+				_world.add_child(mi)
+			z += 0.52
+		var post := CylinderMesh.new()
+		post.top_radius = 0.13
+		post.bottom_radius = 0.15
+		post.height = 3.0
+		post.radial_segments = 6
+		var rail := BoxMesh.new()
+		var zz := t.river_z - t.river_hw - 0.5
+		while zz <= t.river_z + t.river_hw + 0.6:
+			for side in [-1.0, 1.0]:
+				var top := t.height(Vector2(bx, zz))
+				var pm := MeshInstance3D.new()
+				pm.mesh = post
+				pm.material_override = dark_wood
+				pm.position = Vector3(bx + side * hw, top - 0.6, zz)
+				_world.add_child(pm)
+			zz += 2.2
+		for side in [-1.0, 1.0]:
+			var za := t.river_z - t.river_hw - 0.5
+			var zb := t.river_z + t.river_hw + 0.5
+			var steps := 6
+			for k in steps:
+				var z0 := lerpf(za, zb, float(k) / steps)
+				var z1 := lerpf(za, zb, float(k + 1) / steps)
+				var y0 := t.height(Vector2(bx, z0)) + 0.85
+				var y1 := t.height(Vector2(bx, z1)) + 0.85
+				var rm := MeshInstance3D.new()
+				var rb := BoxMesh.new()
+				rb.size = Vector3(0.12, 0.12, Vector2(z1 - z0, y1 - y0).length() + 0.05)
+				rm.mesh = rb
+				rm.material_override = wood
+				rm.position = Vector3(bx + side * hw, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
+				rm.rotation.x = -atan2(y1 - y0, z1 - z0)
+				_world.add_child(rm)
+	var stone_mat := _mat("outcrop", Color(0.42, 0.4, 0.37))
+	var stone_dark := _mat("outcrop_dark", Color(0.33, 0.31, 0.29))
+	for r: Dictionary in t.rocks:
+		var c := Vector2(r["x"], r["z"])
+		var rad := float(r.get("r", 2.0))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(c.x * 13.0 + c.y * 7.0)
+		var pieces := 3 + int(rad)
+		for k in pieces:
+			var sm := SphereMesh.new()
+			var pr := rad * (0.75 if k == 0 else rng.randf_range(0.35, 0.6))
+			sm.radius = pr
+			sm.height = pr * rng.randf_range(1.2, 1.9)
+			sm.radial_segments = 6
+			sm.rings = 3
+			var off := Vector2.ZERO if k == 0 else Vector2.from_angle(rng.randf() * TAU) * rad * rng.randf_range(0.35, 0.7)
+			var mi := MeshInstance3D.new()
+			mi.mesh = sm
+			mi.material_override = stone_mat if k % 2 == 0 else stone_dark
+			var at := c + off
+			mi.position = Vector3(at.x, t.ground_height(at) + pr * 0.25, at.y)
+			mi.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+			_world.add_child(mi)
+	var wall_mat := _mat("drystone", Color(0.46, 0.43, 0.38))
+	for w: Dictionary in t.walls:
+		var pts: Array = w["points"]
+		var palisade := String(w.get("type", "wall")) == "palisade"
+		var th := float(w.get("thick", 0.9))
+		for i in pts.size() - 1:
+			var a := Vector2(pts[i][0], pts[i][1])
+			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+			var len := a.distance_to(b)
+			var pieces := maxi(1, ceili(len / (0.4 if palisade else 2.0)))
+			for k in pieces:
+				var m := a.lerp(b, (k + 0.5) / pieces)
+				var mi := MeshInstance3D.new()
+				if palisade:
+					var cy := CylinderMesh.new()
+					cy.top_radius = 0.05
+					cy.bottom_radius = 0.17
+					cy.height = 2.4 + fposmod(m.x * 3.1 + m.y, 0.5)
+					cy.radial_segments = 5
+					mi.mesh = cy
+					mi.material_override = wood if k % 2 == 0 else dark_wood
+					mi.position = Vector3(m.x, t.ground_height(m) + cy.height * 0.5 - 0.2, m.y)
+				else:
+					var bm := BoxMesh.new()
+					bm.size = Vector3(th, 1.1, len / pieces + 0.05)
+					mi.mesh = bm
+					mi.material_override = wall_mat
+					mi.position = Vector3(m.x, t.ground_height(m) + 0.4, m.y)
+					mi.rotation.y = atan2(b.x - a.x, b.y - a.y)
+				_world.add_child(mi)
+	var daub := _mat("daub", Color(0.62, 0.55, 0.42))
+	var thatch := _mat("thatch", Color(0.58, 0.46, 0.26))
+	for hut: Dictionary in t.huts:
+		var c := Vector2(hut["x"], hut["z"])
+		var w := float(hut.get("w", 4))
+		var d := float(hut.get("d", 3))
+		var node := Node3D.new()
+		node.position = Vector3(c.x, t.ground_height(c), c.y)
+		node.rotation.y = -deg_to_rad(float(hut.get("angle", 0)))
+		_world.add_child(node)
+		var body := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, 2.2, d)
+		body.mesh = bm
+		body.material_override = daub
+		body.position.y = 0.9
+		node.add_child(body)
+		var roof := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(w + 0.7, 1.7, d + 0.7)
+		roof.mesh = pm
+		roof.material_override = thatch
+		roof.position.y = 2.0 + 0.85
+		node.add_child(roof)
+
+
 func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, rough: bool) -> void:
 	if spots.is_empty():
 		return
@@ -762,80 +977,15 @@ func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, ro
 
 func _build_group(g: BattleGroup) -> void:
 	var team_col: Color = TEAM_COLORS[g.team]
-	var body_mat := _mat("body%d" % g.team, team_col)
-	var skin := _mat("skin", Color(0.8, 0.62, 0.48))
-	var wood := _mat("wood", Color(0.45, 0.32, 0.2))
-	var body := CapsuleMesh.new()
-	body.radius = 0.26
-	body.height = 1.3
-	body.radial_segments = 6
-	body.rings = 2
-	var head := SphereMesh.new()
-	head.radius = 0.17
-	head.height = 0.34
-	head.radial_segments = 6
-	head.rings = 3
-	var weapon := BoxMesh.new()
-	weapon.size = Vector3(0.05, 0.05, 2.2) if not g.is_ranged() else Vector3(0.04, 0.04, 0.7)
-	if String(g.unit.get("id", "")) == "axeman":
-		weapon.size = Vector3(0.06, 0.06, 0.9)
-	var cavalry := String(g.unit.get("role", "")) == "cavalry"
-	var lift := 0.45 if cavalry else 0.0
 	for s in g.soldiers:
 		if _soldier_views.has(s):
 			continue
 		var root := Node3D.new()
-		var pivot := Node3D.new()
+		var m: Dictionary = TroopModels.build(g.unit, team_col)
+		var pivot: Node3D = m["pivot"]
 		root.add_child(pivot)
-		var b := MeshInstance3D.new()
-		b.mesh = body
-		b.material_override = body_mat
-		b.position.y = 0.65 + lift
-		pivot.add_child(b)
-		if cavalry:
-			# Placeholder chariot: a cart with two wheels under the driver.
-			var cart := MeshInstance3D.new()
-			var cm := BoxMesh.new()
-			cm.size = Vector3(1.0, 0.45, 1.3)
-			cart.mesh = cm
-			cart.material_override = wood
-			cart.position = Vector3(0, 0.5, 0.1)
-			pivot.add_child(cart)
-			for side in [-1.0, 1.0]:
-				var wheel := MeshInstance3D.new()
-				var wm := CylinderMesh.new()
-				wm.top_radius = 0.38
-				wm.bottom_radius = 0.38
-				wm.height = 0.08
-				wm.radial_segments = 10
-				wheel.mesh = wm
-				wheel.material_override = _mat("wheel", Color(0.3, 0.22, 0.14))
-				wheel.rotation = Vector3(0, 0, deg_to_rad(90))
-				wheel.position = Vector3(0.56 * side, 0.38, 0.2)
-				pivot.add_child(wheel)
-		var h := MeshInstance3D.new()
-		h.mesh = head
-		h.material_override = skin
-		h.position.y = 1.45 + lift
-		pivot.add_child(h)
-		var w := MeshInstance3D.new()
-		w.mesh = weapon
-		w.material_override = wood
-		w.position = Vector3(0.3, 0.95 + lift, -0.4 if not g.is_ranged() else -0.1)
-		pivot.add_child(w)
-		var shield: MeshInstance3D = null
-		if g.unit.get("shield", false):
-			shield = MeshInstance3D.new()
-			var sm := CylinderMesh.new()
-			sm.top_radius = 0.36
-			sm.bottom_radius = 0.36
-			sm.height = 0.06
-			sm.radial_segments = 8
-			shield.mesh = sm
-			shield.material_override = _mat("shield%d" % g.team, team_col.darkened(0.35))
-			shield.rotation = Vector3(deg_to_rad(90), 0, 0)
-			shield.position = Vector3(-0.32, 0.8 + lift, -0.18)
-			pivot.add_child(shield)
+		var w: Node3D = m["weapon"]
+		var shield: Variant = m["shield"]
 		var sel := MeshInstance3D.new()
 		sel.mesh = _sel_mesh()
 		sel.material_override = _mat("ring", Color(1.0, 0.9, 0.3), true)
@@ -845,10 +995,9 @@ func _build_group(g: BattleGroup) -> void:
 		_world.add_child(root)
 		root.position = _pos3(s.pos)
 		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
-		_soldier_views[s] = {"root": root, "pivot": pivot, "body": b, "parts": [b, h, w], "weapon": w,
-			"rest_z": w.position.z, "sel": sel, "shield": shield, "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": body_mat}
-		if shield != null:
-			(_soldier_views[s]["parts"] as Array).append(shield)
+		_soldier_views[s] = {"root": root, "pivot": pivot, "body": m["body"], "parts": m["parts"], "weapon": w,
+			"rest_z": w.position.z, "sel": sel, "shield": shield, "shield_rest": m["shield_rest"],
+			"shield_wall": m["shield_wall"], "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": m["body_mat"]}
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.92
@@ -866,7 +1015,7 @@ func _build_group(g: BattleGroup) -> void:
 	pole_mesh.bottom_radius = 0.04
 	pole_mesh.height = 3.0
 	pole.mesh = pole_mesh
-	pole.material_override = wood
+	pole.material_override = _mat("wood", Color(0.45, 0.32, 0.2))
 	pole.position.y = 1.5
 	banner.add_child(pole)
 	var flag := MeshInstance3D.new()
@@ -951,7 +1100,7 @@ func _update_views(delta: float, sim_dt: float) -> void:
 		w.position.z = float(v["rest_z"]) - lunge * 1.1
 		var sh: Variant = v["shield"]
 		if sh != null:
-			(sh as Node3D).position = Vector3(-0.05, 0.85, -0.38) if s.group.shield_wall else Vector3(-0.32, 0.8, -0.18)
+			(sh as Node3D).position = v["shield_wall"] if s.group.shield_wall else v["shield_rest"]
 		# Hit flash.
 		if float(v["flash"]) > 0.0:
 			v["flash"] = float(v["flash"]) - sim_dt
@@ -1021,6 +1170,8 @@ func _draw_overlay() -> void:
 		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
 			pts.append(g.target_group.centroid())
 			attacking = true
+		elif g.order == "advance":
+			pts.append(pts[0] + g.advance_dir * 9.0)
 		elif g.order in ["move", "retreat", "flank"]:
 			pts.append_array(g.waypoints)
 			attacking = g.order == "flank"
@@ -1036,6 +1187,8 @@ func _draw_overlay() -> void:
 		var x := -h
 		while x < h:
 			_ground_strip(im, Vector2(x, sim.deploy_line), Vector2(minf(x + 2.0, h), sim.deploy_line), 0.18, Color(0.4, 0.65, 1.0, 0.8))
+			var ez := sim.enemy_deploy_line()
+			_ground_strip(im, Vector2(x, ez), Vector2(minf(x + 2.0, h), ez), 0.18, Color(1.0, 0.4, 0.3, 0.7))
 			x += 3.5
 	_draw_ball.visible = _draw_from != null
 	if _draw_from != null:

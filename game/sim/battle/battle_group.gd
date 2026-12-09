@@ -5,6 +5,8 @@ extends RefCounted
 var id := 0
 var team := 0
 var unit: Dictionary = {}
+## The age the unit comes from ("" = the battle's own), kept so a deployment can be saved and loaded.
+var era := ""
 var soldiers: Array[BattleSoldier] = []
 var start_size := 0
 
@@ -49,7 +51,19 @@ var hidden_until := -1.0
 var fury_until := -1.0
 ## Times this group broke. The first breaks end at a rally point near its own edge; the last one leaves the field.
 var routs := 0
+## How well the group fights now (1 = full strength): lower with low morale, when flanked or
+## surrounded and when badly outnumbered nearby. Scales the blows it deals and takes.
+var fight := 1.0
+## Enemy men per man of ours near the group (updated with fight).
+var outnum := 0.0
+## Top walking speed (m/s) while marching with the army; 0 = none.
+var pace_cap := 0.0
+## General advance: direction and the shared walking speed of the whole line.
+var advance_dir := Vector2.ZERO
+var advance_speed := 0.0
 var rally_point := Vector2.ZERO
+## When a broken group regroups (the countdown shown on its marker).
+var rally_time := 0.0
 ## Last time this group was struck in melee from the front, the flank and the rear.
 var hit_from := [-100.0, -100.0, -100.0]
 ## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
@@ -58,6 +72,9 @@ var anchored := 0
 var ai_ford := -1
 ## AI defending: the spot this group holds and the way it faces there.
 var ai_post := Vector2.INF
+## AI: "detach" for a small party sent after one enemy group (ai_target_id), "" for the main body.
+var ai_role := ""
+var ai_target_id := -1
 var ai_post_face := Vector2.ZERO
 ## recruit, veteran or elite (chosen by hand in the prototype).
 var rank := "recruit"

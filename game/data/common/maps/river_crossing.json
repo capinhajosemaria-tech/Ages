@@ -1,5 +1,5 @@
 {
-  "_note": "Attack map (2026-12-08): the enemy holds a low ridge behind a river with two fords.",
+  "_note": "Attack map (0.1.18): the enemy holds a low ridge behind a deep river. One narrow bridge in the west, one wide ford in the east.",
   "seed": 44,
   "era": "tribal",
   "group_size": 8,
@@ -22,17 +22,17 @@
     [
       {
         "unit": "spear_warrior",
-        "groups": 3,
+        "groups": 4,
         "size": 10
       },
       {
         "unit": "slinger",
-        "groups": 2,
+        "groups": 1,
         "size": 10
       },
       {
         "unit": "hunter",
-        "groups": 2,
+        "groups": 1,
         "size": 8
       }
     ],
@@ -49,7 +49,7 @@
       },
       {
         "unit": "hunter",
-        "groups": 1,
+        "groups": 2,
         "size": 8
       }
     ]
@@ -135,18 +135,101 @@
     ],
     "river": {
       "z": -7.8,
-      "half_width": 4,
+      "half_width": 4.5,
+      "bridges": [
+        {
+          "x": -12,
+          "half_width": 2
+        }
+      ],
       "fords": [
         {
-          "x": -44.2,
-          "half_width": 5
-        },
-        {
-          "x": 28.6,
-          "half_width": 4
+          "x": 40,
+          "half_width": 4.5
         }
       ]
-    }
+    },
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": -20,
+        "z": -17,
+        "r": 2.2
+      },
+      {
+        "type": "rock",
+        "x": -3,
+        "z": -18,
+        "r": 1.8
+      },
+      {
+        "type": "rock",
+        "x": 10,
+        "z": 20,
+        "r": 2.4
+      },
+      {
+        "type": "rock",
+        "x": -60,
+        "z": 4,
+        "r": 3
+      },
+      {
+        "type": "hut",
+        "x": -40,
+        "z": -36,
+        "w": 5,
+        "d": 3.5,
+        "angle": 5
+      },
+      {
+        "type": "hut",
+        "x": -32,
+        "z": -42,
+        "w": 4,
+        "d": 3,
+        "angle": -20
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            -50,
+            -30
+          ],
+          [
+            -24,
+            -30
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            20,
+            22
+          ],
+          [
+            44,
+            26
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            52,
+            24
+          ],
+          [
+            70,
+            22
+          ]
+        ]
+      }
+    ]
   },
   "teams": []
 }

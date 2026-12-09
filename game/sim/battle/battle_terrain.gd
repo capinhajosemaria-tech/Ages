@@ -17,7 +17,15 @@ var forests: Array[Dictionary] = []
 var has_river := false
 var river_z := 0.0
 var river_hw := 3.5
+## River crossings: fords (shallow, wade slowly) and bridges ("bridge": true; a narrow deck over
+## deep water, walked at full speed). Both are listed here so routes and the AI treat them alike.
 var fords: Array[Dictionary] = []
+## Obstacles nobody walks through: rocks {x, z, r}, walls {points [[x, z], ...], thick}, huts {x, z, w, d, angle}.
+var rocks: Array[Dictionary] = []
+var walls: Array[Dictionary] = []
+var huts: Array[Dictionary] = []
+var _blocked := PackedByteArray()
+const DECK := 0.45
 var forest_speed := 0.7
 var ford_speed := 0.5
 ## Rolling ground: value noise, amplitude in m, feature size in m.
@@ -34,8 +42,16 @@ var ridges: Array[Dictionary] = []
 ## Valleys: polylines [[x, z, floor_half_width], ...]; ground outside the floor rises by depth over "wall" m.
 var valleys: Array[Dictionary] = []
 var max_slope := 1.1
+## Routes take a straight shortcut only over ground gentler than this.
+var route_steep := 0.5
 ## Cliffs (too steep) on the cache grid, and the nav grid for routing.
 var _steep := PackedByteArray()
+## Slope on the cache grid (river banks left at 0: the river rules handle them).
+var _slopes := PackedFloat32Array()
+## Climbing: speed falls from 1 at climb_from to climb_min at climb_to (rise over run).
+var climb_from := 0.3
+var climb_to := 2.2
+var climb_min := 0.15
 const NAV_STEP := 2.0
 var _nav: AStarGrid2D
 var _nav_n := 0
@@ -60,6 +76,18 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 		t.river_hw = float(river.get("half_width", 3.5))
 		for f: Dictionary in river.get("fords", []):
 			t.fords.append(f)
+		for b: Dictionary in river.get("bridges", []):
+			var bb := b.duplicate()
+			bb["bridge"] = true
+			t.fords.append(bb)
+	for o: Dictionary in map.get("obstacles", []):
+		match String(o.get("type", "rock")):
+			"wall", "palisade":
+				t.walls.append(o)
+			"hut":
+				t.huts.append(o)
+			_:
+				t.rocks.append(o)
 	t.forest_speed = float(rules.get("forest_speed", 0.7))
 	t.ford_speed = float(rules.get("ford_speed", 0.5))
 	var noise: Dictionary = map.get("noise", {})
@@ -76,8 +104,15 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	for x: Dictionary in map.get("valleys", []):
 		t.valleys.append(x)
 	t.max_slope = float(map.get("max_slope", rules.get("max_slope", 1.1)))
+	t.climb_from = float(rules.get("climb_from", 0.3))
+	t.climb_to = float(rules.get("climb_to", 2.2))
+	t.climb_min = float(rules.get("climb_min", 0.15))
+	t.route_steep = float(rules.get("route_steep", 0.5))
 	t._build_cache()
+	t._smooth_cache(int(rules.get("terrain_smooth_passes", 2)))
 	t._build_steep()
+	t._clean_steep(int(rules.get("cliff_min_cells", 80)), int(rules.get("pocket_min_cells", 400)))
+	t._build_blocked()
 	t._build_nav()
 	return t
 
@@ -91,7 +126,93 @@ func _build_cache() -> void:
 			_cache[iz * _cache_n + ix] = raw_height(Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP))
 
 
+func _smooth_cache(passes: int) -> void:
+	## Blur the height grid (1 m box, separable) so slopes have no little steps or creases
+	## where men get caught (zé, 2026-12-08).
+	var n := _cache_n
+	for _p in passes:
+		for axis in 2:
+			var src := _cache.duplicate()
+			for iz in n:
+				for ix in n:
+					var sum := 0.0
+					var cnt := 0
+					for k in range(-2, 3):
+						var x := ix + (k if axis == 0 else 0)
+						var z := iz + (k if axis == 1 else 0)
+						if x < 0 or z < 0 or x >= n or z >= n:
+							continue
+						sum += src[z * n + x]
+						cnt += 1
+					_cache[iz * n + ix] = sum / cnt
+
+
+func _components(value: int) -> Array:
+	## Connected groups (4-neighbour) of cells whose _steep equals value: [[cell indices], ...].
+	var n := _cache_n
+	var seen := PackedByteArray()
+	seen.resize(n * n)
+	var out: Array = []
+	for start in n * n:
+		if seen[start] == 1 or _steep[start] != value:
+			continue
+		var comp := PackedInt32Array()
+		var stack := PackedInt32Array([start])
+		seen[start] = 1
+		while not stack.is_empty():
+			var i: int = stack[stack.size() - 1]
+			stack.resize(stack.size() - 1)
+			comp.append(i)
+			var x := i % n
+			for j in [i - 1 if x > 0 else -1, i + 1 if x < n - 1 else -1, i - n, i + n]:
+				if j >= 0 and j < n * n and seen[j] == 0 and _steep[j] == value:
+					seen[j] = 1
+					stack.append(j)
+		out.append(comp)
+	return out
+
+
+func _clean_steep(cliff_min: int, pocket_min: int) -> void:
+	## No stray cliff specks on a slope (men snag on them) and no small walkable ledges
+	## shut in by cliffs (men get stuck there): specks become slope, ledges become cliff.
+	for comp: PackedInt32Array in _components(1):
+		if comp.size() < cliff_min:
+			for i in comp:
+				_steep[i] = 0
+	var open := _components(0)
+	var biggest := 0
+	for comp: PackedInt32Array in open:
+		biggest = maxi(biggest, comp.size())
+	for comp: PackedInt32Array in open:
+		if comp.size() < pocket_min and comp.size() < biggest:
+			for i in comp:
+				_steep[i] = 1
+
+
 func height(p: Vector2) -> float:
+	## Where men stand: the ground, or the deck of a bridge over the water.
+	var h := ground_height(p)
+	if has_river:
+		var b := bridge_at(p)
+		if b >= 0:
+			var reach := river_hw + BANK
+			var k := clampf(absf(p.y - river_z) / reach, 0.0, 1.0)
+			h = maxf(h, DECK + 0.35 * (1.0 - k * k))
+	return h
+
+
+func bridge_at(p: Vector2) -> int:
+	## Index (in fords) of the bridge whose deck covers this point, or -1.
+	if absf(p.y - river_z) > river_hw + BANK:
+		return -1
+	for i in fords.size():
+		var f: Dictionary = fords[i]
+		if f.get("bridge", false) and absf(p.x - float(f["x"])) <= float(f["half_width"]) + 0.5:
+			return i
+	return -1
+
+
+func ground_height(p: Vector2) -> float:
 	## Ground height in m (cached grid, bilinear).
 	if _cache_n == 0:
 		return raw_height(p)
@@ -203,6 +324,8 @@ func _build_steep() -> void:
 	## Mark cache cells whose slope is above max_slope as cliffs.
 	_steep.resize(_cache_n * _cache_n)
 	_steep.fill(0)
+	_slopes.resize(_cache_n * _cache_n)
+	_slopes.fill(0.0)
 	for iz in range(1, _cache_n - 1):
 		for ix in range(1, _cache_n - 1):
 			var i := iz * _cache_n + ix
@@ -211,6 +334,7 @@ func _build_steep() -> void:
 				continue
 			var gx := (_cache[i + 1] - _cache[i - 1]) / (2.0 * CACHE_STEP)
 			var gz := (_cache[i + _cache_n] - _cache[i - _cache_n]) / (2.0 * CACHE_STEP)
+			_slopes[i] = sqrt(gx * gx + gz * gz)
 			if gx * gx + gz * gz > max_slope * max_slope:
 				_steep[i] = 1
 
@@ -221,6 +345,20 @@ func slope(p: Vector2) -> float:
 	var gx := (height(p + Vector2(e, 0)) - height(p - Vector2(e, 0))) / (2.0 * e)
 	var gz := (height(p + Vector2(0, e)) - height(p - Vector2(0, e))) / (2.0 * e)
 	return sqrt(gx * gx + gz * gz)
+
+
+func slope_at(p: Vector2) -> float:
+	## Fast slope from the grid (for movement every step).
+	if _slopes.is_empty():
+		return 0.0
+	var ix := clampi(roundi((p.x + half()) / CACHE_STEP), 0, _cache_n - 1)
+	var iz := clampi(roundi((p.y + half()) / CACHE_STEP), 0, _cache_n - 1)
+	return _slopes[iz * _cache_n + ix]
+
+
+func climb_mult(p: Vector2) -> float:
+	## Steep ground is slow to go up or down.
+	return lerpf(1.0, climb_min, smoothstep(climb_from, climb_to, slope_at(p)))
 
 
 func is_cliff(p: Vector2) -> bool:
@@ -243,13 +381,23 @@ func _build_nav() -> void:
 			var c := _nav_center(Vector2i(ix, iz))
 			var ok := walkable(c)
 			if ok:
-				# A cell is open only if most of it is: avoids paths that scrape along cliffs.
+				# A cell is open only if all of it is: a route between open cells never crosses a cliff
+				# the men can't walk (they used to get stuck at cliff rims, zé 2026-12-08). Deep water
+				# keeps the old, looser test so fords stay open.
 				var bad := 0
-				for o in [Vector2(-0.7, -0.7), Vector2(0.7, -0.7), Vector2(-0.7, 0.7), Vector2(0.7, 0.7)]:
-					if not walkable(c + o):
+				var cliff := false
+				for o in [Vector2(-0.85, -0.85), Vector2(0.85, -0.85), Vector2(-0.85, 0.85), Vector2(0.85, 0.85),
+						Vector2(0, -0.85), Vector2(0, 0.85), Vector2(-0.85, 0), Vector2(0.85, 0)]:
+					if is_cliff(c + o) or is_blocked(c + o):
+						cliff = true
+					elif not walkable(c + o):
 						bad += 1
-				ok = bad <= 1
+				ok = bad <= 1 and not cliff
 			_nav.set_point_solid(Vector2i(ix, iz), not ok)
+			if ok:
+				# Routes prefer level ground and climb only when it saves a lot of walking.
+				# Squared, so a long walk on the flat beats a short climb (zé, 2026-12-08).
+				_nav.set_point_weight_scale(Vector2i(ix, iz), pow(1.0 / climb_mult(c), 2.0))
 
 
 func _nav_cell(p: Vector2) -> Vector2i:
@@ -278,17 +426,33 @@ func _open_cell(c: Vector2i) -> Vector2i:
 func clear_line(a: Vector2, b: Vector2) -> bool:
 	## True if the straight line a-b stays on walkable ground.
 	var d := a.distance_to(b)
-	var steps := int(d / 0.75)
+	var steps := int(d / 0.45)
 	for i in range(1, steps + 1):
 		if not walkable(a.lerp(b, float(i) / (steps + 1))):
 			return false
 	return walkable(b) or not walkable(a)
 
 
+func easy_line(a: Vector2, b: Vector2) -> bool:
+	## A clear line that also stays off steep slopes (unless it starts or ends on one), so routes
+	## don't cut straight over a valley wall when the flat way round is there.
+	if not clear_line(a, b):
+		return false
+	var limit := route_steep
+	var d := a.distance_to(b)
+	var steps := int(d / 1.0)
+	var worst := 0.0
+	for i in range(1, steps + 1):
+		worst = maxf(worst, slope_at(a.lerp(b, float(i) / (steps + 1))))
+	return worst <= maxf(limit, maxf(slope_at(a), slope_at(b)) + 0.05)
+
+
 func ford_factor(x: float) -> float:
 	## 1 inside a ford, 0 away from every ford, smooth at the sides.
 	var best := 0.0
 	for f in fords:
+		if f.get("bridge", false):
+			continue
 		var hw: float = f["half_width"]
 		best = maxf(best, 1.0 - smoothstep(hw, hw + 1.5, absf(x - float(f["x"]))))
 	return best
@@ -311,7 +475,59 @@ func is_deep(p: Vector2) -> bool:
 
 
 func is_ford(p: Vector2) -> bool:
-	return in_river(p) and ford_at(p.x) >= 0
+	## Wading: in the water at a ford (not on a bridge).
+	if not in_river(p):
+		return false
+	var i := ford_at(p.x)
+	return i >= 0 and not fords[i].get("bridge", false)
+
+
+func is_bridge(p: Vector2) -> bool:
+	return in_river(p) and bridge_at(p) >= 0
+
+
+func _build_blocked() -> void:
+	## Rocks, walls and huts on the cache grid: cells nobody can stand in.
+	var n := _cache_n
+	_blocked.resize(n * n)
+	_blocked.fill(0)
+	if rocks.is_empty() and walls.is_empty() and huts.is_empty():
+		return
+	var h0 := -half()
+	for iz in n:
+		for ix in n:
+			var p := Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP)
+			if _obstacle_at(p):
+				_blocked[iz * n + ix] = 1
+
+
+func _obstacle_at(p: Vector2) -> bool:
+	for r in rocks:
+		if p.distance_to(Vector2(r["x"], r["z"])) <= float(r.get("r", 2.0)):
+			return true
+	for w in walls:
+		var pts: Array = w["points"]
+		var th := float(w.get("thick", 0.9)) * 0.5 + 0.2
+		for i in pts.size() - 1:
+			var a := Vector2(pts[i][0], pts[i][1])
+			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+			var ab := b - a
+			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+			if p.distance_to(a + ab * t) <= th:
+				return true
+	for hut in huts:
+		var q := (p - Vector2(hut["x"], hut["z"])).rotated(-deg_to_rad(float(hut.get("angle", 0))))
+		if absf(q.x) <= float(hut.get("w", 4)) * 0.5 + 0.2 and absf(q.y) <= float(hut.get("d", 3)) * 0.5 + 0.2:
+			return true
+	return false
+
+
+func is_blocked(p: Vector2) -> bool:
+	if _blocked.is_empty():
+		return false
+	var ix := clampi(roundi((p.x + half()) / CACHE_STEP), 0, _cache_n - 1)
+	var iz := clampi(roundi((p.y + half()) / CACHE_STEP), 0, _cache_n - 1)
+	return _blocked[iz * _cache_n + ix] == 1
 
 
 func in_bounds(p: Vector2) -> bool:
@@ -319,7 +535,7 @@ func in_bounds(p: Vector2) -> bool:
 
 
 func walkable(p: Vector2) -> bool:
-	return in_bounds(p) and not is_deep(p) and not is_cliff(p)
+	return in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p)
 
 
 func in_forest(p: Vector2) -> bool:
@@ -335,7 +551,7 @@ func speed_mult(p: Vector2, forest_expert := false) -> float:
 		m *= forest_speed
 	if is_ford(p):
 		m *= ford_speed
-	return m
+	return m * climb_mult(p)
 
 
 func clamp_to_map(p: Vector2, margin := 1.0) -> Vector2:
@@ -347,20 +563,52 @@ func bank_side(p: Vector2) -> float:
 	return 1.0 if p.y >= river_z else -1.0
 
 
+func reachable_toward(p: Vector2, ref: Vector2) -> Vector2:
+	## p if it can be walked to in a straight line from ref; otherwise the farthest point toward p
+	## that can. A formation slot past a cliff edge (or at its foot) is pulled back onto ref's side,
+	## so men don't walk into the edge trying to reach it (zé, 2026-12-08).
+	if not walkable(ref) or clear_line(ref, p):
+		return p
+	var d := ref.distance_to(p)
+	var steps := int(d / 0.5)
+	var best := ref
+	for i in range(1, steps + 1):
+		var q := ref.lerp(p, float(i) / (steps + 1))
+		if not walkable(q):
+			break
+		best = q
+	# Keep a little off the edge.
+	return best.move_toward(ref, 0.4)
+
+
 func out_of_deep(p: Vector2, ref: Vector2) -> Vector2:
 	## A point in deep water or on a cliff moved to walkable ground (the bank on ref's side for water).
 	if is_deep(p):
 		p = Vector2(p.x, river_z + bank_side(ref) * (river_hw + 1.0))
 	if walkable(p) or _nav == null:
 		return p
+	# A point on a cliff: the edge on ref's side if it is close, not ground below or above the cliff.
+	if walkable(ref):
+		var q := reachable_toward(p, ref)
+		if q.distance_to(p) < 4.0:
+			return q
 	return _nav_center(_open_cell(_nav_cell(p)))
+
+
+func reachable(from: Vector2, to: Vector2) -> bool:
+	## True if men can walk from one point to the other (round cliffs and deep water).
+	if clear_line(from, to):
+		return true
+	var fc := _open_cell(_nav_cell(from))
+	var tc := _open_cell(_nav_cell(to))
+	return fc == tc or not _nav.get_id_path(fc, tc).is_empty()
 
 
 func route(from: Vector2, to: Vector2) -> Array[Vector2]:
 	## Waypoints from -> to round water and cliffs. Straight when the way is clear. Last point is the goal.
 	var out: Array[Vector2] = []
 	to = out_of_deep(to, from)
-	if from.distance_squared_to(to) < 0.01 or clear_line(from, to):
+	if from.distance_squared_to(to) < 0.01 or easy_line(from, to):
 		out.append(to)
 		return out
 	var fc := _open_cell(_nav_cell(from))
@@ -385,9 +633,9 @@ func route(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var i := 0
 	while i < path.size():
 		var j := path.size() - 1
-		while j > i and not clear_line(cur, path[j]):
+		while j > i and not easy_line(cur, path[j]):
 			j -= 1
-		if clear_line(cur, to):
+		if easy_line(cur, to):
 			break
 		cur = path[j]
 		out.append(cur)

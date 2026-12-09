@@ -1,33 +1,40 @@
 {
-  "_note": "Battle maps on the setup screen (2026-12-08). mode: defend = the enemy attacks you, attack = you attack the enemy, who holds its ground.",
+  "_note": "Battle maps for the sandbox (0.1.18). mode: defend = the enemy attacks you, attack = you attack the enemy, who holds its ground, open = both attack.",
   "maps": [
     {
-      "id": "fords",
-      "name": "Fords",
+      "id": "old_bridge",
+      "name": "Old Bridge",
       "mode": "defend",
-      "file": "common/test_battle.json",
-      "text": "A river with four fords. Raiders come from the north."
+      "file": "common/maps/old_bridge.json",
+      "text": "A deep river with one narrow wooden bridge and a shallow ford far to the east. A flat-topped hill watches the bridge; a walled farm sits by the ford."
     },
     {
       "id": "valley",
       "name": "The Valley",
       "mode": "defend",
       "file": "common/maps/valley.json",
-      "text": "A deep valley with cliff walls and a narrow throat. A big army comes down from the north."
+      "text": "A deep valley, wide on your side and narrow up north, with a tight throat. The walls are cliffs: missile troops can be placed on the rim before the battle, out of reach."
+    },
+    {
+      "id": "farmstead",
+      "name": "Farmstead",
+      "mode": "open",
+      "file": "common/maps/farmstead.json",
+      "text": "Open farmland with stone field walls, a walled hamlet in the middle, a broad flat hill to the west and a rocky knoll to the east."
     },
     {
       "id": "hill_fort",
       "name": "Hill Fort",
       "mode": "attack",
       "file": "common/maps/hill_fort.json",
-      "text": "The enemy holds a hill fort with cliff sides. A causeway climbs from the south; a long path goes round to the east."
+      "text": "The enemy holds a big hilltop with cliff sides and a palisade. A causeway climbs to the south gate; a long path goes round to the east gate."
     },
     {
       "id": "river_crossing",
       "name": "River Crossing",
       "mode": "attack",
       "file": "common/maps/river_crossing.json",
-      "text": "The enemy holds a low ridge behind a river with two fords."
+      "text": "The enemy holds a low ridge behind a deep river. One narrow bridge in the west, one wide ford in the east."
     }
   ]
 }

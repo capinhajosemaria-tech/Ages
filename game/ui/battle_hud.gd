@@ -11,20 +11,22 @@ signal restart_pressed
 signal ability_pressed(key: String)
 signal start_pressed
 signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
+signal save_requested(title: String)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
-const GOLD := Color(0.96, 0.83, 0.48)
+const GOLD := Color(0.93, 0.71, 0.52)
 const ABILITY_ACCENT := Color(1.0, 0.6, 0.3)
 const BANNER_LIFT := 3.0
 const BAR_WIDTH := 96.0
 const MARKER_BAR := 30.0
 const ORDERS := [
 	["defend", "H", "Defend", "Stand firm and brace: much stronger against charges, never chases."],
-	["retreat", "R", "Retreat", "Fall back to your edge of the field, out of the fight."],
+	["retreat", "R", "Retreat", "Leave the field by your own edge. Groups never break and run: this is the only way to save the survivors."],
 	["line", "L", "Line", "Click two points on the ground to draw a line."],
 	["column", "C", "Column", "Click two points for a column: narrow, good for fords and paths."],
-	["flank", "B", "Flank", "Then click an enemy: go wide round its side and hit it from the flank or the rear. A group struck from two sides loses morale fast."],
+	["advance", "Z", "Advance / Stop", "The selected groups walk slowly forward together, keeping the line; missile troops shoot as they go. Each group stops when it meets the enemy. Press again to halt. With nothing selected, Z moves your whole army."],
+	["flank", "B", "Flank", "Then click an enemy: go wide round its side and hit it from the flank or the rear. A group struck from two sides fights much worse."],
 	["split", "X", "Split", "Split the group in two."],
 	["rank", "K", "Rank (test)", "Prototype only: change rank Recruit > Veteran > Elite."],
 ]
@@ -56,6 +58,10 @@ var _stats_grid: GridContainer
 var _flash: Label
 var _flash_until := 0.0
 var _setup: SetupScreen
+var music: MusicPlayer
+var _music_btn: Button
+var _backdrop: TextureRect
+var _advance_all: RoundButton
 
 
 func _ready() -> void:
@@ -71,7 +77,7 @@ func _ready() -> void:
 	_banner_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_banner_layer)
 
-	var title := _outlined_label("Ages %s · Combat prototype" % ProjectSettings.get_setting("application/config/version"), 13)
+	var title := _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 13)
 	title.position = Vector2(14, 10)
 	root.add_child(title)
 	_help = _outlined_label("Click a soldier or banner to pick his group · drag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
@@ -94,7 +100,7 @@ func _ready() -> void:
 	clock_box.add_child(_clock)
 	_phase_label = Label.new()
 	_phase_label.add_theme_font_size_override("font_size", 11)
-	_phase_label.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	_phase_label.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_box.add_child(_phase_label)
 	for spec in [["pause", "pause", "Spc", "Pause (Space bar)"], ["slow", "slow", "T", "Slow motion"], ["normal", "normal", "", "Normal speed"]]:
@@ -107,6 +113,9 @@ func _ready() -> void:
 	var stats := _round("stats", "I", "Troop stats  [I]", 42)
 	stats.pressed.connect(toggle_stats)
 	row.add_child(stats)
+	_advance_all = _round("advance", "Z", "General advance  [Z]\nYour whole army walks forward in formation. Press again to halt.", 42)
+	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
+	row.add_child(_advance_all)
 	var armies := _round("armies", "", "Choose the armies (new battle)", 42)
 	armies.pressed.connect(show_setup)
 	row.add_child(armies)
@@ -132,7 +141,7 @@ func _ready() -> void:
 	card.add_child(_unit_name)
 	_unit_info = Label.new()
 	_unit_info.add_theme_font_size_override("font_size", 12)
-	_unit_info.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	_unit_info.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
 	card.add_child(_unit_info)
 	var mbg := ColorRect.new()
 	mbg.color = Color(0.2, 0.18, 0.16)
@@ -177,7 +186,7 @@ func _ready() -> void:
 	dtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dbox.add_child(dtitle)
 	var dtext := Label.new()
-	dtext.text = "Form up on your side of the blue line. The enemy waits."
+	dtext.text = "Form up south of the blue line. You can also pick and place the enemy, north of the red line."
 	dtext.add_theme_font_size_override("font_size", 13)
 	dtext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dbox.add_child(dtext)
@@ -189,6 +198,27 @@ func _ready() -> void:
 	start.add_theme_color_override("font_color", Color(1, 0.92, 0.6))
 	start.pressed.connect(func() -> void: start_pressed.emit())
 	dbox.add_child(start)
+	# Sandbox: keep this set-up (both armies as placed) as a scenario of your own.
+	var srow := HBoxContainer.new()
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
+	srow.add_theme_constant_override("separation", 6)
+	dbox.add_child(srow)
+	var sname := LineEdit.new()
+	sname.placeholder_text = "Name this battle…"
+	sname.custom_minimum_size = Vector2(200, 30)
+	sname.max_length = 40
+	srow.add_child(sname)
+	var save := Button.new()
+	save.text = "Save battle"
+	save.focus_mode = Control.FOCUS_NONE
+	save.tooltip_text = "Keep both armies as they stand now, with this map and enemy behaviour.\nIt appears under Scenarios > Your battles."
+	var do_save := func() -> void:
+		if sname.text.strip_edges() != "":
+			save_requested.emit(sname.text.strip_edges())
+			sname.release_focus()
+	save.pressed.connect(do_save)
+	sname.text_submitted.connect(func(_t: String) -> void: do_save.call())
+	srow.add_child(save)
 
 	_flash = _outlined_label("", 18)
 	_flash.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
@@ -243,6 +273,16 @@ func _ready() -> void:
 	change.pressed.connect(show_setup)
 	rrow.add_child(change)
 
+	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
+	_backdrop = TextureRect.new()
+	_backdrop.texture = load("res://assets/ui/strata_backdrop.jpg")
+	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.modulate = Color(0.92, 0.92, 0.92)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backdrop.visible = false
+	root.add_child(_backdrop)
 	_setup = SetupScreen.new()
 	_setup.visible = false
 	root.add_child(_setup)
@@ -251,13 +291,30 @@ func _ready() -> void:
 		armies_chosen.emit(a, m, o))
 	_setup.closed.connect(func() -> void: _setup.visible = false)
 
+	# Music on/off, top right, over everything (menus too). [N] toggles it.
+	music = MusicPlayer.new()
+	music.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(music)
+	_music_btn = Button.new()
+	_music_btn.focus_mode = Control.FOCUS_NONE
+	_music_btn.custom_minimum_size = Vector2(118, 34)
+	_music_btn.tooltip_text = "Music on or off  [N]"
+	_music_btn.pressed.connect(toggle_music)
+	root.add_child(_music_btn)
+	_music_label()
+
 
 func build_setup(roster: Array, maps: Array = []) -> void:
 	_setup.build(roster, maps)
 
 
+func refresh_scenarios() -> void:
+	_setup.load_user_battles()
+
+
 func show_setup() -> void:
 	_result.visible = false
+	_setup.load_user_battles()
 	_setup.visible = true
 
 
@@ -268,39 +325,39 @@ func setup_visible() -> bool:
 func _make_theme() -> Theme:
 	var t := Theme.new()
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.16, 0.14, 0.12)
-	normal.border_color = Color(0.96, 0.83, 0.48, 0.55)
+	normal.bg_color = Color(0.22, 0.12, 0.11, 0.92)
+	normal.border_color = Color(0.93, 0.71, 0.52, 0.55)
 	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(6)
 	normal.set_content_margin_all(8)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.24, 0.21, 0.17)
+	hover.bg_color = Color(0.36, 0.19, 0.16, 0.95)
 	hover.border_color = GOLD
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.32, 0.26, 0.16)
+	pressed.bg_color = Color(0.55, 0.27, 0.2)
 	pressed.border_color = GOLD
 	for type in ["Button", "OptionButton"]:
 		t.set_stylebox("normal", type, normal)
 		t.set_stylebox("hover", type, hover)
 		t.set_stylebox("pressed", type, pressed)
 		t.set_stylebox("focus", type, StyleBoxEmpty.new())
-		t.set_color("font_color", type, Color(0.95, 0.92, 0.84))
+		t.set_color("font_color", type, Color(0.98, 0.91, 0.82))
 		t.set_color("font_hover_color", type, Color(1, 0.95, 0.75))
 	var edit := normal.duplicate() as StyleBoxFlat
-	edit.bg_color = Color(0.06, 0.05, 0.05)
+	edit.bg_color = Color(0.1, 0.05, 0.05, 0.85)
 	edit.set_content_margin_all(4)
 	t.set_stylebox("normal", "LineEdit", edit)
 	t.set_stylebox("focus", "LineEdit", edit)
 	var tip := StyleBoxFlat.new()
-	tip.bg_color = Color(0.07, 0.06, 0.05, 0.96)
+	tip.bg_color = Color(0.15, 0.08, 0.08, 0.96)
 	tip.border_color = GOLD
 	tip.set_border_width_all(1)
 	tip.set_corner_radius_all(6)
 	tip.set_content_margin_all(10)
 	t.set_stylebox("panel", "TooltipPanel", tip)
-	t.set_color("font_color", "TooltipLabel", Color(0.95, 0.92, 0.84))
+	t.set_color("font_color", "TooltipLabel", Color(0.98, 0.91, 0.82))
 	t.set_font_size("font_size", "TooltipLabel", 14)
-	t.set_color("font_color", "Label", Color(0.95, 0.92, 0.84))
+	t.set_color("font_color", "Label", Color(0.98, 0.91, 0.82))
 	return t
 
 
@@ -315,7 +372,7 @@ func _round(icon: String, key: String, tip: String, diameter := 56.0) -> RoundBu
 
 func _vsep() -> Control:
 	var c := ColorRect.new()
-	c.color = Color(0.96, 0.83, 0.48, 0.25)
+	c.color = Color(0.93, 0.71, 0.52, 0.25)
 	c.custom_minimum_size = Vector2(1, 50)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return c
@@ -335,8 +392,8 @@ func _outlined_label(text: String, size: int) -> Label:
 func _panel(parent: Control, radius := 8) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.065, 0.06, 0.86)
-	sb.border_color = Color(0.96, 0.83, 0.48, 0.35)
+	sb.bg_color = Color(0.15, 0.08, 0.08, 0.84)
+	sb.border_color = Color(0.93, 0.71, 0.52, 0.35)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(radius)
 	sb.content_margin_left = 16
@@ -535,9 +592,19 @@ func _make_banner(g: BattleGroup) -> Dictionary:
 	return rec
 
 
+func toggle_music() -> void:
+	music.toggle()
+	_music_label()
+
+
+func _music_label() -> void:
+	_music_btn.text = "♪  Music: Off" if music.muted else "♪  Music: On"
+
+
 func _process(_delta: float) -> void:
 	## Panels are placed by hand each frame: simple and safe with any window size.
 	var view := get_viewport().get_visible_rect().size
+	_music_btn.position = Vector2(view.x - _music_btn.size.x - 12, 12)
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
 	_bar.position = Vector2((view.x - _bar.size.x) * 0.5, view.y - _bar.size.y - 14)
 	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
@@ -556,6 +623,11 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 	_phase_label.text = ("Deployment" if deploying else "Battle") + "  ·  %d fps" % Engine.get_frames_per_second()
 	for m: String in _speed_buttons:
 		(_speed_buttons[m] as RoundButton).set_state(0.0, "", m == speed_mode, false)
+	var any_adv := false
+	for g in sim.groups_of(BattleSim.PLAYER):
+		any_adv = any_adv or g.order == "advance"
+	_advance_all.set_state(0.0, "", any_adv, deploying)
+	_backdrop.visible = _setup.visible
 	_deploy.visible = deploying and not _setup.visible
 	_bar.visible = not selected.is_empty() and sim.result == "" and not _setup.visible
 	if _bar.visible:
@@ -565,8 +637,11 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			all_def = all_def and g.stance == "defensive"
 		for id: String in _order_buttons:
 			var b: RoundButton = _order_buttons[id]
-			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK")
-			b.set_state(0.0, "", on, deploying and (id == "retreat" or id == "flank"))
+			var adv := false
+			for g in selected:
+				adv = adv or g.order == "advance"
+			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK") or (id == "advance" and adv)
+			b.set_state(0.0, "", on, deploying and (id == "retreat" or id == "flank" or id == "advance"))
 		_refresh_abilities(sim, selected, armed_key)
 		if armed_key == "FLANK":
 			_hint.text = "Click the enemy group to go round  ·  Esc or right click cancels"
@@ -574,6 +649,8 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			_hint.text = "Click an enemy to use the ability  ·  Esc or right click cancels"
 		elif draw_mode != "":
 			_hint.text = "%s: click the %s point  ·  Esc or right click cancels" % [draw_mode.capitalize(), "second" if second_point else "first"]
+		elif deploying and selected[0].team == BattleSim.ENEMY:
+			_hint.text = "Placing ENEMY troops (north of the red line)  ·  they hold or attack from here when the battle starts"
 		elif deploying:
 			_hint.text = "Click the ground to place them  ·  L / C to draw a line or column  ·  right click deselects"
 		else:
@@ -597,15 +674,16 @@ func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 		start += g.start_size
 		morale += g.morale
 		max_m += g.max_morale
+	var prefix := "Enemy " if selected[0].team == BattleSim.ENEMY else ""
 	if selected.size() == 1:
 		var g := selected[0]
-		_unit_name.text = g.display_name()
+		_unit_name.text = prefix + g.display_name()
 		_unit_info.text = "%s  ·  %d / %d men" % [String(g.rank).capitalize(), men, start]
 		var st := state_text(sim, g)
 		if st != "":
 			_unit_info.text += "  ·  " + st
 	else:
-		_unit_name.text = "%d groups" % selected.size()
+		_unit_name.text = "%s%d groups" % [prefix, selected.size()]
 		_unit_info.text = "%d / %d men" % [men, start]
 	var f := clampf(morale / maxf(1.0, max_m), 0.0, 1.0)
 	_unit_morale.size = Vector2(130.0 * f, 6)
@@ -661,14 +739,20 @@ func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: 
 static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 	## Short state under a banner; empty when the group just holds.
 	if g.state == "routing":
-		return "FLEEING THE FIELD" if sim.is_final_rout(g) else "BROKEN %d/%d · back to rally" % [g.routs, int(sim.rules.get("max_routs", 3))]
+		if sim.is_final_rout(g):
+			return "FLEEING THE FIELD"
+		return "BROKEN %d/%d · regroup in %d s" % [g.routs, int(sim.rules.get("max_routs", 3)), ceili(maxf(0.0, g.rally_time - sim.time))]
 	var parts: Array[String] = []
 	if sim.is_surrounded(g):
 		parts.append("SURROUNDED")
 	elif sim.is_flanked(g):
 		parts.append("Flanked!")
+	if g.outnum >= float(sim.rules.get("outnumber_from", 1.8)):
+		parts.append("Outnumbered")
 	if sim.is_wavering(g):
-		parts.append("Wavering")
+		parts.append("Shaken")
+	if g.fight < 0.9:
+		parts.append("fights at %d%%" % roundi(g.fight * 100.0))
 	if g.charging:
 		parts.append("Charging")
 	elif g.shield_wall:
@@ -683,8 +767,12 @@ static func state_text(sim: BattleSim, g: BattleGroup) -> String:
 		parts.append("Retreating")
 	elif g.order == "flank":
 		parts.append("Flanking")
+	elif g.order == "advance":
+		parts.append("Advancing")
 	if sim.time < g.fury_until:
 		parts.append("Fury")
+	if sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
+		parts.append("Climbing")
 	if g.is_ranged() and g.ammo_left() == 0:
 		parts.append("No ammo")
 	if sim.time < g.aimed_until:

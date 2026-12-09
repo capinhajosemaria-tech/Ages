@@ -29,6 +29,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var real := delta
+	# Typing a name (saving a battle) must not move the camera.
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		_apply()
+		return
 	var move := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		move.y -= 1

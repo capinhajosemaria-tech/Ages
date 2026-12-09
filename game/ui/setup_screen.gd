@@ -1,12 +1,29 @@
 class_name SetupScreen
 extends PanelContainer
-## Choose both armies before a battle: for each troop type, how many groups, men per group and rank.
-## Test tool for the combat prototype, so scenarios are quick to try.
+## Before a battle. Scenarios: ready-made battles (map, both armies in formation, who attacks), plus
+## the ones saved from the sandbox. Sandbox: pick the map, who attacks, the enemy's behaviour and both
+## armies (groups, men, rank) freely; while deploying both armies can be placed and the battle saved.
 
 signal fight(armies: Array, map_file: String, options: Dictionary)
 signal closed
 
 const RANKS := ["recruit", "veteran", "elite"]
+const USER_DIR := "user://battles"
+## Built-in scenarios (data/common/scenarios.json) and zé's own saved battles.
+var scenarios: Array = []
+var user_battles: Array = []
+var scenario_index := 0
+var mode := "scenarios"
+var _mode_buttons: Dictionary = {}
+var _scen_box: VBoxContainer
+var _sand_box: VBoxContainer
+var _scen_grid: GridContainer
+var _user_grid: GridContainer
+var _user_title: Label
+var _scen_text: Label
+var _scen_armies: Label
+var _scen_buttons: Array[Button] = []
+var _logo: TextureRect
 const PRESETS := {
 	"Small raid": [
 		[{"unit": "spear_warrior", "groups": 1, "size": 6}, {"unit": "slinger", "groups": 1, "size": 6}],
@@ -21,8 +38,8 @@ const PRESETS := {
 		[{"unit": "spear_warrior", "groups": 4, "size": 12}, {"unit": "slinger", "groups": 2, "size": 12}, {"unit": "hunter", "groups": 2, "size": 12}],
 	],
 	"Hold the ford": [
-		[{"unit": "spear_warrior", "groups": 2, "size": 10}, {"unit": "slinger", "groups": 2, "size": 8}],
-		[{"unit": "spear_warrior", "groups": 5, "size": 10}, {"unit": "hunter", "groups": 2, "size": 8}],
+		[{"unit": "spear_warrior", "groups": 2, "size": 10}, {"unit": "slinger", "groups": 3, "size": 8}],
+		[{"unit": "spear_warrior", "groups": 5, "size": 10}, {"unit": "hunter", "groups": 1, "size": 8}],
 	],
 	"Bronze age": [
 		[{"unit": "bronze_spearman", "groups": 2, "size": 10}, {"unit": "archer", "groups": 2, "size": 10}, {"unit": "axeman", "groups": 1, "size": 10}, {"unit": "chariot", "groups": 1, "size": 6}],
@@ -41,9 +58,9 @@ var map_index := 0
 var _map_buttons: Array[Button] = []
 var _map_text: Label
 const ATTACKERS := [["enemy", "Enemy attacks"], ["player", "You attack"], ["both", "Both attack"]]
-const STYLES := [["balanced", "Balanced", "Probes with missile troops for about 50 s, then attacks."],
-	["aggressive", "Aggressive", "Attacks at once; when defending it strikes out further and counter-attacks early."],
-	["cautious", "Cautious", "Probes for a long time; when defending it stays close and never counter-attacks."],
+const STYLES := [["balanced", "Balanced", "Marches up in formation, halts near you for a while to draw you out, then charges."],
+	["aggressive", "Aggressive", "Marches straight in and charges; when defending it counter-attacks early."],
+	["cautious", "Cautious", "Halts near you for a long time before it charges; when defending it never counter-attacks."],
 	["flanking", "Flanking", "Sends half its melee troops round the sides or to the far fords."]]
 var attacker := "enemy"
 var style := "balanced"
@@ -61,8 +78,8 @@ func build(roster: Array, map_list: Array = []) -> void:
 	for u: Dictionary in roster:
 		units.append(u)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.08, 0.07, 0.95)
-	sb.border_color = Color(0.96, 0.83, 0.48, 0.8)
+	sb.bg_color = Color(0.16, 0.08, 0.08, 0.58)
+	sb.border_color = Color(0.93, 0.71, 0.52, 0.8)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(10)
 	sb.set_content_margin_all(22)
@@ -72,12 +89,45 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	add_child(box)
+	# The game's wordmark on top (zé's final logo, 2026-12-09), then the screen's own title.
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/ui/strata_wordmark.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(0, 150)
+	box.add_child(logo)
+	_logo = logo
 	var title := Label.new()
-	title.text = "Choose the armies"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.96, 0.83, 0.48))
+	title.text = "Battle Simulator · Choose the armies"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.93, 0.71, 0.52))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	var mrow0 := HBoxContainer.new()
+	mrow0.alignment = BoxContainer.ALIGNMENT_CENTER
+	mrow0.add_theme_constant_override("separation", 8)
+	box.add_child(mrow0)
+	for it: Array in [["scenarios", "Scenarios"], ["sandbox", "Sandbox"]]:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = it[1]
+		b.custom_minimum_size = Vector2(190, 40)
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
+		var id: String = it[0]
+		b.pressed.connect(func() -> void: set_mode(id))
+		mrow0.add_child(b)
+		_mode_buttons[id] = b
+	_scen_box = VBoxContainer.new()
+	_scen_box.add_theme_constant_override("separation", 10)
+	box.add_child(_scen_box)
+	_build_scenarios()
+	_sand_box = VBoxContainer.new()
+	_sand_box.add_theme_constant_override("separation", 14)
+	box.add_child(_sand_box)
+	var outer := box
+	box = _sand_box
 	if not maps.is_empty():
 		var mrow := HBoxContainer.new()
 		mrow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -89,8 +139,8 @@ func build(roster: Array, map_list: Array = []) -> void:
 			b.toggle_mode = true
 			b.focus_mode = Control.FOCUS_NONE
 			b.custom_minimum_size = Vector2(170, 52)
-			b.text = "%s\n%s" % [m["name"], "DEFEND" if m["mode"] == "defend" else "ATTACK"]
-			b.add_theme_color_override("font_pressed_color", Color(1, 0.9, 0.55))
+			b.text = "%s\n%s" % [m["name"], {"defend": "DEFEND", "attack": "ATTACK", "open": "OPEN BATTLE"}.get(String(m["mode"]), "")]
+			b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
 			var idx := i
 			b.pressed.connect(func() -> void: pick_map(idx))
 			mrow.add_child(b)
@@ -98,16 +148,16 @@ func build(roster: Array, map_list: Array = []) -> void:
 		_map_text = Label.new()
 		_map_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_map_text.add_theme_font_size_override("font_size", 13)
-		_map_text.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+		_map_text.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
 		box.add_child(_map_text)
-	box.add_child(_choice_row("Who attacks", ATTACKERS, _attacker_buttons, func(id: String) -> void: set_attacker(id)))
+	box.add_child(_choice_row("Who attacks", ATTACKERS, _attacker_buttons, func(id: String) -> void: _swap_roles(id)))
 	box.add_child(_choice_row("Enemy behaviour", STYLES, _style_buttons, func(id: String) -> void: set_style(id)))
 	set_attacker("enemy")
 	set_style("balanced")
 	var plabel := Label.new()
 	plabel.text = "Armies"
 	plabel.add_theme_font_size_override("font_size", 12)
-	plabel.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	plabel.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
 	plabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(plabel)
 	var presets := HBoxContainer.new()
@@ -126,6 +176,13 @@ func build(roster: Array, map_list: Array = []) -> void:
 	box.add_child(sides)
 	for team in 2:
 		sides.add_child(_side(team))
+	var tip := Label.new()
+	tip.text = "While deploying you can pick and place the enemy too, then Save battle to keep it under Scenarios > Your battles."
+	tip.add_theme_font_size_override("font_size", 12)
+	tip.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(tip)
+	box = outer
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
@@ -141,13 +198,190 @@ func build(roster: Array, map_list: Array = []) -> void:
 	go.focus_mode = Control.FOCUS_NONE
 	go.custom_minimum_size = Vector2(200, 42)
 	go.add_theme_font_size_override("font_size", 18)
-	go.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
-	go.pressed.connect(func() -> void: fight.emit(armies(), map_file(), options()))
+	go.add_theme_color_override("font_color", Color(1, 0.86, 0.7))
+	go.pressed.connect(_go)
 	buttons.add_child(go)
 	if maps.is_empty():
 		apply(PRESETS["Small raid"])
 	else:
 		pick_map(0)
+	set_mode("scenarios" if not scenarios.is_empty() else "sandbox")
+
+
+func _go() -> void:
+	if mode == "sandbox":
+		fight.emit(armies(), map_file(), options())
+		return
+	var sc := _current_scenario()
+	if sc.is_empty():
+		return
+	var opts := {"attacker": String(sc.get("attacker", "enemy")), "ai_style": String(sc.get("ai_style", "balanced")),
+		"teams": sc["teams"], "scenario": String(sc.get("name", ""))}
+	if sc.has("deploy_line"):
+		opts["deploy_line"] = sc["deploy_line"]
+	fight.emit([], _scenario_map_file(sc), opts)
+
+
+func set_mode(id: String) -> void:
+	mode = id
+	for k: String in _mode_buttons:
+		(_mode_buttons[k] as Button).set_pressed_no_signal(k == id)
+	_scen_box.visible = id == "scenarios"
+	_sand_box.visible = id == "sandbox"
+	# The sandbox table is tall: a smaller wordmark keeps it on a 900 px screen.
+	_logo.custom_minimum_size.y = 150 if id == "scenarios" else 84
+	reset_size()
+
+
+func _current_scenario() -> Dictionary:
+	var all := scenarios + user_battles
+	if all.is_empty():
+		return {}
+	return all[clampi(scenario_index, 0, all.size() - 1)]
+
+
+func _scenario_map_file(sc: Dictionary) -> String:
+	if sc.has("map_file"):
+		return String(sc["map_file"])
+	for m: Dictionary in maps:
+		if m["id"] == sc.get("map", ""):
+			return String(m["file"])
+	return map_file()
+
+
+func _map_name(sc: Dictionary) -> String:
+	var f := _scenario_map_file(sc)
+	for m: Dictionary in maps:
+		if m["file"] == f:
+			return String(m["name"])
+	return "?"
+
+
+func _build_scenarios() -> void:
+	scenarios = GameData.read_json(GameData.DATA_DIR + "/common/scenarios.json").get("scenarios", [])
+	_scen_grid = GridContainer.new()
+	_scen_grid.columns = 3
+	_scen_grid.add_theme_constant_override("h_separation", 8)
+	_scen_grid.add_theme_constant_override("v_separation", 8)
+	var c1 := CenterContainer.new()
+	c1.add_child(_scen_grid)
+	_scen_box.add_child(c1)
+	_user_title = Label.new()
+	_user_title.text = "Your battles"
+	_user_title.add_theme_font_size_override("font_size", 13)
+	_user_title.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	_user_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_scen_box.add_child(_user_title)
+	_user_grid = GridContainer.new()
+	_user_grid.columns = 4
+	_user_grid.add_theme_constant_override("h_separation", 6)
+	_user_grid.add_theme_constant_override("v_separation", 6)
+	var c2 := CenterContainer.new()
+	c2.add_child(_user_grid)
+	_scen_box.add_child(c2)
+	_scen_text = Label.new()
+	_scen_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_scen_text.custom_minimum_size = Vector2(760, 0)
+	_scen_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_scen_text.add_theme_font_size_override("font_size", 15)
+	_scen_box.add_child(_scen_text)
+	_scen_armies = Label.new()
+	_scen_armies.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_scen_armies.custom_minimum_size = Vector2(760, 0)
+	_scen_armies.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_scen_armies.add_theme_font_size_override("font_size", 13)
+	_scen_armies.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+	_scen_box.add_child(_scen_armies)
+	load_user_battles()
+
+
+func load_user_battles() -> void:
+	## Battles saved from the sandbox (user://battles/*.json), newest names in alphabetical order.
+	if _user_grid == null:
+		return
+	user_battles.clear()
+	var dir := DirAccess.open(USER_DIR)
+	if dir != null:
+		var files := dir.get_files()
+		files.sort()
+		for f in files:
+			if f.ends_with(".json"):
+				var rec := GameData.read_json(USER_DIR + "/" + f)
+				if rec.has("teams"):
+					rec["_file"] = USER_DIR + "/" + f
+					user_battles.append(rec)
+	_fill_scenario_buttons()
+
+
+func _fill_scenario_buttons() -> void:
+	for c in _scen_grid.get_children():
+		c.queue_free()
+	for c in _user_grid.get_children():
+		c.queue_free()
+	_scen_buttons.clear()
+	var all := scenarios + user_battles
+	for i in all.size():
+		var sc: Dictionary = all[i]
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		var role: String = {"enemy": "DEFEND", "player": "ATTACK", "both": "OPEN BATTLE"}.get(String(sc.get("attacker", "enemy")), "")
+		b.text = "%s\n%s · %s" % [sc.get("name", "?"), _map_name(sc), role]
+		b.custom_minimum_size = Vector2(250, 54) if i < scenarios.size() else Vector2(200, 46)
+		b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
+		var idx := i
+		b.pressed.connect(func() -> void: pick_scenario(idx))
+		_scen_buttons.append(b)
+		if i < scenarios.size():
+			_scen_grid.add_child(b)
+		else:
+			var row := HBoxContainer.new()
+			row.add_child(b)
+			var del := Button.new()
+			del.text = "✕"
+			del.focus_mode = Control.FOCUS_NONE
+			del.tooltip_text = "Delete this saved battle"
+			var path := String(sc["_file"])
+			del.pressed.connect(func() -> void:
+				DirAccess.remove_absolute(path)
+				load_user_battles())
+			row.add_child(del)
+			_user_grid.add_child(row)
+	_user_title.visible = not user_battles.is_empty()
+	_user_title.text = "Your battles (saved from the sandbox)"
+	pick_scenario(clampi(scenario_index, 0, maxi(0, all.size() - 1)))
+
+
+func pick_scenario(i: int) -> void:
+	scenario_index = i
+	for k in _scen_buttons.size():
+		_scen_buttons[k].set_pressed_no_signal(k == i)
+	var sc := _current_scenario()
+	if sc.is_empty():
+		_scen_text.text = "No scenarios."
+		_scen_armies.text = ""
+		return
+	_scen_text.text = String(sc.get("text", ""))
+	var lines: Array[String] = []
+	for team in 2:
+		var count := {}
+		var men := 0
+		for g: Dictionary in sc["teams"][team]:
+			var name := _unit_name(String(g["unit"]))
+			count[name] = int(count.get(name, 0)) + 1
+			men += int(g.get("size", 8))
+		var parts: Array[String] = []
+		for k: String in count:
+			parts.append("%s ×%d" % [k, count[k]])
+		lines.append("%s: %s  (%d men)" % ["You" if team == 0 else "Enemy", ", ".join(parts), men])
+	_scen_armies.text = "\n".join(lines)
+
+
+func _unit_name(id: String) -> String:
+	for u in units:
+		if u["id"] == id:
+			return String(u.get("name", id))
+	return id
 
 
 func map_file() -> String:
@@ -164,7 +398,7 @@ func pick_map(i: int) -> void:
 	var setup := GameData.read_json(GameData.DATA_DIR + "/" + String(m["file"]))
 	if setup.has("armies"):
 		apply(setup["armies"])
-	set_attacker("player" if m.get("mode", "defend") == "attack" else "enemy")
+	set_attacker({"attack": "player", "open": "both"}.get(String(m.get("mode", "defend")), "enemy"))
 
 
 func options() -> Dictionary:
@@ -172,6 +406,16 @@ func options() -> Dictionary:
 	for p in _layout_pick:
 		layouts.append(BattleSetup.LAYOUTS[p.selected])
 	return {"attacker": attacker, "ai_style": style, "layouts": layouts}
+
+
+func _swap_roles(id: String) -> void:
+	## The attacker brings more infantry and the defender more missile troops (zé, 2026-12-08):
+	## when the sides swap roles, the two armies swap too.
+	var flip := (attacker == "enemy" and id == "player") or (attacker == "player" and id == "enemy")
+	if flip:
+		var a := armies()
+		apply([a[1], a[0]])
+	set_attacker(id)
 
 
 func set_attacker(id: String) -> void:
@@ -194,7 +438,7 @@ func _choice_row(title: String, items: Array, store: Dictionary, on_pick: Callab
 	l.text = title
 	l.custom_minimum_size.x = 130
 	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	l.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
 	row.add_child(l)
 	for it: Array in items:
 		var b := Button.new()
@@ -204,7 +448,7 @@ func _choice_row(title: String, items: Array, store: Dictionary, on_pick: Callab
 		b.custom_minimum_size.x = 118
 		if it.size() > 2:
 			b.tooltip_text = it[2]
-		b.add_theme_color_override("font_pressed_color", Color(1, 0.9, 0.55))
+		b.add_theme_color_override("font_pressed_color", Color(1, 0.86, 0.7))
 		var id: String = it[0]
 		b.pressed.connect(func() -> void: on_pick.call(id))
 		row.add_child(b)
@@ -226,7 +470,7 @@ func _side(team: int) -> Control:
 	var ll := Label.new()
 	ll.text = "Starting formation"
 	ll.add_theme_font_size_override("font_size", 12)
-	ll.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	ll.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
 	lrow.add_child(ll)
 	var pick := OptionButton.new()
 	pick.focus_mode = Control.FOCUS_NONE
@@ -244,7 +488,7 @@ func _side(team: int) -> Control:
 		var l := Label.new()
 		l.text = text
 		l.add_theme_font_size_override("font_size", 12)
-		l.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+		l.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
 		grid.add_child(l)
 	for u in units:
 		var name := Label.new()
@@ -267,7 +511,7 @@ func _side(team: int) -> Control:
 		size.value_changed.connect(func(_v: float) -> void: _update_totals())
 		_rows[team].append({"groups": groups, "size": size, "rank": rank})
 	var total := Label.new()
-	total.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	total.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
 	col.add_child(total)
 	_totals.append(total)
 	return col

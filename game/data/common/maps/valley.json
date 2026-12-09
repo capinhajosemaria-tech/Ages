@@ -1,5 +1,5 @@
 {
-  "_note": "Defence map (2026-12-08): a long deep valley with cliff walls and a narrow throat in the middle. Hold the throat.",
+  "_note": "Defence map (2026-12-08): a long deep valley, wide at the south (your side) and narrow at the north, with a narrow throat in the middle. The walls are cliffs nobody can climb (z\u00e9, 2026-12-08); troops can be placed on the rim while deploying.",
   "seed": 21,
   "era": "tribal",
   "group_size": 8,
@@ -27,26 +27,26 @@
       },
       {
         "unit": "slinger",
-        "groups": 2,
+        "groups": 3,
         "size": 8
       }
     ],
     [
       {
         "unit": "spear_warrior",
-        "groups": 5,
+        "groups": 6,
         "size": 10
       },
       {
         "unit": "hunter",
-        "groups": 2,
+        "groups": 1,
         "size": 8
       }
     ]
   ],
   "map": {
     "size": 180,
-    "max_slope": 1.1,
+    "max_slope": 1.2,
     "noise": {
       "amp": 2.2,
       "scale": 22,
@@ -59,43 +59,43 @@
       {
         "points": [
           [
-            -5.2,
-            -93.6,
-            25.3
+            -5,
+            -90,
+            11
           ],
           [
-            -13.0,
-            -59.8,
-            17.2
+            -13,
+            -60,
+            9
           ],
           [
             1.3,
-            -26.0,
-            6.9
+            -26,
+            6.5
           ],
           [
             5.2,
             -10.4,
-            6.9
+            7
           ],
           [
             -2.6,
             20.8,
-            13.8
+            18
           ],
           [
             7.8,
-            57.2,
-            20.7
+            57,
+            28
           ],
           [
-            0.0,
-            93.6,
-            27.6
+            0,
+            94,
+            34
           ]
         ],
-        "depth": 15,
-        "wall": 9,
+        "depth": 14,
+        "wall": 8,
         "rough": 7
       }
     ],
@@ -149,6 +149,26 @@
         "x": 50,
         "z": 50,
         "r": 9
+      }
+    ],
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": -14,
+        "z": 30,
+        "r": 2.4
+      },
+      {
+        "type": "rock",
+        "x": 22,
+        "z": 55,
+        "r": 2.8
+      },
+      {
+        "type": "rock",
+        "x": -20,
+        "z": 62,
+        "r": 2.2
       }
     ]
   },

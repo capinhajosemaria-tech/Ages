@@ -112,7 +112,7 @@ As batalhas jogam-se em tempo real com pausa, com no máximo 8 grupos às tuas o
 
 **Regras que dão tática**
 
-- Moral: grupos flanqueados, atacados pela retaguarda ou com muitas baixas fogem. Os heróis e os estandartes seguram a moral.
+- Moral (revisto a 2026-12-08): os grupos não fogem. Lutam até morrer ou até o jogador (ou a IA) mandar retirar. A moral diz quão bem lutam: moral baixa, flanco, cerco ou grande inferioridade numérica fazem-nos bater menos e defender-se pior. Os heróis e os estandartes seguram a moral.
 - Terreno: altura dá vantagem, a floresta dá cobertura, os vaus e a lama abrandam. As muralhas e as portas são pontos de passagem obrigatórios.
 - Pedra-papel-tesoura suave: lanças vencem cavalaria, cavalaria vence tropas de alcance, alcance desgasta infantaria lenta.
 - Munição limitada para tropas de alcance. Pólvora (era 6+): recarga lenta, muito dano, fumo que tapa a visão.
@@ -175,13 +175,16 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 **Primeiro teste do protótipo (decidido a 2026-12-08)**
 
 - Ritmo: as tropas andam (cerca de 1,8 m/s) e só correm na carga, nos últimos metros até ao inimigo.
-- Moral mais resistente: perder um homem já não abala o grupo. Antes da fuga há um estado **Wavering** (abalado), em que o grupo luta pior; só depois foge. Cada grupo mostra a moral numa barra.
+- Moral mais resistente: perder um homem já não abala o grupo. Com moral baixa o grupo fica **Shaken** (abalado) e luta pior. Cada grupo mostra a moral numa barra.
 - Alcance igual para Slingers e Hunters (30 m). A vantagem dos Hunters é a floresta: não abrandam lá dentro e acertam mais quando disparam de lá.
 - Interface ao estilo Bad North: um estandarte por cima de cada grupo (homens, moral, estado), sem cartões em baixo. Clica-se no grupo e depois no chão para mover, ou num inimigo para atacar.
 - Pausa e câmara lenta visíveis no topo do ecrã.
 - Combate mais fluido e legível, mais perto de Bad North: por agora só uma versão leve (estocadas, recuo, quedas). Modelos e animações a sério vêm depois de afinadas as bases do combate. Mudanças visuais grandes mostram-se primeiro em 1–2 imagens.
 - Duração: batalhas de 2 a 3 minutos.
 - Ordem do protótipo: 1) alcances, ritmo, moral e controlos; 2) parede de escudos, formações e caminhos; 3) batalha de defesa com reforços e teste de carga (8 grupos de 12); 4) modelos e animações.
+- (2026-12-08) Cada tropa tem um aspeto próprio para se distinguir só de vista (chapéu/capacete, escudo, arma, roupa), com contorno preto fino e a cor da equipa sempre visível. Modelos simples em código até haver os do Blender.
+- (2026-12-08) As encostas não têm degraus nem pedacinhos de falésia soltos onde os soldados ficam presos: o relevo é suavizado e falésias pequenas viram encosta.
+- (2026-12-08) Os caminhos só passam por terreno que os soldados podem mesmo pisar; lugares da formação para lá de uma falésia ficam do lado de cá.
 - Manter: a IA a flanquear pelo outro vau.
 
 **Controlos e ordens (decidido a 2026-12-08)**
@@ -237,11 +240,26 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 
 **Mapas de teste, opções de batalha e reagrupar (decidido a 2026-12-08)**
 
-- Quatro mapas de teste, maiores (160 a 180 m). De defesa: Fords (rio com quatro vaus) e The Valley (vale fundo com paredes de rocha e uma garganta estreita). De ataque: Hill Fort (inimigo numa colina com encostas a pique, uma rampa a sul e um caminho longo a leste) e River Crossing (inimigo numa elevação atrás de um rio com dois vaus).
+- Mapas de teste (revistos a 2026-12-09, Alpha 0.1.18), 160 a 180 m. De defesa: Old Bridge (rio fundo com uma ponte de madeira estreita ao meio e um vau longe a leste; colina de topo plano sobre a ponte e uma quinta murada junto ao vau) e The Valley (vale fundo com paredes de falésia e uma garganta estreita). Batalha aberta: Farmstead (campos com muros de pedra, aldeia murada ao centro, colina larga e plana a oeste, outeiro rochoso a leste). De ataque: Hill Fort (topo grande e plano com encostas a pique e paliçada com duas portas: rampa curta a sul, caminho longo a leste) e River Crossing (elevação atrás de um rio fundo com uma ponte a oeste e um vau a leste). O mapa Fords (quatro vaus) sai do menu e fica só para os testes.
+- Pontes e obstáculos (2026-12-09): poucas pontes, estreitas (cerca de 4 homens de largura), sobre água funda; atravessam-se à velocidade normal e sem o castigo de lutar dentro de água. Rochas, muros de pedra, paliçadas e casas não se atravessam (os caminhos contornam-nos); não tapam projéteis.
+- Cenários e sandbox (2026-12-09): o ecrã de preparação tem dois separadores. Scenarios: batalhas prontas (mapa, quem ataca, comportamento da IA e os dois exércitos já em formação, com largura de frente e direção). Sandbox: tudo livre como antes; durante a preparação podem pôr-se as duas tropas e gravar a batalha com um nome ("Save battle"), que aparece em Scenarios > Your battles (e pode apagar-se). Ficam em user://battles/.
+- A IA defensiva também vigia as travessias do rio para onde ninguém vai ainda (com homens a mais), e os atiradores ficam a apoiar as entradas que o inimigo procura.
+- Música (zé, 2026-12-09): o tema do zé (Ages_01) toca em loop; botão Music On/Off no canto superior direito (tecla N), a escolha fica guardada.
+- Cores do menu (zé, 2026-12-09): tons do logo (castanho-ameixa escuro, terracota, areia) e painéis semi-transparentes por cima do fundo.
 - Terreno mais realista: relevo com ruído mais natural, vales, planaltos e rampas. As encostas muito íngremes são falésias onde ninguém passa, e os caminhos contornam-nas sozinhos. Há rocha nas encostas, pedras soltas, árvores de folha e pinheiros.
 - No ecrã de preparação escolhe-se o mapa, quem ataca (o inimigo, o jogador ou ambos), o comportamento da IA (Balanced, Aggressive, Cautious, Flanking) e a formação inicial de cada exército (Line, Wide, Deep, Wings, Left, Right, Scattered).
 - Quando defende, a IA segura as posições: os atiradores disparam dali e a infantaria ataca quem se aproxima e depois volta ao seu posto. Contra-ataca quando o atacante fica muito fraco.
-- Um grupo que foge corre para um ponto junto à sua borda, reagrupa ali se o deixarem em paz e pode voltar a combater. À terceira fuga sai da batalha de vez. Um lado sem nenhum grupo em condições de combater perde.
+- (Revisto a 2026-12-08, substitui as fugas e o reagrupar.) Sem mecânica de quebrar: um grupo luta até ao último homem ou até receber ordem de retirar (Retreat, sai pela borda do seu lado). A eficácia de combate desce com a moral, com flanco ou cerco e quando o inimigo à volta é muito mais numeroso (de 1,8 para 1 até 4 para 1). Um lado sem grupos em campo perde.
+- Ataque por soldado (2026-12-08): cada soldado ataca o inimigo mais próximo que ainda não tem atacantes a mais; se o da frente está ocupado, procura um livre até ~9 m, por isso dois grupos contra um envolvem-no pela frente, lados e costas. Vale para os dois lados.
+- IA atacante (2026-12-09): avança como um exército, com os grupos de corpo a corpo lado a lado em linha à frente e os atiradores ~10 m atrás, ao passo do mais lento. Em vaus e passagens estreitas passa em coluna. Perto do inimigo pára um pouco para o provocar (não no estilo agressivo nem com grande vantagem) e depois carrega, com os atiradores a disparar.
+- Equilíbrio da defesa (2026-12-09): uma linha parada em Defend ou Shield Wall só pode ser atacada de frente por 1 homem de cada vez, bate 25% mais forte a quem lhe aparece à frente e quase não é empurrada. Quem está dentro de água luta a 75%. Seleção de vários grupos inteiros não os junta. As paredes do vale são intransitáveis; na preparação podem pôr-se tropas no rebordo.
+- IA lê o terreno (2026-12-09): a defender, em cada caminho de entrada procura o ponto mais estreito perto da posição (topo de rampa, passagem entre falésias, saída de um vau) e fecha-o com uma linha de infantaria da largura da passagem; num rio fica na sua margem, de frente para o vau. Atiradores no ponto mais alto atrás da linha com a passagem ao alcance. A atacar, os atiradores procuram altura ao alcance.
+- IA defensiva (2026-12-08): vê por onde o inimigo vai entrar (caminho de cada grupo inimigo até ao centro da posição) e põe os grupos de corpo a corpo nessas entradas, de frente para fora, a segurar (não saem a correr atrás do inimigo). Com poucos homens (~8 por entrada) defende só as entradas mais usadas. Com homens a mais deixa uma reserva no meio. Se um grupo inimigo entra e ninguém o enfrenta, manda a reserva ou metade do posto mais calmo tapar a brecha. A IA retira um grupo quase destruído (30% dos homens e moral baixa) se não estiver cercado.
+- IA com táticas mais históricas: o grosso da infantaria vai à linha de combate do jogador em terreno plano, em vez de perseguir atiradores em sítios altos. Para os atiradores em cima (por exemplo nas paredes do vale) separa um grupo grande em dois e manda um destacamento pequeno atrás deles (no máximo 2 destacamentos).
+- Encostas: quanto mais íngreme, mais devagar se sobe e desce (até cerca de 15% da velocidade). Quem está numa encosta íngreme leva mais dano, sobretudo de projéteis, e o estandarte diz "Climbing". Os caminhos preferem o terreno plano. Acima da inclinação máxima de cada mapa é falésia.
+- The Valley: mais largo do lado do jogador (sul) e apertado a norte. As paredes são falésias intransitáveis (2026-12-09); na preparação podem pôr-se tropas no rebordo.
+- Advance [Z]: os grupos escolhidos (ou o exército todo, sem seleção, ou com o botão na barra de cima) avançam devagar e juntos, mantendo a linha, ao passo do grupo mais lento. Os atiradores disparam enquanto avançam. Cada grupo pára quando encontra o inimigo. Carregar outra vez manda parar. Ctrl+A seleciona todos os grupos.
+- Na preparação o jogador também pode selecionar e mover as tropas inimigas, da mesma maneira que as suas, a norte da linha vermelha. A IA começa a batalha a partir dessas posições. Serve para montar cenários de teste.
 - Os estandartes passaram a marcadores pequenos (homens e moral). O nome e o estado só aparecem com o grupo selecionado ou com o rato por cima, ou quando há problemas (a vacilar, flanqueado, em fuga).
 
 **IA inimiga e ataques do jogador**

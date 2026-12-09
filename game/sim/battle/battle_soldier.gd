@@ -34,6 +34,14 @@ var fallback_to := Vector2.ZERO
 var crowd := 0
 ## Standing its ground (holding, defending, shield wall): hard to shove aside.
 var planted := false
+## Seconds without getting closer to where he walks; past a limit he steps aside for a moment.
+var stuck := 0.0
+## Cached route (waypoints) toward path_goal, refreshed every few tenths of a second or when the goal moves.
+var path: Array[Vector2] = []
+var path_goal := Vector2.INF
+var path_time := -1.0
+var unstick_until := -1.0
+var unstick_dir := Vector2.ZERO
 
 
 func on_field() -> bool:
