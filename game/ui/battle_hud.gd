@@ -12,6 +12,7 @@ signal ability_pressed(key: String)
 signal start_pressed
 signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
 signal save_requested(title: String)
+signal minimap_clicked(world: Vector2)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
@@ -62,6 +63,10 @@ var music: MusicPlayer
 var _music_btn: Button
 var _backdrop: TextureRect
 var _advance_all: RoundButton
+var _men: Label
+var _roster: VBoxContainer
+var _roster_cards: Dictionary = {}
+var _minimap: Minimap
 
 
 func _ready() -> void:
@@ -77,10 +82,10 @@ func _ready() -> void:
 	_banner_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_banner_layer)
 
-	var title := _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 13)
+	var title := _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 16)
 	title.position = Vector2(14, 10)
 	root.add_child(title)
-	_help = _outlined_label("Click a soldier or banner to pick his group · drag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 12)
+	_help = _outlined_label("Click a soldier or banner to pick his group · drag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 15)
 	root.add_child(_help)
 
 	# Top: the time bar.
@@ -95,30 +100,37 @@ func _ready() -> void:
 	clock_box.custom_minimum_size.x = 92
 	row.add_child(clock_box)
 	_clock = Label.new()
-	_clock.add_theme_font_size_override("font_size", 20)
+	_clock.add_theme_font_size_override("font_size", 26)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_box.add_child(_clock)
 	_phase_label = Label.new()
-	_phase_label.add_theme_font_size_override("font_size", 11)
-	_phase_label.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	_phase_label.add_theme_font_size_override("font_size", 14)
+	_phase_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.66))
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_box.add_child(_phase_label)
+	row.add_child(_vsep())
 	for spec in [["pause", "pause", "Spc", "Pause (Space bar)"], ["slow", "slow", "T", "Slow motion"], ["normal", "normal", "", "Normal speed"]]:
-		var b := _round(spec[1], spec[2], "%s%s" % [spec[3], "  [%s]" % spec[2] if spec[2] != "" else ""], 42)
+		var b := _round(spec[1], spec[2], "%s%s" % [spec[3], "  [%s]" % spec[2] if spec[2] != "" else ""], 52)
 		var m: String = spec[0]
 		b.pressed.connect(func() -> void: speed_pressed.emit(m))
 		row.add_child(b)
 		_speed_buttons[m] = b
 	row.add_child(_vsep())
-	var stats := _round("stats", "I", "Troop stats  [I]", 42)
+	var stats := _round("stats", "I", "Troop stats  [I]", 52)
 	stats.pressed.connect(toggle_stats)
 	row.add_child(stats)
-	_advance_all = _round("advance", "Z", "General advance  [Z]\nYour whole army walks forward in formation. Press again to halt.", 42)
+	_advance_all = _round("advance", "Z", "General advance  [Z]\nYour whole army walks forward in formation. Press again to halt.", 52)
 	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
 	row.add_child(_advance_all)
-	var armies := _round("armies", "", "Choose the armies (new battle)", 42)
+	var armies := _round("armies", "", "Choose the armies (new battle)", 52)
 	armies.pressed.connect(show_setup)
 	row.add_child(armies)
+	row.add_child(_vsep())
+	_men = Label.new()
+	_men.add_theme_font_size_override("font_size", 22)
+	_men.custom_minimum_size.x = 120
+	_men.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(_men)
 
 	# Bottom: the order bar.
 	_bar = _panel(root, 30)
@@ -129,19 +141,19 @@ func _ready() -> void:
 	brow.add_theme_constant_override("separation", 10)
 	bar_box.add_child(brow)
 	var card := VBoxContainer.new()
-	card.custom_minimum_size.x = 150
+	card.custom_minimum_size.x = 190
 	card.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_theme_constant_override("separation", 3)
 	brow.add_child(card)
 	_unit_name = Label.new()
-	_unit_name.add_theme_font_size_override("font_size", 16)
-	_unit_name.add_theme_color_override("font_color", GOLD)
+	_unit_name.add_theme_font_size_override("font_size", 20)
+	_unit_name.add_theme_color_override("font_color", Color(1.0, 0.86, 0.6))
 	_unit_name.clip_text = true
-	_unit_name.custom_minimum_size.x = 150
+	_unit_name.custom_minimum_size.x = 190
 	card.add_child(_unit_name)
 	_unit_info = Label.new()
 	_unit_info.add_theme_font_size_override("font_size", 12)
-	_unit_info.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+	_unit_info.add_theme_font_size_override("font_size", 16)
 	card.add_child(_unit_info)
 	var mbg := ColorRect.new()
 	mbg.color = Color(0.2, 0.18, 0.16)
@@ -152,7 +164,7 @@ func _ready() -> void:
 	mbg.add_child(_unit_morale)
 	brow.add_child(_vsep())
 	for o in ORDERS:
-		var b := _round(o[0], o[1], "%s  [%s]\n%s" % [o[2], o[1], o[3]])
+		var b := _round(o[0], o[1], "%s  [%s]\n%s" % [o[2], o[1], o[3]], 64.0, String(o[2]).get_slice(" ", 0))
 		var id: String = o[0]
 		b.pressed.connect(func() -> void: order_pressed.emit(id))
 		brow.add_child(b)
@@ -163,7 +175,7 @@ func _ready() -> void:
 	_ability_box.add_theme_constant_override("separation", 10)
 	brow.add_child(_ability_box)
 	for k: String in ABILITY_KEYS:
-		var b := _round("", k, "")
+		var b := _round("", k, "", 64.0)
 		b.accent = ABILITY_ACCENT
 		b.pressed.connect(func() -> void: ability_pressed.emit(k))
 		_ability_box.add_child(b)
@@ -171,23 +183,33 @@ func _ready() -> void:
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 12)
-	_hint.add_theme_color_override("font_color", Color(0.78, 0.75, 0.68))
+	_hint.add_theme_font_size_override("font_size", 16)
 	bar_box.add_child(_hint)
 
+	# Left: one card per group of yours (click or 1-8 to pick it).
+	_roster = VBoxContainer.new()
+	_roster.add_theme_constant_override("separation", 6)
+	_roster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_roster)
+
+	# Bottom right: the round map in the stone ring.
+	_minimap = Minimap.new()
+	_minimap.clicked.connect(func(w: Vector2) -> void: minimap_clicked.emit(w))
+	root.add_child(_minimap)
+
 	# Deployment: Start battle.
-	_deploy = _panel(root, 16)
+	_deploy = _sheet(root, 4)
 	var dbox := VBoxContainer.new()
 	dbox.add_theme_constant_override("separation", 6)
 	_deploy.add_child(dbox)
 	var dtitle := Label.new()
 	dtitle.text = "DEPLOYMENT"
-	dtitle.add_theme_font_size_override("font_size", 18)
-	dtitle.add_theme_color_override("font_color", GOLD)
+	HudArt.ink(dtitle, 20, HudArt.INK_RED)
 	dtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dbox.add_child(dtitle)
 	var dtext := Label.new()
 	dtext.text = "Form up south of the blue line. You can also pick and place the enemy, north of the red line."
-	dtext.add_theme_font_size_override("font_size", 13)
+	HudArt.ink(dtext, 14)
 	dtext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dbox.add_child(dtext)
 	var start := Button.new()
@@ -195,7 +217,6 @@ func _ready() -> void:
 	start.focus_mode = Control.FOCUS_NONE
 	start.custom_minimum_size = Vector2(260, 46)
 	start.add_theme_font_size_override("font_size", 19)
-	start.add_theme_color_override("font_color", Color(1, 0.92, 0.6))
 	start.pressed.connect(func() -> void: start_pressed.emit())
 	dbox.add_child(start)
 	# Sandbox: keep this set-up (both armies as placed) as a scenario of your own.
@@ -210,6 +231,7 @@ func _ready() -> void:
 	srow.add_child(sname)
 	var save := Button.new()
 	save.text = "Save battle"
+	save.custom_minimum_size = Vector2(120, 34)
 	save.focus_mode = Control.FOCUS_NONE
 	save.tooltip_text = "Keep both armies as they stand now, with this map and enemy behaviour.\nIt appears under Scenarios > Your battles."
 	var do_save := func() -> void:
@@ -225,13 +247,13 @@ func _ready() -> void:
 	_flash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_flash)
 
-	_stats = _panel(root, 10)
+	_stats = _sheet(root, 0)
 	_stats.visible = false
 	var sbox := VBoxContainer.new()
 	_stats.add_child(sbox)
 	var stitle := Label.new()
 	stitle.text = "Troops in this battle"
-	stitle.add_theme_color_override("font_color", GOLD)
+	HudArt.ink(stitle, 17, HudArt.INK_RED)
 	sbox.add_child(stitle)
 	_stats_grid = GridContainer.new()
 	_stats_grid.columns = 9
@@ -248,7 +270,7 @@ func _ready() -> void:
 	_box.visible = false
 	root.add_child(_box)
 
-	_result = _panel(root, 22)
+	_result = _sheet(root, 16)
 	_result.visible = false
 	var rbox := VBoxContainer.new()
 	rbox.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -256,7 +278,7 @@ func _ready() -> void:
 	_result.add_child(rbox)
 	_result_text = Label.new()
 	_result_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_result_text.add_theme_font_size_override("font_size", 28)
+	HudArt.ink(_result_text, 28)
 	rbox.add_child(_result_text)
 	var rrow := HBoxContainer.new()
 	rrow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -297,11 +319,15 @@ func _ready() -> void:
 	add_child(music)
 	_music_btn = Button.new()
 	_music_btn.focus_mode = Control.FOCUS_NONE
-	_music_btn.custom_minimum_size = Vector2(118, 34)
+	_music_btn.custom_minimum_size = Vector2(190, 56)
 	_music_btn.tooltip_text = "Music on or off  [N]"
 	_music_btn.pressed.connect(toggle_music)
 	root.add_child(_music_btn)
 	_music_label()
+
+
+func _exit_tree() -> void:
+	HudArt.clear()
 
 
 func build_setup(roster: Array, maps: Array = []) -> void:
@@ -323,46 +349,51 @@ func setup_visible() -> bool:
 
 
 func _make_theme() -> Theme:
+	## Carved stone buttons with cream outlined text; parchment tooltips with ink (HudArt).
 	var t := Theme.new()
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.22, 0.12, 0.11, 0.92)
-	normal.border_color = Color(0.93, 0.71, 0.52, 0.55)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(6)
-	normal.set_content_margin_all(8)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.36, 0.19, 0.16, 0.95)
-	hover.border_color = GOLD
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.55, 0.27, 0.2)
-	pressed.border_color = GOLD
+	t.default_font = HudArt.font()
+	t.default_font_size = 18
 	for type in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", type, normal)
-		t.set_stylebox("hover", type, hover)
-		t.set_stylebox("pressed", type, pressed)
+		t.set_stylebox("normal", type, HudArt.stone(false, 15, 22))
+		t.set_stylebox("hover", type, HudArt.stone(true, 15, 22))
+		t.set_stylebox("pressed", type, HudArt.stone(true, 15, 22))
+		t.set_stylebox("disabled", type, HudArt.stone(false, 15, 22))
 		t.set_stylebox("focus", type, StyleBoxEmpty.new())
-		t.set_color("font_color", type, Color(0.98, 0.91, 0.82))
-		t.set_color("font_hover_color", type, Color(1, 0.95, 0.75))
-	var edit := normal.duplicate() as StyleBoxFlat
-	edit.bg_color = Color(0.1, 0.05, 0.05, 0.85)
-	edit.set_content_margin_all(4)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			t.set_color(c, type, HudArt.CREAM)
+		t.set_color("font_outline_color", type, HudArt.OUTLINE)
+		t.set_constant("outline_size", type, 5)
+	var edit := StyleBoxFlat.new()
+	edit.bg_color = Color(0.98, 0.93, 0.82)
+	edit.border_color = Color(0.45, 0.28, 0.17)
+	edit.set_border_width_all(2)
+	edit.set_corner_radius_all(4)
+	edit.set_content_margin_all(5)
 	t.set_stylebox("normal", "LineEdit", edit)
 	t.set_stylebox("focus", "LineEdit", edit)
-	var tip := StyleBoxFlat.new()
-	tip.bg_color = Color(0.15, 0.08, 0.08, 0.96)
-	tip.border_color = GOLD
-	tip.set_border_width_all(1)
-	tip.set_corner_radius_all(6)
-	tip.set_content_margin_all(10)
-	t.set_stylebox("panel", "TooltipPanel", tip)
-	t.set_color("font_color", "TooltipLabel", Color(0.98, 0.91, 0.82))
-	t.set_font_size("font_size", "TooltipLabel", 14)
-	t.set_color("font_color", "Label", Color(0.98, 0.91, 0.82))
+	t.set_color("font_color", "LineEdit", HudArt.INK)
+	t.set_color("font_placeholder_color", "LineEdit", Color(0.45, 0.35, 0.28))
+	t.set_color("caret_color", "LineEdit", HudArt.INK)
+	t.set_stylebox("panel", "TooltipPanel", HudArt.parchment(-14))
+	t.set_color("font_color", "TooltipLabel", HudArt.INK)
+	t.set_font_size("font_size", "TooltipLabel", 15)
+	var pop := StyleBoxFlat.new()
+	pop.bg_color = Color(0.96, 0.89, 0.75)
+	pop.border_color = Color(0.45, 0.28, 0.17)
+	pop.set_border_width_all(2)
+	pop.set_content_margin_all(6)
+	t.set_stylebox("panel", "PopupMenu", pop)
+	t.set_color("font_color", "PopupMenu", HudArt.INK)
+	t.set_color("font_hover_color", "PopupMenu", HudArt.INK_RED)
+	t.set_color("font_color", "Label", HudArt.CREAM)
+	t.set_color("font_outline_color", "Label", HudArt.OUTLINE)
+	t.set_constant("outline_size", "Label", 4)
 	return t
 
 
-func _round(icon: String, key: String, tip: String, diameter := 56.0) -> RoundButton:
+func _round(icon: String, key: String, tip: String, diameter := 56.0, label := "") -> RoundButton:
 	var b := RoundButton.new()
+	b.label = label
 	b.icon = icon
 	b.key = key
 	b.diameter = diameter
@@ -372,8 +403,8 @@ func _round(icon: String, key: String, tip: String, diameter := 56.0) -> RoundBu
 
 func _vsep() -> Control:
 	var c := ColorRect.new()
-	c.color = Color(0.93, 0.71, 0.52, 0.25)
-	c.custom_minimum_size = Vector2(1, 50)
+	c.color = Color(0.3, 0.16, 0.08, 0.5)
+	c.custom_minimum_size = Vector2(2, 56)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return c
 
@@ -383,26 +414,24 @@ func _outlined_label(text: String, size: int) -> Label:
 	l.text = text
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
-	l.add_theme_constant_override("outline_size", 3)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	l.add_theme_color_override("font_color", HudArt.CREAM)
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", HudArt.OUTLINE)
 	return l
 
 
-func _panel(parent: Control, radius := 8) -> PanelContainer:
+func _panel(parent: Control, _radius := 8) -> PanelContainer:
+	## A carved stone panel (HUD bars).
 	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.15, 0.08, 0.08, 0.84)
-	sb.border_color = Color(0.93, 0.71, 0.52, 0.35)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 6
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", HudArt.stone(false, 18))
+	parent.add_child(p)
+	return p
+
+
+func _sheet(parent: Control, pad := 10.0) -> PanelContainer:
+	## Parchment in a stone frame (deployment, result, stats). Labels inside use ink.
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", HudArt.parchment(pad))
 	parent.add_child(p)
 	return p
 
@@ -487,9 +516,7 @@ func _fill_stats(sim: BattleSim) -> void:
 		for cell in rows[r]:
 			var l := Label.new()
 			l.text = _num(cell)
-			l.add_theme_font_size_override("font_size", 13)
-			if r == 0:
-				l.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+			HudArt.ink(l, 14, HudArt.INK_RED if r == 0 else HudArt.INK)
 			_stats_grid.add_child(l)
 
 
@@ -508,6 +535,8 @@ func setup(sim: BattleSim) -> void:
 	for g in sim.groups:
 		_banners[g] = _make_banner(g)
 	_fill_stats(sim)
+	_minimap.set_sim(sim)
+	_rebuild_roster(sim)
 
 
 func add_group(g: BattleGroup) -> void:
@@ -536,7 +565,7 @@ func _make_banner(g: BattleGroup) -> Dictionary:
 	var col: Color = TEAM_COLORS[g.team]
 	var root := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.06, 0.05, 0.55)
+	sb.bg_color = Color(0.17, 0.09, 0.05, 0.6)
 	sb.border_color = col
 	sb.set_border_width_all(1)
 	sb.border_width_left = 4
@@ -565,13 +594,12 @@ func _make_banner(g: BattleGroup) -> Dictionary:
 	var rank_name := String(g.rank).capitalize()
 	name_label.text = g.display_name() if g.rank == "recruit" else "%s %s" % [rank_name, g.display_name()]
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.add_theme_font_size_override("font_size", 11)
-	name_label.add_theme_color_override("font_color", col.lightened(0.55))
+	name_label.add_theme_font_size_override("font_size", 15)
+	name_label.add_theme_color_override("font_color", col.lightened(0.6))
 	box.add_child(name_label)
 	var count := Label.new()
 	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count.add_theme_font_size_override("font_size", 12)
-	count.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
+	count.add_theme_font_size_override("font_size", 16)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(count)
 	var bar_bg := ColorRect.new()
@@ -585,11 +613,107 @@ func _make_banner(g: BattleGroup) -> Dictionary:
 	bar_bg.add_child(bar)
 	var state := Label.new()
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	state.add_theme_font_size_override("font_size", 10)
+	state.add_theme_font_size_override("font_size", 14)
 	box.add_child(state)
 	_banner_layer.add_child(root)
 	rec.merge({"root": root, "style": sb, "count": count, "bar": bar, "state": state, "name": name_label, "hover": false})
 	return rec
+
+
+func _rebuild_roster(sim: BattleSim) -> void:
+	## One small stone card per group of yours: number key, name, men and morale bars, state.
+	for c in _roster.get_children():
+		c.queue_free()
+	_roster_cards.clear()
+	var n := 0
+	for g in sim.groups_of(BattleSim.PLAYER):
+		if not g.on_field():
+			continue
+		n += 1
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _card_style(false))
+		card.custom_minimum_size = Vector2(270, 0)
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var grp := g
+		card.gui_input.connect(func(e: InputEvent) -> void:
+			var mb := e as InputEventMouseButton
+			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				banner_pressed.emit(grp, mb.shift_pressed)
+				card.accept_event())
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 2)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(box)
+		var top := HBoxContainer.new()
+		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(top)
+		var key := HudArt.on_stone(Label.new(), 18)
+		key.text = str(n) if n <= 8 else ""
+		key.custom_minimum_size.x = 22
+		key.add_theme_color_override("font_color", Color(1.0, 0.82, 0.5))
+		top.add_child(key)
+		var name := HudArt.on_stone(Label.new(), 19)
+		name.text = g.display_name()
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name.clip_text = true
+		top.add_child(name)
+		var count := HudArt.on_stone(Label.new(), 18)
+		top.add_child(count)
+		var bars := []
+		for col in [Color(0.45, 0.78, 0.32), Color(0.95, 0.78, 0.3)]:
+			var bg := ColorRect.new()
+			bg.color = Color(0.12, 0.07, 0.04, 0.9)
+			bg.custom_minimum_size = Vector2(0, 7)
+			bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			box.add_child(bg)
+			var fill := ColorRect.new()
+			fill.color = col
+			fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bg.add_child(fill)
+			bars.append(fill)
+		var state := HudArt.on_stone(Label.new(), 15)
+		state.clip_text = true
+		state.custom_minimum_size.x = 230
+		box.add_child(state)
+		for l: Label in [key, name, count, state]:
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_roster.add_child(card)
+		_roster_cards[g] = {"card": card, "count": count, "hp": bars[0], "morale": bars[1], "state": state}
+
+
+func _refresh_roster(sim: BattleSim, selected: Array[BattleGroup]) -> void:
+	var live := 0
+	for g in sim.groups_of(BattleSim.PLAYER):
+		if g.on_field():
+			live += 1
+			if not _roster_cards.has(g):
+				_rebuild_roster(sim)
+				return
+	if live != _roster_cards.size():
+		_rebuild_roster(sim)
+		return
+	for g: BattleGroup in _roster_cards:
+		var r: Dictionary = _roster_cards[g]
+		(r["count"] as Label).text = "%d/%d" % [g.alive_count(), g.start_size]
+		var w: float = ((r["hp"] as ColorRect).get_parent() as Control).size.x
+		(r["hp"] as ColorRect).size = Vector2(w * float(g.alive_count()) / maxf(1.0, g.start_size), 7)
+		(r["morale"] as ColorRect).size = Vector2(w * clampf(g.morale / g.max_morale, 0.0, 1.0), 7)
+		var st := state_text(sim, g)
+		if st == "":
+			st = "Ready"
+		(r["state"] as Label).text = st if g.rank == "recruit" else "%s · %s" % [String(g.rank).capitalize(), st]
+		var card: PanelContainer = r["card"]
+		var lit := g in selected
+		if card.get_meta("lit", false) != lit:
+			card.set_meta("lit", lit)
+			card.add_theme_stylebox_override("panel", _card_style(lit))
+
+
+static func _card_style(lit: bool) -> StyleBoxTexture:
+	var sb := HudArt.stone(lit, 13)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	return sb
 
 
 func toggle_music() -> void:
@@ -606,15 +730,20 @@ func _process(_delta: float) -> void:
 	var view := get_viewport().get_visible_rect().size
 	_music_btn.position = Vector2(view.x - _music_btn.size.x - 12, 12)
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
-	_bar.position = Vector2((view.x - _bar.size.x) * 0.5, view.y - _bar.size.y - 14)
+	_bar.position = Vector2(minf((view.x - _bar.size.x) * 0.5, view.x - _minimap.diameter - 24 - _bar.size.x), view.y - _bar.size.y - 10)
 	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
 	_result.position = (view - _result.size) * 0.5
 	_setup.position = (view - _setup.size) * 0.5
-	_stats.position = Vector2(view.x - _stats.size.x - 12, 80)
 	_flash.visible = Time.get_ticks_msec() / 1000.0 < _flash_until
 	var above := _deploy.position.y if _deploy.visible else (_bar.position.y if _bar.visible else view.y - 20)
 	_flash.position = Vector2((view.x - _flash.size.x) * 0.5, above - 34)
-	_help.position = Vector2(14, 30)
+	_help.position = Vector2(14, 34)
+	var md := _minimap.diameter
+	_minimap.position = Vector2(view.x - md - 10, view.y - md - 10)
+	_minimap.visible = not _setup.visible
+	_roster.position = Vector2(12, 104)
+	_roster.visible = not _setup.visible
+	_stats.position = Vector2(view.x - _stats.size.x - 12, 64)
 
 
 func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "") -> void:
@@ -628,6 +757,16 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 		any_adv = any_adv or g.order == "advance"
 	_advance_all.set_state(0.0, "", any_adv, deploying)
 	_backdrop.visible = _setup.visible
+	var men := [0, 0]
+	for g in sim.groups:
+		if g.on_field():
+			men[g.team] += g.alive_count()
+	_men.text = "%d  vs  %d" % [men[0], men[1]]
+	if camera != null:
+		var rig := camera.get_parent() as Node3D
+		if rig != null:
+			_minimap.set_view(Vector2(rig.position.x, rig.position.z), rig.rotation.y)
+	_refresh_roster(sim, selected)
 	_deploy.visible = deploying and not _setup.visible
 	_bar.visible = not selected.is_empty() and sim.result == "" and not _setup.visible
 	if _bar.visible:

@@ -1,5 +1,10 @@
 # Changelog
 
+## Alpha 0.1.19 — 2026-12-09
+- New look, painted from zé's Gemini art: carved stone tiles and bars, parchment menus in a stone frame, ink icons for the orders and speeds. Text is dark ink on parchment, cream with a dark outline on stone, in a serif font, and bigger everywhere.
+- Battle screen laid out anew. Top: clock, speed, stats, general advance, armies, and men left on each side. Left: a card for each of your groups (its number key, men and morale bars, state); click it to pick the group. Bottom: the selected group, and the orders with icon, name and key; abilities beside them with their cooldown. Bottom right: a round map in a stone ring with the ground, every soldier and where the camera looks; click or drag on it to move the camera.
+- Setup screen (Scenarios and Sandbox) on parchment with stone buttons; the chosen button glows.
+
 ## Alpha 0.1.18 — 2026-12-09
 - The game is called Strata: new name, window and exe icon, and the logo on the setup screen over the sunset backdrop. Menus use the logo's colours (dark plum, terracotta, sand) and see-through panels.
 - Real bridges: a narrow wooden deck over deep water, about four men wide, crossed at full speed and without the wading penalty.

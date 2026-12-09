@@ -77,14 +77,27 @@ func build(roster: Array, map_list: Array = []) -> void:
 	units.clear()
 	for u: Dictionary in roster:
 		units.append(u)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.16, 0.08, 0.08, 0.58)
-	sb.border_color = Color(0.93, 0.71, 0.52, 0.8)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(22)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 12
+	# Parchment in a stone frame (zé's Gemini art); text on it is dark ink.
+	var sb := HudArt.parchment(14)
+	var th := Theme.new()
+	th.set_color("font_color", "Label", HudArt.INK)
+	th.set_constant("outline_size", "Label", 0)
+	th.default_font_size = 16
+	# Smaller stone buttons here: the sandbox has many rows.
+	for type in ["Button", "OptionButton"]:
+		th.set_stylebox("normal", type, HudArt.stone(false, 9, 16))
+		for st in ["hover", "pressed"]:
+			th.set_stylebox(st, type, HudArt.stone(true, 9, 16))
+	var edit := StyleBoxFlat.new()
+	edit.bg_color = Color(0.98, 0.93, 0.82)
+	edit.border_color = Color(0.45, 0.28, 0.17)
+	edit.set_border_width_all(1)
+	edit.set_corner_radius_all(3)
+	edit.set_content_margin_all(2)
+	edit.content_margin_left = 6
+	th.set_stylebox("normal", "LineEdit", edit)
+	th.set_stylebox("focus", "LineEdit", edit)
+	theme = th
 	add_theme_stylebox_override("panel", sb)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
@@ -100,7 +113,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var title := Label.new()
 	title.text = "Battle Simulator · Choose the armies"
 	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.93, 0.71, 0.52))
+	title.add_theme_color_override("font_color", HudArt.INK_RED)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var mrow0 := HBoxContainer.new()
@@ -148,7 +161,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 		_map_text = Label.new()
 		_map_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_map_text.add_theme_font_size_override("font_size", 13)
-		_map_text.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+		_map_text.add_theme_color_override("font_color", HudArt.INK)
 		box.add_child(_map_text)
 	box.add_child(_choice_row("Who attacks", ATTACKERS, _attacker_buttons, func(id: String) -> void: _swap_roles(id)))
 	box.add_child(_choice_row("Enemy behaviour", STYLES, _style_buttons, func(id: String) -> void: set_style(id)))
@@ -157,7 +170,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var plabel := Label.new()
 	plabel.text = "Armies"
 	plabel.add_theme_font_size_override("font_size", 12)
-	plabel.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	plabel.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	plabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(plabel)
 	var presets := HBoxContainer.new()
@@ -179,7 +192,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	var tip := Label.new()
 	tip.text = "While deploying you can pick and place the enemy too, then Save battle to keep it under Scenarios > Your battles."
 	tip.add_theme_font_size_override("font_size", 12)
-	tip.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	tip.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tip)
 	box = outer
@@ -269,7 +282,7 @@ func _build_scenarios() -> void:
 	_user_title = Label.new()
 	_user_title.text = "Your battles"
 	_user_title.add_theme_font_size_override("font_size", 13)
-	_user_title.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	_user_title.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	_user_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scen_box.add_child(_user_title)
 	_user_grid = GridContainer.new()
@@ -290,7 +303,7 @@ func _build_scenarios() -> void:
 	_scen_armies.custom_minimum_size = Vector2(760, 0)
 	_scen_armies.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scen_armies.add_theme_font_size_override("font_size", 13)
-	_scen_armies.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+	_scen_armies.add_theme_color_override("font_color", HudArt.INK)
 	_scen_box.add_child(_scen_armies)
 	load_user_battles()
 
@@ -438,7 +451,7 @@ func _choice_row(title: String, items: Array, store: Dictionary, on_pick: Callab
 	l.text = title
 	l.custom_minimum_size.x = 130
 	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	l.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	row.add_child(l)
 	for it: Array in items:
 		var b := Button.new()
@@ -462,7 +475,7 @@ func _side(team: int) -> Control:
 	var head := Label.new()
 	head.text = "Your army" if team == 0 else "Enemy army (AI)"
 	head.add_theme_font_size_override("font_size", 18)
-	head.add_theme_color_override("font_color", Color(0.45, 0.65, 1.0) if team == 0 else Color(1.0, 0.45, 0.38))
+	head.add_theme_color_override("font_color", Color(0.1, 0.22, 0.55) if team == 0 else Color(0.6, 0.12, 0.06))
 	col.add_child(head)
 	var lrow := HBoxContainer.new()
 	lrow.add_theme_constant_override("separation", 8)
@@ -470,7 +483,7 @@ func _side(team: int) -> Control:
 	var ll := Label.new()
 	ll.text = "Starting formation"
 	ll.add_theme_font_size_override("font_size", 12)
-	ll.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+	ll.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	lrow.add_child(ll)
 	var pick := OptionButton.new()
 	pick.focus_mode = Control.FOCUS_NONE
@@ -488,14 +501,14 @@ func _side(team: int) -> Control:
 		var l := Label.new()
 		l.text = text
 		l.add_theme_font_size_override("font_size", 12)
-		l.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
+		l.add_theme_color_override("font_color", HudArt.INK_SOFT)
 		grid.add_child(l)
 	for u in units:
 		var name := Label.new()
 		name.text = String(u.get("name", u["id"]))
 		if u.get("_era", "tribal") != "tribal" and not name.text.contains(String(u["_era"]).capitalize()):
 			name.text += "  (%s)" % String(u["_era"]).capitalize()
-			name.add_theme_color_override("font_color", Color(0.85, 0.75, 0.55))
+			name.add_theme_color_override("font_color", HudArt.INK_RED)
 		name.custom_minimum_size.x = 170
 		grid.add_child(name)
 		var groups := _spin(0, 8)
@@ -511,7 +524,7 @@ func _side(team: int) -> Control:
 		size.value_changed.connect(func(_v: float) -> void: _update_totals())
 		_rows[team].append({"groups": groups, "size": size, "rank": rank})
 	var total := Label.new()
-	total.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
+	total.add_theme_color_override("font_color", HudArt.INK)
 	col.add_child(total)
 	_totals.append(total)
 	return col

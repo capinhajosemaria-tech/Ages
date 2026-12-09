@@ -54,6 +54,9 @@ func _ready() -> void:
 	_hud.name = "HUD"
 	add_child(_hud)
 	_hud.banner_pressed.connect(_on_banner)
+	_hud.minimap_clicked.connect(func(w: Vector2) -> void:
+		_camera.position.x = w.x
+		_camera.position.z = w.y)
 	_hud.order_pressed.connect(_on_order)
 	_hud.speed_pressed.connect(_on_speed)
 	_hud.restart_pressed.connect(func() -> void: start_battle(_armies, _map_file, _options))

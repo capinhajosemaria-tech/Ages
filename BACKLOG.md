@@ -64,6 +64,8 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Real bridges (few, narrow), obstacles (rocks, walls, palisades, huts), revamped maps with bigger flat hilltops (0.1.18)
 - [x] Ready-made scenarios in formation, and a sandbox that saves your own battles (0.1.18)
 - [ ] José plays the 0.1.18 scenarios and says which feel unfair or dull (then tune the armies)
+- [x] UI remade with zé's Gemini art: stone and parchment, ink icons, group cards, round minimap (0.1.19)
+- [ ] More Gemini icons in the same style for split, rank, stats, armies, rapid fire, hide, fall back (still drawn by code)
 - [ ] Walls and palisades could give cover from missiles (not yet: they only block movement)
 
 ## M2 Style tests (can run alongside M1)
