@@ -6,6 +6,7 @@ extends PanelContainer
 
 signal fight(armies: Array, map_file: String, options: Dictionary)
 signal closed
+signal main_menu
 
 const RANKS := ["recruit", "veteran", "elite"]
 const USER_DIR := "user://battles"
@@ -206,6 +207,12 @@ func build(roster: Array, map_list: Array = []) -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
 	box.add_child(buttons)
+	var menu := Button.new()
+	menu.text = "Main Menu"
+	menu.focus_mode = Control.FOCUS_NONE
+	menu.custom_minimum_size = Vector2(140, 42)
+	menu.pressed.connect(func() -> void: main_menu.emit())
+	buttons.add_child(menu)
 	var cancel := Button.new()
 	cancel.text = "Back"
 	cancel.focus_mode = Control.FOCUS_NONE
