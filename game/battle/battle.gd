@@ -220,6 +220,8 @@ func _unhandled_input(event: InputEvent) -> void:
 						_select_group(g, true)
 			KEY_B:
 				_on_order("flank")
+			KEY_N:
+				_hud.toggle_music()
 			KEY_ENTER, KEY_KP_ENTER:
 				_start_fight()
 			KEY_ESCAPE:

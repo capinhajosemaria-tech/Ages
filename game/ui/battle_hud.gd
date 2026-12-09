@@ -58,6 +58,8 @@ var _stats_grid: GridContainer
 var _flash: Label
 var _flash_until := 0.0
 var _setup: SetupScreen
+var music: MusicPlayer
+var _music_btn: Button
 var _backdrop: TextureRect
 var _advance_all: RoundButton
 
@@ -288,6 +290,18 @@ func _ready() -> void:
 		_setup.visible = false
 		armies_chosen.emit(a, m, o))
 	_setup.closed.connect(func() -> void: _setup.visible = false)
+
+	# Music on/off, top right, over everything (menus too). [N] toggles it.
+	music = MusicPlayer.new()
+	music.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(music)
+	_music_btn = Button.new()
+	_music_btn.focus_mode = Control.FOCUS_NONE
+	_music_btn.custom_minimum_size = Vector2(118, 34)
+	_music_btn.tooltip_text = "Music on or off  [N]"
+	_music_btn.pressed.connect(toggle_music)
+	root.add_child(_music_btn)
+	_music_label()
 
 
 func build_setup(roster: Array, maps: Array = []) -> void:
@@ -578,9 +592,19 @@ func _make_banner(g: BattleGroup) -> Dictionary:
 	return rec
 
 
+func toggle_music() -> void:
+	music.toggle()
+	_music_label()
+
+
+func _music_label() -> void:
+	_music_btn.text = "♪  Music: Off" if music.muted else "♪  Music: On"
+
+
 func _process(_delta: float) -> void:
 	## Panels are placed by hand each frame: simple and safe with any window size.
 	var view := get_viewport().get_visible_rect().size
+	_music_btn.position = Vector2(view.x - _music_btn.size.x - 12, 12)
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
 	_bar.position = Vector2((view.x - _bar.size.x) * 0.5, view.y - _bar.size.y - 14)
 	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))

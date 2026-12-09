@@ -7,6 +7,7 @@
 - New and revised maps. Old Bridge (defend): one bridge in the middle and one ford far to the east, a flat-topped hill over the bridge and a walled farm by the ford. Farmstead (open battle): field walls, a walled hamlet, a broad flat hill and a rocky knoll. Hill Fort: a much bigger flat top with a palisade and two gates. River Crossing: one bridge and one ford instead of two fords. A few boulders in The Valley. Fords leaves the menu.
 - Scenarios: six ready-made battles with both armies laid out in formation (Hold the Bridge, The Throat, Farmstead Clash, Storm the Hill Fort, Force the Crossing, Bronze Raid).
 - Sandbox: the free setup as before; while deploying, place both armies and press Save battle to keep it under Scenarios > Your battles (delete with ✕).
+- Music: zé's theme plays in a loop. Music On/Off button at the top right (also N); the choice is remembered.
 - The defending AI also watches river crossings nobody is heading for yet, and keeps its missile troops behind the crossings the enemy is really coming to.
 
 ## Alpha 0.1.17 — 2026-12-09
