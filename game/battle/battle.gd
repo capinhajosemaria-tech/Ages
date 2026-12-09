@@ -129,6 +129,8 @@ func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) 
 	for g in sim.groups:
 		_build_group(g)
 	_camera.bounds = sim.terrain.half()
+	# Big maps (War, Siege: 240 m) need a longer zoom out (0.1.24).
+	_camera.max_distance = maxf(90.0, sim.terrain.half() * 1.1)
 	var spawn: Dictionary = setup.get("spawn", {}).get("player", {})
 	_camera.position = Vector3(float(spawn.get("x", 0)), 0, float(spawn.get("z", 26)) - 18.0)
 	_hud.setup(sim)
@@ -636,7 +638,7 @@ func _ground_color(p: Vector2, h: float, steep: float) -> Color:
 	c = c.lerp(rock, smoothstep(0.45, 0.62, steep))
 	if t.is_cliff(p):
 		c = rock.darkened(0.12)
-	if h < 0.05 and t.has_river and absf(p.y - t.river_z) < t.river_hw + BattleTerrain.BANK:
+	if h < 0.05 and t.has_river and absf(p.y - t.river_center(p.x)) < t.river_hw + BattleTerrain.BANK:
 		c = Color(0.55, 0.48, 0.34)
 	return c.darkened(fine * 0.06)
 
@@ -694,12 +696,20 @@ func _build_terrain() -> void:
 		var water := MeshInstance3D.new()
 		water.name = "Water"
 		var pm := PlaneMesh.new()
-		pm.size = Vector2(t.size, (t.river_hw + BattleTerrain.BANK) * 2.0)
+		# A bending river: one plane over the whole band it swings through (dry ground stands above it).
+		var lo := t.river_z
+		var hi := t.river_z
+		var x := -t.half()
+		while x <= t.half():
+			lo = minf(lo, t.river_center(x))
+			hi = maxf(hi, t.river_center(x))
+			x += 2.0
+		pm.size = Vector2(t.size, hi - lo + (t.river_hw + BattleTerrain.BANK) * 2.0)
 		water.mesh = pm
 		var wm := _mat("water", Color(0.16, 0.32, 0.42), false, 0.8)
 		wm.roughness = 0.1
 		water.material_override = wm
-		water.position = Vector3(0, BattleTerrain.WATER_LEVEL, t.river_z)
+		water.position = Vector3(0, BattleTerrain.WATER_LEVEL, (lo + hi) * 0.5)
 		_world.add_child(water)
 
 
@@ -838,10 +848,11 @@ func _build_features() -> void:
 		var bx := float(f["x"])
 		var hw := float(f["half_width"]) + 0.3
 		var reach := t.river_hw + BattleTerrain.BANK + 0.5
+		var rz := t.river_center(bx)
 		var plank := BoxMesh.new()
 		plank.size = Vector3(hw * 2.0, 0.14, 0.5)
-		var z := t.river_z - reach
-		while z <= t.river_z + reach:
+		var z := rz - reach
+		while z <= rz + reach:
 			var y := t.height(Vector2(bx, z))
 			if y > t.ground_height(Vector2(bx, z)) + 0.05:
 				var mi := MeshInstance3D.new()
@@ -856,8 +867,8 @@ func _build_features() -> void:
 		post.height = 3.0
 		post.radial_segments = 6
 		var rail := BoxMesh.new()
-		var zz := t.river_z - t.river_hw - 0.5
-		while zz <= t.river_z + t.river_hw + 0.6:
+		var zz := rz - t.river_hw - 0.5
+		while zz <= rz + t.river_hw + 0.6:
 			for side in [-1.0, 1.0]:
 				var top := t.height(Vector2(bx, zz))
 				var pm := MeshInstance3D.new()
@@ -867,8 +878,8 @@ func _build_features() -> void:
 				_world.add_child(pm)
 			zz += 2.2
 		for side in [-1.0, 1.0]:
-			var za := t.river_z - t.river_hw - 0.5
-			var zb := t.river_z + t.river_hw + 0.5
+			var za := rz - t.river_hw - 0.5
+			var zb := rz + t.river_hw + 0.5
 			var steps := 6
 			for k in steps:
 				var z0 := lerpf(za, zb, float(k) / steps)

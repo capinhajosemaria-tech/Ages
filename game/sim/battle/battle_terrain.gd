@@ -17,6 +17,8 @@ var forests: Array[Dictionary] = []
 var has_river := false
 var river_z := 0.0
 var river_hw := 3.5
+## A bending river (0.1.24): its centre line [[x, z], ...] from west to east; empty = straight at river_z.
+var river_pts: Array[Vector2] = []
 ## River crossings: fords (shallow, wade slowly) and bridges ("bridge": true; a narrow deck over
 ## deep water, walked at full speed). Both are listed here so routes and the AI treat them alike.
 var fords: Array[Dictionary] = []
@@ -78,6 +80,11 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 		t.has_river = true
 		t.river_z = float(river.get("z", 0))
 		t.river_hw = float(river.get("half_width", 3.5))
+		for q: Array in river.get("points", []):
+			t.river_pts.append(Vector2(float(q[0]), float(q[1])))
+		t.river_pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		if not t.river_pts.is_empty():
+			t.river_z = t.river_center(0.0)
 		for f: Dictionary in river.get("fords", []):
 			t.fords.append(f)
 		for b: Dictionary in river.get("bridges", []):
@@ -201,14 +208,14 @@ func height(p: Vector2) -> float:
 		var b := bridge_at(p)
 		if b >= 0:
 			var reach := river_hw + BANK
-			var k := clampf(absf(p.y - river_z) / reach, 0.0, 1.0)
+			var k := clampf(absf(p.y - river_center(p.x)) / reach, 0.0, 1.0)
 			h = maxf(h, DECK + 0.35 * (1.0 - k * k))
 	return h
 
 
 func bridge_at(p: Vector2) -> int:
 	## Index (in fords) of the bridge whose deck covers this point, or -1.
-	if absf(p.y - river_z) > river_hw + BANK:
+	if absf(p.y - river_center(p.x)) > river_hw + BANK:
 		return -1
 	for i in fords.size():
 		var f: Dictionary = fords[i]
@@ -300,7 +307,7 @@ func raw_height(p: Vector2) -> float:
 			n += 0.5 * _value_noise(q * 2.3)
 			h += rough * up * smoothstep(0.0, 1.0, (float(near[0]) - floor_hw) / 30.0) * n
 	if has_river:
-		var dz := absf(p.y - river_z)
+		var dz := absf(p.y - river_center(p.x))
 		if dz < river_hw + BANK:
 			var t := 1.0 - smoothstep(river_hw, river_hw + BANK, dz)
 			var bed := lerpf(DEEP_BED, FORD_BED, ford_factor(p.x))
@@ -335,7 +342,7 @@ func _build_steep() -> void:
 		for ix in range(1, _cache_n - 1):
 			var i := iz * _cache_n + ix
 			# River banks are steep but the river rules (deep water, fords) already decide where to cross.
-			if has_river and absf(-half() + iz * CACHE_STEP - river_z) < river_hw + BANK + CACHE_STEP:
+			if has_river and absf(-half() + iz * CACHE_STEP - river_center(-half() + ix * CACHE_STEP)) < river_hw + BANK + CACHE_STEP:
 				continue
 			var gx := (_cache[i + 1] - _cache[i - 1]) / (2.0 * CACHE_STEP)
 			var gz := (_cache[i + _cache_n] - _cache[i - _cache_n]) / (2.0 * CACHE_STEP)
@@ -486,7 +493,7 @@ func in_river(p: Vector2) -> bool:
 	## ground (zé, 2026-12-09: men stood in the water beside the end of a bridge).
 	if not has_river:
 		return false
-	var dz := absf(p.y - river_z)
+	var dz := absf(p.y - river_center(p.x))
 	if dz < river_hw:
 		return true
 	return dz < river_hw + BANK and ground_height(p) < WATER_LEVEL - 0.05
@@ -606,7 +613,29 @@ func clamp_to_map(p: Vector2, margin := 1.0) -> Vector2:
 
 
 func bank_side(p: Vector2) -> float:
-	return 1.0 if p.y >= river_z else -1.0
+	return 1.0 if p.y >= river_center(p.x) else -1.0
+
+
+func river_center(x: float) -> float:
+	## z of the river's middle at this x (a smooth curve through river_pts, Catmull-Rom).
+	var n := river_pts.size()
+	if n == 0:
+		return river_z
+	if n == 1 or x <= river_pts[0].x:
+		return river_pts[0].y
+	if x >= river_pts[n - 1].x:
+		return river_pts[n - 1].y
+	var i := 0
+	while i < n - 2 and x > river_pts[i + 1].x:
+		i += 1
+	var p1 := river_pts[i]
+	var p2 := river_pts[i + 1]
+	var p0 := river_pts[i - 1] if i > 0 else p1 - (p2 - p1)
+	var p3 := river_pts[i + 2] if i + 2 < n else p2 + (p2 - p1)
+	var t := (x - p1.x) / maxf(p2.x - p1.x, 0.001)
+	var t2 := t * t
+	var t3 := t2 * t
+	return 0.5 * (2.0 * p1.y + (-p0.y + p2.y) * t + (2.0 * p0.y - 5.0 * p1.y + 4.0 * p2.y - p3.y) * t2 + (-p0.y + 3.0 * p1.y - 3.0 * p2.y + p3.y) * t3)
 
 
 func reachable_toward(p: Vector2, ref: Vector2) -> Vector2:
@@ -630,7 +659,7 @@ func reachable_toward(p: Vector2, ref: Vector2) -> Vector2:
 func out_of_deep(p: Vector2, ref: Vector2) -> Vector2:
 	## A point in deep water or on a cliff moved to walkable ground (the bank on ref's side for water).
 	if is_deep(p):
-		p = Vector2(p.x, river_z + bank_side(ref) * (river_hw + 1.0))
+		p = Vector2(p.x, river_center(p.x) + bank_side(ref) * (river_hw + 1.0))
 	if walkable(p) or _nav == null:
 		return p
 	# A point on a cliff: the edge on ref's side if it is close, not ground below or above the cliff.

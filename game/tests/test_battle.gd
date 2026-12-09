@@ -1180,3 +1180,25 @@ func test_idle_melee_waits_until_three_metres() -> void:
 	sim.order_move(foe, Vector2(0, 17.5))
 	sim.run(6)
 	check(g.order == "attack" or g.last_contact > 0.0, "an enemy within 3 m is fought (%s)" % g.order)
+
+
+func test_winding_river_and_out_of_reach_rims() -> void:
+	## 0.1.24 (zé's simulator maps): a river can bend and its bridge follows it; on Vale Defense the
+	## high ground above the cliffs can't be reached, not even by placing troops while deploying.
+	var d := _data()
+	var t := BattleSim.create(d, GameData.read_json(GameData.DATA_DIR + "/common/maps/first_blood.json")).terrain
+	check(absf(t.river_center(-60) - (-4.0)) < 0.01 and absf(t.river_center(32) - 6.0) < 0.01, "the river passes through its points")
+	var deck := Vector2(30, t.river_center(30))
+	check(t.is_bridge(deck) and t.walkable(deck), "the bridge sits on the bent river")
+	check(t.is_deep(Vector2(-40, t.river_center(-40))) and not t.walkable(Vector2(-40, t.river_center(-40))), "the water is deep where it bends away")
+	check(t.walkable(Vector2(-40, t.river_center(-40) + 8)), "dry ground beside the bend")
+	var base := GameData.read_json(GameData.DATA_DIR + "/common/maps/vale_defense.json")
+	base["teams"] = []
+	var sim := BattleSim.create(d, base)
+	sim.ai = null
+	check(not sim.rim_deploy, "Vale Defense forbids placing troops on the rim")
+	var g := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(-8, 30), 8)
+	var rim := Vector2(30, 30)
+	check(sim.terrain.walkable(rim) and not sim.terrain.reachable(g.anchor, rim), "the rim is ground nobody can walk to")
+	sim.order_move(g, rim)
+	check(g.anchor.distance_to(rim) > 10.0, "a group sent to the rim while deploying is not put there")
