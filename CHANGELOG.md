@@ -1,5 +1,10 @@
 # Changelog
 
+## Alpha 0.1.25 — 2026-12-09
+- Main menu: the game now opens on a title screen with the painted island of stacked ages at sunset. On the left: STRATA, then Story Mode (locked, "Coming soon"), Combat Simulator, Settings and Credits (locked for now) and Quit. Version in the bottom-right corner.
+- Combat Simulator opens the scenarios/sandbox screen as before; its new Main Menu button goes back.
+- zé's theme is now the title music: it starts on the main menu and keeps playing into the simulator ([N] still mutes it).
+
 ## Alpha 0.1.24 — 2026-12-09
 - zé's five simulator maps replace the old maps and scenarios (they become mission maps later). Sizes: small ~120 m, medium ~170 m, large ~240 m. Your side is always south.
   - First Blood (small, you attack): a winding river with one wooden bridge, a long low hill on your bank, woods and two hills on theirs. Replaces the provisional First Blood of 0.1.23.
