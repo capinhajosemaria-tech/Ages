@@ -30,7 +30,7 @@ O código da Fase 2 em Godot nunca chegou a começar, por isso quase todo o trab
 | Mercado: preços por rumor, rotas automáticas, contratos, reputação, feiras, cidades que reagem | Preços sazonais (sem estações) |
 | Combate: peso do saque, reconhecimento, ataque de madrugada, mercenários, formações, heróis com epítetos | Feridos, desgaste de ferramentas, demografia individual |
 | Cidade: população como número, um só armazém, rival, troféus visíveis, caminhos que se formam sozinhos | Linhagem do jarl (passa a um herói por era) |
-| Overlays, modo foto, música adaptativa em stems feita pelo José |  |
+| Overlays, modo foto, música feita pelo José (cidade e combate) |  |
 
 A versão de browser (Beta 0.20.1) continua jogável e fica arquivada no repositório antigo.
 
@@ -314,7 +314,14 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 
 - **Religião:** leve e fictícia. Há um edifício religioso por era, que muda com ela (Shrine, Temple, Monastery, Cathedral...). É um serviço e, a partir de certa era, uma necessidade das casas médias e altas, e sobe a moral. Tem bênçãos ativas com recarga (festival, bênção da colheita) que custam ouro ou recursos. Não há fé como recurso, nem conversão, nem guerras religiosas.
 - **Política:** éditos em cartas. Há 1 lugar no Tribal, mais um a cada duas eras, até 4 nos 1700s. Cada édito tem uma vantagem e um custo (por exemplo Conscription, Free Trade, Martial Law, Patronage). Os novos desbloqueiam-se com a árvore e as eras, e trocar tem uma recarga de cerca de 2 anos de jogo.
-- **Música:** evolui com as eras: tambores e flautas no Tribal; liras, cordas e cornetas no Bronze e no Ferro; um ensemble na Clássica; alaúde, gaita e coro na Medieval; orquestra de câmara e depois barroca, com cravo, no fim. Um tema principal reaparece em cada era com os instrumentos da época. Cada era tem duas camadas, uma para a cidade e outra para a batalha, que entra com o aviso de ataque.
+- **Música (revista a 2026-12-09, substitui a ideia das eras):** composta pelo José no FL Studio (originais em WAV; no jogo em OGG). Não reflete as eras: músicas variadas, acústicas, com sintetizadores ou, quase sempre, uma mistura.
+  - Duas categorias: **cidade** (calma, 85–100 bpm) e **combate** (intensa, 120–130 bpm).
+  - Cidade: playlist aleatória, sem repetir a mesma seguida, com 30–60 s de silêncio entre músicas.
+  - Combate: loop contínuo. O ecrã de preparação toca a música de combate sem bateria nem baixo; quando a batalha começa, estes entram no compasso seguinte. Cada música de combate vem em dois ficheiros com a mesma duração, a começar no compasso 1: `combat_NN_nome_BPMbpm_drums.wav` (bateria e baixo) e `..._rest.wav` (o resto).
+  - Mudança de ecrã nunca corta a seco: espera o fim do compasso e toca um stinger curto do José (afinar de ouvido mais tarde). A música da cidade retoma onde ficou; espreitar o outro ecrã por poucos segundos não muda a música.
+  - Base do combate: bateria rock épica 4/4 com fill a cada 8 compassos, acordes menores (Mi menor, Si menor) num pad sintetizado, baixo sintetizado pesado com notas simples, amostra de voz angélica ou tribal, acentos raros. A terceira música muda uma peça grande (tonalidade, bateria a meio tempo ou instrumento principal).
+  - Regras: bpm fixo por música; loops de combate perfeitos, em múltiplos de 8 compassos; introduções até 8 compassos; master à volta de -14 LUFS e -1 dB de pico; graves com espaço para os sons da batalha.
+  - Quantidade na 1.ª versão (eras 1–3): menu 1, cidade 5, combate 3 (Ages_01, 125 bpm, é a primeira), 5 stingers (entrar em combate, voltar à cidade, vitória, derrota, nova era). Cada era seguinte junta 2 de cidade e 1 de combate (cerca de 22 no total); mais é bem-vindo, sobretudo na cidade. Primeiro faz falta mais 1 de combate.
 - **Nome:** "Ages" fica como nome de trabalho; o nome final decide-se mais tarde. Ideias: Exiles to Empire, Hearth and Crown, The Long Ascent.
 
 ## Cidade e economia
@@ -713,4 +720,3 @@ Os agentes mantêm-se: `tester` (Haiku), `finder` (Haiku), `shots` (Haiku) e `ba
 - [ ] **Escolhas políticas:** manter uma assembleia ou concelho com leis (era a The Thing)? Pode evoluir de conselho tribal para senado e depois corte.
 - [ ] **Religião e cultura:** ficam de fora, ou entra algo leve por era?
 - [ ] **Estilo visual:** escolher depois das 3 provas.
-- [ ] **Música:** confirmar que o José continua a compôr em stems, com um tema por era.
