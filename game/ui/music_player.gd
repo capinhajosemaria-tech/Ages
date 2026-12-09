@@ -9,6 +9,9 @@ var muted := false
 
 
 func _ready() -> void:
+	# No sound device in headless runs (tests, exports): don't hold the track open there.
+	if DisplayServer.get_name() == "headless":
+		return
 	var s := load(TRACK) as AudioStreamOggVorbis
 	if s == null:
 		return
@@ -37,3 +40,8 @@ func set_muted(on: bool) -> void:
 	cfg.load(SETTINGS)
 	cfg.set_value("audio", "music_muted", muted)
 	cfg.save(SETTINGS)
+
+
+func _exit_tree() -> void:
+	stop()
+	stream = null

@@ -16,6 +16,9 @@ var _group: WeakRef
 var team := 0
 var gid := -1
 var pos := Vector2.ZERO
+## Where he stood before the last sim step (the scene draws him between the two, so motion is
+## smooth at any speed, slow motion too).
+var prev_pos := Vector2.INF
 var facing := Vector2(0, -1)
 var hp := 100.0
 var max_hp := 100.0

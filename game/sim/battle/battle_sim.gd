@@ -609,6 +609,11 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 				var c := tg.centroid()
 				var d := g.anchor.distance_to(c)
 				var stand := float(g.unit.get("range", 2)) * 0.85 if g.is_ranged() and g.ammo_left() > 0 else 1.0
+				if not g.is_ranged() or g.ammo_left() == 0:
+					# The formation stops where the two front ranks meet, instead of its middle walking
+					# into the enemy's middle (zé, 2026-12-09: melee got bunched up into one heap).
+					var sp := _r("spacing", 1.4)
+					stand = _half_depth(g, sp) + _half_depth(tg, sp) + _reach(g) + _r("contact_gap", 0.3)
 				if d > stand:
 					g.waypoints = terrain.route(g.anchor, c)
 					_advance_anchor(g, dt)
@@ -715,6 +720,13 @@ func _avoid(dir: Vector2, g: BattleGroup) -> Vector2:
 func _half_width(g: BattleGroup, spacing: float) -> float:
 	var w := mini(g.count, g.files if g.files > 0 else int(_r("line_width", 8))) if g.formation == "line" else mini(g.count, int(_r("column_width", 2)))
 	return maxf(w - 1, 0) * spacing * 0.5
+
+
+func _half_depth(g: BattleGroup, spacing: float) -> float:
+	## Half the depth of the formation (ranks behind the front).
+	var w := mini(g.count, g.files if g.files > 0 else int(_r("line_width", 8))) if g.formation == "line" else mini(g.count, int(_r("column_width", 2)))
+	var ranks := ceili(g.count / float(maxi(w, 1)))
+	return maxf(ranks - 1, 0) * spacing * 0.5
 
 
 func pace(g: BattleGroup) -> float:
@@ -1020,6 +1032,11 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		enemy = _nearest_enemy(s, radius)
 	if enemy != null and g.order == "hold" and enemy.pos.distance_to(slot) > _r("hold_leash", 3) + _reach(g) + 0.5:
 		enemy = null
+	# Men keep their place in the line: they fight what comes within a few steps of their slot, and
+	# rear ranks wait in their rank instead of heaping up behind the front (zé, 2026-12-09).
+	var leash := _r("fight_leash", 3.0) + _reach(g)
+	if enemy != null and not g.charging and enemy.pos.distance_to(slot) > leash:
+		enemy = null
 	if enemy == null:
 		_move_soldier(s, slot, follow, dt)
 		return
@@ -1029,10 +1046,12 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		# enemy's sides and back instead of queueing at its front.
 		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard"] else maxf(_reach(g) + 2.5, 3.0)
 		var free := _free_enemy(s, look)
+		if free != null and free.pos.distance_to(slot) > leash + _r("wrap_leash", 2.0):
+			free = null
 		if free == null:
+			# Nobody free near our place: stand in rank, facing the fight.
 			s.facing = (enemy.pos - s.pos).normalized()
-			if s.pos.distance_to(enemy.pos) > _reach(g) + 1.6:
-				_move_soldier(s, enemy.pos - s.facing * (_reach(g) + 1.4), speed * 0.6, dt)
+			_move_soldier(s, slot, follow, dt)
 			return
 		enemy = free
 	var d := s.pos.distance_to(enemy.pos)
@@ -1396,8 +1415,8 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 
 
 func _separate() -> void:
-	## Bodies keep 0.8 m apart. Uses the grid, so the cost grows with the crowd, not its square.
-	var min_d := 0.8
+	## Bodies keep apart (body_gap, 0.95 m). Uses the grid, so the cost grows with the crowd, not its square.
+	var min_d := _r("body_gap", 0.95)
 	for cell: Array in _grid.values():
 		for a: BattleSoldier in cell:
 			if not a.on_field():

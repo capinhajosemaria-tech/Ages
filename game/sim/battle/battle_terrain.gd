@@ -459,13 +459,22 @@ func ford_factor(x: float) -> float:
 
 
 func in_river(p: Vector2) -> bool:
-	return has_river and absf(p.y - river_z) < river_hw
+	## In the water: the channel, or the drowned foot of a bank where the water stands over the
+	## ground (zé, 2026-12-09: men stood in the water beside the end of a bridge).
+	if not has_river:
+		return false
+	var dz := absf(p.y - river_z)
+	if dz < river_hw:
+		return true
+	return dz < river_hw + BANK and ground_height(p) < WATER_LEVEL - 0.05
 
 
 func ford_at(x: float, margin := 0.5) -> int:
 	## Index of the ford that covers this x, or -1.
 	for i in fords.size():
-		if absf(x - float(fords[i]["x"])) <= float(fords[i]["half_width"]) + margin:
+		# A bridge has railings: nobody stands past its deck.
+		var m := 0.0 if fords[i].get("bridge", false) else margin
+		if absf(x - float(fords[i]["x"])) <= float(fords[i]["half_width"]) + m:
 			return i
 	return -1
 

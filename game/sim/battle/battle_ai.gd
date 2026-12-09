@@ -98,7 +98,6 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 	if not plan in ["march", "halt", "engage"]:
 		plan = "march"
 		plan_since = sim.time
-	_send_detachments(sim, mine, foes)
 	var melee: Array[BattleGroup] = []
 	var shooters: Array[BattleGroup] = []
 	for g in mine:
@@ -109,13 +108,25 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 		else:
 			melee.append(g)
 	var body: Array[BattleGroup] = melee if not melee.is_empty() else shooters
-	var front := Vector2.ZERO
+	var mid := Vector2.ZERO
 	for g in body:
-		front += g.anchor
-	front /= body.size()
-	var target := _nearest(foes, front, true)
+		mid += g.anchor
+	mid /= body.size()
+	var target := _nearest(foes, mid, true)
 	if target == null:
-		target = _nearest(foes, front, false)
+		target = _nearest(foes, mid, false)
+	# The march is led from the head of the army (the group nearest the enemy), not its middle:
+	# placing a column behind the middle pulled the middle back every time, and the whole army
+	# walked off to its own map edge (zé, 2026-12-09).
+	var front := mid
+	var best_d := INF
+	for g in body:
+		var dd := g.anchor.distance_to(target.centroid())
+		if dd < best_d:
+			best_d = dd
+			front = g.anchor
+	if not _column:
+		front = mid
 	var dist := INF
 	for f in foes:
 		dist = minf(dist, f.centroid().distance_to(front))
@@ -142,6 +153,10 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 				plan_since = sim.time
 	if contact:
 		plan = "engage"
+	# Parties against missile troops up high go out only once the main body has closed up; until
+	# then the army marches as one (zé, 2026-12-09: a lone small group ran ahead).
+	if plan != "march" and dist < float(sim.rules.get("ai_detach_range", 45)):
+		_send_detachments(sim, mine, foes)
 	var exposed := _exposed(sim, foes)
 	for g in mine:
 		if g.ai_role != "detach" and plan != "march":
@@ -199,7 +214,9 @@ func _march(sim: BattleSim, melee: Array[BattleGroup], shooters: Array[BattleGro
 	var ahead := _along(front, path, lead + 10.0)
 	var room := minf(_free_width(t, p, right), _free_width(t, ahead, right))
 	# A little slack so the army doesn't flip between line and column at the edge of a narrow way.
-	_column = room < need * (1.2 if _column else 1.0)
+	# Only a really narrow way (a bridge, a gap) makes a column; open ground is crossed in line.
+	var narrow := minf(need, float(sim.rules.get("ai_column_room", 26)))
+	_column = room < narrow * (1.2 if _column else 1.0)
 	var column := _column
 	var slow := INF
 	for g in melee + shooters:
@@ -401,6 +418,7 @@ func _think_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[Battle
 		for g in mine:
 			c += g.anchor
 		_core = c / mine.size()
+		_core = _better_ground(sim, _core, foes)
 		_core_r = 8.0
 		for g in mine:
 			_core_r = maxf(_core_r, g.anchor.distance_to(_core) + 3.0)
@@ -410,6 +428,33 @@ func _think_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[Battle
 	_patch_holes(sim, mine, foes)
 	for g in mine:
 		_think_defender(sim, g, foes)
+
+
+func _better_ground(sim: BattleSim, at: Vector2, foes: Array[BattleGroup]) -> Vector2:
+	## A defender set down against its own map edge has nothing behind it to hold there: it moves up
+	## to the best ground a little way out toward the enemy (zé, 2026-12-09: the AI sat in the corner).
+	var t := sim.terrain
+	var edge := t.half() - absf(at.y)
+	if edge > float(sim.rules.get("ai_edge_room", 30)) or foes.is_empty():
+		return at
+	var fc := Vector2.ZERO
+	for f in foes:
+		fc += f.centroid()
+	fc /= foes.size()
+	var dir := (fc - at).normalized()
+	var best := at
+	var best_score := -INF
+	for k in range(0, 8):
+		for side in range(-3, 4):
+			var p := at + dir * (k * 5.0) + Vector2(-dir.y, dir.x) * side * 6.0
+			p = t.clamp_to_map(p, 6.0)
+			if not t.walkable(p) or not t.reachable(at, p) or p.distance_to(fc) < 25.0:
+				continue
+			var score := t.height(p) * 1.5 + minf(t.half() - absf(p.y), 40.0) * 0.4 - absf(float(side)) * 0.5
+			if score > best_score:
+				best_score = score
+				best = p
+	return best
 
 
 func _entry_point(sim: BattleSim, from: Vector2) -> Vector2:

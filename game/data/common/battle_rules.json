@@ -86,7 +86,7 @@
   "anchored_one_morale": 0.75,
   "anchored_both_morale": 0.45,
   "flank_speed": 1.3,
-  "flank_wide": 7.0,
+  "flank_wide": 4.5,
   "anti_cavalry_damage": 1.5,
   "anti_cavalry_brace": 2.0,
   "ai_probe_time": 50,
@@ -142,5 +142,13 @@
   "ai_choke_search": 45,
   "ai_choke_min": 6,
   "ai_bank_back": 2.5,
-  "_note_r17": "Alpha 0.1.17 (2026-12-09, z\u00e9): the defending AI reads the ground. On each enemy route into its position it takes the narrowest place within ai_choke_search m of the core (not closer than ai_choke_min m), or the bank of a ford on its side (ai_bank_back m from the water), and closes it with a melee line as wide as the gap; a second group backs it up in a narrow place or extends the line in a wide one. Missile troops take the highest walkable spot behind the line with the gap in range. Attacking missile troops pick the highest spot in range when stepping up."
+  "_note_r17": "Alpha 0.1.17 (2026-12-09, z\u00e9): the defending AI reads the ground. On each enemy route into its position it takes the narrowest place within ai_choke_search m of the core (not closer than ai_choke_min m), or the bank of a ford on its side (ai_bank_back m from the water), and closes it with a melee line as wide as the gap; a second group backs it up in a narrow place or extends the line in a wide one. Missile troops take the highest walkable spot behind the line with the gap in range. Attacking missile troops pick the highest spot in range when stepping up.",
+  "fight_leash": 3.0,
+  "wrap_leash": 2.0,
+  "contact_gap": 0.3,
+  "body_gap": 0.95,
+  "_note_r18": "Alpha 0.1.18 (2026-12-09, z\u00e9: melee got bunched up): an attacking formation stops where the front ranks meet (half depths + reach + contact_gap) instead of walking its middle into the enemy's; a man fights only foes within fight_leash + reach of his slot (wrapping round: wrap_leash more), otherwise he stands in his rank; bodies keep body_gap m apart. AI (z\u00e9, 2026-12-09): at most ai_max_detachments party, sent only once the main body has halted or engaged within ai_detach_range m; a defender set down within ai_edge_room m of its edge moves its position up to better ground toward the enemy. Flank order goes flank_wide m round (was 7). Scene draws men between their last two sim positions (smooth slow motion).",
+  "ai_max_detachments": 1,
+  "ai_detach_range": 45,
+  "ai_edge_room": 30
 }

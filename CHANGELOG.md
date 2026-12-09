@@ -8,6 +8,10 @@
 - Scenarios: six ready-made battles with both armies laid out in formation (Hold the Bridge, The Throat, Farmstead Clash, Storm the Hill Fort, Force the Crossing, Bronze Raid).
 - Sandbox: the free setup as before; while deploying, place both armies and press Save battle to keep it under Scenarios > Your battles (delete with ✕).
 - Music: zé's theme plays in a loop. Music On/Off button at the top right (also N); the choice is remembered.
+- Melee keeps its shape in the open: a formation that attacks stops where the two front ranks meet instead of walking its middle into the enemy's; men fight only foes a few steps from their place, and the rear ranks wait in rank instead of heaping up (on a bridge it is still a tight, slow press).
+- Nobody stands in the water beside a bridge or steps past its deck.
+- Smooth movement at any speed: men are drawn between their last two positions, so slow motion no longer stutters.
+- The attacking AI no longer walks off to its own map corner (its column was placed behind the army's middle, which pulled the middle back every time). It marches in line and goes into column only in a really narrow way; it sends at most one small party at missile troops up high, and only when the main body has closed up. A defender set down by its own edge moves up to better ground. Flank goes less wide round.
 - The defending AI also watches river crossings nobody is heading for yet, and keeps its missile troops behind the crossings the enemy is really coming to.
 
 ## Alpha 0.1.17 — 2026-12-09

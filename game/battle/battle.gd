@@ -163,6 +163,9 @@ func _process(delta: float) -> void:
 	_acc += sim_dt
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
+		for g in sim.groups:
+			for s in g.soldiers:
+				s.prev_pos = s.pos
 		sim.step(sim.tick)
 		_acc -= sim.tick
 		steps += 1
@@ -1058,7 +1061,6 @@ func _pos3(p: Vector2, lift := 0.0) -> Vector3:
 func _update_views(delta: float, sim_dt: float) -> void:
 	var dead_mat := _mat("dead", Color(0.3, 0.27, 0.25))
 	var flash_mat := _mat("flash", Color(1, 0.95, 0.85), true)
-	var follow := clampf(delta * 14.0, 0.0, 1.0)
 	var chosen := {}
 	for s in selected_soldiers:
 		chosen[s] = true
@@ -1082,14 +1084,17 @@ func _update_views(delta: float, sim_dt: float) -> void:
 			pivot.rotation.x = deg_to_rad(-88.0) * k
 			pivot.position = Vector3(0, 0.12 * k, 0)
 			continue
-		var target := _pos3(s.pos)
-		var moved := Vector2(target.x - root.position.x, target.z - root.position.z).length()
-		root.position = root.position.lerp(target, follow)
-		root.rotation.y = lerp_angle(root.rotation.y, atan2(-s.facing.x, -s.facing.y), follow)
-		# Walk bob while moving.
-		var bob := 0.0
-		if moved > 0.02 and sim_dt > 0.0:
-			bob = absf(sin(_anim_time * 11.0 + float(v["phase"]))) * 0.09
+		# Drawn between his last two sim positions: smooth at any game speed (zé, 2026-12-09:
+		# men stuttered in slow motion when the view chased the sim in jumps).
+		var from := s.pos if s.prev_pos == Vector2.INF or s.prev_pos.distance_squared_to(s.pos) > 4.0 else s.prev_pos
+		var alpha := clampf(_acc / sim.tick, 0.0, 1.0)
+		var at := from.lerp(s.pos, alpha)
+		root.position = _pos3(at)
+		root.rotation.y = lerp_angle(root.rotation.y, atan2(-s.facing.x, -s.facing.y), clampf(delta * 10.0, 0.0, 1.0))
+		# Walk bob while moving, eased in and out so it does not flicker.
+		var spd := from.distance_to(s.pos) / sim.tick
+		v["walk"] = move_toward(float(v.get("walk", 0.0)), 1.0 if spd > 0.25 else 0.0, delta * 4.0)
+		var bob := absf(sin(_anim_time * 11.0 + float(v["phase"]))) * 0.09 * float(v["walk"])
 		# Lunge: the whole body steps into the blow, then back.
 		var lunge := 0.0
 		if s.swing < 0.3:

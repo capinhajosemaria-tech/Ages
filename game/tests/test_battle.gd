@@ -942,3 +942,41 @@ func test_bridge_is_walked_dry() -> void:
 	check(ok and path.back().distance_to(Vector2(-4, -22)) < 1.0, "the route goes straight over the bridge")
 	var hut_at := Vector2(38, 14)
 	check(not t.walkable(hut_at) and t.is_blocked(hut_at), "huts are solid")
+
+
+func test_no_standing_in_water_beside_a_bridge() -> void:
+	## zé (2026-12-09): men stood in the water next to the end of the bridge. Wherever the water is
+	## over the ground, away from a bridge or a ford, nobody can stand.
+	var sim := BattleSim.create(_data(), GameData.read_json(GameData.DATA_DIR + "/common/maps/old_bridge.json"))
+	var t := sim.terrain
+	var wet := 0
+	var z := t.river_z - t.river_hw - BattleTerrain.BANK
+	while z <= t.river_z + t.river_hw + BattleTerrain.BANK:
+		var x := -20.0
+		while x <= 12.0:
+			var p := Vector2(x, z)
+			if t.walkable(p) and not t.is_bridge(p) and t.ground_height(p) < BattleTerrain.WATER_LEVEL - 0.05:
+				wet += 1
+			x += 0.5
+		z += 0.5
+	check_eq(wet, 0, "no walkable ground under the water beside the bridge")
+
+
+func test_attacking_army_marches_toward_the_enemy() -> void:
+	## zé (2026-12-09): the attacking AI walked off to its own map corner (a column was placed behind
+	## the army's middle, which pulled the middle back each time). It must close in, all together.
+	var d := _data()
+	var sc: Dictionary = GameData.read_json(GameData.DATA_DIR + "/common/scenarios.json")["scenarios"][0]
+	var setup := GameData.read_json(GameData.DATA_DIR + "/common/maps/old_bridge.json")
+	setup["teams"] = [{"groups": sc["teams"][0]}, {"groups": sc["teams"][1]}]
+	var sim := BattleSim.create(d, setup)
+	var start := INF
+	for g in sim.groups_of(BattleSim.ENEMY):
+		start = minf(start, absf(g.anchor.y - 8.0))
+	sim.start_battle()
+	sim.run(20)
+	var worst := 0.0
+	for g in sim.groups_of(BattleSim.ENEMY):
+		worst = maxf(worst, absf(g.anchor.y - 8.0))
+		check(g.anchor.y > -70.0, "%s stays off the back edge (%s)" % [g.unit["id"], g.anchor])
+	check(worst < start + 10.0, "every group has come closer to the enemy (farthest %.0f m, front started %.0f m away)" % [worst, start])
