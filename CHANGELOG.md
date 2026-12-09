@@ -1,5 +1,14 @@
 # Changelog
 
+## Alpha 0.1.18 — 2026-12-09
+- The game is called Strata: new name, window and exe icon, and the logo on the setup screen over the sunset backdrop. Menus use the logo's colours (dark plum, terracotta, sand) and see-through panels.
+- Real bridges: a narrow wooden deck over deep water, about four men wide, crossed at full speed and without the wading penalty.
+- Obstacles: rock outcrops, dry-stone walls, palisades and huts. Nobody walks through them; routes go round.
+- New and revised maps. Old Bridge (defend): one bridge in the middle and one ford far to the east, a flat-topped hill over the bridge and a walled farm by the ford. Farmstead (open battle): field walls, a walled hamlet, a broad flat hill and a rocky knoll. Hill Fort: a much bigger flat top with a palisade and two gates. River Crossing: one bridge and one ford instead of two fords. A few boulders in The Valley. Fords leaves the menu.
+- Scenarios: six ready-made battles with both armies laid out in formation (Hold the Bridge, The Throat, Farmstead Clash, Storm the Hill Fort, Force the Crossing, Bronze Raid).
+- Sandbox: the free setup as before; while deploying, place both armies and press Save battle to keep it under Scenarios > Your battles (delete with ✕).
+- The defending AI also watches river crossings nobody is heading for yet, and keeps its missile troops behind the crossings the enemy is really coming to.
+
 ## Alpha 0.1.17 — 2026-12-09
 - The defending AI reads the ground. On each way the enemy can come in, it finds the narrowest place near its position (the top of a causeway, a gap between cliffs, the mouth of a ford) and closes it with a melee line exactly as wide as the gap. A second group backs it up in a narrow place or extends the line in a wide one. At a river it stands on its own bank, square across the ford, facing the water.
 - Its missile troops take the highest ground behind the line with the gap in range, spread so they don't stand on each other.

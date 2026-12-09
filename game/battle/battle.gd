@@ -59,6 +59,8 @@ func _ready() -> void:
 	_hud.restart_pressed.connect(func() -> void: start_battle(_armies, _map_file, _options))
 	_hud.armies_chosen.connect(start_battle)
 	_hud.start_pressed.connect(_start_fight)
+	_hud.save_requested.connect(func(title: String) -> void:
+		_hud.flash("Saved \"%s\" under Scenarios > Your battles." % title if save_battle(title) != "" else "Could not save the battle."))
 	_hud.ability_pressed.connect(_on_ability_key)
 	# Tribal troops plus the Bronze ones, to try out on the setup screen.
 	var list: Array = []
@@ -91,7 +93,13 @@ func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) 
 	_cancel_draw()
 	speed_mode = "normal"
 	var setup := GameData.read_json(GameData.DATA_DIR + "/" + _map_file)
-	if not _armies.is_empty():
+	if _options.has("teams"):
+		# A scenario (built in or saved from the sandbox): every group where it was placed.
+		var teams: Array = _options["teams"]
+		setup["teams"] = [{"groups": teams[0].duplicate(true)}, {"groups": teams[1].duplicate(true)}]
+		if _options.has("deploy_line"):
+			setup["deploy_line"] = float(_options["deploy_line"])
+	elif not _armies.is_empty():
 		setup = BattleSetup.build(setup, _roster, _armies, _options.get("layouts", []))
 	match String(_options.get("attacker", "")):
 		"player":
@@ -109,12 +117,37 @@ func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) 
 	add_child(_world)
 	_build_terrain()
 	_build_trees()
+	_build_features()
 	for g in sim.groups:
 		_build_group(g)
 	_camera.bounds = sim.terrain.half()
 	var spawn: Dictionary = setup.get("spawn", {}).get("player", {})
 	_camera.position = Vector3(float(spawn.get("x", 0)), 0, float(spawn.get("z", 26)) - 18.0)
 	_hud.setup(sim)
+
+
+func save_battle(title: String) -> String:
+	## Sandbox: keep this deployment (both armies where they stand), the map and the options as a
+	## scenario of zé's own, listed under Scenarios > Your battles. Returns the file, "" if it failed.
+	if sim == null or title.strip_edges() == "":
+		return ""
+	var slug := title.strip_edges().to_lower().validate_filename().replace(" ", "_")
+	DirAccess.make_dir_recursive_absolute(SetupScreen.USER_DIR)
+	var path := SetupScreen.USER_DIR + "/" + slug + ".json"
+	var opts := _options.duplicate(true)
+	opts.erase("teams")
+	var rec := {"format": 1, "name": title.strip_edges(), "map_file": _map_file,
+		"attacker": String(opts.get("attacker", "enemy")), "ai_style": String(opts.get("ai_style", "balanced")),
+		"text": "Your own battle, saved %s." % Time.get_date_string_from_system(), "teams": sim.deployment()}
+	if _options.has("deploy_line"):
+		rec["deploy_line"] = _options["deploy_line"]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_string(JSON.stringify(rec, "  "))
+	f.close()
+	_hud.refresh_scenarios()
+	return path
 
 
 func _start_fight() -> void:
@@ -617,14 +650,14 @@ func _build_terrain() -> void:
 				var lo := INF
 				var hi := -INF
 				for v: Vector2 in tri:
-					var hv := t.height(v)
+					var hv := t.ground_height(v)
 					v3.append(Vector3(v.x, hv, v.y))
 					lo = minf(lo, hv)
 					hi = maxf(hi, hv)
 				var centre: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
 				var normal := (v3[1] - v3[0]).cross(v3[2] - v3[0]).normalized()
 				var steep := 1.0 - absf(normal.y)
-				var col := _ground_color(centre, t.height(centre), steep)
+				var col := _ground_color(centre, t.ground_height(centre), steep)
 				col = col.darkened(clampf(steep * 1.2, 0.0, 0.25))
 				for v in v3:
 					st.set_color(col)
@@ -670,7 +703,7 @@ func _build_contours() -> void:
 	hs.resize(n * n)
 	for iz in n:
 		for ix in n:
-			hs[iz * n + ix] = t.height(Vector2(h0 + ix * step, h0 + iz * step))
+			hs[iz * n + ix] = t.ground_height(Vector2(h0 + ix * step, h0 + iz * step))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var col := Color(0.12, 0.18, 0.08, 0.32)
@@ -749,7 +782,7 @@ func _build_trees() -> void:
 		while z < h - 1.0:
 			var p := Vector2(x + rng.randf_range(-1.2, 1.2), z + rng.randf_range(-1.2, 1.2))
 			var sl := t.slope(p)
-			if not t.in_river(p):
+			if not t.in_river(p) and not t.is_blocked(p):
 				if sl > 0.8 and rng.randf() < 0.3:
 					rocks.append(Vector3(p.x, t.height(p) - 0.2, p.y))
 				elif sl < 0.4 and not t.in_forest(p) and rng.randf() < 0.012:
@@ -782,6 +815,141 @@ func _build_trees() -> void:
 	_multimesh(crown, Color(0.16, 0.32, 0.16), pines, 3.0, false)
 	_multimesh(ball, Color(0.28, 0.42, 0.18), leafy, 2.6, false)
 	_multimesh(stone, Color(0.42, 0.4, 0.37), rocks, 0.2, true)
+
+
+func _build_features() -> void:
+	## Bridges (plank deck on posts with rails), rock outcrops, stone walls, palisades and huts.
+	var t := sim.terrain
+	var wood := _mat("wood", Color(0.45, 0.32, 0.2))
+	var dark_wood := _mat("wood_dark", Color(0.32, 0.22, 0.14))
+	for f: Dictionary in t.fords:
+		if not f.get("bridge", false):
+			continue
+		var bx := float(f["x"])
+		var hw := float(f["half_width"]) + 0.3
+		var reach := t.river_hw + BattleTerrain.BANK + 0.5
+		var plank := BoxMesh.new()
+		plank.size = Vector3(hw * 2.0, 0.14, 0.5)
+		var z := t.river_z - reach
+		while z <= t.river_z + reach:
+			var y := t.height(Vector2(bx, z))
+			if y > t.ground_height(Vector2(bx, z)) + 0.05:
+				var mi := MeshInstance3D.new()
+				mi.mesh = plank
+				mi.material_override = wood if int(z * 2.0) % 3 != 0 else dark_wood
+				mi.position = Vector3(bx, y - 0.07, z)
+				_world.add_child(mi)
+			z += 0.52
+		var post := CylinderMesh.new()
+		post.top_radius = 0.13
+		post.bottom_radius = 0.15
+		post.height = 3.0
+		post.radial_segments = 6
+		var rail := BoxMesh.new()
+		var zz := t.river_z - t.river_hw - 0.5
+		while zz <= t.river_z + t.river_hw + 0.6:
+			for side in [-1.0, 1.0]:
+				var top := t.height(Vector2(bx, zz))
+				var pm := MeshInstance3D.new()
+				pm.mesh = post
+				pm.material_override = dark_wood
+				pm.position = Vector3(bx + side * hw, top - 0.6, zz)
+				_world.add_child(pm)
+			zz += 2.2
+		for side in [-1.0, 1.0]:
+			var za := t.river_z - t.river_hw - 0.5
+			var zb := t.river_z + t.river_hw + 0.5
+			var steps := 6
+			for k in steps:
+				var z0 := lerpf(za, zb, float(k) / steps)
+				var z1 := lerpf(za, zb, float(k + 1) / steps)
+				var y0 := t.height(Vector2(bx, z0)) + 0.85
+				var y1 := t.height(Vector2(bx, z1)) + 0.85
+				var rm := MeshInstance3D.new()
+				var rb := BoxMesh.new()
+				rb.size = Vector3(0.12, 0.12, Vector2(z1 - z0, y1 - y0).length() + 0.05)
+				rm.mesh = rb
+				rm.material_override = wood
+				rm.position = Vector3(bx + side * hw, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
+				rm.rotation.x = -atan2(y1 - y0, z1 - z0)
+				_world.add_child(rm)
+	var stone_mat := _mat("outcrop", Color(0.42, 0.4, 0.37))
+	var stone_dark := _mat("outcrop_dark", Color(0.33, 0.31, 0.29))
+	for r: Dictionary in t.rocks:
+		var c := Vector2(r["x"], r["z"])
+		var rad := float(r.get("r", 2.0))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(c.x * 13.0 + c.y * 7.0)
+		var pieces := 3 + int(rad)
+		for k in pieces:
+			var sm := SphereMesh.new()
+			var pr := rad * (0.75 if k == 0 else rng.randf_range(0.35, 0.6))
+			sm.radius = pr
+			sm.height = pr * rng.randf_range(1.2, 1.9)
+			sm.radial_segments = 6
+			sm.rings = 3
+			var off := Vector2.ZERO if k == 0 else Vector2.from_angle(rng.randf() * TAU) * rad * rng.randf_range(0.35, 0.7)
+			var mi := MeshInstance3D.new()
+			mi.mesh = sm
+			mi.material_override = stone_mat if k % 2 == 0 else stone_dark
+			var at := c + off
+			mi.position = Vector3(at.x, t.ground_height(at) + pr * 0.25, at.y)
+			mi.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+			_world.add_child(mi)
+	var wall_mat := _mat("drystone", Color(0.46, 0.43, 0.38))
+	for w: Dictionary in t.walls:
+		var pts: Array = w["points"]
+		var palisade := String(w.get("type", "wall")) == "palisade"
+		var th := float(w.get("thick", 0.9))
+		for i in pts.size() - 1:
+			var a := Vector2(pts[i][0], pts[i][1])
+			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+			var len := a.distance_to(b)
+			var pieces := maxi(1, ceili(len / (0.4 if palisade else 2.0)))
+			for k in pieces:
+				var m := a.lerp(b, (k + 0.5) / pieces)
+				var mi := MeshInstance3D.new()
+				if palisade:
+					var cy := CylinderMesh.new()
+					cy.top_radius = 0.05
+					cy.bottom_radius = 0.17
+					cy.height = 2.4 + fposmod(m.x * 3.1 + m.y, 0.5)
+					cy.radial_segments = 5
+					mi.mesh = cy
+					mi.material_override = wood if k % 2 == 0 else dark_wood
+					mi.position = Vector3(m.x, t.ground_height(m) + cy.height * 0.5 - 0.2, m.y)
+				else:
+					var bm := BoxMesh.new()
+					bm.size = Vector3(th, 1.1, len / pieces + 0.05)
+					mi.mesh = bm
+					mi.material_override = wall_mat
+					mi.position = Vector3(m.x, t.ground_height(m) + 0.4, m.y)
+					mi.rotation.y = atan2(b.x - a.x, b.y - a.y)
+				_world.add_child(mi)
+	var daub := _mat("daub", Color(0.62, 0.55, 0.42))
+	var thatch := _mat("thatch", Color(0.58, 0.46, 0.26))
+	for hut: Dictionary in t.huts:
+		var c := Vector2(hut["x"], hut["z"])
+		var w := float(hut.get("w", 4))
+		var d := float(hut.get("d", 3))
+		var node := Node3D.new()
+		node.position = Vector3(c.x, t.ground_height(c), c.y)
+		node.rotation.y = -deg_to_rad(float(hut.get("angle", 0)))
+		_world.add_child(node)
+		var body := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, 2.2, d)
+		body.mesh = bm
+		body.material_override = daub
+		body.position.y = 0.9
+		node.add_child(body)
+		var roof := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(w + 0.7, 1.7, d + 0.7)
+		roof.mesh = pm
+		roof.material_override = thatch
+		roof.position.y = 2.0 + 0.85
+		node.add_child(roof)
 
 
 func _multimesh(mesh: Mesh, color: Color, spots: Array[Vector3], lift: float, rough: bool) -> void:

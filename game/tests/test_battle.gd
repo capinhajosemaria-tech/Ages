@@ -653,7 +653,7 @@ func test_battle_maps_load_and_connect() -> void:
 			clear = clear and sim.terrain.clear_line(prev, p)
 			prev = p
 		check(clear and path.back().distance_to(b) < 3.0, "%s: a clear way from one army to the other" % m["name"])
-		check_eq(sim.ai.posture, "attack" if m["mode"] == "defend" else "defend", "%s: enemy posture" % m["name"])
+		check_eq(sim.ai.posture, "defend" if m["mode"] == "attack" else "attack", "%s: enemy posture" % m["name"])
 
 
 func test_valley_shape() -> void:
@@ -691,13 +691,13 @@ func test_defending_ai_holds_its_post() -> void:
 	var sim := BattleSim.create(d, BattleSetup.build(base, units, base["armies"]))
 	sim.start_battle()
 	sim.run(40)
-	var top := sim.terrain.height(Vector2(0, -36.4))
+	var top := sim.terrain.height(Vector2(0, -38))
 	var on_hill := true
 	var at_gate := false
 	for g in sim.groups_of(BattleSim.ENEMY):
 		on_hill = on_hill and sim.terrain.height(g.anchor) > top - 2.0
-		# The causeway comes up at the south rim (about z -17): someone stands across it.
-		if not g.is_ranged() and g.anchor.distance_to(Vector2(0, -19)) < 6.0:
+		# The causeway climbs to the south gate (0.1.18: rim at about z -12, gate at z -15): someone stands across it.
+		if not g.is_ranged() and absf(g.anchor.x) < 4.0 and g.anchor.y > -18.0 and g.anchor.y < -5.0:
 			at_gate = true
 	check(on_hill, "defenders stay up on the hill while the enemy comes")
 	check(at_gate, "a melee group closes the top of the causeway")
@@ -866,9 +866,9 @@ func test_line_at_a_cliff_edge_stays_on_top() -> void:
 	var sim := BattleSim.create(d, base)
 	sim.ai = null
 	var t := sim.terrain
-	var top := t.height(Vector2(0, -36.4))
-	for spot: Vector2 in [Vector2(15, -36.4), Vector2(0, -51), Vector2(-14, -30)]:
-		var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, -36.4), 12)
+	var top := t.height(Vector2(0, -38))
+	for spot: Vector2 in [Vector2(18, -38), Vector2(0, -56), Vector2(-16, -30)]:
+		var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, -38), 12)
 		sim.order_move(g, spot)
 		sim.run(40)
 		var ok := 0
@@ -892,3 +892,53 @@ func test_routes_keep_to_the_flat() -> void:
 				worst = maxf(worst, t.slope_at(prev.lerp(p, i / 20.0)))
 			prev = p
 	check(worst < 1.0, "a route along the valley floor stays off the steep walls (worst slope %.2f)" % worst)
+
+
+func test_scenarios_start_in_good_order() -> void:
+	## 0.1.18: every ready-made scenario loads, on a map from the list, with both armies on open
+	## ground and every man where his formation puts him.
+	var d := _data()
+	var maps := {}
+	for m: Dictionary in GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json")["maps"]:
+		maps[m["id"]] = m["file"]
+	var list: Array = GameData.read_json(GameData.DATA_DIR + "/common/scenarios.json")["scenarios"]
+	check(list.size() >= 5, "several scenarios to try")
+	for sc: Dictionary in list:
+		check(maps.has(sc["map"]), "%s: its map is on the list" % sc["name"])
+		var setup := GameData.read_json(GameData.DATA_DIR + "/" + String(maps[sc["map"]]))
+		setup["teams"] = [{"groups": sc["teams"][0]}, {"groups": sc["teams"][1]}]
+		if sc.has("deploy_line"):
+			setup["deploy_line"] = sc["deploy_line"]
+		var sim := BattleSim.create(d, setup)
+		check_eq(sim.groups.size(), sc["teams"][0].size() + sc["teams"][1].size(), "%s: every group is made" % sc["name"])
+		var bad: Array[String] = []
+		for g in sim.groups:
+			var off := 0
+			for s in g.soldiers:
+				if not sim.terrain.walkable(s.pos) or s.pos.distance_to(g.slots[s]) > 1.5:
+					off += 1
+			if off > 0 or not sim.terrain.walkable(g.anchor):
+				bad.append("%s at %s (%d men off)" % [g.unit["id"], g.anchor, off])
+			if g.team == BattleSim.PLAYER:
+				check(g.anchor.y >= sim.deploy_line - 0.5, "%s: %s starts behind the deploy line" % [sc["name"], g.unit["id"]])
+		check(bad.is_empty(), "%s: all in good order %s" % [sc["name"], bad])
+
+
+func test_bridge_is_walked_dry() -> void:
+	## 0.1.18: a bridge is a narrow deck over deep water, walked at full speed, not waded.
+	var sim := BattleSim.create(_data(), GameData.read_json(GameData.DATA_DIR + "/common/maps/old_bridge.json"))
+	var t := sim.terrain
+	var mid := Vector2(-4, t.river_z)
+	check(t.walkable(mid) and t.is_bridge(mid), "the middle of the bridge can be walked")
+	check(not t.is_ford(mid) and t.speed_mult(mid) > 0.95 * t.climb_mult(mid), "no wading on the bridge")
+	check(t.height(mid) > BattleTerrain.WATER_LEVEL + 0.3, "the deck is above the water")
+	check(not t.walkable(mid + Vector2(5, 0)), "beside the bridge is deep water")
+	var path := t.route(Vector2(-4, 12), Vector2(-4, -22))
+	var prev := Vector2(-4, 12)
+	var ok := true
+	for p in path:
+		ok = ok and t.clear_line(prev, p)
+		prev = p
+	check(ok and path.back().distance_to(Vector2(-4, -22)) < 1.0, "the route goes straight over the bridge")
+	var hut_at := Vector2(38, 14)
+	check(not t.walkable(hut_at) and t.is_blocked(hut_at), "huts are solid")

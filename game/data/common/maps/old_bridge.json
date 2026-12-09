@@ -1,0 +1,254 @@
+{
+  "_note": "Defence map (0.1.18): a deep river with one narrow wooden bridge in the middle and one shallow ford far to the east. Your bank has a broad flat-topped hill over the bridge and a walled farm by the ford.",
+  "seed": 51,
+  "era": "tribal",
+  "group_size": 8,
+  "enemy_posture": "attack",
+  "deploy_line": 2.0,
+  "midline": -6.0,
+  "spawn": {
+    "player": {
+      "x": -6,
+      "z": 30,
+      "width": 40
+    },
+    "enemy": {
+      "x": 4,
+      "z": -60,
+      "width": 44
+    }
+  },
+  "armies": [
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 2,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 8
+      }
+    ],
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 5,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 1,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 8
+      }
+    ]
+  ],
+  "map": {
+    "size": 170,
+    "max_slope": 1.1,
+    "noise": {
+      "amp": 1.4,
+      "scale": 20,
+      "octaves": 4,
+      "warp": 9,
+      "ridged": 0.25,
+      "seed": 51
+    },
+    "plateaus": [
+      {
+        "x": -24,
+        "z": 20,
+        "r": 13,
+        "h": 5,
+        "edge": 9
+      },
+      {
+        "x": 36,
+        "z": -44,
+        "r": 12,
+        "h": 4,
+        "edge": 9
+      }
+    ],
+    "hills": [
+      {
+        "x": 2,
+        "z": -52,
+        "r": 20,
+        "h": 4
+      },
+      {
+        "x": -58,
+        "z": -50,
+        "r": 18,
+        "h": 6
+      },
+      {
+        "x": 62,
+        "z": 44,
+        "r": 16,
+        "h": 5
+      },
+      {
+        "x": -66,
+        "z": 56,
+        "r": 14,
+        "h": 4
+      }
+    ],
+    "forests": [
+      {
+        "x": -44,
+        "z": -28,
+        "r": 12
+      },
+      {
+        "x": 22,
+        "z": -30,
+        "r": 8
+      },
+      {
+        "x": -62,
+        "z": 10,
+        "r": 10
+      },
+      {
+        "x": 12,
+        "z": 44,
+        "r": 7
+      },
+      {
+        "x": 70,
+        "z": -14,
+        "r": 9
+      }
+    ],
+    "river": {
+      "z": -6,
+      "half_width": 4.5,
+      "fords": [
+        {
+          "x": 54,
+          "half_width": 4
+        }
+      ],
+      "bridges": [
+        {
+          "x": -4,
+          "half_width": 2
+        }
+      ]
+    },
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": -13,
+        "z": 7,
+        "r": 2.6
+      },
+      {
+        "type": "rock",
+        "x": 6,
+        "z": 5,
+        "r": 2.0
+      },
+      {
+        "type": "rock",
+        "x": -22,
+        "z": -20,
+        "r": 2.4
+      },
+      {
+        "type": "rock",
+        "x": 66,
+        "z": 20,
+        "r": 3
+      },
+      {
+        "type": "rock",
+        "x": -74,
+        "z": -6,
+        "r": 2.5
+      },
+      {
+        "type": "hut",
+        "x": 38,
+        "z": 14,
+        "w": 5,
+        "d": 3.5,
+        "angle": 10
+      },
+      {
+        "type": "hut",
+        "x": 46,
+        "z": 20,
+        "w": 4,
+        "d": 3,
+        "angle": -15
+      },
+      {
+        "type": "hut",
+        "x": 32,
+        "z": 24,
+        "w": 4.5,
+        "d": 3.2,
+        "angle": 80
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            24,
+            6
+          ],
+          [
+            24,
+            32
+          ],
+          [
+            50,
+            34
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            28,
+            6
+          ],
+          [
+            44,
+            7
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            60,
+            30
+          ],
+          [
+            74,
+            30
+          ]
+        ]
+      }
+    ]
+  },
+  "teams": []
+}

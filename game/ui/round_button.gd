@@ -6,8 +6,8 @@ extends Control
 
 signal pressed
 
-const GOLD := Color(0.96, 0.83, 0.48)
-const IVORY := Color(0.95, 0.92, 0.84)
+const GOLD := Color(0.93, 0.71, 0.52)
+const IVORY := Color(0.98, 0.91, 0.82)
 
 @export var icon := "defend"
 @export var key := ""

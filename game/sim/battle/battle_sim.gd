@@ -66,7 +66,22 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 			var grp := sim.add_group(team, unit, at, int(g.get("size", size)))
 			grp.hold_until = float(g.get("hold_until", 0))
 			grp.formation = String(g.get("formation", "line"))
+			grp.era = String(g.get("era", ""))
 			sim.set_rank(grp, String(g.get("rank", "recruit")))
+			# Scenarios lay the groups out in real formations: front width and facing (0.1.18).
+			if g.has("files") or g.has("face"):
+				grp.files = int(g.get("files", 0))
+				if g.has("face"):
+					var face := Vector2(float(g["face"][0]), float(g["face"][1]))
+					if face.length() > 0.01:
+						grp.facing = face.normalized()
+						grp.desired_facing = grp.facing
+				sim._compute_slots(grp)
+				for s in grp.soldiers:
+					s.pos = sim.terrain.reachable_toward(grp.slots[s], grp.anchor)
+					s.facing = grp.facing
+			if String(g.get("stance", "")) == "defensive":
+				sim.order_defend(grp)
 	sim.ai = BattleAI.new(ENEMY)
 	sim.ai.posture = String(setup.get("enemy_posture", "attack"))
 	sim.ai.style = String(setup.get("ai_style", "balanced"))
@@ -75,6 +90,23 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 		sim.phase = "deploy"
 		sim.deploy_line = float(setup["deploy_line"])
 	return sim
+
+
+func deployment() -> Array:
+	## Both armies as they stand now, in the scenario format (to save a battle set up by hand).
+	var out: Array = [[], []]
+	for g in groups:
+		if not g.can_fight() or g.team > 1:
+			continue
+		var e := {"unit": String(g.unit["id"]), "size": g.alive_count(), "rank": g.rank,
+			"x": snappedf(g.anchor.x, 0.1), "z": snappedf(g.anchor.y, 0.1), "formation": g.formation,
+			"files": g.files, "face": [snappedf(g.facing.x, 0.01), snappedf(g.facing.y, 0.01)]}
+		if g.era != "":
+			e["era"] = g.era
+		if g.stance == "defensive":
+			e["stance"] = "defensive"
+		out[g.team].append(e)
+	return out
 
 
 func enemy_deploy_line() -> float:
@@ -1017,7 +1049,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 			# A set line strikes harder at what comes at its front; a man wading a ford strikes badly.
 			if s.planted and side_of_attack(g, enemy.pos, s.pos) == 0:
 				dmg *= _r("planted_damage", 1.25)
-			if terrain.in_river(s.pos):
+			if terrain.is_ford(s.pos):
 				dmg *= _r("wading_damage", 0.75)
 			if s.crowd >= int(_r("crowd_limit", 4)):
 				s.cooldown *= _r("crowd_attack_time", 1.3)

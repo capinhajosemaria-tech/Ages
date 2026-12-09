@@ -17,7 +17,15 @@ var forests: Array[Dictionary] = []
 var has_river := false
 var river_z := 0.0
 var river_hw := 3.5
+## River crossings: fords (shallow, wade slowly) and bridges ("bridge": true; a narrow deck over
+## deep water, walked at full speed). Both are listed here so routes and the AI treat them alike.
 var fords: Array[Dictionary] = []
+## Obstacles nobody walks through: rocks {x, z, r}, walls {points [[x, z], ...], thick}, huts {x, z, w, d, angle}.
+var rocks: Array[Dictionary] = []
+var walls: Array[Dictionary] = []
+var huts: Array[Dictionary] = []
+var _blocked := PackedByteArray()
+const DECK := 0.45
 var forest_speed := 0.7
 var ford_speed := 0.5
 ## Rolling ground: value noise, amplitude in m, feature size in m.
@@ -68,6 +76,18 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 		t.river_hw = float(river.get("half_width", 3.5))
 		for f: Dictionary in river.get("fords", []):
 			t.fords.append(f)
+		for b: Dictionary in river.get("bridges", []):
+			var bb := b.duplicate()
+			bb["bridge"] = true
+			t.fords.append(bb)
+	for o: Dictionary in map.get("obstacles", []):
+		match String(o.get("type", "rock")):
+			"wall", "palisade":
+				t.walls.append(o)
+			"hut":
+				t.huts.append(o)
+			_:
+				t.rocks.append(o)
 	t.forest_speed = float(rules.get("forest_speed", 0.7))
 	t.ford_speed = float(rules.get("ford_speed", 0.5))
 	var noise: Dictionary = map.get("noise", {})
@@ -92,6 +112,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t._smooth_cache(int(rules.get("terrain_smooth_passes", 2)))
 	t._build_steep()
 	t._clean_steep(int(rules.get("cliff_min_cells", 80)), int(rules.get("pocket_min_cells", 400)))
+	t._build_blocked()
 	t._build_nav()
 	return t
 
@@ -169,6 +190,29 @@ func _clean_steep(cliff_min: int, pocket_min: int) -> void:
 
 
 func height(p: Vector2) -> float:
+	## Where men stand: the ground, or the deck of a bridge over the water.
+	var h := ground_height(p)
+	if has_river:
+		var b := bridge_at(p)
+		if b >= 0:
+			var reach := river_hw + BANK
+			var k := clampf(absf(p.y - river_z) / reach, 0.0, 1.0)
+			h = maxf(h, DECK + 0.35 * (1.0 - k * k))
+	return h
+
+
+func bridge_at(p: Vector2) -> int:
+	## Index (in fords) of the bridge whose deck covers this point, or -1.
+	if absf(p.y - river_z) > river_hw + BANK:
+		return -1
+	for i in fords.size():
+		var f: Dictionary = fords[i]
+		if f.get("bridge", false) and absf(p.x - float(f["x"])) <= float(f["half_width"]) + 0.5:
+			return i
+	return -1
+
+
+func ground_height(p: Vector2) -> float:
 	## Ground height in m (cached grid, bilinear).
 	if _cache_n == 0:
 		return raw_height(p)
@@ -344,7 +388,7 @@ func _build_nav() -> void:
 				var cliff := false
 				for o in [Vector2(-0.85, -0.85), Vector2(0.85, -0.85), Vector2(-0.85, 0.85), Vector2(0.85, 0.85),
 						Vector2(0, -0.85), Vector2(0, 0.85), Vector2(-0.85, 0), Vector2(0.85, 0)]:
-					if is_cliff(c + o):
+					if is_cliff(c + o) or is_blocked(c + o):
 						cliff = true
 					elif not walkable(c + o):
 						bad += 1
@@ -407,6 +451,8 @@ func ford_factor(x: float) -> float:
 	## 1 inside a ford, 0 away from every ford, smooth at the sides.
 	var best := 0.0
 	for f in fords:
+		if f.get("bridge", false):
+			continue
 		var hw: float = f["half_width"]
 		best = maxf(best, 1.0 - smoothstep(hw, hw + 1.5, absf(x - float(f["x"]))))
 	return best
@@ -429,7 +475,59 @@ func is_deep(p: Vector2) -> bool:
 
 
 func is_ford(p: Vector2) -> bool:
-	return in_river(p) and ford_at(p.x) >= 0
+	## Wading: in the water at a ford (not on a bridge).
+	if not in_river(p):
+		return false
+	var i := ford_at(p.x)
+	return i >= 0 and not fords[i].get("bridge", false)
+
+
+func is_bridge(p: Vector2) -> bool:
+	return in_river(p) and bridge_at(p) >= 0
+
+
+func _build_blocked() -> void:
+	## Rocks, walls and huts on the cache grid: cells nobody can stand in.
+	var n := _cache_n
+	_blocked.resize(n * n)
+	_blocked.fill(0)
+	if rocks.is_empty() and walls.is_empty() and huts.is_empty():
+		return
+	var h0 := -half()
+	for iz in n:
+		for ix in n:
+			var p := Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP)
+			if _obstacle_at(p):
+				_blocked[iz * n + ix] = 1
+
+
+func _obstacle_at(p: Vector2) -> bool:
+	for r in rocks:
+		if p.distance_to(Vector2(r["x"], r["z"])) <= float(r.get("r", 2.0)):
+			return true
+	for w in walls:
+		var pts: Array = w["points"]
+		var th := float(w.get("thick", 0.9)) * 0.5 + 0.2
+		for i in pts.size() - 1:
+			var a := Vector2(pts[i][0], pts[i][1])
+			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
+			var ab := b - a
+			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+			if p.distance_to(a + ab * t) <= th:
+				return true
+	for hut in huts:
+		var q := (p - Vector2(hut["x"], hut["z"])).rotated(-deg_to_rad(float(hut.get("angle", 0))))
+		if absf(q.x) <= float(hut.get("w", 4)) * 0.5 + 0.2 and absf(q.y) <= float(hut.get("d", 3)) * 0.5 + 0.2:
+			return true
+	return false
+
+
+func is_blocked(p: Vector2) -> bool:
+	if _blocked.is_empty():
+		return false
+	var ix := clampi(roundi((p.x + half()) / CACHE_STEP), 0, _cache_n - 1)
+	var iz := clampi(roundi((p.y + half()) / CACHE_STEP), 0, _cache_n - 1)
+	return _blocked[iz * _cache_n + ix] == 1
 
 
 func in_bounds(p: Vector2) -> bool:
@@ -437,7 +535,7 @@ func in_bounds(p: Vector2) -> bool:
 
 
 func walkable(p: Vector2) -> bool:
-	return in_bounds(p) and not is_deep(p) and not is_cliff(p)
+	return in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p)
 
 
 func in_forest(p: Vector2) -> bool:

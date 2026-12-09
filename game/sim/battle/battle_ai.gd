@@ -533,6 +533,23 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 				break
 		if not merged:
 			entrances.append({"at": e, "out": c["out"], "width": c["width"], "men": f.alive_count()})
+	# Every river crossing near home is a way in too, even if nobody is heading there yet: it is
+	# watched last, with men to spare (0.1.18: a bridge and a ford, the ford left open was a gift).
+	var t := sim.terrain
+	if t.has_river and not foes.is_empty():
+		var ours := signf(_core.y - t.river_z)
+		for f: Dictionary in t.fords:
+			var fx := float(f["x"])
+			if absf(fx - _core.x) > float(sim.rules.get("ai_watch_crossings", 70)):
+				continue
+			var e := Vector2(fx, t.river_z + ours * (t.river_hw + float(sim.rules.get("ai_bank_back", 2.5))))
+			var c := {"out": Vector2(0, -ours), "width": float(f["half_width"]) * 2.0 + 2.0}
+			var known := false
+			for x: Dictionary in entrances:
+				if (x["at"] as Vector2).distance_to(e) < float(sim.rules.get("ai_entrance_merge", 12)):
+					known = true
+			if not known:
+				entrances.append({"at": e, "out": c["out"], "width": c["width"], "men": 1})
 	entrances.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["men"]) > int(b["men"]))
 	var melee: Array[BattleGroup] = []
 	var men := 0
@@ -557,8 +574,12 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 		# The entrance with the most enemy men per defender, nearest first on ties.
 		var best := 0
 		var best_score := -INF
+		var open_left := load.has(0)
 		for i in k:
 			var e: Dictionary = entrances[i]
+			# Every entrance we mean to hold gets a group before any gets a second one.
+			if open_left and int(load[i]) > 0:
+				continue
 			var score: float = float(e["men"]) / (1.0 + float(load[i])) - g.anchor.distance_to(e["at"]) * 0.05
 			if score > best_score:
 				best_score = score
@@ -589,9 +610,15 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 	for g in melee:
 		taken.append(g.ai_post)
 	var i_e := 0
+	# Shooters back the entrances the enemy is heading for, not the ones only watched.
+	var busy := 0
+	for i in mini(k, entrances.size()):
+		if int(entrances[i]["men"]) > 1:
+			busy += 1
+	busy = maxi(busy, 1)
 	for g in mine:
 		if g.is_ranged() and g.ai_role != "detach":
-			var e2: Dictionary = entrances[i_e % mini(k, entrances.size())]
+			var e2: Dictionary = entrances[i_e % busy]
 			g.ai_post = _shooter_spot(sim, g, e2, taken)
 			g.ai_post_face = e2["out"]
 			taken.append(g.ai_post)

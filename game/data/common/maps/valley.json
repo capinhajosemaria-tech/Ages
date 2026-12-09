@@ -1,5 +1,5 @@
 {
-  "_note": "Defence map (2026-12-08): a long deep valley, wide at the south (your side) and narrow at the north, with a narrow throat in the middle. The walls are cliffs nobody can climb (zé, 2026-12-08); troops can be placed on the rim while deploying.",
+  "_note": "Defence map (2026-12-08): a long deep valley, wide at the south (your side) and narrow at the north, with a narrow throat in the middle. The walls are cliffs nobody can climb (z\u00e9, 2026-12-08); troops can be placed on the rim while deploying.",
   "seed": 21,
   "era": "tribal",
   "group_size": 8,
@@ -149,6 +149,26 @@
         "x": 50,
         "z": 50,
         "r": 9
+      }
+    ],
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": -14,
+        "z": 30,
+        "r": 2.4
+      },
+      {
+        "type": "rock",
+        "x": 22,
+        "z": 55,
+        "r": 2.8
+      },
+      {
+        "type": "rock",
+        "x": -20,
+        "z": 62,
+        "r": 2.2
       }
     ]
   },

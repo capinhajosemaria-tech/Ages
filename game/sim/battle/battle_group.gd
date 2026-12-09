@@ -5,6 +5,8 @@ extends RefCounted
 var id := 0
 var team := 0
 var unit: Dictionary = {}
+## The age the unit comes from ("" = the battle's own), kept so a deployment can be saved and loaded.
+var era := ""
 var soldiers: Array[BattleSoldier] = []
 var start_size := 0
 

@@ -1,0 +1,294 @@
+{
+  "_note": "Open battle map (0.1.18): rolling farmland with stone field walls and a walled hamlet in the middle, a broad flat hill to the west and a rocky knoll to the east. Both sides attack.",
+  "seed": 62,
+  "era": "tribal",
+  "group_size": 8,
+  "enemy_posture": "attack",
+  "ai_style": "aggressive",
+  "deploy_line": 30.0,
+  "midline": 0.0,
+  "spawn": {
+    "player": {
+      "x": 0,
+      "z": 56,
+      "width": 50
+    },
+    "enemy": {
+      "x": 0,
+      "z": -56,
+      "width": 50
+    }
+  },
+  "armies": [
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 3,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 8
+      }
+    ],
+    [
+      {
+        "unit": "spear_warrior",
+        "groups": 3,
+        "size": 10
+      },
+      {
+        "unit": "slinger",
+        "groups": 2,
+        "size": 8
+      },
+      {
+        "unit": "hunter",
+        "groups": 1,
+        "size": 8
+      }
+    ]
+  ],
+  "map": {
+    "size": 170,
+    "max_slope": 1.1,
+    "noise": {
+      "amp": 1.3,
+      "scale": 24,
+      "octaves": 4,
+      "warp": 10,
+      "ridged": 0.2,
+      "seed": 62
+    },
+    "plateaus": [
+      {
+        "x": -46,
+        "z": -4,
+        "r": 17,
+        "h": 4.5,
+        "edge": 11
+      }
+    ],
+    "hills": [
+      {
+        "x": 46,
+        "z": 4,
+        "r": 16,
+        "h": 6
+      },
+      {
+        "x": -20,
+        "z": -58,
+        "r": 20,
+        "h": 3
+      },
+      {
+        "x": 24,
+        "z": 60,
+        "r": 18,
+        "h": 3
+      }
+    ],
+    "forests": [
+      {
+        "x": -72,
+        "z": 36,
+        "r": 11
+      },
+      {
+        "x": 72,
+        "z": -34,
+        "r": 11
+      },
+      {
+        "x": 26,
+        "z": 34,
+        "r": 7
+      },
+      {
+        "x": -24,
+        "z": -34,
+        "r": 7
+      }
+    ],
+    "obstacles": [
+      {
+        "type": "rock",
+        "x": 42,
+        "z": -2,
+        "r": 2.2
+      },
+      {
+        "type": "rock",
+        "x": 52,
+        "z": 10,
+        "r": 2.6
+      },
+      {
+        "type": "rock",
+        "x": 40,
+        "z": 12,
+        "r": 1.6
+      },
+      {
+        "type": "rock",
+        "x": -12,
+        "z": 40,
+        "r": 2
+      },
+      {
+        "type": "rock",
+        "x": 14,
+        "z": -42,
+        "r": 2
+      },
+      {
+        "type": "hut",
+        "x": -4,
+        "z": -3,
+        "w": 5,
+        "d": 3.5,
+        "angle": 0
+      },
+      {
+        "type": "hut",
+        "x": 5,
+        "z": 3,
+        "w": 4.5,
+        "d": 3.2,
+        "angle": 90
+      },
+      {
+        "type": "hut",
+        "x": -3,
+        "z": 6,
+        "w": 4,
+        "d": 3,
+        "angle": 15
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            -12,
+            -10
+          ],
+          [
+            12,
+            -10
+          ],
+          [
+            12,
+            -3
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            12,
+            4
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            3,
+            12
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            -4,
+            12
+          ],
+          [
+            -12,
+            12
+          ],
+          [
+            -12,
+            -10
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            -34,
+            -24
+          ],
+          [
+            -14,
+            -22
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            -6,
+            -22
+          ],
+          [
+            24,
+            -24
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            -26,
+            22
+          ],
+          [
+            4,
+            24
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            12,
+            24
+          ],
+          [
+            32,
+            22
+          ]
+        ]
+      },
+      {
+        "type": "wall",
+        "points": [
+          [
+            64,
+            -6
+          ],
+          [
+            64,
+            22
+          ]
+        ]
+      }
+    ]
+  },
+  "teams": []
+}

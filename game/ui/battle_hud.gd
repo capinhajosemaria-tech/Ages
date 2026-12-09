@@ -11,10 +11,11 @@ signal restart_pressed
 signal ability_pressed(key: String)
 signal start_pressed
 signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
+signal save_requested(title: String)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
-const GOLD := Color(0.96, 0.83, 0.48)
+const GOLD := Color(0.93, 0.71, 0.52)
 const ABILITY_ACCENT := Color(1.0, 0.6, 0.3)
 const BANNER_LIFT := 3.0
 const BAR_WIDTH := 96.0
@@ -97,7 +98,7 @@ func _ready() -> void:
 	clock_box.add_child(_clock)
 	_phase_label = Label.new()
 	_phase_label.add_theme_font_size_override("font_size", 11)
-	_phase_label.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
+	_phase_label.add_theme_color_override("font_color", Color(0.88, 0.75, 0.64))
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_box.add_child(_phase_label)
 	for spec in [["pause", "pause", "Spc", "Pause (Space bar)"], ["slow", "slow", "T", "Slow motion"], ["normal", "normal", "", "Normal speed"]]:
@@ -138,7 +139,7 @@ func _ready() -> void:
 	card.add_child(_unit_name)
 	_unit_info = Label.new()
 	_unit_info.add_theme_font_size_override("font_size", 12)
-	_unit_info.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	_unit_info.add_theme_color_override("font_color", Color(0.95, 0.85, 0.76))
 	card.add_child(_unit_info)
 	var mbg := ColorRect.new()
 	mbg.color = Color(0.2, 0.18, 0.16)
@@ -195,6 +196,27 @@ func _ready() -> void:
 	start.add_theme_color_override("font_color", Color(1, 0.92, 0.6))
 	start.pressed.connect(func() -> void: start_pressed.emit())
 	dbox.add_child(start)
+	# Sandbox: keep this set-up (both armies as placed) as a scenario of your own.
+	var srow := HBoxContainer.new()
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
+	srow.add_theme_constant_override("separation", 6)
+	dbox.add_child(srow)
+	var sname := LineEdit.new()
+	sname.placeholder_text = "Name this battle…"
+	sname.custom_minimum_size = Vector2(200, 30)
+	sname.max_length = 40
+	srow.add_child(sname)
+	var save := Button.new()
+	save.text = "Save battle"
+	save.focus_mode = Control.FOCUS_NONE
+	save.tooltip_text = "Keep both armies as they stand now, with this map and enemy behaviour.\nIt appears under Scenarios > Your battles."
+	var do_save := func() -> void:
+		if sname.text.strip_edges() != "":
+			save_requested.emit(sname.text.strip_edges())
+			sname.release_focus()
+	save.pressed.connect(do_save)
+	sname.text_submitted.connect(func(_t: String) -> void: do_save.call())
+	srow.add_child(save)
 
 	_flash = _outlined_label("", 18)
 	_flash.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
@@ -255,7 +277,7 @@ func _ready() -> void:
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_backdrop.modulate = Color(0.55, 0.55, 0.55)
+	_backdrop.modulate = Color(0.92, 0.92, 0.92)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_backdrop.visible = false
 	root.add_child(_backdrop)
@@ -272,8 +294,13 @@ func build_setup(roster: Array, maps: Array = []) -> void:
 	_setup.build(roster, maps)
 
 
+func refresh_scenarios() -> void:
+	_setup.load_user_battles()
+
+
 func show_setup() -> void:
 	_result.visible = false
+	_setup.load_user_battles()
 	_setup.visible = true
 
 
@@ -284,39 +311,39 @@ func setup_visible() -> bool:
 func _make_theme() -> Theme:
 	var t := Theme.new()
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.16, 0.14, 0.12)
-	normal.border_color = Color(0.96, 0.83, 0.48, 0.55)
+	normal.bg_color = Color(0.22, 0.12, 0.11, 0.92)
+	normal.border_color = Color(0.93, 0.71, 0.52, 0.55)
 	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(6)
 	normal.set_content_margin_all(8)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.24, 0.21, 0.17)
+	hover.bg_color = Color(0.36, 0.19, 0.16, 0.95)
 	hover.border_color = GOLD
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.32, 0.26, 0.16)
+	pressed.bg_color = Color(0.55, 0.27, 0.2)
 	pressed.border_color = GOLD
 	for type in ["Button", "OptionButton"]:
 		t.set_stylebox("normal", type, normal)
 		t.set_stylebox("hover", type, hover)
 		t.set_stylebox("pressed", type, pressed)
 		t.set_stylebox("focus", type, StyleBoxEmpty.new())
-		t.set_color("font_color", type, Color(0.95, 0.92, 0.84))
+		t.set_color("font_color", type, Color(0.98, 0.91, 0.82))
 		t.set_color("font_hover_color", type, Color(1, 0.95, 0.75))
 	var edit := normal.duplicate() as StyleBoxFlat
-	edit.bg_color = Color(0.06, 0.05, 0.05)
+	edit.bg_color = Color(0.1, 0.05, 0.05, 0.85)
 	edit.set_content_margin_all(4)
 	t.set_stylebox("normal", "LineEdit", edit)
 	t.set_stylebox("focus", "LineEdit", edit)
 	var tip := StyleBoxFlat.new()
-	tip.bg_color = Color(0.07, 0.06, 0.05, 0.96)
+	tip.bg_color = Color(0.15, 0.08, 0.08, 0.96)
 	tip.border_color = GOLD
 	tip.set_border_width_all(1)
 	tip.set_corner_radius_all(6)
 	tip.set_content_margin_all(10)
 	t.set_stylebox("panel", "TooltipPanel", tip)
-	t.set_color("font_color", "TooltipLabel", Color(0.95, 0.92, 0.84))
+	t.set_color("font_color", "TooltipLabel", Color(0.98, 0.91, 0.82))
 	t.set_font_size("font_size", "TooltipLabel", 14)
-	t.set_color("font_color", "Label", Color(0.95, 0.92, 0.84))
+	t.set_color("font_color", "Label", Color(0.98, 0.91, 0.82))
 	return t
 
 
@@ -331,7 +358,7 @@ func _round(icon: String, key: String, tip: String, diameter := 56.0) -> RoundBu
 
 func _vsep() -> Control:
 	var c := ColorRect.new()
-	c.color = Color(0.96, 0.83, 0.48, 0.25)
+	c.color = Color(0.93, 0.71, 0.52, 0.25)
 	c.custom_minimum_size = Vector2(1, 50)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return c
@@ -351,8 +378,8 @@ func _outlined_label(text: String, size: int) -> Label:
 func _panel(parent: Control, radius := 8) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.065, 0.06, 0.86)
-	sb.border_color = Color(0.96, 0.83, 0.48, 0.35)
+	sb.bg_color = Color(0.15, 0.08, 0.08, 0.84)
+	sb.border_color = Color(0.93, 0.71, 0.52, 0.35)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(radius)
 	sb.content_margin_left = 16
