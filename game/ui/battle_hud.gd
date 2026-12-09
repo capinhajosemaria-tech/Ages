@@ -90,7 +90,7 @@ func _ready() -> void:
 	var title := _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 16)
 	title.position = Vector2(14, 10)
 	root.add_child(title)
-	_help = _outlined_label("Click a soldier or banner to pick his group · drag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 15)
+	_help = _outlined_label("Click a soldier or banner to pick his group\nDrag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 15)
 	root.add_child(_help)
 
 	# Top: the time bar.
@@ -499,6 +499,7 @@ func _refresh_abilities(sim: BattleSim, selected: Array[BattleGroup], armed_key:
 		elif why != "":
 			tip += "\n" + why
 		b.tooltip_text = tip
+		b.set_label(String(best["name"]).get_slice(" ", 0))
 		b.set_state(clampf(left / cd, 0.0, 1.0), "%d" % ceili(left) if left > 0.0 else "", on, blocked, not unlocked)
 	_ability_box.visible = any
 	_ability_sep.visible = any
@@ -852,7 +853,7 @@ func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 	var uid := String(g0.unit.get("id", ""))
 	var pic := HudArt.portrait(uid)
 	_portrait.texture = pic if pic != null else HudArt.unit_icon(uid)
-	_unit_rank.texture = HudArt.rank_icon(String(g0.rank))
+	_unit_rank.texture = HudArt.fit(HudArt.rank_icon(String(g0.rank)))
 
 
 func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: bool, camera: Camera3D) -> void:
@@ -896,7 +897,7 @@ func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: 
 		gname = "no_ammo"
 	glyph.visible = gname != ""
 	if gname != "":
-		glyph.texture = HudArt.tex("hud2/icons/" + gname)
+		glyph.texture = HudArt.fit(HudArt.tex("hud2/icons/" + gname))
 	var state: Label = b["state"]
 	var text := state_text(sim, g)
 	state.text = text

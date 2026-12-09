@@ -112,23 +112,29 @@ static func tile(state := "", pad := 10.0, pad_x := 16.0) -> StyleBoxTexture:
 
 static func button(state := "", pad := 9.0, pad_x := 18.0) -> StyleBoxTexture:
 	## Wide stone plaque for text buttons. state: "", hover (glow), pressed (pushed in), disabled.
-	var n := "hud2/btn" + ("_" + state if state != "" else "")
-	return _box(n, Vector4(16, 16, 16, 16), Vector4(pad_x, pad, pad_x, pad))
+	## The plaque is a 62% copy, so its frame is ~11 px; text keeps clear of it (frame + 4).
+	var n := "hud2/btn" + ("_" + state if state != "" else "") + "_s"
+	var py := maxf(pad, 12.0)
+	var px := maxf(pad_x, 16.0)
+	return _box(n, Vector4(14, 14, 14, 14), Vector4(px, py, px, py))
 
 
 static func bar(pad := 12.0) -> StyleBoxTexture:
 	## Long stone bar with a parchment centre (top and bottom HUD bars).
-	return _box("hud2/bar", Vector4(90, 30, 90, 30), Vector4(92, pad + 6, 92, pad + 6))
+	## A 60% copy: frame 20 px on top, 17 below, carved ends 54 px wide. Content keeps 8 px clear.
+	return _box("hud2/bar_s", Vector4(56, 22, 56, 20), Vector4(60, maxf(pad, 28.0), 60, maxf(pad, 25.0)))
 
 
 static func card(selected := false, pad := 12.0) -> StyleBoxTexture:
 	## Small stone card for one group; glowing edge when selected.
-	return _box("hud2/card_sel" if selected else "hud2/card", Vector4(28, 28, 28, 28), Vector4(pad + 14, pad + 9, pad + 14, pad + 11))
+	## A 65% copy: frame ~18 px; content keeps 8 px clear of it.
+	return _box("hud2/card_sel_s" if selected else "hud2/card_s", Vector4(20, 20, 20, 18), Vector4(maxf(pad, 27.0), maxf(pad, 25.0), maxf(pad, 27.0), maxf(pad, 23.0)))
 
 
 static func sheet(pad := 18.0) -> StyleBoxTexture:
 	## Parchment in a thin stone frame, for menus and the result.
-	return _box("hud2/sheet", Vector4(40, 40, 40, 40), Vector4(30 + pad, 26 + pad, 30 + pad, 26 + pad))
+	## Frame ~28 px; content at least 10 px clear of it.
+	return _box("hud2/sheet", Vector4(40, 40, 40, 40), Vector4(38 + pad, 38 + pad, 38 + pad, 38 + pad))
 
 
 static func tooltip() -> StyleBoxTexture:
@@ -137,7 +143,8 @@ static func tooltip() -> StyleBoxTexture:
 
 static func plate(kind: String) -> StyleBoxTexture:
 	## Small tag over a group on the field: "blue", "red" or "sel".
-	return _box("hud2/plate_" + kind, Vector4(10, 10, 10, 10), Vector4(9, 4, 9, 5))
+	## Frame 14 px at the sides, 8–9 above and below; text sits inside it.
+	return _box("hud2/plate_" + kind, Vector4(14, 10, 14, 10), Vector4(16, 8, 16, 9))
 
 
 static func on_stone(l: Label, size := 14) -> Label:
@@ -157,9 +164,43 @@ static func ink(l: Label, size := 14, col := INK) -> Label:
 	return l
 
 
+static func fit(t: Texture2D) -> Texture2D:
+	## The painted part of an icon, its empty margin cut away, so every icon is drawn the same size and
+	## truly centred (the Gemini icons sit off-centre in their squares by different amounts).
+	if t == null:
+		return null
+	var key := "fit:" + t.resource_path
+	if _cache.has(key):
+		return _cache[key]
+	var out: Texture2D = t
+	var img := t.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		var used := img.get_used_rect()
+		if used.size.x > 4 and used.size.y > 4:
+			var a := AtlasTexture.new()
+			a.atlas = t
+			a.region = Rect2(used)
+			out = a
+	_cache[key] = out
+	return out
+
+
+static func draw_fitted(ci: CanvasItem, t: Texture2D, box: Rect2, tint := Color.WHITE) -> void:
+	## Draws an icon trimmed of its empty margin, scaled to fit the box and centred in it.
+	var f := fit(t)
+	if f == null:
+		return
+	var sz := f.get_size()
+	var k := minf(box.size.x / sz.x, box.size.y / sz.y)
+	var d := sz * k
+	ci.draw_texture_rect(f, Rect2(box.get_center() - d * 0.5, d), false, tint)
+
+
 static func icon_rect(t: Texture2D, size: float) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = t
+	r.texture = fit(t)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.custom_minimum_size = Vector2(size, size)

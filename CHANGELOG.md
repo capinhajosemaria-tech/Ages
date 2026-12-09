@@ -1,5 +1,10 @@
 # Changelog
 
+## Alpha 0.1.21 — 2026-12-09
+- Bars and menus redrawn so nothing sits on a frame. Every icon is trimmed of its empty margin and centred in its tile's window, all the same size. Shortcut keys moved off the tile corners onto a small badge beside the name underneath. Ability tiles are the same size as the orders and now show their name.
+- Thinner frames (smaller copies of the Gemini art) on the top and bottom bars, the group cards, the text buttons and the troop plates, with text and bars kept clear of the frame.
+- Setup screen: scenario names stay on the parchment; the sandbox table uses plain fields for the drop-downs and the whole screen fits without the logo.
+
 ## Alpha 0.1.20 — 2026-12-09
 - Second Gemini kit in battle: thin-framed tiles so every order icon sits wholly inside its frame, new icons (split, rank, stats, armies, rapid fire, aimed shot, volley, hide, fall back, fury, music, menu), wide stone plaques for text buttons, ornate top bar, roster cards with troop icon and rank badge, portraits of the selected group, plates over troops with a state glyph (surrounded, flanked, shaken, out of ammo), victory and defeat banners.
 - Mouse cursors for select, move, attack and draw, and rings on the ground under where the selected group goes or whom it attacks.

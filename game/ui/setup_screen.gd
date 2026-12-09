@@ -24,6 +24,8 @@ var _scen_text: Label
 var _scen_armies: Label
 var _scen_buttons: Array[Button] = []
 var _logo: TextureRect
+## Plain parchment field (number boxes and the drop-downs of the army table).
+var _field: StyleBoxFlat
 const PRESETS := {
 	"Small raid": [
 		[{"unit": "spear_warrior", "groups": 1, "size": 6}, {"unit": "slinger", "groups": 1, "size": 6}],
@@ -78,7 +80,7 @@ func build(roster: Array, map_list: Array = []) -> void:
 	for u: Dictionary in roster:
 		units.append(u)
 	# Parchment in a stone frame (zé's Gemini art); text on it is dark ink.
-	var sb := HudArt.sheet(10)
+	var sb := HudArt.sheet(0)
 	var th := Theme.new()
 	th.set_color("font_color", "Label", HudArt.INK)
 	th.set_constant("outline_size", "Label", 0)
@@ -99,10 +101,11 @@ func build(roster: Array, map_list: Array = []) -> void:
 	edit.content_margin_left = 6
 	th.set_stylebox("normal", "LineEdit", edit)
 	th.set_stylebox("focus", "LineEdit", edit)
+	_field = edit
 	theme = th
 	add_theme_stylebox_override("panel", sb)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	# The game's wordmark on top (zé's final logo, 2026-12-09), then the screen's own title.
 	var logo := TextureRect.new()
@@ -245,7 +248,8 @@ func set_mode(id: String) -> void:
 	_scen_box.visible = id == "scenarios"
 	_sand_box.visible = id == "sandbox"
 	# The sandbox table is tall: a smaller wordmark keeps it on a 900 px screen.
-	_logo.custom_minimum_size.y = 150 if id == "scenarios" else 84
+	_logo.custom_minimum_size.y = 150
+	_logo.visible = id == "scenarios"
 	reset_size()
 
 
@@ -328,19 +332,20 @@ func _scenario_card(b: Button, thumb: Texture2D, title: String, sub: String) -> 
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.position = Vector2(W * 0.53, H * 0.14)
-	box.size = Vector2(W * 0.4, H * 0.72)
+	# The parchment right of the picture runs from x 172 to 290 of 320 (frame after that).
+	box.position = Vector2(W * 174.0 / 320.0, H * 0.16)
+	box.size = Vector2(W * 112.0 / 320.0, H * 0.68)
 	b.add_child(box)
-	var t := HudArt.ink(Label.new(), 17, HudArt.INK_RED)
+	var t := HudArt.ink(Label.new(), 16, HudArt.INK_RED)
 	t.text = title
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.x = W * 0.4
+	t.custom_minimum_size.x = W * 112.0 / 320.0
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(t)
 	var l := HudArt.ink(Label.new(), 13, HudArt.INK_SOFT)
 	l.text = sub
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = W * 0.4
+	l.custom_minimum_size.x = W * 112.0 / 320.0
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(l)
 
@@ -532,6 +537,7 @@ func _side(team: int) -> Control:
 	lrow.add_child(ll)
 	var pick := OptionButton.new()
 	pick.focus_mode = Control.FOCUS_NONE
+	_flat_pick(pick)
 	for id: String in BattleSetup.LAYOUTS:
 		pick.add_item(id.capitalize())
 	pick.tooltip_text = "Line: rows in the middle. Wide: spread across the map. Deep: one group behind the other.\nWings: two wings, open centre. Left / Right: all on one side. Scattered: spread at random."
@@ -540,7 +546,7 @@ func _side(team: int) -> Control:
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
 	col.add_child(grid)
 	for text in ["Troop", "Groups", "Men each", "Rank"]:
 		var l := Label.new()
@@ -560,6 +566,7 @@ func _side(team: int) -> Control:
 		var size := _spin(3, 20)
 		var rank := OptionButton.new()
 		rank.focus_mode = Control.FOCUS_NONE
+		_flat_pick(rank)
 		for r in RANKS:
 			rank.add_item(r.capitalize())
 		grid.add_child(groups)
@@ -573,6 +580,25 @@ func _side(team: int) -> Control:
 	col.add_child(total)
 	_totals.append(total)
 	return col
+
+
+func _flat_pick(o: OptionButton) -> void:
+	## Drop-downs in the army table are plain parchment fields like the number boxes: a stone plaque
+	## per row made the table too tall, and its frame ran into the arrow.
+	var f := _field.duplicate() as StyleBoxFlat
+	f.content_margin_top = 4
+	f.content_margin_bottom = 4
+	f.content_margin_right = 26
+	var h := f.duplicate() as StyleBoxFlat
+	h.bg_color = Color(1.0, 0.97, 0.88)
+	for st in ["normal", "pressed", "focus", "disabled"]:
+		o.add_theme_stylebox_override(st, f)
+	o.add_theme_stylebox_override("hover", h)
+	o.add_theme_stylebox_override("hover_pressed", h)
+	o.add_theme_color_override("font_color", HudArt.INK)
+	o.add_theme_color_override("font_hover_color", HudArt.INK_RED)
+	o.add_theme_color_override("font_pressed_color", HudArt.INK)
+	o.custom_minimum_size.x = 104
 
 
 func _spin(lo: int, hi: int) -> SpinBox:
