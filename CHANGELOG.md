@@ -1,5 +1,17 @@
 # Changelog
 
+## Alpha 0.1.23 — 2026-12-09
+- Blows kill. Warriors kill in 3–4 blows, hunters in 2–3 arrows, slingers in about 4 stones; missile troops fighting hand to hand need about twice the blows. Each blow from the front can be blocked (20%, 35% with a shield, which also catches 40% of missiles); a blow from the side or behind is never blocked. Any blow that lands can be a critical (10%): most of a man's life, and a hunter's arrow kills outright. Swings are a little slower so a battle still lasts a few minutes. Same for the Bronze Age troops.
+- Missile troops never run out of ammunition.
+- Shield Wall: blocks 90% of missiles and 55% of blows from the front, holds as long as the men stand, and breaks as soon as the group is told to move.
+- New orders: Advance [Z] (each group marches on the nearest enemy and attacks; missile troops stop in range and shoot), Retreat [R] (run 12 m back and face the enemy), Encircle [B] replaces Flank (the men spread round the enemy group in a ring, close to it, and strike from every side), Hold [H] (defensive stance: wait for the enemy to come). The Rank button is gone.
+- With no orders: melee groups go for an enemy within 3 m; missile troops shoot anything in range and fight hand to hand what reaches them.
+- Groups flow like water: every man speeds up and slows down smoothly, eases into his place, is pushed gently off friends that crowd him and keeps pace with the men round him, instead of shaking his way along in a blob.
+- One cursor, the plain arrow, everywhere.
+- Enemy AI attacks like an army: melee in front matched to the width of your line, missile troops behind; it stops 6–15 m from you (just outside your missile range when there is room), then a first wave charges while its missile troops shoot, and the rest come in a few seconds later or when needed. Aggressive AI marches faster, goes straight in with everyone, and spreads its missile troops round you. The AI no longer climbs the steep valley walls.
+- New scenario First Blood: a small first fight on the Farmstead map to learn holding a line, using missile troops and hitting from the side.
+- Music: zé's combat mix of the theme.
+
 ## Alpha 0.1.22 — 2026-12-09
 - Formations like Total War: a group squeezes onto a bridge or through a gap (narrower and deeper, nobody steps in the water) and opens out to its own width on the far side.
 - A standing group told to face the other way turns about where it stands (the back rank becomes the front) instead of wheeling the whole block round.

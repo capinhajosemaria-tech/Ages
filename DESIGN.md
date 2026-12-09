@@ -234,7 +234,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Soldados amontoados lutam mais devagar e os atiradores acertam-lhes mais (até +25%). A Shield Wall é apertada de propósito e não sofre este efeito.
 - Uma Shield Wall ou linha a defender com as pontas protegidas (rio fundo, borda do mapa ou outro grupo aliado ao lado) perde muito menos moral.
 - Um grupo atacado pelo lado ou por trás perde moral a cada segundo. Se for atacado por dois lados (cercado) perde muito mais. O estandarte mostra "Flanked!" ou "SURROUNDED".
-- Novo botão Flank [B]: escolhe-se um grupo inimigo e os soldados contornam a ponta da linha dele a passo rápido e atacam pelo lado ou por trás.
+- (Revisto a 2026-12-09, 0.1.23.) Botão Encircle [B], substitui o Flank: escolhe-se um grupo inimigo e os soldados espalham-se num anel à volta dele, encostados, e atacam de todos os lados.
 - IA com plano. Contra um jogador que espera na sua posição, primeiro provoca: os atiradores aproximam-se e disparam sobre a linha, e a infantaria espera fora do alcance. Se um grupo do jogador atravessa para o lado dela, a infantaria cai-lhe em cima. Depois de cerca de 50 s (ou mais cedo se for muito mais forte) ataca, dividindo os grupos pelos vaus em vez de os meter todos no mesmo.
 - Para testar, o ecrã de exércitos tem também as tropas do Bronze: Bronze Spearmen, Archers (26 m), Axemen (habilidade Fury) e Chariots (rápidos; os lanceiros fazem-lhes mais dano e aguentam melhor a carga deles). Predefinições novas: Hold the ford e Bronze age.
 
@@ -260,6 +260,18 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - IA com táticas mais históricas: o grosso da infantaria vai à linha de combate do jogador em terreno plano, em vez de perseguir atiradores em sítios altos. Para os atiradores em cima (por exemplo nas paredes do vale) separa um grupo grande em dois e manda um destacamento pequeno atrás deles (no máximo 2 destacamentos).
 - Encostas: quanto mais íngreme, mais devagar se sobe e desce (até cerca de 15% da velocidade). Quem está numa encosta íngreme leva mais dano, sobretudo de projéteis, e o estandarte diz "Climbing". Os caminhos preferem o terreno plano. Acima da inclinação máxima de cada mapa é falésia.
 - The Valley: mais largo do lado do jogador (sul) e apertado a norte. As paredes são falésias intransitáveis (2026-12-09); na preparação podem pôr-se tropas no rebordo.
+
+**Dano, ordens, movimento e IA (zé, 2026-12-09, Alpha 0.1.23)**
+
+- Golpes matam: tropas de corpo a corpo matam em 3–4 golpes, caçadores em 2–3 flechas, fundas em ~4 pedras; atiradores em corpo a corpo precisam do dobro dos golpes. Um golpe de frente pode ser bloqueado (20%; 35% com escudo, que também apanha 40% dos projéteis); pelo lado ou por trás nunca. Qualquer golpe que acerta pode ser crítico (10%): tira quase toda a vida, e a flecha de um caçador mata logo.
+- Munições infinitas para os atiradores.
+- Shield Wall: bloqueia 90% dos projéteis e 55% dos golpes de frente, dura o tempo que se quiser e desfaz-se quando o grupo recebe ordem de andar.
+- Ordens: Advance (Z: cada grupo vai ao inimigo mais perto e ataca; atiradores param ao alcance e disparam), Retreat (R: correm 12 m para trás e viram-se para o inimigo), Line e Column, Encircle (B), Split (X), Hold (H: postura defensiva, não se mexem até o inimigo chegar). Sem botão de rank. Clicar no chão move na formação atual; clicar num inimigo vai até ao alcance e ataca.
+- Sem ordens: corpo a corpo ataca inimigos a menos de 3 m (exceto em Hold); atiradores disparam sempre que há inimigo ao alcance e lutam corpo a corpo se ele chegar a menos de 3 m.
+- Movimento como água: cada homem acelera e trava suavemente, chega ao lugar devagar, é empurrado com suavidade por amigos demasiado perto e acompanha o passo dos do seu grupo.
+- Um só cursor (a seta simples), sempre igual.
+- IA atacante, normal: formação com corpo a corpo à frente (largura igual à frente do inimigo) e atiradores atrás; avança devagar e para a 6–15 m do inimigo (se houver espaço, mesmo fora do alcance dos atiradores dele); a primeira vaga (metade do meio, ou todos num exército pequeno) carrega enquanto os atiradores disparam; o resto entra ~10 s depois, se a primeira vaga sofrer muito, ou se for atacado. Agressiva: avança depressa, sem paragem, todos ao contacto, atiradores atrás e espalhados. A IA não sobe encostas íngremes (paredes do vale).
+- Cenário First Blood: primeira batalha pequena, para aprender a segurar a linha, usar atiradores e atacar pelo lado.
 - Advance [Z]: os grupos escolhidos (ou o exército todo, sem seleção, ou com o botão na barra de cima) avançam devagar e juntos, mantendo a linha, ao passo do grupo mais lento. Os atiradores disparam enquanto avançam. Cada grupo pára quando encontra o inimigo. Carregar outra vez manda parar. Ctrl+A seleciona todos os grupos.
 - Na preparação o jogador também pode selecionar e mover as tropas inimigas, da mesma maneira que as suas, a norte da linha vermelha. A IA começa a batalha a partir dessas posições. Serve para montar cenários de teste.
 - Os estandartes passaram a marcadores pequenos (homens e moral). O nome e o estado só aparecem com o grupo selecionado ou com o rato por cima, ou quando há problemas (a vacilar, flanqueado, em fuga).
