@@ -82,11 +82,11 @@ func _draw() -> void:
 	var tex := HudArt.icon(icon)
 	var ink := Color(1, 1, 1, 0.35 if faded else 1.0)
 	if tex != null:
-		var s := d * 0.66
+		var s := d * 0.5
 		draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, ink)
 	elif icon != "":
 		var col := HudArt.INK if not faded else Color(0.3, 0.22, 0.16, 0.5)
-		draw_set_transform(c, 0.0, Vector2.ONE * (r / 26.0))
+		draw_set_transform(c, 0.0, Vector2.ONE * (r / 36.0))
 		_draw_icon(icon, col)
 		draw_set_transform(Vector2.ZERO)
 	# Cooldown sweep.
