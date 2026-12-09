@@ -555,6 +555,11 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		g.morale -= _r("flanked_morale", 1.5) * dt
 	g.morale = maxf(g.morale, 0.0)
 	g.fight = fight_mult(g)
+	# A shield wall holds as long as the men stand; told to walk anywhere, they break it (zé, 0.1.23).
+	if g.shield_wall and phase == "battle" and (not g.waypoints.is_empty() or g.charging \
+			or g.order in ["move", "attack", "flank", "advance", "retreat"]):
+		g.shield_wall = false
+		events.append({"type": "ability", "group": g, "id": "shield_wall"})
 	var was_wavering := is_wavering(g)
 	if g.charging and (time > g.charge_until or g.order != "attack" or not _charge_left(g)):
 		g.charging = false
@@ -1378,7 +1383,16 @@ func _reach(g: BattleGroup) -> float:
 
 
 func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> void:
-	if s.pos.distance_squared_to(to) < 0.0025:
+	## Men move like particles of a fluid (0.1.23, zé): each has a velocity that eases toward where he
+	## wants to go (accel), slows as he comes into his place (arrive), is nudged away from friends
+	## closer than arm's length (a soft pressure, not a hard shove) and matches the pace of the men of
+	## his group round him (viscosity), so a group flows round obstacles and through gaps together.
+	if s.vel_step < _steps - 1:
+		s.vel = Vector2.ZERO
+	s.vel_step = _steps
+	if s.pos.distance_squared_to(to) < _r("arrive_snap", 0.1) ** 2:
+		# In his place: stand still (a crawl round the exact spot read as fidgeting).
+		s.vel = Vector2.ZERO
 		return
 	# Routing is the costly part: reuse the soldier's route unless the goal moved or it is stale.
 	if s.path.is_empty() or s.path_goal.distance_squared_to(to) > 0.64 or time >= s.path_time:
@@ -1394,21 +1408,31 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	var dist := d.length()
 	if dist < 0.05:
 		return
-	var step := minf(dist, speed * _terrain_speed(groups[s.gid], s.pos) * dt)
+	var top := speed * _terrain_speed(groups[s.gid], s.pos)
+	var step := minf(dist, top * dt)
 	var dir := _sidestep(s, d / dist)
 	if time < s.unstick_until:
 		dir = s.unstick_dir
 	var before := s.pos
-	var np := s.pos + dir * step
+	# Arrive: ease into the place (last waypoint) instead of stopping dead on it.
+	var want := minf(top, s.pos.distance_to(to) * _r("arrive_rate", 2.5)) if s.path.size() == 1 else top
+	var desired := dir * want + _flow(s)
+	s.vel = s.vel.move_toward(desired.limit_length(top * 1.15), _r("accel", 7.0) * dt)
+	var np := s.pos + s.vel * dt
 	if terrain.walkable(np) or not terrain.walkable(s.pos):
 		s.pos = np
 	else:
 		# Blocked by a cliff corner: slide along it (try turning up to 90 degrees either way).
+		var slid := false
 		for a in [0.5, -0.5, 1.0, -1.0, 1.57, -1.57]:
 			var tp: Vector2 = s.pos + dir.rotated(a) * step
 			if terrain.walkable(tp):
 				s.pos = tp
+				s.vel = dir.rotated(a) * step / dt
+				slid = true
 				break
+		if not slid:
+			s.vel = Vector2.ZERO
 	# Not getting anywhere for a while (wedged between men or against a rock): step aside briefly.
 	if dist > 1.0 and s.pos.distance_to(before) < step * 0.2:
 		s.stuck += dt
@@ -1418,11 +1442,49 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 			s.unstick_until = time + _r("unstick_time", 0.6)
 	else:
 		s.stuck = maxf(0.0, s.stuck - dt)
-	if dist > 0.3:
+	if dist > 0.3 and s.vel.length() > 0.5:
 		# A short step back into place is taken facing the enemy, not by turning round.
 		var gf := groups[s.gid].facing
-		if not (dir.dot(gf) < -0.2 and s.pos.distance_to(to) < 3.0):
-			s.facing = dir
+		var vd := s.vel.normalized()
+		if not (vd.dot(gf) < -0.2 and s.pos.distance_to(to) < 3.0):
+			s.facing = vd
+
+
+func _flow(s: BattleSoldier) -> Vector2:
+	## Pressure and viscosity of the crowd (see _move_soldier): away from friends closer than
+	## flow_radius (stronger the closer), and toward the mean velocity of the men of his own group
+	## within flow_align_radius.
+	var g := groups[s.gid]
+	var spacing := _r("spacing", 1.4)
+	if g.shield_wall:
+		spacing = float(_ability("shield_wall").get("spacing", 1.0))
+	var rad := minf(_r("flow_radius", 1.25), spacing * 0.9)
+	var align_r2 := _r("flow_align_radius", 2.2) ** 2
+	var push := Vector2.ZERO
+	var mean := Vector2.ZERO
+	var n := 0
+	var c := _cell_of(s.pos)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var cell: Variant = _grid.get(c + Vector2i(dx, dz))
+			if cell == null:
+				continue
+			for o: BattleSoldier in cell:
+				if o == s or o.team != s.team or not o.on_field():
+					continue
+				var to_me := s.pos - o.pos
+				var l2 := to_me.length_squared()
+				if l2 < rad * rad and l2 > 0.000001:
+					var l := sqrt(l2)
+					var k := 1.0 - l / rad
+					push += to_me / l * k * k
+				if o.gid == s.gid and l2 < align_r2 and o.vel_step >= _steps - 1:
+					mean += o.vel
+					n += 1
+	var out := push * _r("flow_pressure", 3.0)
+	if n > 0:
+		out += (mean / n - s.vel) * _r("flow_viscosity", 0.35)
+	return out
 
 
 func _build_grid() -> void:
@@ -1714,6 +1776,10 @@ func _push_apart(a: BattleSoldier, aid: int, others: Array, min_d: float) -> voi
 		var wa := _r("planted_push", 0.04) if a.planted and foes else 1.0
 		var wb := _r("planted_push", 0.04) if b.planted and foes else 1.0
 		var push := d / l * (min_d - l)
+		# Friends who only brush each other are eased apart by the crowd's pressure (_flow); a hard
+		# shove here every step made walking groups shake. Only a deep overlap is fixed at once.
+		if not foes and l > min_d * _r("friend_hard_gap", 0.7):
+			push *= _r("friend_push", 0.3)
 		var pa := push * (wa / (wa + wb))
 		var pb := push * (wb / (wa + wb))
 		if terrain.walkable(a.pos + pa):

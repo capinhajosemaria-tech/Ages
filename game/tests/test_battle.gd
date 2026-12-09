@@ -304,6 +304,9 @@ func test_one_death_does_not_break_a_group() -> void:
 func _charge_duel(defender_order: String) -> Array:
 	## Spear Warriors charge a standing group from the front. Returns [defender hp lost, attacker hp lost] after the first blows.
 	var sim := _duel_sim()
+	sim.rules["crit_chance"] = 0.0  # compare the brace alone, without lucky blows or blocks
+	sim.rules["melee_block"] = 0.0
+	sim.rules["shield_block_melee"] = 0.0
 	var d := _data()
 	var defender := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 24), 6)
 	defender.facing = Vector2(0, -1)
@@ -478,12 +481,25 @@ func test_shield_wall_blocks_the_front() -> void:
 	check(shield > 110 and shield < 210, "a shield blocks about 40%% of frontal stones (%d of 400)" % shield)
 	sim.use_ability(spear, "shield_wall")
 	var wall: int = blocked.call(foe.anchor)
-	check(wall > 250, "the wall blocks most (%d of 400)" % wall)
+	check(wall > 330, "the wall blocks almost every stone (%d of 400)" % wall)
 	check_eq(blocked.call(Vector2(0, 40)), 0, "nothing blocked from behind")
 	s0.hp = 1000.0
 	s0.pos = home
 	sim._apply_damage(Vector2(0, 40), foe, s0, 20.0, true)
 	check(1000.0 - s0.hp > 18.0 * 0.9, "a stone from behind hurts in full (%.1f)" % (1000.0 - s0.hp))
+
+
+func test_shield_wall_breaks_when_moving() -> void:
+	## zé 0.1.23: held as long as wanted, broken by an order to walk.
+	var sim := _duel_sim()
+	sim.phase = "battle"
+	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 24), 6)
+	sim.use_ability(g, "shield_wall")
+	sim.run(20)
+	check(g.shield_wall, "the wall holds while standing")
+	sim.order_move(g, Vector2(10, 24))
+	sim.run(0.2)
+	check(not g.shield_wall, "walking breaks the wall")
 
 
 func test_blows_kill_in_a_few_hits() -> void:

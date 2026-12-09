@@ -25,9 +25,9 @@
       "spacing": 1.0,
       "brace": 1.5,
       "morale": 0.7,
-      "text": "Shields locked: blocks most blows and missiles from the front, slow, braces against charges. Press again to break the wall.",
+      "text": "Shields locked: almost no missile gets through from the front, and most blows are blocked. Holds as long as the men stand; an order to move breaks it. Braces against charges.",
       "icon": "shield_wall",
-      "block_missile": 0.75,
+      "block_missile": 0.9,
       "block_melee": 0.55
     },
     {
