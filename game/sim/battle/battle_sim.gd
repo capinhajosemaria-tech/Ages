@@ -1281,10 +1281,12 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 			s.foe_ref = weakref(enemy)
 			s.claimed = true
 		if s.cooldown <= 0.0:
-			var dmg := float(g.unit.get("damage", 10)) * rng.randf_range(0.85, 1.15) * rank_damage(g)
-			if g.is_ranged():
-				dmg *= _r("ranged_melee_damage", 0.5)
-			s.cooldown = float(g.unit.get("attack_time", 1.2))
+			# Missile troops fight hand to hand with melee_damage (about half a warrior's blow: twice
+			# the blows to kill, zé 0.1.23) and at melee_attack_time.
+			var base := float(g.unit.get("melee_damage", float(g.unit.get("damage", 10)) * _r("ranged_melee_damage", 0.5))) \
+				if g.is_ranged() else float(g.unit.get("damage", 10))
+			var dmg := base * rng.randf_range(0.85, 1.15) * rank_damage(g)
+			s.cooldown = float(g.unit.get("melee_attack_time" if g.is_ranged() else "attack_time", g.unit.get("attack_time", 1.2)))
 			# A set line strikes harder at what comes at its front; a man wading a ford strikes badly.
 			if s.planted and side_of_attack(g, enemy.pos, s.pos) == 0:
 				dmg *= _r("planted_damage", 1.25)
@@ -1547,7 +1549,8 @@ func _shoot_target(s: BattleSoldier, g: BattleGroup) -> BattleSoldier:
 
 
 func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier, bonus := 0.0) -> void:
-	s.ammo -= 1
+	if not bool(rules.get("infinite_ammo", false)):  # zé 0.1.23: missile troops never run out
+		s.ammo -= 1
 	s.cooldown = float(g.unit.get("attack_time", 2)) / sqrt(g.fight)
 	if time < g.rapid_until:
 		s.cooldown *= float(_ability("rapid_fire").get("attack_time", 0.5))
@@ -1616,12 +1619,24 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 	var defensive := tg.stance == "defensive" and tg.can_fight()
 	if defensive:
 		mult *= _r("defensive_missile", 0.7) if missile else _r("defensive_melee", 0.85)
+	# Blocks and critical blows (0.1.23, zé): a blow either lands in full, is blocked or is a critical.
+	# Only a man facing the blow can block it: melee men parry some frontal blows, shields catch more
+	# (and catch missiles), a shield wall most. From the side or behind nothing is blocked.
+	var block := 0.0
 	if side == 0 and tg.can_fight():
 		if tg.shield_wall:
 			var wall := _ability("shield_wall")
-			mult *= float(wall.get("front_missile", 0.25)) if missile else float(wall.get("front_melee", 0.6))
+			block = float(wall.get("block_missile", 0.75)) if missile else float(wall.get("block_melee", 0.55))
 		elif tg.unit.get("shield", false):
-			mult *= _r("shield_front_missile", 0.6) if missile else _r("shield_front_melee", 0.9)
+			block = _r("shield_block_missile", 0.4) if missile else _r("shield_block_melee", 0.35)
+		elif not missile and not tg.is_ranged():
+			block = _r("melee_block", 0.2)
+	if block > 0.0 and rng.randf() < block:
+		tg.last_hit = time
+		events.append({"type": "block", "soldier": t, "side": side})
+		return
+	if rng.randf() < _r("crit_chance", 0.1):
+		mult *= _r("crit_missile", 3.0) if missile else _r("crit_melee", 2.6)
 	if terrain.height(from) - terrain.height(t.pos) > _r("height_bonus_m", 1.5):
 		mult *= _r("height_damage", 1.2)
 	if time < tg.fury_until:

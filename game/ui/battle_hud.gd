@@ -79,7 +79,7 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = _make_theme()
 	if DisplayServer.get_name() != "headless":
-		Input.set_custom_mouse_cursor(HudArt.tex("hud2/cursors/select"), Input.CURSOR_POINTING_HAND, Vector2(3, 2))
+		Input.set_custom_mouse_cursor(HudArt.tex("hud2/cursors/arrow"), Input.CURSOR_POINTING_HAND, Vector2(3, 2))
 	add_child(_root)
 	var root := _root
 	_banner_layer = Control.new()
@@ -338,8 +338,9 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if DisplayServer.get_name() != "headless":
-		Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
-		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
+		var t := HudArt.tex("hud2/cursors/arrow")
+		Input.set_custom_mouse_cursor(t, Input.CURSOR_ARROW, Vector2(3, 2))
+		Input.set_custom_mouse_cursor(t, Input.CURSOR_POINTING_HAND, Vector2(3, 2))
 	HudArt.clear()
 
 
@@ -527,7 +528,7 @@ func _fill_stats(sim: BattleSim) -> void:
 		rows.append([g.display_name(), "Yours" if g.team == BattleSim.PLAYER else "Enemy", u.get("hp", 0),
 			u.get("damage", 0), u.get("attack_time", 0), u.get("range", 0),
 			"%.1f" % (float(u.get("speed", 3)) * float(sim.rules.get("walk_mult", 0.6))), u.get("morale", 0),
-			u.get("ammo", "-")])
+			("∞" if sim.rules.get("infinite_ammo", false) else u.get("ammo", "-")) if u.has("ammo") else "-"])
 	for r in rows.size():
 		for cell in rows[r]:
 			var l := Label.new()

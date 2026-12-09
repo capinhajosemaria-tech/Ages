@@ -1,13 +1,13 @@
 {
-  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest. abilities: ids from data/common/abilities.json, the lowest rank that has them and the key; shield: frontal cover (battle_rules shield_*).",
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest. abilities: ids from data/common/abilities.json, the lowest rank that has them and the key; shield: frontal cover (battle_rules shield_*). 0.1.23 (zé): spears kill in 3-4 blows, hunters in 2-3 hits, slingers in ~4; melee_damage = blow of a missile troop hand to hand (twice the blows).",
   "units": [
     {
       "id": "spear_warrior",
       "name": "Spear Warriors",
       "role": "infantry",
       "hp": 100,
-      "damage": 12,
-      "attack_time": 1.2,
+      "damage": 33,
+      "attack_time": 1.6,
       "range": 1.8,
       "speed": 3.0,
       "morale": 60,
@@ -43,8 +43,8 @@
       "name": "Slingers",
       "role": "ranged",
       "hp": 70,
-      "damage": 8,
-      "attack_time": 2.0,
+      "damage": 28,
+      "attack_time": 1.7,
       "range": 20,
       "speed": 3.2,
       "morale": 45,
@@ -69,14 +69,16 @@
           "rank": "veteran",
           "key": "V"
         }
-      ]
+      ],
+      "melee_damage": 16,
+      "melee_attack_time": 1.6
     },
     {
       "id": "hunter",
       "name": "Hunters",
       "role": "ranged",
       "hp": 75,
-      "damage": 10,
+      "damage": 46,
       "attack_time": 2.4,
       "range": 20,
       "speed": 3.4,
@@ -106,7 +108,9 @@
           "rank": "veteran",
           "key": "V"
         }
-      ]
+      ],
+      "melee_damage": 16,
+      "melee_attack_time": 1.6
     }
   ]
 }

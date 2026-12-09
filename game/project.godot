@@ -5,13 +5,15 @@ config_version=5
 [application]
 
 config/name="Strata"
-config/version="Alpha 0.1.22"
+config/version="Alpha 0.1.23"
 config/description="A city builder with small tactical 3D battles, through seven ages."
 run/main_scene="res://battle/battle.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://assets/ui/strata_icon.png"
 
 [display]
+mouse_cursor/custom_image="res://assets/ui/hud2/cursors/arrow.png"
+mouse_cursor/custom_image_hotspot=Vector2(3, 2)
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080

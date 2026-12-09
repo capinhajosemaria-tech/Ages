@@ -178,6 +178,7 @@ func test_slingers_use_ammo() -> void:
 	var target := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 16), 6)
 	target.morale = 10000.0
 	sim.order_hold(target)
+	sim.rules["infinite_ammo"] = false
 	var start := s.ammo_left()
 	sim.run(10)
 	check(s.ammo_left() < start, "slingers shot")
@@ -186,8 +187,10 @@ func test_slingers_use_ammo() -> void:
 		if x.hp < x.max_hp:
 			hurt = true
 	check(hurt, "stones hit")
+	for x in target.soldiers:
+		x.hp = 100000.0  # blows kill fast since 0.1.23: keep a target standing
 	sim.run(120)
-	check_eq(s.ammo_left(), 0, "ammo runs out")
+	check_eq(s.ammo_left(), 0, "ammo runs out when ammo is limited")
 
 
 func test_retreat_saves_the_group() -> void:
@@ -351,6 +354,7 @@ func test_move_goes_to_the_point_and_ranged_do_not_stop() -> void:
 	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(10, 5), 6)
 	sim.order_hold(foe)
 	sim.order_move(sl, Vector2(0, 12))
+	sim.rules["infinite_ammo"] = false  # to count the shots
 	var start := sl.ammo_left()
 	sim.run(6)
 	check_eq(sl.ammo_left(), start, "slingers do not shoot while walking")
@@ -450,22 +454,52 @@ func test_abilities_by_rank_and_cooldown() -> void:
 
 
 func test_shield_wall_blocks_the_front() -> void:
+	## 0.1.23: a shield blocks some frontal missiles outright, a shield wall most, nothing from behind;
+	## a stone that gets through hurts in full.
 	var sim := _duel_sim()
 	var d := _data()
 	var spear := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 24), 6)
 	spear.facing = Vector2(0, -1)
+	spear.morale = 100000.0
 	var foe := sim.add_group(BattleSim.ENEMY, d.units["slinger"], Vector2(0, 10), 6)
+	sim.rules["crit_chance"] = 0.0
 	var s0 := spear.soldiers[0]
-	sim._apply_damage(foe.anchor, foe, s0, 20.0, true)
-	var shield_only := s0.max_hp - s0.hp
-	check(shield_only < 20.0, "a shield takes some of a frontal stone (%.1f)" % shield_only)
+	var home := s0.pos
+	var blocked := func(from: Vector2) -> int:
+		var n := 0
+		for i in 400:
+			s0.pos = home  # knockback pushes him back each hit
+			s0.hp = 1000.0
+			sim._apply_damage(from, foe, s0, 20.0, true)
+			if s0.hp == 1000.0:
+				n += 1
+		return n
+	var shield: int = blocked.call(foe.anchor)
+	check(shield > 110 and shield < 210, "a shield blocks about 40%% of frontal stones (%d of 400)" % shield)
 	sim.use_ability(spear, "shield_wall")
-	var s1 := spear.soldiers[1]
-	sim._apply_damage(foe.anchor, foe, s1, 20.0, true)
-	check(s1.max_hp - s1.hp < shield_only, "the wall blocks more")
-	var s2 := spear.soldiers[2]
-	sim._apply_damage(Vector2(0, 40), foe, s2, 20.0, true)
-	check(s2.max_hp - s2.hp > shield_only, "not from behind")
+	var wall: int = blocked.call(foe.anchor)
+	check(wall > 250, "the wall blocks most (%d of 400)" % wall)
+	check_eq(blocked.call(Vector2(0, 40)), 0, "nothing blocked from behind")
+	s0.hp = 1000.0
+	s0.pos = home
+	sim._apply_damage(Vector2(0, 40), foe, s0, 20.0, true)
+	check(1000.0 - s0.hp > 18.0 * 0.9, "a stone from behind hurts in full (%.1f)" % (1000.0 - s0.hp))
+
+
+func test_blows_kill_in_a_few_hits() -> void:
+	## zé 0.1.23: warriors kill in 3-4 blows, hunters in 2-3 hits, missile troops need about twice the
+	## blows hand to hand.
+	var d := _data()
+	var hp := float(d.units["spear_warrior"]["hp"])
+	var armor := float(d.units["spear_warrior"].get("armor", 0))
+	var blows := func(dmg: float) -> float:
+		return hp / maxf(1.0, dmg - armor)
+	var spear: float = blows.call(float(d.units["spear_warrior"]["damage"]))
+	check(spear >= 2.8 and spear <= 4.0, "spear kills a spear in 3-4 blows (%.1f)" % spear)
+	var hunter: float = blows.call(float(d.units["hunter"]["damage"]))  # (the Bronze hunter shares the id)
+	check(hunter >= 2.0 and hunter <= 3.0, "hunter kills in 2-3 hits (%.1f)" % hunter)
+	var melee: float = blows.call(float(d.units["slinger"]["melee_damage"]))
+	check(melee >= spear * 1.7, "a slinger hand to hand needs about twice the blows (%.1f)" % melee)
 
 
 func test_groups_cross_without_shaking() -> void:

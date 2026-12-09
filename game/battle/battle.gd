@@ -1259,27 +1259,15 @@ func _draw_rings() -> void:
 
 
 func _update_cursor() -> void:
-	## Painted cursors (kit 2): pen while drawing a line, sword over an enemy (or with an ability or
-	## a flank armed), boot over open ground with troops picked, ringed arrow over your own troops.
-	var want := "arrow"
-	var picked := not selected_soldiers.is_empty()
-	var over: BattleGroup = _group_at(_mouse_ground) if _mouse_ground != null else null
-	if _draw_mode != "":
-		want = "draw"
-	elif _armed_key != "":
-		want = "attack"
-	elif over != null and over.team == BattleSim.ENEMY and picked and sim.phase != "deploy":
-		want = "attack"
-	elif over != null and (over.team == BattleSim.PLAYER or sim.phase == "deploy"):
-		want = "select"
-	elif picked and _mouse_ground != null:
-		want = "move"
-	if want == _cursor:
+	## One painted cursor, the plain arrow from kit 2, that never changes (zé, 0.1.23: the switching
+	## cursors and the blue ring were distracting).
+	if _cursor == "arrow":
 		return
-	_cursor = want
-	var t := HudArt.tex("hud2/cursors/" + want)
+	_cursor = "arrow"
+	var t := HudArt.tex("hud2/cursors/arrow")
 	if t != null and DisplayServer.get_name() != "headless":
-		Input.set_custom_mouse_cursor(t, Input.CURSOR_ARROW, CURSOR_HOT.get(want, Vector2.ZERO))
+		Input.set_custom_mouse_cursor(t, Input.CURSOR_ARROW, CURSOR_HOT["arrow"])
+		Input.set_custom_mouse_cursor(t, Input.CURSOR_POINTING_HAND, CURSOR_HOT["arrow"])
 
 
 const ARROW_STEP := 1.6

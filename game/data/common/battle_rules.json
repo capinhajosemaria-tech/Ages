@@ -53,8 +53,6 @@
   "defensive_melee": 1.0,
   "defensive_morale": 0.75,
   "defensive_brace": 1.5,
-  "shield_front_missile": 0.6,
-  "shield_front_melee": 0.9,
   "ranks": {
     "recruit": {
       "name": "Recruit",
@@ -170,5 +168,13 @@
   "group_gap": 1.2,
   "apart_speed": 0.8,
   "route_clearance": 1.0,
-  "guard_receive": 1
+  "guard_receive": 1,
+  "melee_block": 0.2,
+  "shield_block_melee": 0.35,
+  "shield_block_missile": 0.4,
+  "crit_chance": 0.1,
+  "crit_melee": 2.6,
+  "crit_missile": 3.0,
+  "_note_r23": "Alpha 0.1.23 (2026-12-09, zé): blows kill. Melee warriors kill in 3-4 blows, hunters in 2-3 hits, slingers in about 4; missile troops in melee need about twice the blows (units.json melee_damage). Each blow facing its target can be blocked: melee_block for melee men without shields, shield_block_* with a shield (missiles too), the shield wall's block_* (abilities.json); blows from the side or behind are never blocked. Any blow that lands can be a critical (crit_chance) for crit_melee / crit_missile times the damage: most of a man's life, a hunter's arrow kills. Swings were slowed so a battle still lasts 2-3 minutes. infinite_ammo: missile troops never run out (zé).",
+  "infinite_ammo": true
 }
