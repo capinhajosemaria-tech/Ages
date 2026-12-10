@@ -22,6 +22,12 @@ var abilities: Dictionary = {}
 ## Game minutes per in-game year at 1x speed.
 var minutes_per_year: float = 5.0
 
+## zé's own numbers from the Unit stats screen (0.1.26 test mode): {"units": {id: {key: value}},
+## "abilities": {id: {key: value}}, "rules": {key: value}}. Only the game applies them
+## (use_user_stats); tests and tools read the data as it is.
+const USER_STATS := "user://stats.json"
+static var use_user_stats := false
+
 
 static func load_all() -> GameData:
 	var d := GameData.new()
@@ -44,7 +50,30 @@ static func load_all() -> GameData:
 		d.abilities[a["id"]] = a
 	for m: Dictionary in _read_json(DATA_DIR + "/common/missions.json").get("missions", []):
 		d.missions[m["era"]] = m
+	if use_user_stats:
+		d.apply_stats(user_stats())
 	return d
+
+
+static func user_stats() -> Dictionary:
+	if not FileAccess.file_exists(USER_STATS):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(USER_STATS))
+	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+
+
+func apply_stats(stats: Dictionary) -> void:
+	## Puts zé's numbers over the data's: units in every age's roster, and abilities.
+	var u: Dictionary = stats.get("units", {})
+	for id: String in u:
+		for era: String in rosters:
+			for rec: Dictionary in rosters[era]:
+				if rec["id"] == id:
+					rec.merge(u[id], true)
+	var a: Dictionary = stats.get("abilities", {})
+	for id: String in a:
+		if abilities.has(id):
+			(abilities[id] as Dictionary).merge(a[id], true)
 
 
 func era_index(era_id: String) -> int:

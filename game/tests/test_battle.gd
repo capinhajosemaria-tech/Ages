@@ -1202,3 +1202,63 @@ func test_winding_river_and_out_of_reach_rims() -> void:
 	check(sim.terrain.walkable(rim) and not sim.terrain.reachable(g.anchor, rim), "the rim is ground nobody can walk to")
 	sim.order_move(g, rim)
 	check(g.anchor.distance_to(rim) > 10.0, "a group sent to the rim while deploying is not put there")
+
+
+func test_shield_wall_fights_in_place() -> void:
+	## 0.1.26 fix (zé: charges against a shield wall): an enemy reaching a shield wall no longer
+	## sends it to attack, which broke the wall on the first contact.
+	var sim := _duel_sim()
+	sim.phase = "battle"
+	var d := _data()
+	var wall := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 20), 8)
+	sim.use_ability(wall, "shield_wall")
+	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 8), 8)
+	sim.order_attack(foe, wall)
+	sim.run(12)
+	check(wall.last_contact > 0.0, "the groups met")
+	check(wall.shield_wall, "the wall still stands after the enemy reached it (order %s)" % wall.order)
+
+
+func test_melee_breaks_up_then_reforms() -> void:
+	## 0.1.26 (zé, Bad North): after contact a melee group fights loose, man against man, and goes
+	## back to its places once no foe is near. Hold keeps the line.
+	var sim := _duel_sim()
+	sim.phase = "battle"
+	var d := _data()
+	var g := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(0, 20), 6)
+	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 10), 6)
+	sim.order_attack(g, foe)
+	var loose := false
+	for i in 300:
+		sim.step(sim.tick)
+		loose = loose or sim.is_brawling(g)
+	check(loose, "the group fights loose after contact")
+	sim.order_defend(g)
+	check(not sim.is_brawling(g), "Hold calls the men back to the line")
+	var held := sim.add_group(BattleSim.PLAYER, d.units["spear_warrior"], Vector2(20, 20), 6)
+	sim.use_ability(held, "shield_wall")
+	held.last_contact = sim.time
+	check(not sim.is_brawling(held), "a shield wall never fights loose")
+
+
+func test_ai_does_not_flee_at_the_start() -> void:
+	## 0.1.26 fix (zé): a much bigger enemy army made the AI leave the field as the battle began.
+	var sim := _duel_sim()
+	sim.phase = "battle"
+	var d := _data()
+	for i in 4:
+		sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(-15 + i * 10, 30), 10)
+	sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, -20), 6)
+	var ai := BattleAI.new(BattleSim.ENEMY)
+	ai.think(sim)
+	check(not ai.fleeing, "6 men against 40 still fight")
+	for g in sim.groups_of(BattleSim.ENEMY):
+		check(g.order != "retreat", "no group runs off")
+
+
+func test_difficulty_weakens_the_enemy() -> void:
+	var setup := _empty_setup()
+	setup["difficulty"] = "easier"
+	var sim := BattleSim.create(_data(), setup)
+	check(absf(sim.team_strength[BattleSim.ENEMY] - 0.8) < 0.001, "AI a bit weaker: 80%% (%.2f)" % sim.team_strength[BattleSim.ENEMY])
+	check_eq(sim.team_strength[BattleSim.PLAYER], 1.0, "your army as its stats say")

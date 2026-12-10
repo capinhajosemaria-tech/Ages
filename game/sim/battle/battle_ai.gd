@@ -76,7 +76,15 @@ func think(sim: BattleSim) -> void:
 			mine.erase(g)
 	if mine.is_empty():
 		return
-	if fleeing or my_n < float(sim.rules.get("ai_flee_ratio", 0.35)) * foe_n:
+	# The whole army leaves only once it has been badly beaten, not because the other army is bigger
+	# from the start (0.1.24 bug, zé: with 3 spear + 6 slinger groups against 3 spear groups the AI
+	# ran as the battle began).
+	var my_start := 0
+	for g in sim.groups:
+		if g.team == team:
+			my_start += g.start_size
+	var beaten := my_n <= (1.0 - float(sim.rules.get("ai_flee_after_losses", 0.5))) * my_start
+	if fleeing or (beaten and my_n < float(sim.rules.get("ai_flee_ratio", 0.35)) * foe_n):
 		fleeing = true
 		for g in mine:
 			if g.order != "retreat":

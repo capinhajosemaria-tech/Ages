@@ -40,11 +40,17 @@ var _engaged: Dictionary = {}
 ## Last step's count, read while groups are updated (how many foes are striking each man).
 var _engaged_last: Dictionary = {}
 var _crowd_r2 := 1.21
+## How hard each side hits, 1 = as the data says. Difficulty (0.1.26, zé: the AI's troops a little
+## weaker than yours): the enemy's blows and shots are scaled by battle_rules ai_strength_<level>.
+var team_strength: Array[float] = [1.0, 1.0]
 var _steps := 0
 
 
 static func load_rules() -> Dictionary:
-	return GameData.read_json(GameData.DATA_DIR + "/common/battle_rules.json")
+	var r := GameData.read_json(GameData.DATA_DIR + "/common/battle_rules.json")
+	if GameData.use_user_stats:
+		r.merge(GameData.user_stats().get("rules", {}), true)
+	return r
 
 
 static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary = {}) -> BattleSim:
@@ -91,6 +97,8 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 	sim.ai.style = String(setup.get("ai_style", "balanced"))
 	sim.midline = float(setup.get("midline", 0))
 	sim.rim_deploy = bool(setup.get("rim_deploy", true))
+	var level := String(setup.get("difficulty", "even"))
+	sim.team_strength[ENEMY] = float(sim.rules.get("ai_strength_" + level, 1.0))
 	if setup.has("deploy_line"):
 		sim.phase = "deploy"
 		sim.deploy_line = float(setup["deploy_line"])
@@ -606,7 +614,9 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		"guard":
 			# With no orders (zé 0.1.23): melee men go for an enemy that comes within guard_contact m of
 			# them; missile troops shoot whatever is in range (and fight hand to hand what reaches them).
-			if not g.is_ranged() and (_steps + g.id) % 6 == 0:  # (a fifth of a second is soon enough)
+			# A shield wall stands and fights where it is: going for the foe broke the wall on the first
+			# contact (0.1.24 bug, zé: charges against a shield wall).
+			if not g.is_ranged() and not g.shield_wall and (_steps + g.id) % 6 == 0:  # (a fifth of a second is soon enough)
 				var foe := _foe_within(g, _r("guard_contact", 3.0))
 				if foe != null:
 					order_attack(g, foe)
@@ -1356,17 +1366,29 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		_move_soldier(s, slot, follow, dt)
 		return
 	var enemy := threat
+	var brawl := is_brawling(g)
 	var kept := s.foe() if s.claimed else null
+	# Men in place (Hold, Shield Wall) let go of a foe that drew them off their place: Hold calls
+	# them back at once, even in the middle of a fight (zé 0.1.26).
+	if kept != null and not brawl and kept.pos.distance_to(slot) > _r("fight_leash", 3.0) + _reach(g) + 1.0 \
+			and (g.stance == "defensive" or g.shield_wall):
+		kept = null
 	if kept != null:
 		enemy = kept
 	elif enemy == null:
 		var radius := _r("engage_radius", 8) if g.order in ["attack", "encircle"] else _r("hold_leash", 3) + float(g.unit.get("range", 2)) + 1.0
+		if brawl:
+			radius = maxf(radius, _r("brawl_radius", 8.0))
 		enemy = _nearest_enemy(s, radius)
 	if kept == null and enemy != null and g.order == "hold" and enemy.pos.distance_to(slot) > _r("hold_leash", 3) + _reach(g) + 0.5:
 		enemy = null
 	# Men keep their place in the line: they fight what comes within a few steps of their slot, and
 	# rear ranks wait in their rank instead of heaping up behind the front (zé, 2026-12-09).
 	var leash := _r("fight_leash", 3.0) + _reach(g)
+	if brawl:
+		# Bad North melee (zé 0.1.26): once the groups clash the line breaks up, each man goes for
+		# the nearest free foe; with no foe near he walks back to his place (the group re-forms).
+		leash = _r("brawl_leash", 10.0)
 	if kept == null and enemy != null and not g.charging and enemy.pos.distance_to(slot) > leash:
 		enemy = null
 	if enemy == null:
@@ -1376,7 +1398,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	if kept == null and _engaged.get(enemy.get_instance_id(), 0) >= _attack_cap(enemy, s.pos):
 		# Attacking: look further for a man nobody is fighting yet, so the men spread round the
 		# enemy's sides and back instead of queueing at its front.
-		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard", "encircle"] else maxf(_reach(g) + 2.5, 3.0)
+		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard", "encircle"] or brawl else maxf(_reach(g) + 2.5, 3.0)
 		var free := _free_enemy(s, look)
 		if free != null and free.pos.distance_to(slot) > leash + _r("wrap_leash", 2.0):
 			free = null
@@ -1443,6 +1465,14 @@ func _claim_foes() -> void:
 				continue
 			_engaged[fid] = int(_engaged.get(fid, 0)) + 1
 			s.claimed = true
+
+
+func is_brawling(g: BattleGroup) -> bool:
+	## A melee group that met the enemy in the last brawl_memory s fights loose, man against man
+	## (zé 0.1.26, Bad North). Shield Wall, Hold and missile troops keep their places.
+	return _r("brawl", 0.0) > 0.5 and not g.is_ranged() and not g.shield_wall and g.stance != "defensive" \
+		and g.order in ["guard", "attack", "advance", "encircle"] \
+		and g.last_contact >= 0.0 and time - g.last_contact < _r("brawl_memory", 4.0)
 
 
 func is_braced(target: BattleGroup, from: Vector2) -> bool:
@@ -1838,7 +1868,8 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 	mult *= 1.0 + (1.0 - tg.fight) * _r("weak_taken", 0.5)
 	# How well the striker's group fights scales what gets through the armour (after it, so a weak
 	# group still hurts: before, armour ate almost all of a shaken group's blows).
-	var dmg := maxf(1.0, base - float(tg.unit.get("armor", 0))) * mult * attacker.fight
+	var dmg := maxf(1.0, base - float(tg.unit.get("armor", 0))) * mult * attacker.fight \
+		* (team_strength[attacker.team] if attacker.team < team_strength.size() else 1.0)
 	t.hp -= dmg
 	if not missile:
 		tg.hit_from[side] = time

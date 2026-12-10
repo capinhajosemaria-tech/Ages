@@ -7,6 +7,7 @@ extends PanelContainer
 signal fight(armies: Array, map_file: String, options: Dictionary)
 signal closed
 signal main_menu
+signal stats_pressed
 
 const RANKS := ["recruit", "veteran", "elite"]
 const USER_DIR := "user://battles"
@@ -67,6 +68,17 @@ const STYLES := [["balanced", "Balanced", "Marches up in formation, halts near y
 	["flanking", "Flanking", "Sends half its melee troops round the sides or to the far fords."]]
 var attacker := "enemy"
 var style := "balanced"
+## Test mode (0.1.26, zé): who commands each army, and how hard the enemy hits.
+const CONTROLS := [["player", "You vs AI", "You command the blue army, the AI the red one."],
+	["both", "You command both", "Pick and order the groups of either army (click a group of the other army to attack it)."],
+	["watch", "AI vs AI (watch)", "The AI commands both armies; you watch. Press Start battle after deploying."]]
+const DIFFICULTIES := [["even", "Even", "Both armies fight as their stats say."],
+	["easier", "AI a bit weaker", "The red army's blows and shots are 20% weaker (battle_rules ai_strength_easier)."],
+	["easy", "AI weaker", "The red army's blows and shots are 35% weaker (battle_rules ai_strength_easy)."]]
+var control := "player"
+var difficulty := "easier"
+var _control_buttons: Dictionary = {}
+var _difficulty_buttons: Dictionary = {}
 var _attacker_buttons: Dictionary = {}
 var _style_buttons: Dictionary = {}
 var _layout_pick: Array[OptionButton] = []
@@ -203,6 +215,15 @@ func build(roster: Array, map_list: Array = []) -> void:
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tip)
 	box = outer
+	# One row, so the tall sandbox table still fits a 900 px screen.
+	var test_row := HBoxContainer.new()
+	test_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	test_row.add_theme_constant_override("separation", 24)
+	box.add_child(test_row)
+	test_row.add_child(_choice_row("Control", CONTROLS, _control_buttons, func(id: String) -> void: set_control(id)))
+	test_row.add_child(_choice_row("Difficulty", DIFFICULTIES, _difficulty_buttons, func(id: String) -> void: set_difficulty(id)))
+	set_control("player")
+	set_difficulty("easier")
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
@@ -213,6 +234,13 @@ func build(roster: Array, map_list: Array = []) -> void:
 	menu.custom_minimum_size = Vector2(140, 42)
 	menu.pressed.connect(func() -> void: main_menu.emit())
 	buttons.add_child(menu)
+	var stats := Button.new()
+	stats.text = "Unit stats"
+	stats.tooltip_text = "Change the numbers of every troop, ability and combat rule"
+	stats.focus_mode = Control.FOCUS_NONE
+	stats.custom_minimum_size = Vector2(140, 42)
+	stats.pressed.connect(func() -> void: stats_pressed.emit())
+	buttons.add_child(stats)
 	var cancel := Button.new()
 	cancel.text = "Back"
 	cancel.focus_mode = Control.FOCUS_NONE
@@ -242,7 +270,7 @@ func _go() -> void:
 	if sc.is_empty():
 		return
 	var opts := {"attacker": String(sc.get("attacker", "enemy")), "ai_style": String(sc.get("ai_style", "balanced")),
-		"teams": sc["teams"], "scenario": String(sc.get("name", ""))}
+		"teams": sc["teams"], "scenario": String(sc.get("name", "")), "control": control, "difficulty": difficulty}
 	if sc.has("deploy_line"):
 		opts["deploy_line"] = sc["deploy_line"]
 	fight.emit([], _scenario_map_file(sc), opts)
@@ -482,7 +510,7 @@ func options() -> Dictionary:
 	var layouts: Array = []
 	for p in _layout_pick:
 		layouts.append(BattleSetup.LAYOUTS[p.selected])
-	return {"attacker": attacker, "ai_style": style, "layouts": layouts}
+	return {"attacker": attacker, "ai_style": style, "layouts": layouts, "control": control, "difficulty": difficulty}
 
 
 func _swap_roles(id: String) -> void:
@@ -501,6 +529,18 @@ func set_attacker(id: String) -> void:
 		(_attacker_buttons[k] as Button).set_pressed_no_signal(k == id)
 
 
+func set_control(id: String) -> void:
+	control = id
+	for k: String in _control_buttons:
+		(_control_buttons[k] as Button).set_pressed_no_signal(k == id)
+
+
+func set_difficulty(id: String) -> void:
+	difficulty = id
+	for k: String in _difficulty_buttons:
+		(_difficulty_buttons[k] as Button).set_pressed_no_signal(k == id)
+
+
 func set_style(id: String) -> void:
 	style = id
 	for k: String in _style_buttons:
@@ -513,7 +553,7 @@ func _choice_row(title: String, items: Array, store: Dictionary, on_pick: Callab
 	row.add_theme_constant_override("separation", 6)
 	var l := Label.new()
 	l.text = title
-	l.custom_minimum_size.x = 130
+	l.custom_minimum_size.x = 130 if title.length() > 9 else 70
 	l.add_theme_font_size_override("font_size", 13)
 	l.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	row.add_child(l)
@@ -540,7 +580,7 @@ func _side(team: int) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	var head := Label.new()
-	head.text = "Your army" if team == 0 else "Enemy army (AI)"
+	head.text = "Blue army" if team == 0 else "Red army"
 	head.add_theme_font_size_override("font_size", 18)
 	head.add_theme_color_override("font_color", Color(0.1, 0.22, 0.55) if team == 0 else Color(0.6, 0.12, 0.06))
 	col.add_child(head)

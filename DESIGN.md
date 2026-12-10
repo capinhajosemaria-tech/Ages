@@ -277,6 +277,19 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Na preparação o jogador também pode selecionar e mover as tropas inimigas, da mesma maneira que as suas, a norte da linha vermelha. A IA começa a batalha a partir dessas posições. Serve para montar cenários de teste.
 - Os estandartes passaram a marcadores pequenos (homens e moral). O nome e o estado só aparecem com o grupo selecionado ou com o rato por cima, ou quando há problemas (a vacilar, flanqueado, em fuga).
 
+**Modo de teste e combate divertido (zé, 2026-12-09/10, Alpha 0.1.26)**
+
+- O combate tem de ser sobretudo divertido: difícil, mas ganha-se sem micro perfeita. Um bom plano dá vantagem clara, não vitória certa; o caos do momento decide.
+- Modo de teste: no ecrã de batalha escolhe-se quem comanda cada exército (You vs AI; You command both; AI vs AI, só a ver). O zé afina os números no ecrã Unit stats (tropas, habilidades e regras de combate), que ficam no PC dele e valem a partir da batalha seguinte. Export grava um ficheiro; os números que ele aprovar passam a ser os do jogo. O Claude não muda stats sem ele.
+- Dificuldade: Even, AI a bit weaker (golpes e tiros do exército vermelho a 80%) ou AI weaker (65%). Às vezes a IA terá mais homens (por cenário).
+- Corpo a corpo estilo Bad North: quando os grupos chocam a formação desfaz-se e cada homem vai ao inimigo livre mais perto (até ~8 m, sem se afastar mais de ~10 m do lugar); sem inimigos perto volta ao lugar e o grupo refaz a formação. Hold chama-os logo à formação. Shield Wall, Hold e atiradores mantêm a linha.
+- Uma Shield Wall não sai da formação para atacar quem chega: luta no lugar (corrige a 0.1.24, em que se desfazia ao primeiro contacto).
+- A IA só abandona o campo depois de perder metade dos homens, nunca no início por o outro exército ser maior.
+- Câmara lenta automática (como no Bad North) enquanto se escolhe um grupo ou se aponta uma habilidade; volta ao normal quando se dá a ordem. Ao apontar uma habilidade, os grupos inimigos ao alcance ficam com um anel dourado; o Volley mostra a área onde cai.
+- Setas de ordens no chão mais largas, mais saturadas, translúcidas e a pulsar; flechas e pedras em voo maiores, claras e com rasto.
+- Bonecos provisórios para testar: proporções humanas, o corpo todo na cor do exército com um tom por tropa, cada um com a sua arma. Arte e animações finais depois de o combate estar fechado.
+- Esc volta atrás um passo de cada vez (ordem armada, seleção) e por fim abre o menu de batalhas; a batalha espera enquanto está aberto.
+
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.

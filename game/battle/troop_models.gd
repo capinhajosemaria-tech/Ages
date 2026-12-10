@@ -81,25 +81,24 @@ static func build(unit: Dictionary, team_col: Color) -> Dictionary:
 	var pivot := Node3D.new()
 	var parts: Array = []
 	var lift := 0.0
-	var tunic := team_col
-	match id:
-		"spear_warrior", "axeman":
-			tunic = HIDE
+	# Test figures (0.1.26, zé): the whole man in his army's colour, a different shade per troop, and
+	# each troop's own weapon. Final art and animations come once the combat is settled.
+	var shade := shade_of(id, team_col)
+	var tunic := shade
+	var dark := shade.darkened(0.3)
+	var light := shade.lightened(0.35)
 	if String(unit.get("role", "")) == "cavalry":
 		lift = 0.55
 		_chariot(pivot, parts, team_col)
 	# Legs, body, head.
 	for side in [-1.0, 1.0]:
-		_part(pivot, _box(Vector3(0.13, 0.5, 0.15)), FUR if id in ["spear_warrior", "axeman", "hunter"] else LINEN.darkened(0.3),
-			Vector3(0.11 * side, 0.25 + lift, 0), Vector3.ZERO, parts)
+		_part(pivot, _box(Vector3(0.13, 0.5, 0.15)), dark, Vector3(0.11 * side, 0.25 + lift, 0), Vector3.ZERO, parts)
+		# Arms: from the shoulder, reaching forward to the weapon and the shield.
+		_part(pivot, _cyl(0.055, 0.05, 0.5, 6), shade.darkened(0.12), Vector3(0.25 * side, 1.0 + lift, -0.14),
+			Vector3(-0.75, 0, -0.18 * side), parts)
 	var body := _part(pivot, _cyl(0.2, 0.27, 0.72), tunic, Vector3(0, 0.82 + lift, 0), Vector3.ZERO, parts)
-	if id == "axeman":
-		# Bare chest above a fur kilt.
-		body.material_override = mat(SKIN)
-		_part(pivot, _cyl(0.29, 0.32, 0.3), team_col, Vector3(0, 0.6 + lift, 0), Vector3.ZERO, parts)
-	# Team colour always shows: a belt, or a cloak for hunters.
-	_part(pivot, _cyl(0.235, 0.235, 0.09), team_col, Vector3(0, 0.67 + lift, 0), Vector3.ZERO, parts)
-	var head := _part(pivot, _ball(0.16), SKIN, Vector3(0, 1.36 + lift, 0), Vector3.ZERO, parts)
+	_part(pivot, _cyl(0.235, 0.235, 0.09), dark, Vector3(0, 0.67 + lift, 0), Vector3.ZERO, parts)  # belt
+	var head := _part(pivot, _ball(0.16), light, Vector3(0, 1.36 + lift, 0), Vector3.ZERO, parts)
 	var arm_y := 1.0 + lift
 	var weapon := Node3D.new()
 	pivot.add_child(weapon)
@@ -108,32 +107,31 @@ static func build(unit: Dictionary, team_col: Color) -> Dictionary:
 	var shield_wall := Vector3(-0.05, 0.86 + lift, -0.38)
 	match id:
 		"spear_warrior":
-			_part(pivot, _ball(0.18, 0.2), FUR, Vector3(0, 1.45 + lift, 0), Vector3.ZERO, parts)  # fur cap
-			_part(pivot, _cyl(0.17, 0.27, 0.16), team_col, Vector3(0, 1.12 + lift, 0), Vector3.ZERO, parts)  # team mantle
+			_part(pivot, _ball(0.18, 0.2), dark, Vector3(0, 1.45 + lift, 0), Vector3.ZERO, parts)  # cap
 			_spear(weapon, parts, STONE, 2.3)
-			shield = _round_shield(pivot, parts, 0.36, team_col, WOOD)
+			shield = _round_shield(pivot, parts, 0.36, shade, WOOD)
 		"bronze_spearman":
 			_part(pivot, _ball(0.18, 0.24), BRONZE, Vector3(0, 1.43 + lift, 0), Vector3.ZERO, parts)  # helmet
-			_part(pivot, _box(Vector3(0.05, 0.16, 0.34)), team_col, Vector3(0, 1.6 + lift, 0), Vector3.ZERO, parts)  # crest
+			_part(pivot, _box(Vector3(0.05, 0.16, 0.34)), dark, Vector3(0, 1.6 + lift, 0), Vector3.ZERO, parts)  # crest
 			_spear(weapon, parts, BRONZE, 2.4)
-			shield = _round_shield(pivot, parts, 0.42, BRONZE, team_col)
+			shield = _round_shield(pivot, parts, 0.42, shade, BRONZE)
 		"slinger":
-			_part(pivot, _cyl(0.165, 0.165, 0.06), team_col, Vector3(0, 1.42 + lift, 0), Vector3.ZERO, parts)  # headband
+			_part(pivot, _cyl(0.165, 0.165, 0.06), dark, Vector3(0, 1.42 + lift, 0), Vector3.ZERO, parts)  # headband
 			_part(weapon, _box(Vector3(0.025, 0.6, 0.025)), HIDE, Vector3(0, -0.25, 0), Vector3.ZERO, parts)  # sling cord
 			_part(weapon, _ball(0.07), HIDE, Vector3(0, -0.56, 0), Vector3.ZERO, parts)  # pouch
 			_part(pivot, _box(Vector3(0.18, 0.16, 0.1)), HIDE, Vector3(-0.24, 0.62 + lift, 0.05), Vector3.ZERO, parts)  # stone bag
 		"hunter":
-			_part(pivot, _cyl(0.0, 0.19, 0.34), LEAF.darkened(0.2), Vector3(0, 1.62 + lift, 0.03), Vector3.ZERO, parts)  # pointed hood
-			_part(pivot, _ball(0.17), LEAF.darkened(0.2), Vector3(0, 1.38 + lift, 0.05), Vector3.ZERO, parts)  # hood back
-			_part(pivot, _box(Vector3(0.56, 0.95, 0.1)), LEAF, Vector3(0, 0.82 + lift, 0.26), Vector3(0.08, 0, 0), parts)  # cloak
+			_part(pivot, _cyl(0.0, 0.19, 0.34), dark, Vector3(0, 1.62 + lift, 0.03), Vector3.ZERO, parts)  # pointed hood
+			_part(pivot, _ball(0.17), dark, Vector3(0, 1.38 + lift, 0.05), Vector3.ZERO, parts)  # hood back
+			_part(pivot, _box(Vector3(0.56, 0.95, 0.1)), dark, Vector3(0, 0.82 + lift, 0.26), Vector3(0.08, 0, 0), parts)  # cloak
 			_bow(weapon, parts, 0.55)
 			_part(pivot, _cyl(0.07, 0.07, 0.5), HIDE, Vector3(0.12, 1.05 + lift, 0.24), Vector3(0.35, 0, 0), parts)  # quiver
 		"archer":
-			_part(pivot, _cyl(0.15, 0.18, 0.1), LINEN, Vector3(0, 1.48 + lift, 0), Vector3.ZERO, parts)  # cap
+			_part(pivot, _cyl(0.15, 0.18, 0.1), dark, Vector3(0, 1.48 + lift, 0), Vector3.ZERO, parts)  # cap
 			_bow(weapon, parts, 0.8)
 			_part(pivot, _cyl(0.07, 0.07, 0.55), WOOD, Vector3(0.12, 1.05 + lift, 0.24), Vector3(0.35, 0, 0), parts)
 		"axeman":
-			_part(pivot, _ball(0.21, 0.3), FUR.darkened(0.3), Vector3(0, 1.47 + lift, 0.02), Vector3.ZERO, parts)  # bearskin
+			_part(pivot, _ball(0.21, 0.3), dark, Vector3(0, 1.47 + lift, 0.02), Vector3.ZERO, parts)  # bearskin
 			_part(weapon, _box(Vector3(0.06, 0.06, 1.15)), WOOD, Vector3(0, 0, 0), Vector3.ZERO, parts)
 			_part(weapon, _box(Vector3(0.06, 0.42, 0.26)), BRONZE, Vector3(0, 0.12, -0.5), Vector3.ZERO, parts)
 		"chariot":
@@ -148,6 +146,24 @@ static func build(unit: Dictionary, team_col: Color) -> Dictionary:
 		shield.position = shield_rest
 	return {"pivot": pivot, "body": body, "body_mat": body.material_override, "parts": parts, "weapon": weapon,
 		"head": head, "shield": shield, "shield_rest": shield_rest, "shield_wall": shield_wall}
+
+
+static func shade_of(unit_id: String, team_col: Color) -> Color:
+	## One shade of the army's colour per troop, so troops tell apart at a glance (0.1.26 test figures).
+	match unit_id:
+		"spear_warrior":
+			return team_col.darkened(0.2)
+		"bronze_spearman":
+			return team_col.darkened(0.05)
+		"axeman":
+			return team_col.darkened(0.45)
+		"slinger":
+			return team_col.lightened(0.35)
+		"hunter":
+			return team_col.lerp(Color(0.25, 0.5, 0.2), 0.3)
+		"archer":
+			return team_col.lightened(0.2).lerp(Color(0.95, 0.85, 0.4), 0.2)
+	return team_col
 
 
 static func _spear(weapon: Node3D, parts: Array, tip: Color, length: float) -> void:
