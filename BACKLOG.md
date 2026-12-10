@@ -86,6 +86,17 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] José plays 0.1.23: battle length and how strong missile troops are with infinite ammo; does Encircle look right?
 - [ ] Defending AI on open ground (found by the batch, for the AI round): it puts only two groups in line and keeps a reserve behind, so a wider attacking line flanks it; it should form a line as wide as the enemy's when there is no narrow place to hold. Attacking AI: marches three melee groups abreast into a wider line with missile troops on its wings.
 
+### Round 0.1.26 (from zé's 0.1.24 playtest and the "fun combat" talk, 2026-12-09/10). Start only on zé's go. Don't change any stats: zé tunes them in the editor.
+- [ ] Test mode: each side Player or AI (zé controls both, one, or watches AI vs AI); any troops on each side
+- [ ] Stats editor: every troop's numbers, abilities (Charge, Volley, Shield Wall, ...) and key rules; Reset; Export file that becomes the game's numbers
+- [ ] Difficulty: AI troops weaker (about 20%), sometimes with more men
+- [ ] Bad North melee: formation breaks on contact, each man fights the nearest free foe; regroup at the banner after the fight or at once on Hold (Shield Wall and Defend keep the line)
+- [ ] Auto slow motion while a group or an ability is being aimed; valid targets lightly highlighted (Volley: groups in range + area circle)
+- [ ] Bow arrows in flight easier to see; ground order arrows a bit wider, gently pulsing, translucent, more saturated colours
+- [ ] Placeholder soldier figures: human proportions, whole figure in team colour, a shade per troop type, own weapon, minimal gestures (attack, block, fall). Final art later
+- [ ] Esc opens the battle menu mid-battle (battle waits) — done on the branch
+- [ ] Bugs to check: AI retreats at the start (3 spears + 6 slingers vs 3 spears); 1 v 1 spears one-sided; charges against a shield wall / Hold
+
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).
 - [ ] Classical house and a group of 6 soldiers in that style
