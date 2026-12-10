@@ -7,6 +7,7 @@ const SMOKE_FRAMES := 30
 
 var _failed := 0
 var _frames := 0
+var _menu: Node
 var _main: Node
 
 
@@ -31,7 +32,11 @@ func _initialize() -> void:
 			else:
 				_failed += 1
 				print("FAIL ", label, ": ", "; ".join(case.failures))
-	var packed: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
+	# The game opens on the main menu; its Combat Simulator button loads the battle scene.
+	var menu: Node = (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
+	root.add_child(menu)
+	_menu = menu
+	var packed: PackedScene = load(MainMenu.BATTLE_SCENE)
 	_main = packed.instantiate()
 	root.add_child(_main)
 
@@ -47,6 +52,11 @@ func _process(_delta: float) -> bool:
 		else:
 			_failed += 1
 			print("FAIL main_scene: battle, terrain or camera missing")
+		var btns: Dictionary = _menu.get("buttons")
+		var menu_ok: bool = btns.size() == 5 and btns["story"].disabled and not btns["simulator"].disabled
+		print("PASS main_menu: five buttons, Story Mode locked" if menu_ok else "FAIL main_menu: buttons missing or wrong")
+		if not menu_ok:
+			_failed += 1
 		print("TESTS OK" if _failed == 0 else "TESTS FAILED: %d" % _failed)
 		quit(1 if _failed > 0 else 0)
 	return false

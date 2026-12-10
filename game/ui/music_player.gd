@@ -1,6 +1,7 @@
 class_name MusicPlayer
 extends AudioStreamPlayer
-## zé's theme (Ages_01), looped. Mute is kept between sessions in user://settings.cfg.
+## zé's theme (Ages_01), looped: the title-screen music (zé, 2026-12-09). Autoloaded as Music, so it
+## keeps playing from the main menu into the simulator. Mute is kept in user://settings.cfg.
 
 const TRACK := "res://assets/audio/music/strata_theme.ogg"
 const SETTINGS := "user://settings.cfg"
@@ -9,6 +10,7 @@ var muted := false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	# No sound device in headless runs (tests, exports): don't hold the track open there.
 	if DisplayServer.get_name() == "headless":
 		return
@@ -23,6 +25,12 @@ func _ready() -> void:
 		muted = bool(cfg.get_value("audio", "music_muted", false))
 	stream_paused = false
 	if not muted:
+		play()
+
+
+func play_theme() -> void:
+	## Start the theme unless it is muted or already playing.
+	if stream != null and not muted and not playing:
 		play()
 
 

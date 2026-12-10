@@ -324,11 +324,16 @@ func _ready() -> void:
 		_setup.visible = false
 		armies_chosen.emit(a, m, o))
 	_setup.closed.connect(func() -> void: _setup.visible = false)
+	_setup.main_menu.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://ui/main_menu.tscn"))
 
 	# Music on/off, top right, over everything (menus too). [N] toggles it.
-	music = MusicPlayer.new()
-	music.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(music)
+	# The theme is the Music autoload, started on the main menu (a new player only if it is missing).
+	music = get_node_or_null("/root/Music") as MusicPlayer
+	if music == null:
+		music = MusicPlayer.new()
+		add_child(music)
 	_music_btn = _round("music_on", "N", "Music on or off  [N]", 56)
 	_music_btn.pressed.connect(toggle_music)
 	root.add_child(_music_btn)
