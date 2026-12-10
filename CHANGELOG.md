@@ -1,5 +1,18 @@
 # Changelog
 
+## Alpha 0.1.26 — 2026-12-10
+- Test mode. On the battle screen, Control: You vs AI, You command both (pick and order either army; click a group of the other army to attack it) or AI vs AI (you watch). Difficulty: Even, AI a bit weaker (the red army's blows and shots at 80%) or AI weaker (65%).
+- Unit stats screen (button on the battle screen): every number of every troop, ability (Charge, Volley, Shield Wall…) and combat rule. Your numbers show in red beside the game's; Save keeps them on your PC and they apply from the next battle; Reset this / Reset all; Export writes Strata-stats.json to the Desktop to send to Claude, who makes them the game's numbers.
+- Bad North melee: when groups clash the line breaks up and every man goes for the nearest free foe; with no foe near he walks back to his place and the group re-forms. Hold calls them back at once. Shield Wall, Hold and missile troops keep their places.
+- Fix: a Shield Wall broke the moment an enemy reached it (it went to attack). It now stands and fights in place.
+- Fix: the AI ran from the field as the battle began when your army was much bigger. It now leaves only after losing half its men.
+- Bad North slow motion: the battle slows while you pick a group or aim an ability, and runs on when the order is given.
+- Aiming an ability rings the enemy groups in reach in gold (others faintly) and shows the reach round your group; Volley shows where it lands under the cursor.
+- Order arrows on the ground: wider, more saturated, still see-through, pulsing gently. Arrows and stones in flight: bigger, pale and with a streak behind.
+- Test figures: human proportions, the whole man in his army's colour, a shade per troop, each with his own weapon and arms. Final art later.
+- Esc steps back (armed order, selection) and then opens the battle menu; the battle waits while it is open.
+- No troop numbers were changed. What the tests showed (for you to tune in Unit stats): one spear group attacking another of the same size ends close (about 7 dead each side); a Shield Wall now wins clearly against a frontal attack (5 lost against 9); a Charge into a group on Hold is suicide (the attackers all die, the defenders lose 3) because each charging man takes a counter blow of brace_counter × defensive_brace (0.8 × 1.5 of the defender's damage, and × Shield Wall brace 1.5 more).
+
 ## Alpha 0.1.25 — 2026-12-09
 - Main menu: the game now opens on a title screen with the painted island of stacked ages at sunset. On the left: STRATA, then Story Mode (locked, "Coming soon"), Combat Simulator, Settings and Credits (locked for now) and Quit. Version in the bottom-right corner.
 - Combat Simulator opens the scenarios/sandbox screen as before; its new Main Menu button goes back.

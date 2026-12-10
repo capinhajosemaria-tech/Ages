@@ -614,7 +614,9 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 		"guard":
 			# With no orders (zé 0.1.23): melee men go for an enemy that comes within guard_contact m of
 			# them; missile troops shoot whatever is in range (and fight hand to hand what reaches them).
-			if not g.is_ranged() and (_steps + g.id) % 6 == 0:  # (a fifth of a second is soon enough)
+			# A shield wall stands and fights where it is: going for the foe broke the wall on the first
+			# contact (0.1.24 bug, zé: charges against a shield wall).
+			if not g.is_ranged() and not g.shield_wall and (_steps + g.id) % 6 == 0:  # (a fifth of a second is soon enough)
 				var foe := _foe_within(g, _r("guard_contact", 3.0))
 				if foe != null:
 					order_attack(g, foe)

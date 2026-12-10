@@ -209,5 +209,7 @@
   "brawl": 1,
   "brawl_radius": 8.0,
   "brawl_leash": 10.0,
-  "brawl_memory": 4.0
+  "brawl_memory": 4.0,
+  "_note_r26b": "AI (0.1.26 bug fix): the AI army leaves the field (ai_flee_ratio) only after losing ai_flee_after_losses of its men, never at the start because the other army is bigger.",
+  "ai_flee_after_losses": 0.5
 }

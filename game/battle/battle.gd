@@ -1355,9 +1355,11 @@ func _draw_overlay() -> void:
 			continue
 		var mine := g.team == BattleSim.PLAYER or control == "both"
 		var col := ARROW_ATTACK if attacking else ARROW_MOVE
+		col.a *= 0.78 + 0.22 * sin(Time.get_ticks_msec() / 1000.0 * 4.0)
 		if not mine:
 			col.a *= 0.45
 		_arrow_trail(im, pts, col, flow, 2.6 if attacking else 0.0)
+	_draw_targets(im)
 	if sim.phase == "deploy":
 		var h := sim.terrain.half()
 		var x := -h
@@ -1432,8 +1434,70 @@ func _update_cursor() -> void:
 
 
 const ARROW_STEP := 1.6
-const ARROW_MOVE := Color(0.35, 0.62, 1.0, 0.6)
-const ARROW_ATTACK := Color(1.0, 0.27, 0.2, 0.65)
+## Order arrows on the ground (0.1.26, zé): a little wider, more saturated, still see-through, and
+## they pulse gently.
+const ARROW_MOVE := Color(0.12, 0.45, 1.0, 0.62)
+const ARROW_ATTACK := Color(1.0, 0.12, 0.06, 0.68)
+const ARROW_WIDTH := 0.72
+
+
+func _draw_targets(im: ImmediateMesh) -> void:
+	## Aiming an ability (0.1.26, zé): the enemy groups it can reach are ringed in gold, the others
+	## faintly; a dashed circle shows its reach round the group, and Volley shows where it lands
+	## under the cursor.
+	if _armed_key == "" or selected_soldiers.is_empty():
+		return
+	var mine := selected_groups()
+	var reach := 0.0
+	var volley := false
+	for g in mine:
+		var a := _ability_for_key(g, _armed_key) if _armed_key != "FLANK" else {}
+		if a.is_empty() and _armed_key != "FLANK":
+			continue
+		var r := float(a.get("range", g.unit.get("range", 20))) if not a.is_empty() else 1000.0
+		reach = maxf(reach, r)
+		if String(a.get("id", "")) == "volley":
+			volley = true
+		if not a.is_empty():
+			_ground_circle(im, g.centroid(), r, 0.16, Color(1.0, 0.85, 0.25, 0.55), true)
+	var team := selected_soldiers[0].team
+	var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * 5.0)
+	for e in sim.groups:
+		if e.team == team or not e.on_field():
+			continue
+		var c := e.centroid()
+		var in_reach := false
+		for g in mine:
+			if g.centroid().distance_to(c) <= reach:
+				in_reach = true
+		var rad := maxf(2.5, _group_radius(e) + 1.0)
+		if in_reach:
+			_ground_circle(im, c, rad, 0.3, Color(1.0, 0.82, 0.15, 0.8 * pulse))
+		else:
+			_ground_circle(im, c, rad, 0.14, Color(0.6, 0.6, 0.6, 0.35))
+	if volley and _mouse_ground != null:
+		var target := _group_at(_mouse_ground)
+		var at: Vector2 = target.centroid() if target != null and target.team != team else _mouse_ground
+		_ground_circle(im, at, 4.0, 0.22, Color(1.0, 0.45, 0.1, 0.85))
+
+
+func _group_radius(g: BattleGroup) -> float:
+	var c := g.centroid()
+	var r := 0.0
+	for s in g.soldiers:
+		if s.on_field():
+			r = maxf(r, s.pos.distance_to(c))
+	return r
+
+
+func _ground_circle(im: ImmediateMesh, c: Vector2, r: float, width: float, col: Color, dashed := false) -> void:
+	var n := clampi(int(r * 2.0), 24, 96)
+	for i in n:
+		if dashed and i % 2 == 1:
+			continue
+		var a := Vector2.from_angle(TAU * i / n) * r + c
+		var b := Vector2.from_angle(TAU * (i + 1) / n) * r + c
+		_ground_strip(im, a, b, width, col)
 
 
 func _arrow_trail(im: ImmediateMesh, pts: Array[Vector2], col: Color, flow: float, stop_short: float) -> void:
@@ -1461,10 +1525,10 @@ func _arrow_trail(im: ImmediateMesh, pts: Array[Vector2], col: Color, flow: floa
 
 func _chevron(im: ImmediateMesh, p: Vector2, dir: Vector2, col: Color) -> void:
 	var n := Vector2(-dir.y, dir.x)
-	var tip := p + dir * 0.45
+	var tip := p + dir * 0.55
 	var notch := p - dir * 0.05
-	var lw := p - dir * 0.35 + n * 0.5
-	var rw := p - dir * 0.35 - n * 0.5
+	var lw := p - dir * 0.42 + n * ARROW_WIDTH
+	var rw := p - dir * 0.42 - n * ARROW_WIDTH
 	for tri in [[tip, lw, notch], [tip, notch, rw]]:
 		for v: Vector2 in tri:
 			im.surface_set_color(col)
@@ -1508,19 +1572,35 @@ func _on_event(e: Dictionary) -> void:
 	if e["type"] != "shot":
 		return
 	var mi := MeshInstance3D.new()
+	# Missiles easy to follow (0.1.26, zé, Bad North): bigger, light and unshaded, with a pale streak behind.
 	if e["unit"] == "slinger":
 		var sm := SphereMesh.new()
-		sm.radius = 0.08
-		sm.height = 0.16
-		sm.radial_segments = 4
-		sm.rings = 2
+		sm.radius = 0.13
+		sm.height = 0.26
+		sm.radial_segments = 6
+		sm.rings = 3
 		mi.mesh = sm
-		mi.material_override = _mat("stone", Color(0.5, 0.48, 0.45))
+		mi.material_override = _mat("stone2", Color(0.85, 0.82, 0.74), true)
 	else:
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.03, 0.03, 0.8)
+		bm.size = Vector3(0.06, 0.06, 1.0)
 		mi.mesh = bm
-		mi.material_override = _mat("arrow", Color(0.3, 0.22, 0.12))
+		mi.material_override = _mat("arrow2", Color(0.95, 0.82, 0.55), true)
+		var fl := MeshInstance3D.new()
+		var fm := BoxMesh.new()
+		fm.size = Vector3(0.2, 0.02, 0.22)
+		fl.mesh = fm
+		fl.material_override = _mat("fletch", Color(1, 1, 1), true)
+		fl.position = Vector3(0, 0, 0.42)
+		mi.add_child(fl)
+	var trail := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.05, 0.05, 1.8)
+	trail.mesh = tm
+	trail.material_override = _mat("trail", Color(1, 1, 0.92), true, 0.35)
+	trail.position = Vector3(0, 0, 1.4)
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.add_child(trail)
 	_world.add_child(mi)
 	_projectiles.append({"node": mi, "from": e["from"], "to": e["to"], "flight": maxf(float(e["flight"]), 0.05), "t": 0.0})
 
