@@ -40,6 +40,14 @@ var _roster: Dictionary = {}
 var _map_file := "common/test_battle.json"
 ## Who attacks, enemy behaviour and starting formations from the setup screen.
 var _options: Dictionary = {}
+## Who commands each side (0.1.26 test mode, zé): "player" (you against the AI), "both" (you command
+## both armies) or "watch" (the AI commands both and you watch).
+var control := "player"
+## The AI for your side when it plays both ("watch").
+var _ai_player: BattleAI = null
+## Bad North slow motion (0.1.26, zé): the battle slows while you pick a group or aim an ability,
+## and runs on once the order is given or the pick is dropped.
+var _aiming := false
 var _lines: MeshInstance3D
 var _draw_ball: MeshInstance3D
 ## Painted rings on the ground where the selected groups are going (kit 2), and the cursor in use.
@@ -50,6 +58,7 @@ const CURSOR_HOT := {"arrow": Vector2(3, 2), "select": Vector2(3, 2), "attack": 
 
 
 func _ready() -> void:
+	GameData.use_user_stats = true
 	data = GameData.load_all()
 	_build_environment()
 	_camera = BattleCamera.new()
@@ -70,7 +79,21 @@ func _ready() -> void:
 	_hud.save_requested.connect(func(title: String) -> void:
 		_hud.flash("Saved \"%s\" under Scenarios > Your battles." % title if save_battle(title) != "" else "Could not save the battle."))
 	_hud.ability_pressed.connect(_on_ability_key)
-	# Tribal troops plus the Bronze ones, to try out on the setup screen.
+	_hud.stats_saved.connect(func() -> void:
+		_load_roster()
+		_hud.flash("Your numbers apply from the next battle you start."))
+	var list := _load_roster()
+	var maps: Array = GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json").get("maps", [])
+	_hud.build_setup(list, maps)
+	start_battle()
+	_hud.show_setup()
+
+
+func _load_roster() -> Array:
+	## The game's data with zé's own numbers over it (Unit stats); tribal troops plus the Bronze ones,
+	## to try out on the setup screen. Called again when he saves new numbers.
+	data = GameData.load_all()
+	_roster.clear()
 	var list: Array = []
 	for era in ["tribal", "bronze"]:
 		for u: Dictionary in data.rosters[era]:
@@ -80,10 +103,7 @@ func _ready() -> void:
 			rec["_era"] = era
 			_roster[u["id"]] = rec
 			list.append(rec)
-	var maps: Array = GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json").get("maps", [])
-	_hud.build_setup(list, maps)
-	start_battle()
-	_hud.show_setup()
+	return list
 
 
 func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -> void:
@@ -119,7 +139,17 @@ func start_battle(armies: Array = [], map_file := "", options: Dictionary = {}) 
 			setup["ai_style"] = "aggressive"
 	if _options.has("ai_style") and _options.get("attacker", "") != "both":
 		setup["ai_style"] = _options["ai_style"]
+	setup["difficulty"] = String(_options.get("difficulty", "easier"))
 	sim = BattleSim.create(data, setup)
+	control = String(_options.get("control", "player"))
+	_ai_player = null
+	_aiming = false
+	if control == "both":
+		sim.ai = null
+	elif control == "watch":
+		_ai_player = BattleAI.new(BattleSim.PLAYER)
+		_ai_player.posture = "defend" if String(_options.get("attacker", "")) == "enemy" else "attack"
+		_ai_player.style = String(_options.get("ai_style", "balanced"))
 	_world = Node3D.new()
 	_world.name = "World"
 	add_child(_world)
@@ -170,13 +200,18 @@ func _process(delta: float) -> void:
 	if sim == null:
 		return
 	# The battle waits while the battle menu is open (zé 0.1.25: Esc opens it mid-battle).
-	var sim_dt := 0.0 if _hud.setup_visible() else delta * float(SPEEDS[speed_mode])
+	var rate := float(SPEEDS[speed_mode])
+	if (_aiming or _armed_key != "" or _draw_mode != "") and sim.phase == "battle" and speed_mode == "normal":
+		rate = float(SPEEDS["slow"])
+	var sim_dt := 0.0 if _hud.battle_waits() else delta * rate
 	_acc += sim_dt
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
 		for g in sim.groups:
 			for s in g.soldiers:
 				s.prev_pos = s.pos
+		if _ai_player != null and sim.phase == "battle":
+			_ai_player.update(sim)
 		sim.step(sim.tick)
 		_acc -= sim.tick
 		steps += 1
@@ -184,7 +219,9 @@ func _process(delta: float) -> void:
 		_on_event(e)
 	sim.events.clear()
 	selected_soldiers.assign(selected_soldiers.filter(func(s: BattleSoldier) -> bool:
-		return s.on_field() and s.group.can_fight() and (s.team == BattleSim.PLAYER or sim.phase == "deploy")))
+		return s.on_field() and s.group.can_fight() and can_command(s.team)))
+	if selected_soldiers.is_empty() and _armed_key == "" and _draw_mode == "":
+		_aiming = false
 	_anim_time += sim_dt
 	_update_views(delta, sim_dt)
 	_update_projectiles(sim_dt)
@@ -248,7 +285,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif not selected_soldiers.is_empty():
 					selected_soldiers.clear()
 				else:
-					_hud.show_setup()
+					_hud.show_setup(true)
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 				var i := int(key.keycode - KEY_1)
 				var mine := _player_groups()
@@ -299,7 +336,10 @@ func _box_select(box: Rect2, add: bool) -> void:
 	## Exactly the soldiers of yours inside the box. While deploying, the enemy's too if the box holds none of yours.
 	if not add:
 		selected_soldiers.clear()
-	var teams := [BattleSim.PLAYER, BattleSim.ENEMY] if sim.phase == "deploy" else [BattleSim.PLAYER]
+	var teams: Array = []
+	for t: int in [BattleSim.PLAYER, BattleSim.ENEMY]:
+		if can_command(t):
+			teams.append(t)
 	for team: int in teams:
 		if team == BattleSim.ENEMY and not selected_soldiers.is_empty():
 			break
@@ -313,11 +353,28 @@ func _box_select(box: Rect2, add: bool) -> void:
 					var world := _pos3(s.pos, 0.8)
 					if not _camera.camera.is_position_behind(world) and box.has_point(_camera.camera.unproject_position(world)):
 						selected_soldiers.append(s)
+	_aiming = sim.phase == "battle" and not selected_soldiers.is_empty()
+
+
+func can_command(team: int) -> bool:
+	## Whose groups the mouse and keys may pick and order. While deploying, both armies (to set up a test).
+	if sim.phase == "deploy":
+		return true
+	match control:
+		"both":
+			return true
+		"watch":
+			return false
+	return team == BattleSim.PLAYER
 
 
 func _player_groups() -> Array[BattleGroup]:
+	## Your groups (number keys, Ctrl+A, general advance); in "both" the army of the current pick.
+	var team := BattleSim.PLAYER
+	if control == "both" and not selected_soldiers.is_empty():
+		team = selected_soldiers[0].team
 	var out: Array[BattleGroup] = []
-	for g in sim.groups_of(BattleSim.PLAYER):
+	for g in sim.groups_of(team):
 		if g.can_fight():
 			out.append(g)
 	return out
@@ -338,6 +395,7 @@ func _commit_selection() -> Array[BattleGroup]:
 
 
 func _give_move(to: Vector2) -> void:
+	_aiming = false
 	var gs := _commit_selection()
 	if gs.is_empty():
 		return
@@ -380,10 +438,13 @@ func _group_at(p: Variant) -> BattleGroup:
 func _on_banner(g: BattleGroup, add: bool) -> void:
 	## Own group: select it. Enemy group: the selection charges it and follows it.
 	## While deploying, enemy groups can be picked and placed too (to set up test scenarios).
-	if g.team == BattleSim.PLAYER or sim.phase == "deploy":
+	var sel_team := selected_soldiers[0].team if not selected_soldiers.is_empty() else -1
+	var foe := sim.phase == "battle" and sel_team >= 0 and g.team != sel_team
+	if not foe and can_command(g.team):
 		_select_group(g, add)
 		_armed_key = ""
-	elif not selected_soldiers.is_empty():
+	elif foe:
+		_aiming = false
 		if _armed_key == "FLANK":
 			for mine in _commit_selection():
 				sim.order_encircle(mine, g)
@@ -422,6 +483,7 @@ func _on_ability_key(key: String) -> void:
 				sim.use_ability(g, a["id"])
 			else:
 				reasons.append("%s: %s" % [a["name"], why])
+	_aiming = targeted and sim.phase == "battle"
 	if targeted:
 		_armed_key = key
 		_draw_mode = ""
@@ -431,6 +493,7 @@ func _on_ability_key(key: String) -> void:
 
 
 func _use_targeted(key: String, target: BattleGroup) -> void:
+	_aiming = false
 	var reasons: Array[String] = []
 	for g in _commit_selection():
 		var a := _ability_for_key(g, key)
@@ -463,6 +526,7 @@ func _select_group(g: BattleGroup, add: bool) -> void:
 	for s in g.soldiers:
 		if s.on_field() and not s in selected_soldiers:
 			selected_soldiers.append(s)
+	_aiming = sim.phase == "battle" and not selected_soldiers.is_empty()
 
 
 func _on_speed(mode: String) -> void:
@@ -477,6 +541,7 @@ func _on_speed(mode: String) -> void:
 
 
 func _on_order(o: String) -> void:
+	_aiming = false
 	if o == "stats":
 		_hud.toggle_stats()
 		return
@@ -1228,7 +1293,7 @@ func _update_views(delta: float, sim_dt: float) -> void:
 			range_ring.position = _pos3(c, 0.3)
 			range_ring.scale = Vector3(r, 1, r)
 		var dest: MeshInstance3D = gv["dest"]
-		dest.visible = g.on_field() and g.team == BattleSim.PLAYER and not g.waypoints.is_empty() and g.order in ["move", "retreat"]
+		dest.visible = g.on_field() and (g.team == BattleSim.PLAYER or control == "both") and not g.waypoints.is_empty() and g.order in ["move", "retreat"]
 		if dest.visible:
 			dest.position = _pos3(g.waypoints[-1], 0.15)
 
@@ -1288,7 +1353,7 @@ func _draw_overlay() -> void:
 			attacking = true
 		if pts.size() < 2:
 			continue
-		var mine := g.team == BattleSim.PLAYER
+		var mine := g.team == BattleSim.PLAYER or control == "both"
 		var col := ARROW_ATTACK if attacking else ARROW_MOVE
 		if not mine:
 			col.a *= 0.45
@@ -1321,7 +1386,7 @@ func _draw_rings() -> void:
 	## attacks, the spiked red ring on a flank target. It breathes slowly.
 	var marks: Array = []
 	for g in selected_groups():
-		if not g.on_field() or g.team != BattleSim.PLAYER:
+		if not g.on_field() or not (g.team == BattleSim.PLAYER or control == "both"):
 			continue
 		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
 			marks.append([g.target_group.centroid(), "ring_attack", 3.2])

@@ -13,6 +13,7 @@ signal start_pressed
 signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
 signal save_requested(title: String)
 signal minimap_clicked(world: Vector2)
+signal stats_saved
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
@@ -61,6 +62,7 @@ var _stats_grid: GridContainer
 var _flash: Label
 var _flash_until := 0.0
 var _setup: SetupScreen
+var _unit_stats: StatsScreen
 var music: MusicPlayer
 var _music_btn: RoundButton
 var _backdrop: TextureRect
@@ -127,7 +129,7 @@ func _ready() -> void:
 	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
 	row.add_child(_advance_all)
 	var armies := _round("armies", "Esc", "Battle menu  [Esc]\nPick another battle, map or armies. The battle waits while it is open.", 52)
-	armies.pressed.connect(show_setup)
+	armies.pressed.connect(func() -> void: show_setup(true))
 	row.add_child(armies)
 	row.add_child(_vsep())
 	_men = Label.new()
@@ -324,6 +326,14 @@ func _ready() -> void:
 		_setup.visible = false
 		armies_chosen.emit(a, m, o))
 	_setup.closed.connect(func() -> void: _setup.visible = false)
+	# Unit stats (0.1.26 test mode): over the setup screen.
+	_unit_stats = StatsScreen.new()
+	_unit_stats.theme = _setup.theme
+	_unit_stats.visible = false
+	root.add_child(_unit_stats)
+	_setup.stats_pressed.connect(func() -> void: _unit_stats.open())
+	_unit_stats.closed.connect(func() -> void: _unit_stats.visible = false)
+	_unit_stats.saved.connect(func() -> void: stats_saved.emit())
 	_setup.main_menu.connect(func() -> void:
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://ui/main_menu.tscn"))
@@ -356,18 +366,31 @@ func refresh_scenarios() -> void:
 	_setup.load_user_battles()
 
 
-func show_setup() -> void:
+## True when the battle menu was opened in the middle of a battle (Esc or the menu button): the
+## battle waits. At start-up the battle runs behind it as a backdrop.
+var _menu_pause := false
+
+
+func battle_waits() -> bool:
+	return (_setup.visible and _menu_pause) or _unit_stats.visible
+
+
+func show_setup(pause := false) -> void:
+	_menu_pause = pause
 	_result.visible = false
 	_setup.load_user_battles()
 	_setup.visible = true
 
 
 func hide_setup() -> void:
+	if _unit_stats.visible:
+		_unit_stats.visible = false
+		return
 	_setup.visible = false
 
 
 func setup_visible() -> bool:
-	return _setup.visible
+	return _setup.visible or _unit_stats.visible
 
 
 func _make_theme() -> Theme:
@@ -765,6 +788,7 @@ func _process(_delta: float) -> void:
 	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
 	_result.position = (view - _result.size) * 0.5
 	_setup.position = (view - _setup.size) * 0.5
+	_unit_stats.position = (view - _unit_stats.size) * 0.5
 	_flash.visible = Time.get_ticks_msec() / 1000.0 < _flash_until
 	var above := _deploy.position.y if _deploy.visible else (_bar.position.y if _bar.visible else view.y - 20)
 	_flash.position = Vector2((view.x - _flash.size.x) * 0.5, above - 34)
@@ -784,7 +808,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 	for m: String in _speed_buttons:
 		(_speed_buttons[m] as RoundButton).set_state(0.0, "", m == speed_mode, false)
 	_advance_all.set_state(0.0, "", false, deploying)
-	_backdrop.visible = _setup.visible
+	_backdrop.visible = _setup.visible or _unit_stats.visible
 	var men := [0, 0]
 	for g in sim.groups:
 		if g.on_field():
