@@ -169,7 +169,8 @@ func _start_fight() -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
-	var sim_dt := delta * float(SPEEDS[speed_mode])
+	# The battle waits while the battle menu is open (zé 0.1.25: Esc opens it mid-battle).
+	var sim_dt := 0.0 if _hud.setup_visible() else delta * float(SPEEDS[speed_mode])
 	_acc += sim_dt
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
@@ -238,10 +239,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				_start_fight()
 			KEY_ESCAPE:
-				if _draw_mode != "" or _armed_key != "":
+				# Esc steps back one thing at a time: an armed order, then the selection, then the
+				# battle menu (zé 0.1.25: no way back to the battle list from inside a battle).
+				if _hud.setup_visible():
+					_hud.hide_setup()
+				elif _draw_mode != "" or _armed_key != "":
 					_cancel_draw()
-				else:
+				elif not selected_soldiers.is_empty():
 					selected_soldiers.clear()
+				else:
+					_hud.show_setup()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 				var i := int(key.keycode - KEY_1)
 				var mine := _player_groups()

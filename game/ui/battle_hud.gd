@@ -126,7 +126,7 @@ func _ready() -> void:
 	_advance_all = _round("advance_all", "Z", "General advance  [Z]\nEvery group of yours marches on the nearest enemy and attacks it.", 52)
 	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
 	row.add_child(_advance_all)
-	var armies := _round("armies", "", "Choose the armies (new battle)", 52)
+	var armies := _round("armies", "Esc", "Battle menu  [Esc]\nPick another battle, map or armies. The battle waits while it is open.", 52)
 	armies.pressed.connect(show_setup)
 	row.add_child(armies)
 	row.add_child(_vsep())
@@ -355,6 +355,10 @@ func show_setup() -> void:
 	_result.visible = false
 	_setup.load_user_battles()
 	_setup.visible = true
+
+
+func hide_setup() -> void:
+	_setup.visible = false
 
 
 func setup_visible() -> bool:
