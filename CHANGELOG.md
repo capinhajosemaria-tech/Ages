@@ -1,5 +1,9 @@
 # Changelog
 
+## Alpha 0.1.27 — 2026-12-11
+- zé's three combat tracks: the new mix of Ages_01 (also the main-menu theme), Ages_02 and Ages_03. Each battle you start plays the next one, never the same twice in a row; the change waits for the end of the bar.
+- New background on the battle simulator screen: the battle on the hill.
+
 ## Alpha 0.1.26 — 2026-12-10
 - Test mode. On the battle screen, Control: You vs AI, You command both (pick and order either army; click a group of the other army to attack it) or AI vs AI (you watch). Difficulty: Even, AI a bit weaker (the red army's blows and shots at 80%) or AI weaker (65%).
 - Unit stats screen (button on the battle screen): every number of every troop, ability (Charge, Volley, Shield Wall…) and combat rule. Your numbers show in red beside the game's; Save keeps them on your PC and they apply from the next battle; Reset this / Reset all; Export writes Strata-stats.json to the Desktop to send to Claude, who makes them the game's numbers.

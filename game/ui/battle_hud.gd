@@ -311,7 +311,7 @@ func _ready() -> void:
 
 	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
 	_backdrop = TextureRect.new()
-	_backdrop.texture = load("res://assets/ui/strata_backdrop.jpg")
+	_backdrop.texture = load("res://assets/ui/simulator_backdrop.jpg")  # zé 0.1.27: the battle on the hill
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
