@@ -109,7 +109,7 @@ Before M2: Alpha 0.1.28 combat polish (closes M1). M2 rounds are Alpha 0.2.x, ea
 - [ ] 0.2.6 Models and life: Blender models of the Tribal buildings (Gemini art in design/edificios/), decorative villagers walking and carrying, smoke, city music
 - [ ] 0.2.7 Performance: city and battle together on José's PC
 - [ ] 0.2.8 City tutorial and raid: guided tutorial (~30 min), rumour pop-ups (~10/20/27 min), raider camp in the fog, big raid: countdown, then a battle on a map of the village outskirts with the trained troops. Closes M2
-- Art to request ahead: advisor portrait (Gemini)
+- Art: advisor = shaman woman (design/conselheiro/ESCOLHIDO-conselheira-xama.jpg), Chieftain portrait = design/conselheiro/ESCOLHIDO-chieftain.jpg (José, 2026-12-11)
 
 ## Style tests (can run alongside)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).
