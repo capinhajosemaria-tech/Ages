@@ -99,6 +99,16 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] zé tunes the numbers in Unit stats and sends Strata-stats.json; Claude makes them the game's numbers
 - [ ] AI sometimes brings more men (per scenario)
 
+### Round 0.1.28 (planned, zé 2026-12-10/11; start only on zé's go). Closes the combat before city mode (M2).
+- [ ] Join [J]: selected groups of the same troop form up as one group (keep Split)
+- [ ] Line / Column: short, clean paths when men arrive to form (no long weird detours)
+- [ ] Unit stats easier to find (also on the main menu), with DPS per troop; numbers apply to every battle and to both armies
+- [ ] Encircle: fix the back-and-forth loop; group fights a little more fluid (keep the button)
+- [ ] Loading screen: centred, not too big, art that varies (Gemini loading/mission art) and a short message; look at why battles load slowly
+- [ ] Starting camera low, behind your troops, looking at the enemy (zé's shot: design/camera/camera-inicial-zé-0.1.27.png)
+- [ ] Order arrows a bit bigger and following the real path; Volley circle more subdued
+- [ ] Later round: performance (about 30 fps with 150–200 men visible on zé's PC)
+
 ## M2 Style tests (can run alongside M1)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).
 - [ ] Classical house and a group of 6 soldiers in that style
