@@ -73,8 +73,12 @@ func _ready() -> void:
 		_camera.position.z = w.y)
 	_hud.order_pressed.connect(_on_order)
 	_hud.speed_pressed.connect(_on_speed)
-	_hud.restart_pressed.connect(func() -> void: start_battle(_armies, _map_file, _options))
-	_hud.armies_chosen.connect(start_battle)
+	_hud.restart_pressed.connect(func() -> void:
+		_next_music()
+		start_battle(_armies, _map_file, _options))
+	_hud.armies_chosen.connect(func(a: Array, m: String, o: Dictionary) -> void:
+		_next_music()
+		start_battle(a, m, o))
 	_hud.start_pressed.connect(_start_fight)
 	_hud.save_requested.connect(func(title: String) -> void:
 		_hud.flash("Saved \"%s\" under Scenarios > Your battles." % title if save_battle(title) != "" else "Could not save the battle."))
@@ -87,6 +91,13 @@ func _ready() -> void:
 	_hud.build_setup(list, maps)
 	start_battle()
 	_hud.show_setup()
+
+
+func _next_music() -> void:
+	## Each battle you start plays the next of zé's combat tracks (0.1.27).
+	var m := get_node_or_null("/root/Music") as MusicPlayer
+	if m != null:
+		m.next_combat()
 
 
 func _load_roster() -> Array:
