@@ -99,7 +99,19 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] zé tunes the numbers in Unit stats and sends Strata-stats.json; Claude makes them the game's numbers
 - [ ] AI sometimes brings more men (per scenario)
 
-## M2 Style tests (can run alongside M1)
+## M2 City mode, Tribal (plan agreed with José 2026-12-11; see DESIGN.md "Plano do M2")
+Before M2: Alpha 0.1.28 combat polish (closes M1). M2 rounds are Alpha 0.2.x, each with a Windows exe.
+- [ ] 0.2.1 Tutorial battle: Story Mode works; small escape battle at a ford (hold the rearguard while the tribe reaches the boats); guided advisor cards (small, corner, highlight); Skip; story panels (kit 3 L art)
+- [ ] 0.2.2 Map and camera: city map from José's sketch (whole ~4 × 2.5 km, detail only in the start area); free camera (WASD/edges, Q/E rotate, wheel zoom, tilts down when close); fog and scout
+- [ ] 0.2.3 Roads and building: free-drawn dirt roads, lots along roads, block buildings, cost, builders, build time; the 5 starting buildings
+- [ ] 0.2.4 Economy: 4 resources, production, workers by priority, population growth, depot, why-stopped reasons, time speeds, save/load
+- [ ] 0.2.5 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, war camp, palisade, watch tower; train Spear Warriors, Slingers, Hunters; objective card
+- [ ] 0.2.6 Models and life: Blender models of the Tribal buildings (Gemini art in design/edificios/), decorative villagers walking and carrying, smoke, city music
+- [ ] 0.2.7 Performance: city and battle together on José's PC
+- [ ] 0.2.8 City tutorial and raid: guided tutorial (~30 min), rumour pop-ups (~10/20/27 min), raider camp in the fog, big raid: countdown, then a battle on a map of the village outskirts with the trained troops. Closes M2
+- Art to request ahead: advisor portrait (Gemini)
+
+## Style tests (can run alongside)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).
 - [ ] Classical house and a group of 6 soldiers in that style
 - [ ] Outline method in Godot (inverted hull or post-process) that matches the Blender render
