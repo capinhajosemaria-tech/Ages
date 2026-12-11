@@ -1,0 +1,86 @@
+{
+  "abilities": {
+    "shield_wall": {
+      "block_melee": 0.6,
+      "block_missile": 0.95,
+      "brace": 1.75,
+      "spacing": 1.75
+    }
+  },
+  "exported": "2026-12-11T01:25:12",
+  "format": 1,
+  "game_version": "Alpha 0.1.27",
+  "rules": {
+    "brawl_leash": 12,
+    "brawl_radius": 9,
+    "crit_chance": 0.13,
+    "crit_melee": 2.5,
+    "crit_missile": 4,
+    "fight_min": 0.0,
+    "flank_damage": 1.3,
+    "height_damage": 1.75,
+    "hit_chance": 0.7,
+    "melee_block": 0.15,
+    "outnumber_fight": 0.85,
+    "rear_damage": 2.0,
+    "run_mult": 1.74,
+    "shield_block_melee": 0.4,
+    "shield_block_missile": 0.5,
+    "walk_mult": 0.85
+  },
+  "units": {
+    "archer": {
+      "ammo": 40,
+      "hp": 85,
+      "morale": 100,
+      "range": 32
+    },
+    "axeman": {
+      "attack_time": 2.8,
+      "damage": 58,
+      "hp": 125,
+      "morale": 100,
+      "range": 1.75,
+      "speed": 3.5
+    },
+    "bronze_spearman": {
+      "attack_time": 1.9,
+      "damage": 37.5,
+      "hp": 130,
+      "morale": 100,
+      "range": 2.1
+    },
+    "chariot": {
+      "armor": 3,
+      "damage": 50,
+      "hp": 235,
+      "morale": 100,
+      "range": 1.9
+    },
+    "hunter": {
+      "ammo": 25,
+      "armor": 1,
+      "attack_time": 2.8,
+      "damage": 50,
+      "hp": 78,
+      "melee_attack_time": 1.5,
+      "melee_damage": 20,
+      "morale": 100,
+      "range": 26,
+      "speed": 3.85
+    },
+    "slinger": {
+      "armor": 0.5,
+      "attack_time": 1.75,
+      "melee_attack_time": 2.5,
+      "melee_damage": 20,
+      "morale": 100,
+      "range": 23
+    },
+    "spear_warrior": {
+      "attack_time": 2.0,
+      "morale": 100,
+      "range": 2.0
+    }
+  }
+}
