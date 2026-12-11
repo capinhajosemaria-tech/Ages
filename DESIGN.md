@@ -294,7 +294,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 **IA inimiga e ataques do jogador**
 
 - Raiders e bandidos atacam a cada 10 a 15 minutos, em grupos pequenos, e vão ao recurso mais próximo. A força escala com a riqueza da cidade face à sua defesa.
-- Os exércitos das cidades rivais vêm raramente e vão ao centro; dependem da diplomacia. Há 15 minutos de graça no início de cada era; a única exceção é a escaramuça guiada do início do jogo (ver Primeiros minutos).
+- Os exércitos das cidades rivais vêm raramente e vão ao centro; dependem da diplomacia. Há 15 minutos de graça no início de cada era; no Tribal, o primeiro ataque é o ataque grande de raiders que fecha o tutorial, por volta dos 30 minutos (ver Primeiros minutos).
 - Alvos no mapa-mundo: aldeias e acampamentos de raiders, cidades rivais com muralhas e ruínas com tesouro. Ao vencer uma cidade rival escolhe-se Sack (saque grande, inimizade longa) ou Tribute (pagamentos periódicos, a cidade fica vassala). Não há conquista nem anexação: o jogador tem só uma cidade.
 
 ## Mercado e diplomacia (decidido a 2026-12-08)
@@ -339,16 +339,40 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - **Duração por era:** Tribal 1,5–2 h, Bronze 2,5–3 h, Iron 3 h, Classical 3,5 h, Medieval 4 h, Renaissance 4,5 h, 1700s 5 h. Total de cerca de 25–27 h; a primeira versão (eras 1–3) dura cerca de 7–8 h.
 - **Dificuldade:** Chieftain (fácil), King (normal) e Emperor (difícil), mais a opção ironman em qualquer nível. Muda a frequência e a força dos raiders, a agressividade dos rivais, a inteligência da IA em batalha, os preços do mercado e a frequência das crises. Não muda a produção nem os custos de construção. No fácil as missões perdidas repetem-se logo.
 
-**Primeiros minutos (decidido a 2026-12-09)**
+**Primeiros minutos (decidido a 2026-12-09, revisto a 2026-12-11)**
 
 Nos primeiros 10 minutos o jogador tem de perceber o que fazer, porque importa e como sabe que está a correr bem.
 
-- **Cena de abertura** de 20–30 segundos: a tribo exilada chega à costa, expulsa pelo povo que será o grande rival.
-- **Um objetivo de cada vez no ecrã** durante o Tribal, tirado dos requisitos da árvore (por exemplo: o batedor encontra pedra, construir a pedreira, chegar às 15 pessoas).
-- **Escaramuça guiada aos 5–8 minutos**: um grupo pequeno (batedores rivais ou lobos) ataca o acampamento de coletores e abre uma batalha curta e fácil. Mostra o combate cedo; é exceção aos 15 minutos de graça.
+- **Batalha-tutorial a abrir**: o Story Mode começa com uma batalha pequena e jogável, num mapa pequeno: a fuga da tribo exilada, a segurar a retaguarda num vau contra o povo que será o grande rival enquanto as famílias fogem para os barcos. Depois da vitória vêm painéis ilustrados com a história (a viagem, a chegada à costa nova, a fundação da aldeia) e começa o tutorial da cidade. Há Skip para quem já sabe jogar.
+- **Tutorial guiado e explicativo**: o tutorial é o início da campanha (a mesma partida continua). Ensina passo a passo os básicos e o objetivo do jogo, com um objetivo de cada vez tirado dos requisitos da árvore (por exemplo: o batedor encontra pedra, construir a pedreira, chegar às 15 pessoas). Fala sempre o mesmo conselheiro da tribo (ancião ou xamã, com retrato pintado), em cartões pequenos no canto, com o botão ou o sítio certo a brilhar; nunca ecrãs grandes a tapar o jogo. As dicas desligam-se nas Settings.
+- **Ataque grande no fim do tutorial** (substitui a escaramuça aos 5–8 minutos): cerca de 30 minutos de construção antes do primeiro ataque, para dar tempo de fazer edifícios e tropas. Rumores avisam em pop-ups pequenos (por volta dos 10, 20 e 27 minutos: pegadas estranhas, fumo nas ilhas, "They are coming!" com contagem). O batedor pode encontrar o acampamento dos raiders no nevoeiro. Depois vem um ataque grande de raiders à aldeia.
 - **Sistemas revelados aos poucos**: barras de moral, éditos e ouro só aparecem quando passam a contar.
 - **Pequenas vitórias à vista**: o nevoeiro a abrir, a primeira obra a acabar, a primeira carroça a chegar ao depósito.
 - **Teste silencioso**: quando houver cidade jogável, alguém joga 15 minutos sem ajuda e anota-se onde hesita.
+
+**Plano do M2, o modo cidade (decidido a 2026-12-11)**
+
+O M2 faz o início da campanha no Tribal: batalha-tutorial, painéis da história, cidade jogável com tutorial e o ataque grande. Antes dele sai a 0.1.28 (polimento do combate), que fecha o M1. As rondas são Alpha 0.2.x e cada uma sai com o exe de Windows.
+
+- Mapa da cidade: o esboço inteiro (cerca de 4 × 2,5 km) desde já, só a zona inicial com detalhe; o resto em formas simples debaixo do nevoeiro.
+- Câmara livre: WASD ou bordas do ecrã, Q/E roda, roda do rato faz zoom, e a câmara baixa ao aproximar.
+- A árvore Tribal inteira (8 nós) entra no M2, com um ecrã simples primeiro e a arte depois.
+- Edifícios em blocos simples nas primeiras rondas; os modelos Blender entram numa ronda própria, depois de fixados os lotes e as estradas.
+- Gente visível: aldeões decorativos a trabalhar e a carregar bens (o número manda, com limite de bonecos no ecrã).
+- No M2 o ataque grande é simples: aviso com contagem, depois a batalha num mapa dos arredores da aldeia com as tropas treinadas. Ver os raiders a marchar e intercetá-los no mapa da cidade fica para depois.
+
+| Ronda | Conteúdo |
+| --- | --- |
+| 0.2.1 Batalha-tutorial | Story Mode funciona; batalha da fuga no vau; cartões do conselheiro; Skip; painéis da história |
+| 0.2.2 Mapa e câmara | Mapa da cidade a partir do esboço; câmara livre; nevoeiro e batedor |
+| 0.2.3 Estradas e construção | Estradas de terra desenhadas à mão; lotes; edifícios em blocos; custo, construtores, tempo de obra; os 5 edifícios iniciais |
+| 0.2.4 Economia | 4 recursos; produção; trabalhadores por prioridade; crescimento da população; depósito; motivos de paragem; velocidades; gravar e carregar |
+| 0.2.5 Pesquisa e tropas | Árvore Tribal na fogueira dos anciãos; pedreira, armazém, poço, campo de guerra, paliçada, torre de vigia; treinar Spear Warriors, Slingers e Hunters; cartão de objetivos |
+| 0.2.6 Modelos e vida | Modelos Blender dos edifícios Tribal; aldeões a andar; fumo; músicas da cidade |
+| 0.2.7 Desempenho | Cidade e batalha juntas no PC do zé |
+| 0.2.8 Tutorial da cidade e ataque | Tutorial guiado; rumores; acampamento no nevoeiro; o ataque grande. Fecha o M2 |
+
+Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar no mapa da cidade, outposts e carroças, as duas missões do Tribal, o Chieftain, moral e necessidades, incêndio, éditos, mercador ambulante); M4 Bronze; M5 Ferro; depois a 1.ª versão no itch.io.
 
 ## Religião, política, música e nome (decidido a 2026-12-08)
 
