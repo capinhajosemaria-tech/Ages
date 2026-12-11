@@ -1,5 +1,9 @@
 # Changelog
 
+## Alpha 0.1.28 — 2026-12-11
+- New logo chosen by zé: the STRATA wordmark in pale stone with bronze edges and an amber gem in the A. It replaces the text title on the main menu and the old wordmark on the battle screen.
+- New game icon (Strata.exe and window): the stone medallion with the S and the gem.
+
 ## Alpha 0.1.27 — 2026-12-11
 - zé's three combat tracks: the new mix of Ages_01 (also the main-menu theme), Ages_02 and Ages_03. Each battle you start plays the next one, never the same twice in a row; the change waits for the end of the bar.
 - New background on the battle simulator screen: the battle on the hill.

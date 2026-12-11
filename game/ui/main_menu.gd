@@ -52,14 +52,13 @@ func _ready() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 14)
 	add_child(col)
-	var logo := Label.new()
-	logo.text = "STRATA"
-	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	HudArt.on_stone(logo, 128)
-	logo.add_theme_constant_override("outline_size", 22)
-	logo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
-	logo.add_theme_constant_override("shadow_offset_x", 4)
-	logo.add_theme_constant_override("shadow_offset_y", 6)
+	# zé's logo (2026-12-11): the STRATA wordmark in pale stone with the amber gem.
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/ui/strata_wordmark.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(520, 154)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(logo)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 26
