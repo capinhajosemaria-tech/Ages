@@ -110,6 +110,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] Battle music: the three combat songs play as one continuous loop in the order 01 → 03 → 02 → 01…, with blended crossfades on bar lines (replaces one song per battle)
 - [ ] Vale Defense: AI soldier groups glitch on the valley walls (fix their paths so they never climb/stick on the walls)
 - [ ] zé's tuned stats become the game's numbers (design/stats/Strata-stats-ze-2026-12-11.json, exported from 0.1.27): copy into battle_rules.json, abilities.json and every units.json that has the unit
+  - zé's changes to that file (2026-12-11): fight_min 0.4 (not 0); speeds kept; missile crit ×3 (not ×4); Shield Wall lasts 8 s, then 4 s cooldown (keeps 95% missile block)
 - [ ] Later round: performance (about 30 fps with 150–200 men visible on zé's PC)
 
 ## M2 Style tests (can run alongside M1)
