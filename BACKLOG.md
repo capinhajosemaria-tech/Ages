@@ -108,6 +108,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] Starting camera low, behind your troops, looking at the enemy (zé's shot: design/camera/camera-inicial-zé-0.1.27.png)
 - [ ] Order arrows a bit bigger and following the real path; Volley circle more subdued
 - [ ] Battle music: the three combat songs play as one continuous loop in the order 01 → 03 → 02 → 01…, with blended crossfades on bar lines (replaces one song per battle)
+- [ ] Vale Defense: AI soldier groups glitch on the valley walls (fix their paths so they never climb/stick on the walls)
 - [ ] Later round: performance (about 30 fps with 150–200 men visible on zé's PC)
 
 ## M2 Style tests (can run alongside M1)
