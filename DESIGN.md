@@ -1,6 +1,6 @@
-# Ages — Documento Base (cópia de https://claude.ai/artifact/9VxHi8xgZFWeW8n3JqSo8D)
+# STRATA — Documento Base (cópia de https://claude.ai/artifact/9VxHi8xgZFWeW8n3JqSo8D)
 
-Dec 8, 2026 · @zé
+Dec 8, 2026 · @zé · revisto a 2026-12-16 (auditoria externa)
 
 ## Visão e pilares
 
@@ -15,7 +15,7 @@ Pilares (o que nunca se corta):
 
 Ciclo principal: produzir na cidade → equipar tropas → atacar ou comerciar → o que volta paga o crescimento e a próxima era. Um sistema que não alimente este ciclo é candidato a corte.
 
-O nome do jogo ainda está por decidir (ver Pontos em aberto). Toda a interface e os nomes dentro do jogo são em inglês.
+O jogo chama-se **STRATA** (decidido a 2026-12-09; o repositório continua "Ages"). Toda a interface e os nomes dentro do jogo são em inglês.
 
 ## O que vem do Ubbe's Saga e o que cai
 
@@ -52,11 +52,11 @@ Em todas as eras controlas no máximo 8 grupos. O que cresce é o número de sol
 
 ## Tempo
 
-Não há estações nem inverno, e o tempo corre muito mais depressa do que no Ubbe's Saga. Proposta: **1 ano de jogo ≈ 1 minuto a 1×**, com velocidades ½×, 1×, 2×, 4× e pausa.
+Não há estações nem inverno. **1 ano de jogo = 5 minutos a 1×**, com velocidades ½×, 1×, 2×, 4× e pausa (ver Tempo, ritmo e dificuldade).
 
 - O calendário é fictício ("Ano 1 da fundação"). Não tem de cobrir 3000 anos reais: a terra fictícia pode avançar a tecnologia mais depressa.
 - Ao passar de era há um salto no calendário ("passam gerações") com uma cena de transição. A cidade ganha os modelos da nova era.
-- Duração-alvo da campanha completa: 25–40 horas, cerca de 3–5 horas por era.
+- Duração-alvo da campanha completa: cerca de 25–27 horas (duração por era em Tempo, ritmo e dificuldade).
 - Nas batalhas o tempo é real (com pausa). Nada na cidade avança enquanto uma batalha decorre.
 
 ## Campanha
@@ -115,7 +115,7 @@ As batalhas jogam-se em tempo real com pausa, com no máximo 8 grupos às tuas o
 - Moral (revisto a 2026-12-08): os grupos não fogem. Lutam até morrer ou até o jogador (ou a IA) mandar retirar. A moral diz quão bem lutam: moral baixa, flanco, cerco ou grande inferioridade numérica fazem-nos bater menos e defender-se pior. Os heróis e os estandartes seguram a moral.
 - Terreno: altura dá vantagem, a floresta dá cobertura, os vaus e a lama abrandam. As muralhas e as portas são pontos de passagem obrigatórios.
 - Pedra-papel-tesoura suave: lanças vencem cavalaria, cavalaria vence tropas de alcance, alcance desgasta infantaria lenta.
-- Munição limitada para tropas de alcance. Pólvora (era 6+): recarga lenta, muito dano, fumo que tapa a visão.
+- Munições infinitas para arcos, fundas e dardos (desde a 0.1.23). Pólvora (era 6+): recarga lenta, muito dano, fumo que tapa a visão; a pólvora gasta-se como munição.
 - Cerco (era 4+): aríetes, escadas, torres de cerco, artilharia. As muralhas têm pontos de vida por secção.
 - Navios (era 4+): numa batalha junto à costa, o apoio naval é uma habilidade (bombardear uma zona, desembarcar reforços).
 
@@ -205,7 +205,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Painel pequeno com as stats das tropas (tecla I).
 - Durante toda a batalha veem-se linhas finas a mostrar para onde as tropas vão.
 - Terreno de teste com mais relevo, curvas de nível a cada metro e encostas mais escuras, para se ler a altura de relance.
-- Cada ronda sai também como Ages.exe para Windows.
+- Cada ronda sai também como exe para Windows (hoje Strata.exe).
 
 **Habilidades, escudos e caminhos (decidido a 2026-12-08)**
 
@@ -335,7 +335,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 
 ## Tempo, ritmo e dificuldade (decidido a 2026-12-08)
 
-- **Tempo:** 1 ano de jogo = 5 minutos a 1× (substitui a proposta de 1 ano por minuto da secção Tempo). Velocidades ½×, 1×, 2×, 4× e pausa. Impostos, manutenção e crises contam-se por ano; a comida estraga 10% por ano (3% com casa de salga). Ao passar de era, o calendário salta gerações com uma cena de transição.
+- **Tempo:** 1 ano de jogo = 5 minutos a 1×. Velocidades ½×, 1×, 2×, 4× e pausa. Impostos, manutenção e crises contam-se por ano; a comida estraga 10% por ano (3% com casa de salga). Ao passar de era, o calendário salta gerações com uma cena de transição.
 - **Duração por era:** Tribal 1,5–2 h, Bronze 2,5–3 h, Iron 3 h, Classical 3,5 h, Medieval 4 h, Renaissance 4,5 h, 1700s 5 h. Total de cerca de 25–27 h; a primeira versão (eras 1–3) dura cerca de 7–8 h.
 - **Dificuldade:** Chieftain (fácil), King (normal) e Emperor (difícil), mais a opção ironman em qualquer nível. Muda a frequência e a força dos raiders, a agressividade dos rivais, a inteligência da IA em batalha, os preços do mercado e a frequência das crises. Não muda a produção nem os custos de construção. No fácil as missões perdidas repetem-se logo.
 
@@ -352,7 +352,7 @@ Nos primeiros 10 minutos o jogador tem de perceber o que fazer, porque importa e
 
 **Plano do M2, o modo cidade (decidido a 2026-12-11)**
 
-O M2 faz o início da campanha no Tribal: batalha-tutorial, painéis da história, cidade jogável com tutorial e o ataque grande. Antes dele sai a 0.1.28 (polimento do combate), que fecha o M1. As rondas são Alpha 0.2.x e cada uma sai com o exe de Windows.
+O M2 faz o início da campanha no Tribal: batalha-tutorial, painéis da história, cidade jogável com tutorial e o ataque grande. Antes dele saem a 0.1.28 (polimento do combate) e a 0.1.29 (arrumação), que fecham o M1. As rondas são Alpha 0.2.x e cada uma sai com o exe de Windows.
 
 - Mapa da cidade: o esboço inteiro (cerca de 4 × 2,5 km) desde já, só a zona inicial com detalhe; o resto em formas simples debaixo do nevoeiro.
 - Câmara livre: WASD ou bordas do ecrã, Q/E roda, roda do rato faz zoom, e a câmara baixa ao aproximar.
@@ -361,16 +361,21 @@ O M2 faz o início da campanha no Tribal: batalha-tutorial, painéis da históri
 - Gente visível: aldeões decorativos a trabalhar e a carregar bens (o número manda, com limite de bonecos no ecrã).
 - No M2 o ataque grande é simples: aviso com contagem, depois a batalha num mapa dos arredores da aldeia com as tropas treinadas. Ver os raiders a marchar e intercetá-los no mapa da cidade fica para depois.
 
+Ordem revista a 2026-12-16, depois da auditoria externa (Gemini e Grok): primeiro uma fatia pequena e jogável que prova o ciclo construir → treinar → lutar → saque; o desempenho logo a seguir; o mapa inteiro e o nevoeiro depois; os tutoriais no fim, quando tudo o resto estiver fixo.
+
 | Ronda | Conteúdo |
 | --- | --- |
-| 0.2.1 Batalha-tutorial | Story Mode funciona; batalha da fuga no vau; cartões do conselheiro; Skip; painéis da história |
-| 0.2.2 Mapa e câmara | Mapa da cidade a partir do esboço; câmara livre; nevoeiro e batedor |
-| 0.2.3 Estradas e construção | Estradas de terra desenhadas à mão; lotes; edifícios em blocos; custo, construtores, tempo de obra; os 5 edifícios iniciais |
-| 0.2.4 Economia | 4 recursos; produção; trabalhadores por prioridade; crescimento da população; depósito; motivos de paragem; velocidades; gravar e carregar |
-| 0.2.5 Pesquisa e tropas | Árvore Tribal na fogueira dos anciãos; pedreira, armazém, poço, campo de guerra, paliçada, torre de vigia; treinar Spear Warriors, Slingers e Hunters; cartão de objetivos |
-| 0.2.6 Modelos e vida | Modelos Blender dos edifícios Tribal; aldeões a andar; fumo; músicas da cidade |
-| 0.2.7 Desempenho | Cidade e batalha juntas no PC do zé |
-| 0.2.8 Tutorial da cidade e ataque | Tutorial guiado; rumores; acampamento no nevoeiro; o ataque grande. Fecha o M2 |
+| 0.2.1 Fatia jogável | Só a zona inicial, câmara livre, estradas simples, 3–4 edifícios em blocos (cabana, coletores-caçadores, lenhador, campo de guerra), comida e madeira, treinar Spear Warriors, um ataque de raiders com aviso que abre uma batalha num mapa dos arredores e devolve à cidade os mortos e o saque, gravar e carregar básico |
+| 0.2.2 Desempenho | Cidade e batalha juntas no PC do zé; orçamento de cerca de 8 ms de simulação e 12 ms de desenho com 200 soldados; modo Performance nas Settings |
+| 0.2.3 Mapa e nevoeiro | Mapa inteiro do esboço em blocos (detalhe só na zona inicial), dividido em setores; nevoeiro numa textura pequena atualizada só quando algo se mexe; batedor; encontros no nevoeiro (ruínas, bandidos a guardar pedra) |
+| 0.2.4 Estradas e construção | Estradas de terra desenhadas à mão; lotes; custo, construtores, tempo de obra; os 5 edifícios iniciais |
+| 0.2.5 Economia | 4 recursos; produção; trabalhadores por prioridade; crescimento da população; depósito; ícone por cima de cada edifício parado com o motivo; velocidades; gravar completo |
+| 0.2.6 Pesquisa e tropas | Árvore Tribal na fogueira dos anciãos; pedreira, armazém, poço, paliçada, torre de vigia; as 3 tropas; cartão de objetivos |
+| 0.2.7 Modelos e vida | Antes de tudo, a prova do pipeline: método dos contornos no Godot (inverted hull), Git LFS, uma tropa e um edifício do Blender. Depois os modelos dos edifícios Tribal, aldeões e carroças decorativos (MultiMesh), fumo, músicas da cidade |
+| 0.2.8 Batalha-tutorial e história | Story Mode funciona; batalha da fuga no vau; cartões do conselheiro; Skip; painéis da história |
+| 0.2.9 Tutorial da cidade e ataque | Tutorial guiado; rumores; acampamento no nevoeiro; o ataque grande. Fecha o M2 |
+
+Regras técnicas do M2 (auditoria, 2026-12-16): a simulação da cidade fica em `sim/city/` como regras puras, como a batalha, e a cena chama `city_sim.step(dt)`. Cada ação do jogador é uma função com resposta clara (feito, ou o motivo por que não). A cidade passa à batalha uma descrição do encontro (terreno, exércitos, paliçada, saque em jogo) e recebe de volta mortos, sobreviventes e saque. Durante a batalha a cidade fica em pausa e não se simula.
 
 Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar no mapa da cidade, outposts e carroças, as duas missões do Tribal, o Chieftain, moral e necessidades, incêndio, éditos, mercador ambulante); M4 Bronze; M5 Ferro; depois a 1.ª versão no itch.io.
 
@@ -386,7 +391,7 @@ Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar 
   - Base do combate: bateria rock épica 4/4 com fill a cada 8 compassos, acordes menores (Mi menor, Si menor) num pad sintetizado, baixo sintetizado pesado com notas simples, amostra de voz angélica ou tribal, acentos raros. A terceira música muda uma peça grande (tonalidade, bateria a meio tempo ou instrumento principal).
   - Regras: bpm fixo por música; loops de combate perfeitos, em múltiplos de 8 compassos; introduções até 8 compassos; master à volta de -14 LUFS e -1 dB de pico; graves com espaço para os sons da batalha.
   - Quantidade na 1.ª versão (eras 1–3): menu 1, cidade 5, combate 3 (Ages_01, 125 bpm, é a primeira), 5 stingers (entrar em combate, voltar à cidade, vitória, derrota, nova era). Cada era seguinte junta 2 de cidade e 1 de combate (cerca de 22 no total); mais é bem-vindo, sobretudo na cidade. Primeiro faz falta mais 1 de combate.
-- **Nome:** "Ages" fica como nome de trabalho; o nome final decide-se mais tarde. Ideias: Exiles to Empire, Hearth and Crown, The Long Ascent.
+- **Nome:** STRATA (decidido a 2026-12-09).
 
 ## Cidade e economia
 
@@ -688,42 +693,23 @@ O mapa-mundo abre na era do Bronze, com o primeiro barco, e cresce com as eras: 
 
 As notas de era do zé estão em design/eras/. Os recursos iniciais dessas notas não se usam, porque a cidade continua de era para era.
 
-| Prova | Ideia | Custo para 7 eras |
-| --- | --- | --- |
-| A. Realista acolhedor | Continua a linha "Frostpunk relaxado" com texturas realistas e luz quente | O mais alto: cada era pede muitos modelos detalhados |
-| B. Estilizado | Formas simples, cores fortes, legível de cima, como Bad North ou Townscaper | O mais baixo |
-| C. Diorama pintado | Meio-termo: proporções de miniatura, texturas pintadas, muito detalhe em pouca geometria | Médio |
-
-A minha recomendação é B ou C. Com 7 eras de edifícios e unidades, o estilo realista multiplica o trabalho e envelhece pior. As batalhas detalhadas também leem melhor com silhuetas claras.
-
 A câmara é alta na cidade, com zoom livre. Nas batalhas aproxima-se e pode rodar livremente. Mantêm-se a iluminação de dia e noite e o modo foto.
 
 ## Âmbito e produção
 
 As 7 eras são o maior risco do projeto: cada era pede edifícios, unidades, capítulos e um herói. Por isso a primeira versão completa tem só as **eras 1–3 (Tribal, Bronze, Ferro)**, que é o que sai no itch.io. As eras 4–7 entram depois, uma de cada vez.
 
-Marcos propostos, por ordem:
+Marcos (revistos a 2026-12-16):
 
-1. **M0 Fundações:** projeto Godot, testes automáticos, export para Windows, agentes tester e release.
-2. **M1 Protótipo de combate:** um mapa, 2 grupos contra 2, ordens, formações, moral, pausa. Vem primeiro porque é o maior risco e o mais divertido de testar.
-3. **M2 Provas de estilo:** as 3 provas no Blender e a escolha do estilo.
-4. **M3 Cidade da era Tribal:** simulação, interface, saves.
-5. **M4 Primeiro capítulo jogável** e um ataque opcional. Esta é a primeira versão para os amigos testarem.
-6. **M5 Era do Bronze:** mercado, mapa-mundo, rival.
-7. **M6 Era do Ferro:** defesa da cidade no mapa de cerco e música. Lançamento no itch.io.
-8. **Depois:** Clássica, Medieval, Renascimento e anos 1700, uma era por grande atualização.
+1. **M0 Fundações:** feito (projeto Godot, testes automáticos, export para Windows, agentes).
+2. **M1 Protótipo de combate:** feito até à 0.1.27; fecha com a 0.1.28 (polimento) e a 0.1.29 (arrumação do código e deste documento, sem mudar o jogo).
+3. **M2 Modo cidade, Tribal:** ver Plano do M2.
+4. **M3 Acabar o Tribal**, **M4 Bronze**, **M5 Ferro**, depois a 1.ª versão no itch.io.
+5. **Depois:** Clássica, Medieval, Renascimento e anos 1700, uma era por grande atualização.
+
+**Caixa da 1.ª versão (decide-se com o zé antes do M4).** As duas auditorias (2026-12-16) acham que o maior risco do projeto é o âmbito e propõem simplificar para a 1.ª versão: um rival e 2–3 parceiros com preços simples (sem rumores, contratos nem feiras); relações como um número com Guerra, Paz e Comércio; carroças automáticas, sem as gerir à mão; sem bónus de adjacência; uma só barra de moral; éditos, religião e as crises além dos raiders só depois do itch.io; 2 capítulos e um final por era. Nada disto está no M2 (o Tribal não tem comércio nem ouro), por isso a decisão pode esperar até ao Bronze.
 
 Os números de jogo ficam em ficheiros JSON em `data/`, com uma pasta por era, para cada era nova acrescentar dados sem mexer no motor.
-
-## Projeto e repositório novos
-
-O jogo novo terá um projeto e um repositório próprios. O projeto "Ubbe's Saga" e o seu repositório ficam como arquivo. Assim as sessões novas não leem material viking que já não se aplica, e gastam menos tokens.
-
-- [ ] Criar o repositório GitHub novo, com o nome do jogo ou um nome provisório.
-- [ ] Dar acesso à app do Claude no GitHub a esse repositório logo ao criá-lo. O acesso ao repositório antigo falhou várias vezes.
-- [ ] Criar o projeto novo no claude.ai com instruções curtas: português para falar, inglês no jogo, trabalho por rondas, ler o CLAUDE.md.
-- [ ] Próxima sessão (Claude): escrever no repositório novo o CLAUDE.md, o BACKLOG.md e este documento como DESIGN.md, e copiar as ferramentas e as lições do Godot que se aproveitam.
-- [ ] Guardar no projeto novo o link deste documento como fonte principal.
 
 ## Lições do Ubbe's Saga
 
@@ -794,13 +780,27 @@ Skills a criar no início do projeto novo, para cada sessão já saber os passos
 
 Os agentes mantêm-se: `tester` (Haiku), `finder` (Haiku), `shots` (Haiku) e `balance` (Sonnet, só quando o José pede). Na primeira sessão do projeto novo, o Claude escreve estas skills no repositório (`.claude/skills/`) com a skill-creator.
 
+## Auditoria externa (2026-12-16)
+
+O Gemini e o Grok auditaram o jogo na 0.1.27 (relatórios e análise em /mnt/project-files/auditoria/). Os dois concordam que o combate e a separação regras/cena estão bons e que o perigo é o âmbito.
+
+**Manter (sem discussão):** as regras puras em `sim/` com testes; todos os números em JSON e o editor de stats; "nunca fogem, lutam pior"; o limite de 8 grupos e um tipo de tropa por grupo; a fase de preparação; o terreno como tática; batalhas de 2–3 minutos; a música do zé e a interface pintada; as eras 1–3 como 1.ª versão.
+
+**Ideias a aproveitar:**
+
+- O momento do trailer é a mesma cidade a mudar de cara, do Tribal aos 1700s, com a câmara parada no mesmo sítio.
+- O rival aparece em todas as eras (símbolos, tropas parecidas, provocações), para a batalha final ser pessoal.
+- A relíquia ou o traço que passa de herói para herói faz-se cedo, porque é barato e liga as eras.
+- Encontros no nevoeiro (ruínas, bandidos a guardar um depósito, mercadores perdidos) evitam tempos mortos na cidade.
+- Ler a moral: o cartão do grupo mostra "fights at N%" quando luta mal, e há um aviso curto quando abrem um flanco.
+- A carga contra uma linha em Hold é um contra de propósito: o jogo explica-o (tutorial e texto da habilidade) e a IA não o faz.
+
+**Números das tropas das eras 3 a 7:** ainda são os de antes da 0.1.23 (o Iron Spearman tira 15 por golpe, o Spear Warrior tribal 33). Antes do M5 recalculam-se com a mesma curva (3–4 golpes para matar) e o zé afina-os no editor.
+
 ## Pontos em aberto
 
-- [ ] **Nome do jogo.** Sugestões: *The Long Chronicle*, *Hearth to Crown*, *Ages of \[nome da cidade\]*.
-- [ ] **A terra fictícia:** clima e geografia (Mediterrâneo, Atlântico, montanha), quantos povos vizinhos, nome da cidade.
-- [ ] **Escala de tempo:** confirmar 1 ano ≈ 1 minuto a 1× e 25–40 horas de campanha.
-- [ ] **Capítulos por era:** 2 ou 3, e qual é o fio do enredo do início ao fim.
-- [ ] **Pressão sem inverno:** chegam as ameaças, as crises e a manutenção do exército?
-- [ ] **Escolhas políticas:** manter uma assembleia ou concelho com leis (era a The Thing)? Pode evoluir de conselho tribal para senado e depois corte.
-- [ ] **Religião e cultura:** ficam de fora, ou entra algo leve por era?
-- [ ] **Estilo visual:** escolher depois das 3 provas.
+- [ ] **Caixa da 1.ª versão:** o que se simplifica (ver Âmbito e produção). Antes do M4.
+- [ ] **A terra fictícia:** clima e geografia, nome da cidade, quantos povos vizinhos e quem é o rival.
+- [ ] **Capítulos por era:** 2 ou 3, e o fio do enredo do início ao fim.
+- [ ] **Contornos no Godot:** inverted hull ou pós-processamento (proposta das auditorias: inverted hull). Antes dos modelos do Blender (0.2.7).
+- [ ] **Git LFS** para `.blend`, `.glb` e áudio, antes do primeiro asset grande.
