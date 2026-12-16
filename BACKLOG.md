@@ -6,7 +6,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Repository, Godot 4.7 project, headless tests (`tools/check_godot.sh`)
 - [x] Design data from the Q&A (2026-12-08): ages, 30 resources with the 4–24 curve, rosters for all 7 ages, missions
 - [ ] Tech tree as data (`data/<age>/tech.json`) from `DESIGN.md` "Árvore tecnológica"
-- [ ] Windows export works on José's PC (export templates 4.7.2)
+- [x] Windows export works on José's PC (export templates 4.7.2)
 - [ ] Skills: `blender-model`, `game-release` (`godot-test` done)
 - [ ] Decide Git LFS for `.blend` and `.glb` before the first big asset lands
 
@@ -99,16 +99,40 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] zé tunes the numbers in Unit stats and sends Strata-stats.json; Claude makes them the game's numbers
 - [ ] AI sometimes brings more men (per scenario)
 
-## M2 City mode, Tribal (plan agreed with José 2026-12-11; see DESIGN.md "Plano do M2")
-Before M2: Alpha 0.1.28 combat polish (closes M1). M2 rounds are Alpha 0.2.x, each with a Windows exe.
-- [ ] 0.2.1 Tutorial battle: Story Mode works; small escape battle at a ford (hold the rearguard while the tribe reaches the boats); guided advisor cards (small, corner, highlight); Skip; story panels (kit 3 L art)
-- [ ] 0.2.2 Map and camera: city map from José's sketch (whole ~4 × 2.5 km, detail only in the start area); free camera (WASD/edges, Q/E rotate, wheel zoom, tilts down when close); fog and scout
-- [ ] 0.2.3 Roads and building: free-drawn dirt roads, lots along roads, block buildings, cost, builders, build time; the 5 starting buildings
-- [ ] 0.2.4 Economy: 4 resources, production, workers by priority, population growth, depot, why-stopped reasons, time speeds, save/load
-- [ ] 0.2.5 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, war camp, palisade, watch tower; train Spear Warriors, Slingers, Hunters; objective card
-- [ ] 0.2.6 Models and life: Blender models of the Tribal buildings (Gemini art in design/edificios/), decorative villagers walking and carrying, smoke, city music
-- [ ] 0.2.7 Performance: city and battle together on José's PC
-- [ ] 0.2.8 City tutorial and raid: guided tutorial (~30 min), rumour pop-ups (~10/20/27 min), raider camp in the fog, big raid: countdown, then a battle on a map of the village outskirts with the trained troops. Closes M2
+### Round 0.1.28 combat polish (zé's 0.1.26/0.1.27 feedback, 2026-12-10/11; audit additions 2026-12-16)
+- [ ] Join [J]: selected units form up as ONE group (keep Split)
+- [ ] Line/Column forming: men take short, direct paths to their places (no long weird detours)
+- [ ] Encircle: fix the back-and-forth loop, a little more fluid group fights
+- [ ] Loading screen: varying art + loading text, centred, not too big
+- [ ] Starting camera: low (~25–30° down), behind the player's army looking at the enemy, whole army in view
+- [ ] Order arrows a bit bigger, following the real path; Volley circle more subdued
+- [ ] Stats screen: every unit stat with DPS, global for both armies, easy to find
+- [ ] zé's tuned numbers (project files design/stats/Strata-stats-ze-2026-12-11.json) become the game's numbers, with fight_min 0.4, missile crit ×3, Shield Wall 8 s then 4 s cooldown (95% missile block)
+- [ ] Combat music as one loop 01 → 03 → 02 with blended crossfades
+- [ ] Bug: AI soldiers end up on steep valley walls (AI placement must use the same slope filter as pathing)
+- [ ] (audit) Defending AI on open ground forms a line as wide as the attacker's
+- [ ] (audit) The AI does not charge into a line on Hold; the Charge text says a braced line punishes it
+- [ ] (audit) Group cards show "fights at N%" when a group fights badly; short cue when a flank opens
+- [ ] (audit) Performance setting (shadows 4096, MSAA off); zé runs the 8×12 vs 8×12 load test on his PC and sends the FPS. Under 30 fps: soldiers drawn with MultiMesh, pooled arrows and stones
+
+### Round 0.1.29 cleanup (audit 2026-12-16; no change to how the game plays, tests prove it)
+- [ ] Delete dead code that contradicts fixed decisions: rout/rally state machine, ammo counting and ammo fields of bows/slings/javelins, the old Flank order
+- [ ] Split battle_sim.gd, battle_ai.gd and battle.gd into smaller pure helpers (combat, formations, abilities; AI attack/defence); BattleSim stays the front door
+- [ ] Profile the hot loops (_update_soldier, _claim_foes, per-man route refresh) and keep them free of temporary arrays
+- [ ] A headless test that fails if the 8×12 load test's sim step goes over budget
+- [ ] test_data.gd checks that every id referenced in data resolves in all 7 age folders
+
+## M2 City mode, Tribal (plan agreed with José 2026-12-11, reordered 2026-12-16 after the audit; see DESIGN.md "Plano do M2")
+Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds are Alpha 0.2.x, each with a Windows exe. City rules live in sim/city/ as pure rules (city_sim.step), like the battle.
+- [ ] 0.2.1 Playable slice: start area only, free camera, simple roads, 3–4 block buildings (hut, gatherer-hunters, woodcutter, war camp), food and wood, train Spear Warriors, one raider attack with a warning that opens a battle on an outskirts map and brings dead, survivors and loot back to the city, basic save/load
+- [ ] 0.2.2 Performance: city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
+- [ ] 0.2.3 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
+- [ ] 0.2.4 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
+- [ ] 0.2.5 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load
+- [ ] 0.2.6 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card
+- [ ] 0.2.7 Models and life: first the pipeline proof (outline method in Godot, Git LFS, one Blender troop and one building), then the Tribal buildings (Gemini art in design/edificios/), decorative villagers and carts (MultiMesh), smoke, city music
+- [ ] 0.2.8 Tutorial battle and story: Story Mode works; escape battle at a ford; guided advisor cards (small, corner, highlight); Skip; story panels
+- [ ] 0.2.9 City tutorial and raid: guided tutorial (~30 min), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Closes M2
 - Art: advisor = shaman woman (design/conselheiro/ESCOLHIDO-conselheira-xama.jpg), Chieftain portrait = design/conselheiro/ESCOLHIDO-chieftain.jpg (José, 2026-12-11)
 
 ## Style tests (can run alongside)
@@ -116,5 +140,10 @@ Before M2: Alpha 0.1.28 combat polish (closes M1). M2 rounds are Alpha 0.2.x, ea
 - [ ] Classical house and a group of 6 soldiers in that style
 - [ ] Outline method in Godot (inverted hull or post-process) that matches the Blender render
 
+## Before M4 (Bronze)
+- [ ] Decide with José the first-release scope box (DESIGN.md "Âmbito e produção"): market, diplomacy, edicts, religion, crises, house tiers, adjacency, carts
+- [ ] Before M5 (Iron): recompute age 3–7 unit stats on the 3–4 blow curve (they predate 0.1.23); José tunes them in the editor
+- [ ] Hero relic/trait handed down between ages (cheap, ties the ages together)
+
 ## Open design questions
-All 10 design topics were closed with José on 2026-12-08 (see `DESIGN.md`). Still open: the final game name ("Ages" is the working name).
+See DESIGN.md "Pontos em aberto". The name is STRATA (2026-12-09).

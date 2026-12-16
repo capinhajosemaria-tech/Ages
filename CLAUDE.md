@@ -1,4 +1,4 @@
-# Ages — project guide for Claude
+# STRATA (repo "Ages") — project guide for Claude
 
 Read this first in every session. Details live in the files it points to.
 
@@ -14,6 +14,7 @@ Read this first in every session. Details live in the files it points to.
 |---|---|---|
 | `DESIGN.md` | The design (Portuguese). Copy of the base document: https://claude.ai/artifact/9VxHi8xgZFWeW8n3JqSo8D | Before changing behaviour; search it, don't read it whole |
 | `BACKLOG.md` | Open work in priority order | Start of every round |
+| `/mnt/project-files/auditoria/` | External audit pack (Gemini, Grok) and Claude's review, 2026-12-16 | Before big plan or architecture changes |
 | `CHANGELOG.md` | What each version changed | When releasing |
 
 **One source of truth.** A new decision updates the base document (and `DESIGN.md`) the same day, with the date. Old notes are deleted, not kept beside the new ones.
@@ -32,6 +33,8 @@ Read this first in every session. Details live in the files it points to.
 - **Versions:** `Alpha 0.<milestone>.<round>` in `game/project.godot` and the export preset.
 - **Saves:** JSON with a format version; bump it when the format changes and say old saves won't load.
 - **End of round:** update `DESIGN.md` if a rule changed, `CHANGELOG.md` entry, tick `BACKLOG.md`.
+- **Guardrails (external audit, 2026-12-16):** every bug fix gets a regression test; split a script before it passes ~700 lines (new city/market scripts start small); `sim/city/` and `sim/market/` stay pure rules like `sim/battle/` (the scene calls `step(dt)`, player actions are functions that return done or the reason why not); delete code that contradicts a fixed decision instead of leaving it switched off; a wish that the current milestone does not need goes to a later section of `BACKLOG.md`.
+- **Performance budget:** ~30 fps on José's PC with 150–200 soldiers; about 8 ms sim + 12 ms render per frame. Measure on his PC, not in the cloud.
 
 ## Saving tokens
 Delegate routine work to the agents in `.claude/agents/`: `tester` (Haiku) for checks and exports, `finder` (Haiku) for "where is X". Keep the main conversation for design, decisions and game code.
