@@ -200,8 +200,9 @@ func ring(b: CityBuilding, reach := 0.0, at := Vector2.INF) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if b != null:
 		var c := b.corners(0.5)
+		var level := CityGround.stand(sim.map, b)
 		for i in 4:
-			CityGround.strip(st, sim.map, c[i], c[(i + 1) % 4], 0.35, Color(1.0, 0.8, 0.3, 0.95), 0.3)
+			CityGround.strip(st, sim.map, c[i], c[(i + 1) % 4], 0.35, Color(1.0, 0.8, 0.3, 0.95), 0.12, level)
 	if reach > 0.0:
 		var o := b.at if b != null else at
 		for i in 64:

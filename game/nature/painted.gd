@@ -44,6 +44,11 @@ static func mesh(path: String, plant := false) -> Mesh:
 	return m
 
 
+static func material(part: String) -> Material:
+	## For pieces the game makes itself.
+	return _dress(part, "", false)
+
+
 static func _dress(part: String, path: String, plant: bool) -> Material:
 	var tree := plant and (path.contains("oak") or path.contains("pine") or path.contains("birch"))
 	var key := "%s %s %s %s" % [part, plant, tree, path.contains("pine")]

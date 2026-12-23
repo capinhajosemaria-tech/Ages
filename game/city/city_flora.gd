@@ -7,6 +7,7 @@ const SQUARE := 45.0
 const GRASS_SQUARE := 24.0
 ## Beyond this the plain model of a tree is drawn.
 const NEAR := 120.0
+const NEAR_FAST := 45.0
 const GRASS_REACH := 120.0
 const LEAFY := ["oak_0", "oak_1", "oak_0", "birch", "oak_1"]
 const PINES := ["pine_0", "pine_1", "pine_0"]
@@ -59,11 +60,12 @@ func refresh_trees() -> void:
 			var big := 0.78 + 0.5 * chance(i, 0.0)
 			(kinds[kind] as Array).append(_spot(map.trees[i], i * 2.4, Vector3(big, big * (0.92 + 0.2 * chance(i, 7.0)), big), 0.1))
 		var nodes: Array = []
+		var reach := NEAR_FAST if GameSettings.performance else NEAR
 		for kind: String in kinds:
 			var near := _many("nature/" + kind, kinds[kind])
-			near.visibility_range_end = NEAR
+			near.visibility_range_end = reach
 			var far := _many("nature/" + kind + "_far", kinds[kind])
-			far.visibility_range_begin = NEAR
+			far.visibility_range_begin = reach
 			nodes.append_array([near, far])
 		_woods[s] = {"up": up, "nodes": nodes}
 

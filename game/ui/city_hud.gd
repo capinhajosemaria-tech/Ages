@@ -26,6 +26,7 @@ var _tools: Dictionary = {}
 var _music_btn: RoundButton
 var _raid_label: Label
 var _raid_plate: PanelContainer
+var _fps: Label
 var _note: Label
 var _panel: CityPanel
 var _messages: VBoxContainer
@@ -57,6 +58,11 @@ func _ready() -> void:
 	_note = HudArt.on_stone(Label.new(), 18)
 	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_note)
+	_fps = HudArt.on_stone(Label.new(), 14)
+	_fps.position = Vector2(12, 8)
+	_fps.modulate.a = 0.7
+	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_fps)
 	_music_btn = _round("music_on", "N", "Music on or off  [N]")
 	_music_btn.pressed.connect(toggle_music)
 	_root.add_child(_music_btn)
@@ -154,6 +160,7 @@ static func _cost(cost: Dictionary) -> String:
 
 func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camera: Camera3D, view: CityView) -> void:
 	var size := _root.size
+	_fps.text = "%d fps" % Engine.get_frames_per_second()
 	for g: String in CitySim.GOODS:
 		var a := sim.balance(g)
 		_values[g][0].text = str(int(sim.stock[g]))

@@ -45,9 +45,9 @@ static func from_dict(d: Dictionary) -> CityMap:
 	m.sands = d.get("sands", [])
 	m.forests = d.get("forests", [])
 	m._islands = d.get("islands", [])
-	m._sea = _points(d.get("sea", []))
+	m._sea = _curved(_points(d.get("sea", [])), true)
 	var river: Dictionary = d.get("river", {})
-	m._river = _points(river.get("points", []))
+	m._river = _curved(_points(river.get("points", [])), false)
 	m._river_hw = float(river.get("half_width", 5))
 	var c: Dictionary = d.get("centre", {})
 	m.centre = Vector2(float(c.get("x", 0)), float(c.get("z", 0)))
@@ -66,6 +66,24 @@ static func _points(list: Array) -> PackedVector2Array:
 	for p: Array in list:
 		out.append(Vector2(float(p[0]), float(p[1])))
 	return out
+
+
+static func _curved(points: PackedVector2Array, closed: bool) -> PackedVector2Array:
+	## Cuts the corners off a drawn line twice, so shores and rivers bend.
+	for turn in 2:
+		var out := PackedVector2Array()
+		var n := points.size()
+		if not closed and n > 0:
+			out.append(points[0])
+		for i in (n if closed else n - 1):
+			var a := points[i]
+			var b := points[(i + 1) % n]
+			out.append(a.lerp(b, 0.25))
+			out.append(a.lerp(b, 0.75))
+		if not closed and n > 0:
+			out.append(points[n - 1])
+		points = out
+	return points
 
 
 func half() -> float:

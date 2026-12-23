@@ -246,8 +246,8 @@ func _raise_mounds(sim: CitySim) -> void:
 
 # --- Marks on the ground (what the player is about to build) ------------------
 
-static func strip(st: SurfaceTool, m: CityMap, a: Vector2, b: Vector2, width: float, color: Color, lift := 0.09) -> void:
-	## A ribbon along the ground, darker in the two ruts.
+static func strip(st: SurfaceTool, m: CityMap, a: Vector2, b: Vector2, width: float, color: Color, lift := 0.09, least := -INF) -> void:
+	## A ribbon along the ground, darker in the two ruts; never lower than least.
 	var n := maxi(1, int(a.distance_to(b) / 1.5))
 	var side := (b - a).normalized().orthogonal()
 	var across := [-0.5, -0.32, -0.12, 0.12, 0.32, 0.5]
@@ -259,7 +259,7 @@ static func strip(st: SurfaceTool, m: CityMap, a: Vector2, b: Vector2, width: fl
 			var s0: Vector2 = side * (width * float(across[k]))
 			var s1: Vector2 = side * (width * float(across[k + 1]))
 			for v: Array in [[p + s0, k], [p + s1, k + 1], [q + s0, k], [p + s1, k + 1], [q + s1, k + 1], [q + s0, k]]:
-				_vertex(st, m, v[0], Color(color * float(shade[v[1]]), color.a), lift)
+				_vertex(st, m, v[0], Color(color * float(shade[v[1]]), color.a), lift, least)
 
 
 static func disc(st: SurfaceTool, m: CityMap, c: Vector2, r: float, color: Color, lift := 0.08) -> void:
@@ -268,7 +268,7 @@ static func disc(st: SurfaceTool, m: CityMap, c: Vector2, r: float, color: Color
 			_vertex(st, m, p, color, lift)
 
 
-static func _vertex(st: SurfaceTool, m: CityMap, p: Vector2, color: Color, lift: float) -> void:
+static func _vertex(st: SurfaceTool, m: CityMap, p: Vector2, color: Color, lift: float, least := -INF) -> void:
 	st.set_color(color)
 	st.set_normal(Vector3.UP)
-	st.add_vertex(Vector3(p.x, m.height(p) + lift, p.y))
+	st.add_vertex(Vector3(p.x, maxf(m.height(p), least) + lift, p.y))

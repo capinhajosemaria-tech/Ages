@@ -3,7 +3,7 @@ extends RefCounted
 ## The village as JSON and back. The map, the rules and the kinds of building come from the game's
 ## data, so a save holds only what the player did. Another format is not read (FORMAT goes up when it changes).
 
-const FORMAT := 1
+const FORMAT := 2
 const DIR := "user://villages"
 const MANUAL := "user://villages/village.json"
 const AUTO := "user://villages/autosave.json"

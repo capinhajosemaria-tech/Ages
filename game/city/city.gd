@@ -30,7 +30,7 @@ func _ready() -> void:
 	var light := Daylight.add_to(self)
 	Daylight.golden(light)
 	var sun: DirectionalLight3D = light["sun"]
-	sun.directional_shadow_max_distance = 260.0
+	sun.directional_shadow_max_distance = 130.0 if GameSettings.performance else 260.0
 	var env: Environment = light["env"]
 	# The unknown land fades into mist until there is real fog of war (0.2.3).
 	env.fog_enabled = true
