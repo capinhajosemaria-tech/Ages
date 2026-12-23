@@ -1,5 +1,21 @@
 # Changelog
 
+## Alpha 0.1.28 — 2026-12-23
+Combat polish: closes the list from zé's playtests of 0.1.26 and 0.1.27.
+- zé's own numbers are the game's numbers now (his file of 2026-12-11), with what he settled afterwards: a group never fights below 40% strength, a critical shot does ×3, and Shield Wall holds 8 s and then rests 4 s. Numbers saved earlier on the Unit stats screen are put aside in stats-before-0.1.28.json, so they don't hide the new ones.
+- Join [J]: the groups you picked become one group, one per kind of troop (melee in front, missile troops behind).
+- Line and Column: once near, every man walks straight to the place nearest him.
+- Encircle: men keep to one way round and fight freely once they are in place; a bigger group really closes the ring.
+- New music (Gemini, zé's picks): the theme on the main menu; in battle three tracks in one endless loop that hands over on the bar line. While you deploy the music is muffled; a drum roll opens the battle. Victory and defeat have their own endings.
+- Loading screen with a different painted scene and tip each time. Big maps load two to three times faster, and the simulator opens at once.
+- Starting camera: low, behind your army, looking at the enemy. The camera now rides over hills.
+- Order arrows: bigger, and they follow the way the group will really walk (over the bridge, round the ring). The Volley circle is quieter.
+- Troop Stats on the main menu: every troop side by side with its DPS; the panel in battle [I] shows the same for the troops on the field.
+- Settings on the main menu: music volume, full screen, Performance graphics.
+- A group that fights badly says so on its card ("Fights at 62%"). A red ring and a line of text warn you when a flank opens.
+- AI: on open ground its line is as wide as yours; it no longer charges into a line on Hold; its men no longer stand on steep valley walls.
+- Fix: colours. The grass came out mint green and washed out; it now looks as it was painted.
+
 ## Alpha 0.1.27 — 2026-12-11
 - zé's three combat tracks: the new mix of Ages_01 (also the main-menu theme), Ages_02 and Ages_03. Each battle you start plays the next one, never the same twice in a row; the change waits for the end of the bar.
 - New background on the battle simulator screen: the battle on the hill.

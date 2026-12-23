@@ -61,6 +61,7 @@ func _initialize() -> void:
 	var packed: PackedScene = load(MainMenu.BATTLE_SCENE)
 	_main = packed.instantiate()
 	root.add_child(_main)
+	_main.call_deferred("start_battle")
 
 
 func _process(_delta: float) -> bool:
@@ -72,15 +73,16 @@ func _process(_delta: float) -> bool:
 	if _frames == SMOKE_FRAMES:
 		var sim: BattleSim = _main.get("sim")
 		var ok := sim != null and sim.groups.size() == 4 and sim.time > 0.0
-		ok = ok and _main.get_node_or_null("World/Terrain") != null and _main.get_node_or_null("CameraRig/Camera") != null
+		ok = ok and _main.get_node_or_null("World/Scenery/Terrain") != null and _main.get_node_or_null("CameraRig/Camera") != null
 		if ok:
 			print("PASS main_scene: battle runs %d frames with terrain, camera and 4 groups" % SMOKE_FRAMES)
 		else:
 			_failed += 1
-			print("FAIL main_scene: battle, terrain or camera missing")
+			print("FAIL main_scene: battle, terrain or camera missing (groups %d, time %.2f, terrain %s)" % [
+				sim.groups.size() if sim != null else -1, sim.time if sim != null else -1.0, _main.get_node_or_null("World/Scenery/Terrain") != null])
 		var btns: Dictionary = _menu.get("buttons")
-		var menu_ok: bool = btns.size() == 5 and btns["story"].disabled and not btns["simulator"].disabled
-		print("PASS main_menu: five buttons, Story Mode locked" if menu_ok else "FAIL main_menu: buttons missing or wrong")
+		var menu_ok: bool = btns.size() == 6 and btns["story"].disabled and not btns["simulator"].disabled and not btns["settings"].disabled
+		print("PASS main_menu: six buttons, Story Mode locked" if menu_ok else "FAIL main_menu: buttons missing or wrong")
 		if not menu_ok:
 			_failed += 1
 		print("TESTS OK" if _failed == 0 else "TESTS FAILED: %d" % _failed)

@@ -15,13 +15,7 @@ signal save_requested(title: String)
 signal minimap_clicked(world: Vector2)
 signal stats_saved
 
-const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
-const SELECTED_COLOR := Color(1.0, 0.85, 0.3)
-const GOLD := Color(0.93, 0.71, 0.52)
 const ABILITY_ACCENT := Color(1.0, 0.6, 0.3)
-const BANNER_LIFT := 3.0
-const BAR_WIDTH := 96.0
-const MARKER_BAR := 30.0
 const ORDERS := [
 	["advance", "Z", "Advance", "Each selected group marches on the nearest enemy and attacks it: melee troops close in, missile troops stop in range and shoot. With nothing selected, Z sends the whole army."],
 	["retreat", "R", "Retreat", "Run 12 m back, away from the nearest enemy, and turn to face it."],
@@ -29,6 +23,7 @@ const ORDERS := [
 	["column", "C", "Column", "Click two points for a column: narrow, good for fords and paths."],
 	["flank", "B", "Encircle", "Then click an enemy: the men spread round it in a ring, close in and strike from every side. Blows from the side and back can't be blocked, and a group struck from two sides fights much worse."],
 	["split", "X", "Split", "Split the group in two."],
+	["join", "J", "Join", "The groups you picked become one group and form up together. Different troops stay apart, melee in front, missile troops behind."],
 	["defend", "H", "Hold", "Defensive stance: stand firm and wait for the enemy to reach you; harder to hurt and much stronger against charges. Without Hold, melee troops go for any enemy within 3 m."],
 ]
 const ABILITY_KEYS := ["F", "G", "V"]
@@ -54,11 +49,9 @@ var _deploy: PanelContainer
 var _result: PanelContainer
 var _result_text: Label
 var _result_banner: TextureRect
-var _banner_layer: Control
-var _banners: Dictionary = {}
+var _markers: HudMarkers
 var _box: Panel
 var _stats: PanelContainer
-var _stats_grid: GridContainer
 var _flash: Label
 var _flash_until := 0.0
 var _setup: SetupScreen
@@ -68,9 +61,10 @@ var _music_btn: RoundButton
 var _backdrop: TextureRect
 var _advance_all: RoundButton
 var _men: Label
-var _roster: VBoxContainer
-var _roster_cards: Dictionary = {}
+var _roster: HudRoster
 var _minimap: Minimap
+## A battle is on the field (behind the menus, if any is open).
+var _in_battle := false
 
 
 func _ready() -> void:
@@ -78,15 +72,14 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = _make_theme()
+	_root.theme = HudTheme.make()
 	if DisplayServer.get_name() != "headless":
 		Input.set_custom_mouse_cursor(HudArt.tex("hud2/cursors/arrow"), Input.CURSOR_POINTING_HAND, Vector2(3, 2))
 	add_child(_root)
 	var root := _root
-	_banner_layer = Control.new()
-	_banner_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_banner_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_banner_layer)
+	_markers = HudMarkers.new()
+	_markers.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
+	root.add_child(_markers)
 
 	var title := _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 16)
 	title.position = Vector2(14, 10)
@@ -168,7 +161,7 @@ func _ready() -> void:
 	card.add_child(mrow)
 	_unit_rank = HudArt.icon_rect(null, 24)
 	mrow.add_child(_unit_rank)
-	var mbg := _bar_pair("hud2/fill_gold")
+	var mbg := HudTheme.groove("hud2/fill_gold")
 	mbg.custom_minimum_size = Vector2(140, 11)
 	mbg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mrow.add_child(mbg)
@@ -198,9 +191,8 @@ func _ready() -> void:
 	bar_box.add_child(_hint)
 
 	# Left: one card per group of yours (click or 1-8 to pick it).
-	_roster = VBoxContainer.new()
-	_roster.add_theme_constant_override("separation", 6)
-	_roster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roster = HudRoster.new()
+	_roster.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
 	root.add_child(_roster)
 
 	# Bottom right: the round map in the stone ring.
@@ -260,16 +252,6 @@ func _ready() -> void:
 
 	_stats = _sheet(root, 0)
 	_stats.visible = false
-	var sbox := VBoxContainer.new()
-	_stats.add_child(sbox)
-	var stitle := Label.new()
-	stitle.text = "Troops in this battle"
-	HudArt.ink(stitle, 17, HudArt.INK_RED)
-	sbox.add_child(stitle)
-	_stats_grid = GridContainer.new()
-	_stats_grid.columns = 9
-	_stats_grid.add_theme_constant_override("h_separation", 14)
-	sbox.add_child(_stats_grid)
 
 	_box = Panel.new()
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -325,7 +307,7 @@ func _ready() -> void:
 	_setup.fight.connect(func(a: Array, m: String, o: Dictionary) -> void:
 		_setup.visible = false
 		armies_chosen.emit(a, m, o))
-	_setup.closed.connect(func() -> void: _setup.visible = false)
+	_setup.closed.connect(hide_setup)
 	# Unit stats (0.1.26 test mode): over the setup screen.
 	_unit_stats = StatsScreen.new()
 	_unit_stats.theme = _setup.theme
@@ -334,9 +316,7 @@ func _ready() -> void:
 	_setup.stats_pressed.connect(func() -> void: _unit_stats.open())
 	_unit_stats.closed.connect(func() -> void: _unit_stats.visible = false)
 	_unit_stats.saved.connect(func() -> void: stats_saved.emit())
-	_setup.main_menu.connect(func() -> void:
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://ui/main_menu.tscn"))
+	_setup.main_menu.connect(leave)
 
 	# Music on/off, top right, over everything (menus too). [N] toggles it.
 	# The theme is the Music autoload, started on the main menu (a new player only if it is missing).
@@ -380,62 +360,27 @@ func show_setup(pause := false) -> void:
 	_result.visible = false
 	_setup.load_user_battles()
 	_setup.visible = true
+	_backdrop.visible = true
+
+
+func leave() -> void:
+	## Back to the main menu.
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://ui/main_menu.tscn")
 
 
 func hide_setup() -> void:
 	if _unit_stats.visible:
 		_unit_stats.visible = false
 		return
+	if not _in_battle:
+		leave()
+		return
 	_setup.visible = false
 
 
 func setup_visible() -> bool:
 	return _setup.visible or _unit_stats.visible
-
-
-func _make_theme() -> Theme:
-	## Carved stone buttons with cream outlined text; parchment tooltips with ink (HudArt).
-	var t := Theme.new()
-	t.default_font = HudArt.font()
-	t.default_font_size = 18
-	for type in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", type, HudArt.button("", 11, 22))
-		t.set_stylebox("hover", type, HudArt.button("hover", 11, 22))
-		t.set_stylebox("pressed", type, HudArt.button("pressed", 11, 22))
-		t.set_stylebox("hover_pressed", type, HudArt.button("pressed", 11, 22))
-		t.set_stylebox("disabled", type, HudArt.button("disabled", 11, 22))
-		t.set_stylebox("focus", type, StyleBoxEmpty.new())
-		for c in ["font_color", "font_focus_color"]:
-			t.set_color(c, type, HudArt.INK)
-		for c in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			t.set_color(c, type, HudArt.INK_RED)
-		t.set_color("font_disabled_color", type, Color(0.4, 0.36, 0.33))
-		t.set_constant("outline_size", type, 0)
-	var edit := StyleBoxFlat.new()
-	edit.bg_color = Color(0.98, 0.93, 0.82)
-	edit.border_color = Color(0.45, 0.28, 0.17)
-	edit.set_border_width_all(2)
-	edit.set_corner_radius_all(4)
-	edit.set_content_margin_all(5)
-	t.set_stylebox("normal", "LineEdit", edit)
-	t.set_stylebox("focus", "LineEdit", edit)
-	t.set_color("font_color", "LineEdit", HudArt.INK)
-	t.set_color("font_placeholder_color", "LineEdit", Color(0.45, 0.35, 0.28))
-	t.set_color("caret_color", "LineEdit", HudArt.INK)
-	t.set_stylebox("panel", "TooltipPanel", HudArt.tooltip())
-	t.set_color("font_color", "TooltipLabel", HudArt.INK)
-	t.set_font_size("font_size", "TooltipLabel", 15)
-	var pop := StyleBoxFlat.new()
-	pop.bg_color = Color(0.96, 0.89, 0.75)
-	pop.border_color = Color(0.45, 0.28, 0.17)
-	pop.set_border_width_all(2)
-	pop.set_content_margin_all(6)
-	t.set_stylebox("panel", "PopupMenu", pop)
-	t.set_color("font_color", "PopupMenu", HudArt.INK)
-	t.set_color("font_hover_color", "PopupMenu", HudArt.INK_RED)
-	t.set_color("font_color", "Label", HudArt.INK)
-	t.set_constant("outline_size", "Label", 0)
-	return t
 
 
 func _round(icon: String, key: String, tip: String, diameter := 56.0, label := "") -> RoundButton:
@@ -513,6 +458,10 @@ func _refresh_abilities(sim: BattleSim, selected: Array[BattleGroup], armed_key:
 		var unlocked: bool = best["_unlocked"]
 		var left := sim.cooldown_left(best_g, best["id"]) if unlocked else 0.0
 		var cd := float(best.get("cooldown", 10))
+		if best["id"] == "shield_wall" and best_g.shield_wall:
+			# The wall is up: the sweep shows how long it still holds.
+			left = maxf(0.0, best_g.wall_until - sim.time)
+			cd = float(best.get("duration", 8))
 		var on: bool = armed_key == key or (best["id"] == "shield_wall" and best_g.shield_wall) \
 			or (best["id"] == "aimed_shot" and sim.time < best_g.aimed_until) \
 			or (best["id"] == "rapid_fire" and sim.time < best_g.rapid_until) \
@@ -525,7 +474,7 @@ func _refresh_abilities(sim: BattleSim, selected: Array[BattleGroup], armed_key:
 		var name := String(best["name"])
 		if best["id"] == "shield_wall" and best_g.shield_wall:
 			name = "Break Shield Wall"
-		var tip := "%s  [%s]\n%s\nCooldown %d s" % [name, key, best.get("text", ""), int(cd)]
+		var tip := "%s  [%s]\n%s\nCooldown %d s" % [name, key, best.get("text", ""), int(best.get("cooldown", 10))]
 		if not unlocked:
 			tip += "\nUnlocks at %s rank" % String(best["rank"]).capitalize()
 		elif why != "":
@@ -545,59 +494,38 @@ func toggle_stats() -> void:
 
 
 func _fill_stats(sim: BattleSim) -> void:
-	for c in _stats_grid.get_children():
+	## [I]: the troops of this battle side by side, and the way to every other number.
+	for c in _stats.get_children():
 		c.queue_free()
-	var head := ["Unit", "Side", "HP", "Damage", "Blow (s)", "Range (m)", "Walk (m/s)", "Morale", "Ammo"]
-	var rows: Array = [head]
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	_stats.add_child(box)
+	box.add_child(HudArt.ink(Label.new(), 18, HudArt.INK_RED))
+	(box.get_child(0) as Label).text = "Troops in this battle"
+	var rows: Array = []
 	var seen := {}
 	for g in sim.groups:
 		var key := "%s%d" % [g.unit.get("id", ""), g.team]
-		if seen.has(key):
-			continue
-		seen[key] = true
-		var u := g.unit
-		rows.append([g.display_name(), "Yours" if g.team == BattleSim.PLAYER else "Enemy", u.get("hp", 0),
-			u.get("damage", 0), u.get("attack_time", 0), u.get("range", 0),
-			"%.1f" % (float(u.get("speed", 3)) * float(sim.rules.get("walk_mult", 0.6))), u.get("morale", 0),
-			("∞" if sim.rules.get("infinite_ammo", false) else u.get("ammo", "-")) if u.has("ammo") else "-"])
-	for r in rows.size():
-		for cell in rows[r]:
-			var l := Label.new()
-			l.text = _num(cell)
-			HudArt.ink(l, 14, HudArt.INK_RED if r == 0 else HudArt.INK)
-			_stats_grid.add_child(l)
-
-
-static func _num(v: Variant) -> String:
-	## 100.0 -> "100", 1.2 -> "1.2"; text stays text.
-	if typeof(v) == TYPE_FLOAT and is_equal_approx(v, round(v)):
-		return str(int(v))
-	return str(v)
+		if not seen.has(key):
+			seen[key] = true
+			rows.append([g.unit, "Yours" if g.team == BattleSim.PLAYER else "Enemy"])
+	box.add_child(UnitTable.make(rows, sim.rules, "Side"))
+	var more := Button.new()
+	more.text = "All troops and numbers"
+	more.focus_mode = Control.FOCUS_NONE
+	more.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	more.tooltip_text = "Compare every troop of the game and change any number. The battle waits."
+	more.pressed.connect(func() -> void: _unit_stats.open())
+	box.add_child(more)
 
 
 func setup(sim: BattleSim) -> void:
-	for b: Dictionary in _banners.values():
-		(b["root"] as Control).queue_free()
-	_banners.clear()
+	_in_battle = true
 	_result.visible = false
-	for g in sim.groups:
-		_banners[g] = _make_banner(g)
+	_markers.setup(sim)
 	_fill_stats(sim)
 	_minimap.set_sim(sim)
-	_rebuild_roster(sim)
-
-
-func add_group(g: BattleGroup) -> void:
-	## A group that appears mid-battle (a split, later reinforcements).
-	if not _banners.has(g):
-		_banners[g] = _make_banner(g)
-
-
-func rebuild_group(g: BattleGroup) -> void:
-	## New banner for a group whose size changed (after a split).
-	if _banners.has(g):
-		(_banners[g]["root"] as Control).queue_free()
-	_banners[g] = _make_banner(g)
+	_roster.rebuild(sim)
 
 
 func set_box(rect: Rect2) -> void:
@@ -605,168 +533,6 @@ func set_box(rect: Rect2) -> void:
 	_box.visible = rect.size != Vector2.ZERO
 	_box.position = rect.position
 	_box.size = rect.size
-
-
-func _make_banner(g: BattleGroup) -> Dictionary:
-	## A small marker over each group: men left and a morale bar. Name and state show when the group
-	## is selected or under the mouse, or when something is wrong (wavering, flanked, routing).
-	var col: Color = TEAM_COLORS[g.team]
-	var root := PanelContainer.new()
-	var plate := "blue" if g.team == BattleSim.PLAYER else "red"
-	root.add_theme_stylebox_override("panel", HudArt.plate(plate))
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var grp := g
-	var rec := {}
-	root.gui_input.connect(func(e: InputEvent) -> void:
-		var mb := e as InputEventMouseButton
-		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			banner_pressed.emit(grp, mb.shift_pressed)
-			root.accept_event())
-	root.mouse_entered.connect(func() -> void: rec["hover"] = true)
-	root.mouse_exited.connect(func() -> void: rec["hover"] = false)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 1)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(box)
-	var name_label := Label.new()
-	var rank_name := String(g.rank).capitalize()
-	name_label.text = g.display_name() if g.rank == "recruit" else "%s %s" % [rank_name, g.display_name()]
-	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.add_theme_font_size_override("font_size", 15)
-	name_label.add_theme_color_override("font_color", col.darkened(0.45))
-	box.add_child(name_label)
-	var count := Label.new()
-	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count.add_theme_font_size_override("font_size", 16)
-	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var crow := HBoxContainer.new()
-	crow.alignment = BoxContainer.ALIGNMENT_CENTER
-	crow.add_theme_constant_override("separation", 3)
-	crow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(crow)
-	var glyph := HudArt.icon_rect(null, 20)
-	glyph.visible = false
-	crow.add_child(glyph)
-	crow.add_child(count)
-	var bar_bg := ColorRect.new()
-	bar_bg.custom_minimum_size = Vector2(MARKER_BAR, 4)
-	bar_bg.color = Color(0.2, 0.13, 0.08, 0.85)
-	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(bar_bg)
-	var bar := ColorRect.new()
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.size = Vector2(MARKER_BAR, 4)
-	bar_bg.add_child(bar)
-	var state := Label.new()
-	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	state.add_theme_font_size_override("font_size", 14)
-	box.add_child(state)
-	_banner_layer.add_child(root)
-	rec.merge({"root": root, "plate": plate, "count": count, "bar": bar, "state": state, "name": name_label, "glyph": glyph, "hover": false})
-	return rec
-
-
-func _bar_pair(fill_name: String) -> ColorRect:
-	## A dark groove with a painted fill strip inside (child 0); size the fill to show the value.
-	var bg := ColorRect.new()
-	bg.color = Color(0.24, 0.15, 0.09, 0.9)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fill := NinePatchRect.new()
-	fill.texture = HudArt.tex(fill_name)
-	fill.patch_margin_left = 6
-	fill.patch_margin_right = 6
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.add_child(fill)
-	return bg
-
-
-func _rebuild_roster(sim: BattleSim) -> void:
-	## One small stone card per group of yours: number key, name, men and morale bars, state.
-	for c in _roster.get_children():
-		c.queue_free()
-	_roster_cards.clear()
-	var n := 0
-	for g in sim.groups_of(BattleSim.PLAYER):
-		if not g.on_field():
-			continue
-		n += 1
-		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", _card_style(false))
-		card.custom_minimum_size = Vector2(300, 0)
-		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var grp := g
-		card.gui_input.connect(func(e: InputEvent) -> void:
-			var mb := e as InputEventMouseButton
-			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				banner_pressed.emit(grp, mb.shift_pressed)
-				card.accept_event())
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 2)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(box)
-		var top := HBoxContainer.new()
-		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(top)
-		var key := HudArt.ink(Label.new(), 18, HudArt.INK_RED)
-		key.text = str(n) if n <= 8 else ""
-		key.custom_minimum_size.x = 22
-		top.add_child(key)
-		top.add_child(HudArt.icon_rect(HudArt.unit_icon(String(g.unit.get("id", ""))), 26))
-		var name := HudArt.ink(Label.new(), 17)
-		name.text = g.display_name()
-		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name.clip_text = true
-		top.add_child(name)
-		var count := HudArt.ink(Label.new(), 17)
-		top.add_child(count)
-		top.add_child(HudArt.icon_rect(HudArt.rank_icon(String(g.rank)), 24))
-		var bars := []
-		for fill_name in ["hud2/fill_green", "hud2/fill_gold"]:
-			var bg := _bar_pair(fill_name)
-			bg.custom_minimum_size = Vector2(0, 10)
-			box.add_child(bg)
-			bars.append(bg.get_child(0))
-		var state := HudArt.ink(Label.new(), 14, HudArt.INK_SOFT)
-		state.clip_text = true
-		state.custom_minimum_size.x = 230
-		box.add_child(state)
-		for l: Label in [key, name, count, state]:
-			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_roster.add_child(card)
-		_roster_cards[g] = {"card": card, "count": count, "hp": bars[0], "morale": bars[1], "state": state}
-
-
-func _refresh_roster(sim: BattleSim, selected: Array[BattleGroup]) -> void:
-	var live := 0
-	for g in sim.groups_of(BattleSim.PLAYER):
-		if g.on_field():
-			live += 1
-			if not _roster_cards.has(g):
-				_rebuild_roster(sim)
-				return
-	if live != _roster_cards.size():
-		_rebuild_roster(sim)
-		return
-	for g: BattleGroup in _roster_cards:
-		var r: Dictionary = _roster_cards[g]
-		(r["count"] as Label).text = "%d/%d" % [g.alive_count(), g.start_size]
-		var w: float = ((r["hp"] as Control).get_parent() as Control).size.x
-		(r["hp"] as Control).size = Vector2(w * float(g.alive_count()) / maxf(1.0, g.start_size), 10)
-		(r["morale"] as Control).size = Vector2(w * clampf(g.morale / g.max_morale, 0.0, 1.0), 10)
-		var st := state_text(sim, g)
-		if st == "":
-			st = "Ready"
-		(r["state"] as Label).text = st if g.rank == "recruit" else "%s · %s" % [String(g.rank).capitalize(), st]
-		var card: PanelContainer = r["card"]
-		var lit := g in selected
-		if card.get_meta("lit", false) != lit:
-			card.set_meta("lit", lit)
-			card.add_theme_stylebox_override("panel", _card_style(lit))
-
-
-static func _card_style(lit: bool) -> StyleBoxTexture:
-	return HudArt.card(lit, 10)
 
 
 func toggle_music() -> void:
@@ -798,7 +564,7 @@ func _process(_delta: float) -> void:
 	_minimap.visible = not _setup.visible
 	_roster.position = Vector2(12, 104)
 	_roster.visible = not _setup.visible
-	_stats.position = Vector2(view.x - _stats.size.x - 12, 64)
+	_stats.position = Vector2(view.x - _stats.size.x - 12, _top.position.y + _top.size.y + 8)
 
 
 func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "") -> void:
@@ -818,7 +584,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 		var rig := camera.get_parent() as Node3D
 		if rig != null:
 			_minimap.set_view(Vector2(rig.position.x, rig.position.z), rig.rotation.y)
-	_refresh_roster(sim, selected)
+	_roster.refresh(sim, selected)
 	_deploy.visible = deploying and not _setup.visible
 	_bar.visible = not selected.is_empty() and sim.result == "" and not _setup.visible
 	if _bar.visible:
@@ -829,7 +595,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 		for id: String in _order_buttons:
 			var b: RoundButton = _order_buttons[id]
 			var on: bool = (id == "defend" and all_def) or id == draw_mode or (id == "flank" and armed_key == "FLANK")
-			b.set_state(0.0, "", on, deploying and (id == "retreat" or id == "flank" or id == "advance"))
+			b.set_state(0.0, "", on, deploying and (id in ["retreat", "flank", "advance"]))
 		_refresh_abilities(sim, selected, armed_key)
 		if armed_key == "FLANK":
 			_hint.text = "Click the enemy group to encircle  ·  Esc or right click cancels"
@@ -843,8 +609,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			_hint.text = "Click the ground to place them  ·  L / C to draw a line or column  ·  right click deselects"
 		else:
 			_hint.text = "Click the ground to move  ·  click an enemy to attack  ·  right click deselects"
-	for g: BattleGroup in _banners:
-		_update_banner(sim, g, _banners[g], g in selected, camera)
+	_markers.refresh(sim, selected, camera)
 	if sim.result != "" and not _result.visible and not _setup.visible:
 		_result.visible = true
 		var lost: int = sim.losses[BattleSim.PLAYER]
@@ -868,7 +633,7 @@ func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 		var g := selected[0]
 		_unit_name.text = prefix + g.display_name()
 		_unit_info.text = "%s  ·  %d / %d men" % [String(g.rank).capitalize(), men, start]
-		var st := state_text(sim, g)
+		var st := HudMarkers.state_text(sim, g)
 		if st != "":
 			_unit_info.text += "  ·  " + st
 	else:
@@ -881,108 +646,3 @@ func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 	var pic := HudArt.portrait(uid)
 	_portrait.texture = pic if pic != null else HudArt.unit_icon(uid)
 	_unit_rank.texture = HudArt.fit(HudArt.rank_icon(String(g0.rank)))
-
-
-func _update_banner(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: bool, camera: Camera3D) -> void:
-	var root: Control = b["root"]
-	if not g.on_field() or camera == null:
-		root.visible = false
-		return
-	var c := g.centroid()
-	var world := Vector3(c.x, sim.terrain.height(c) + BANNER_LIFT, c.y)
-	if camera.is_position_behind(world):
-		root.visible = false
-		return
-	root.visible = true
-	var waver := sim.is_wavering(g)
-	var trouble := waver or g.state == "routing" or sim.is_flanked(g)
-	var open: bool = is_selected or b["hover"]
-	(b["name"] as Label).visible = open
-	var count: Label = b["count"]
-	count.text = str(g.alive_count())
-	var bar: ColorRect = b["bar"]
-	bar.size = Vector2(MARKER_BAR * clampf(g.morale / g.max_morale, 0.0, 1.0), 4)
-	bar.color = Color(0.3, 0.62, 0.22)
-	if waver:
-		bar.color = Color(0.85, 0.55, 0.1)
-	if g.state == "routing":
-		bar.color = Color(0.8, 0.2, 0.15)
-	var plate := "sel" if is_selected else ("blue" if g.team == BattleSim.PLAYER else "red")
-	if b["plate"] != plate:
-		b["plate"] = plate
-		root.add_theme_stylebox_override("panel", HudArt.plate(plate))
-	root.modulate.a = 1.0 if open or trouble else 0.85
-	var glyph: TextureRect = b["glyph"]
-	var gname := ""
-	if sim.is_surrounded(g):
-		gname = "surrounded"
-	elif sim.is_flanked(g):
-		gname = "flanked"
-	elif waver:
-		gname = "shaken"
-	elif g.is_ranged() and g.ammo_left() == 0:
-		gname = "no_ammo"
-	glyph.visible = gname != ""
-	if gname != "":
-		glyph.texture = HudArt.fit(HudArt.tex("hud2/icons/" + gname))
-	var state: Label = b["state"]
-	var text := state_text(sim, g)
-	state.text = text
-	state.visible = text != "" and (open or trouble)
-	var tcol := HudArt.INK_SOFT
-	if waver or sim.is_flanked(g):
-		tcol = Color(0.6, 0.35, 0.02)
-	if g.state == "routing" or sim.is_surrounded(g):
-		tcol = HudArt.INK_RED
-	state.add_theme_color_override("font_color", tcol)
-	root.reset_size()
-	var screen := camera.unproject_position(world)
-	root.position = (screen - Vector2(root.size.x * 0.5, root.size.y)).round()
-
-
-static func state_text(sim: BattleSim, g: BattleGroup) -> String:
-	## Short state under a banner; empty when the group just holds.
-	if g.state == "routing":
-		if sim.is_final_rout(g):
-			return "FLEEING THE FIELD"
-		return "BROKEN %d/%d · regroup in %d s" % [g.routs, int(sim.rules.get("max_routs", 3)), ceili(maxf(0.0, g.rally_time - sim.time))]
-	var parts: Array[String] = []
-	if sim.is_surrounded(g):
-		parts.append("SURROUNDED")
-	elif sim.is_flanked(g):
-		parts.append("Flanked!")
-	if g.outnum >= float(sim.rules.get("outnumber_from", 1.8)):
-		parts.append("Outnumbered")
-	if sim.is_wavering(g):
-		parts.append("Shaken")
-	if g.fight < 0.9:
-		parts.append("fights at %d%%" % roundi(g.fight * 100.0))
-	if g.charging:
-		parts.append("Charging")
-	elif g.shield_wall:
-		parts.append("Shield Wall")
-	elif g.stance == "defensive":
-		parts.append("Holding")
-	elif g.order == "hold":
-		parts.append("Standing")
-	elif g.order == "move":
-		parts.append("Moving")
-	elif g.order == "retreat":
-		parts.append("Retreating")
-	elif g.order == "flank":
-		parts.append("Flanking")
-	elif g.order == "encircle":
-		parts.append("Encircling")
-	elif g.order == "attack":
-		parts.append("Attacking")
-	elif g.order == "advance":
-		parts.append("Advancing")
-	if sim.time < g.fury_until:
-		parts.append("Fury")
-	if sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
-		parts.append("Climbing")
-	if g.is_ranged() and g.ammo_left() == 0:
-		parts.append("No ammo")
-	if sim.time < g.aimed_until:
-		parts.append("Aimed")
-	return " · ".join(parts)

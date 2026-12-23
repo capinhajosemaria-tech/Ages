@@ -1,0 +1,343 @@
+class_name BattleOverlay
+extends Node3D
+## What the player sees drawn on the ground over the battle: where each group is going (arrows along
+## its real way), rings on its goal, the reach of an ability being aimed, the deploy lines, the line or
+## column being drawn, and a warning ring on a group just struck in the flank.
+
+const ARROW_STEP := 2.3
+## Order arrows (zé 0.1.28: bigger, more visible): long see-through chevrons that pulse gently.
+const ARROW_MOVE := Color(0.12, 0.45, 1.0, 0.7)
+const ARROW_ATTACK := Color(1.0, 0.12, 0.06, 0.74)
+const ARROW_WIDTH := 0.95
+const ARROW_LENGTH := 1.45
+const WARN_TIME := 2.5
+
+## The battle scene (its selection, what is being aimed or drawn) and what draws its men.
+var battle: BattleScene
+var _im: ImmediateMesh
+var _ball: MeshInstance3D
+var _rings: Array[Sprite3D] = []
+## Group -> [time to look again, way round obstacles] for groups with no waypoints of their own.
+var _routes: Dictionary = {}
+## Group -> real time (s) until which its flank warning shows.
+var _warn: Dictionary = {}
+
+
+func setup(scene: BattleScene, scenery: BattleScenery) -> void:
+	battle = scene
+	var lines := MeshInstance3D.new()
+	_im = ImmediateMesh.new()
+	lines.mesh = _im
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.no_depth_test = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lines.material_override = m
+	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lines)
+	_ball = MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.35
+	ball.height = 0.7
+	_ball.mesh = ball
+	_ball.material_override = scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
+	add_child(_ball)
+
+
+func warn_flanked(g: BattleGroup) -> void:
+	_warn[g] = _now() + WARN_TIME
+
+
+func _sim() -> BattleSim:
+	return battle.sim
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _pos3(p: Vector2, lift := 0.0) -> Vector3:
+	return Vector3(p.x, _sim().terrain.height(p) + lift, p.y)
+
+
+func way_of(g: BattleGroup) -> Array[Vector2]:
+	## The way a group will really walk, from where its men are to its goal; empty when it stands.
+	var out: Array[Vector2] = []
+	var target := g.target_group
+	var hunting := target != null and target.on_field()
+	match g.order:
+		"move", "retreat", "flank":
+			out.append_array(g.waypoints)
+		"form":
+			out.append(g.anchor)
+		"advance":
+			out.append(g.centroid() + g.advance_dir * 9.0)
+		"attack", "encircle":
+			if not hunting:
+				return out
+			out.append_array(g.waypoints)
+			var goal := target.centroid()
+			if out.is_empty():
+				# Worked out a few times a second, not every frame.
+				if not _routes.has(g) or _now() > float(_routes[g][0]):
+					_routes[g] = [_now() + 0.4, _sim().terrain.route(g.centroid(), goal, 1.0)]
+				out.append_array(_routes[g][1])
+			if out[-1].distance_to(goal) > 1.0:
+				out.append(goal)
+	if not out.is_empty():
+		out.push_front(g.centroid())
+	return out
+
+
+func refresh() -> void:
+	_im.clear_surfaces()
+	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sim := _sim()
+	var flow := fmod(_now() * 1.6, ARROW_STEP)
+	var pulse := 0.8 + 0.2 * sin(_now() * 4.0)
+	for g in sim.groups:
+		if not g.on_field():
+			continue
+		var way := way_of(g)
+		if way.size() < 2:
+			continue
+		var hostile: bool = g.order in ["attack", "encircle", "flank"]
+		var col := ARROW_ATTACK if hostile else ARROW_MOVE
+		col.a *= pulse
+		if not (g.team == BattleSim.PLAYER or battle.control == "both"):
+			col.a *= 0.45
+		var short := 0.0
+		if g.order == "encircle":
+			short = maxf(g.ring_radius, 3.5) + 0.6
+		elif g.order == "attack":
+			short = 2.6
+		_arrow_trail(_im, way, col, flow, short)
+		if g.order == "encircle" and g.target_group != null:
+			_ring_arrows(_im, way[0], g.target_group.centroid(), maxf(g.ring_radius, 3.5) + 0.6, col, flow)
+	_draw_targets(_im)
+	_draw_warnings(_im)
+	if sim.phase == "deploy":
+		var h := sim.terrain.half()
+		var x := -h
+		while x < h:
+			_ground_strip(_im, Vector2(x, sim.deploy_line), Vector2(minf(x + 2.0, h), sim.deploy_line), 0.18, Color(0.4, 0.65, 1.0, 0.8))
+			var ez := sim.enemy_deploy_line()
+			_ground_strip(_im, Vector2(x, ez), Vector2(minf(x + 2.0, h), ez), 0.18, Color(1.0, 0.4, 0.3, 0.7))
+			x += 3.5
+	_ball.visible = battle.draw_from != null
+	if battle.draw_from != null:
+		_ball.position = _pos3(battle.draw_from, 0.4)
+		if battle.mouse_ground != null:
+			_ground_strip(_im, battle.draw_from, battle.mouse_ground, 0.12, Color(1, 0.9, 0.3, 0.95))
+			for p in _draw_preview():
+				_ground_strip(_im, p + Vector2(-0.3, -0.3), p + Vector2(0.3, 0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
+				_ground_strip(_im, p + Vector2(-0.3, 0.3), p + Vector2(0.3, -0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
+	# An ImmediateMesh surface needs at least one triangle.
+	_im.surface_set_color(Color(0, 0, 0, 0))
+	for i in 3:
+		_im.surface_add_vertex(Vector3.ZERO)
+	_im.surface_end()
+	_draw_rings()
+
+
+func _draw_warnings(im: ImmediateMesh) -> void:
+	## A flank just opened: a red ring closes in on the group for a moment.
+	for g: BattleGroup in _warn.keys():
+		var left: float = float(_warn[g]) - _now()
+		if left <= 0.0 or not g.on_field():
+			_warn.erase(g)
+			continue
+		var beat := fmod((WARN_TIME - left) * 1.6, 1.0)
+		var r := _group_radius(g) + 1.0 + 2.5 * (1.0 - beat)
+		_ground_circle(im, g.centroid(), r, 0.35, Color(1.0, 0.16, 0.08, 0.85 * minf(1.0, left)))
+
+
+func _ring_arrows(im: ImmediateMesh, from: Vector2, centre: Vector2, r: float, col: Color, flow: float) -> void:
+	## Encircle: two arms of arrows round the enemy, from our side to its back.
+	var a0 := (from - centre).angle()
+	for side: float in [-1.0, 1.0]:
+		var arm: Array[Vector2] = []
+		for i in 15:
+			arm.append(centre + Vector2.from_angle(a0 + side * PI * 0.95 * i / 14.0) * r)
+		_arrow_trail(im, arm, col, flow, 0.0)
+
+
+func _draw_preview() -> Array[Vector2]:
+	## Where the selected soldiers would stand if the second click were at the mouse.
+	var out: Array[Vector2] = []
+	if battle.draw_from == null or battle.mouse_ground == null:
+		return out
+	var a: Vector2 = battle.draw_from
+	var b: Vector2 = battle.mouse_ground
+	var n := battle.selected_soldiers.size()
+	if n == 0 or a.distance_to(b) < 0.5:
+		return out
+	var dir := (b - a).normalized()
+	if battle.draw_mode == "line":
+		var face := Vector2(-dir.y, dir.x)
+		if face.dot(battle.foe_centre() - (a + b) * 0.5) < 0.0:
+			face = -face
+		var files := clampi(int(round(a.distance_to(b) / 1.4)) + 1, 1, n)
+		for i in n:
+			var rank := i / files
+			var f := i % files
+			var along := a.distance_to(b) * (f / float(maxi(files - 1, 1))) if files > 1 else a.distance_to(b) * 0.5
+			out.append(a + dir * along - face * rank * 1.4)
+	else:
+		var right := Vector2(-dir.y, dir.x)
+		for i in n:
+			out.append(b - dir * (i / 2) * 1.4 + right * ((i % 2) - 0.5) * 1.4)
+	return out
+
+
+func _draw_rings() -> void:
+	## A ring under where each selected group is headed: blue for a move, red on the enemy it
+	## attacks, the spiked red ring on a flank target. It breathes slowly.
+	var marks: Array = []
+	for g in battle.selected_groups():
+		if not g.on_field() or not (g.team == BattleSim.PLAYER or battle.control == "both"):
+			continue
+		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
+			marks.append([g.target_group.centroid(), "ring_attack", 3.2])
+		elif g.order in ["flank", "encircle"] and g.target_group != null and g.target_group.on_field():
+			marks.append([g.target_group.centroid(), "ring_flank", 3.2])
+		elif g.order == "form":
+			marks.append([g.anchor, "ring_move", 2.4])
+		elif g.order in ["move", "retreat"] and not g.waypoints.is_empty():
+			marks.append([g.waypoints[g.waypoints.size() - 1], "ring_move", 2.4])
+	while _rings.size() < marks.size():
+		var sp := Sprite3D.new()
+		sp.rotation_degrees = Vector3(-90, 0, 0)
+		sp.no_depth_test = true
+		sp.shaded = false
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sp.render_priority = 1
+		add_child(sp)
+		_rings.append(sp)
+	var pulse := 1.0 + 0.06 * sin(Time.get_ticks_msec() / 1000.0 * 3.0)
+	for i in _rings.size():
+		var sp := _rings[i]
+		sp.visible = i < marks.size()
+		if not sp.visible:
+			continue
+		var m: Array = marks[i]
+		var p: Vector2 = m[0]
+		sp.texture = HudArt.tex("hud2/" + String(m[1]))
+		sp.pixel_size = float(m[2]) * pulse / float(sp.texture.get_width())
+		sp.modulate = Color(1, 1, 1, 0.8)
+		sp.position = _pos3(p, 0.15)
+
+
+func _draw_targets(im: ImmediateMesh) -> void:
+	## Aiming an ability (0.1.26, zé): the enemy groups it can reach are ringed in gold, the others
+	## faintly; a dashed circle shows its reach round the group, and Volley shows where it lands
+	## under the cursor.
+	if battle.armed_key == "" or battle.selected_soldiers.is_empty():
+		return
+	var mine := battle.selected_groups()
+	var reach := 0.0
+	var volley := false
+	for g in mine:
+		var a := battle.ability_for_key(g, battle.armed_key) if battle.armed_key != "FLANK" else {}
+		if a.is_empty() and battle.armed_key != "FLANK":
+			continue
+		var r := float(a.get("range", g.unit.get("range", 20))) if not a.is_empty() else 1000.0
+		reach = maxf(reach, r)
+		if String(a.get("id", "")) == "volley":
+			volley = true
+		if not a.is_empty():
+			_ground_circle(im, g.centroid(), r, 0.16, Color(1.0, 0.85, 0.25, 0.55), true)
+	var team := battle.selected_soldiers[0].team
+	var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * 5.0)
+	for e in _sim().groups:
+		if e.team == team or not e.on_field():
+			continue
+		var c := e.centroid()
+		var in_reach := false
+		for g in mine:
+			if g.centroid().distance_to(c) <= reach:
+				in_reach = true
+		var rad := maxf(2.5, _group_radius(e) + 1.0)
+		if in_reach:
+			_ground_circle(im, c, rad, 0.3, Color(1.0, 0.82, 0.15, 0.8 * pulse))
+		else:
+			_ground_circle(im, c, rad, 0.14, Color(0.6, 0.6, 0.6, 0.35))
+	if volley and battle.mouse_ground != null:
+		var target := battle.group_at(battle.mouse_ground)
+		var at: Vector2 = target.centroid() if target != null and target.team != team else battle.mouse_ground
+		# Where the volley lands: a thin, quiet circle (zé, 0.1.28: it shouted over the battle).
+		_ground_circle(im, at, 4.0, 0.12, Color(1.0, 0.8, 0.5, 0.4))
+
+
+func _group_radius(g: BattleGroup) -> float:
+	var c := g.centroid()
+	var r := 0.0
+	for s in g.soldiers:
+		if s.on_field():
+			r = maxf(r, s.pos.distance_to(c))
+	return r
+
+
+func _ground_circle(im: ImmediateMesh, c: Vector2, r: float, width: float, col: Color, dashed := false) -> void:
+	var n := clampi(int(r * 2.0), 24, 96)
+	for i in n:
+		if dashed and i % 2 == 1:
+			continue
+		var a := Vector2.from_angle(TAU * i / n) * r + c
+		var b := Vector2.from_angle(TAU * (i + 1) / n) * r + c
+		_ground_strip(im, a, b, width, col)
+
+
+func _arrow_trail(im: ImmediateMesh, pts: Array[Vector2], col: Color, flow: float, stop_short: float) -> void:
+	## Chevrons every ARROW_STEP metres along the path, sliding forward with time.
+	var total := 0.0
+	for i in pts.size() - 1:
+		total += pts[i].distance_to(pts[i + 1])
+	var d := 1.2 + flow
+	var seg := 0
+	var seg_start := 0.0
+	while d < total - stop_short and seg < pts.size() - 1:
+		var seg_len := pts[seg].distance_to(pts[seg + 1])
+		if d > seg_start + seg_len:
+			seg_start += seg_len
+			seg += 1
+			continue
+		var dir := (pts[seg + 1] - pts[seg]) / maxf(seg_len, 0.001)
+		var p := pts[seg] + dir * (d - seg_start)
+		# Fade in at the start and out at the end of the trail.
+		var c := col
+		c.a *= clampf((d - 1.2) / 2.0, 0.0, 1.0) * clampf((total - stop_short - d) / 2.0, 0.15, 1.0)
+		_chevron(im, p, dir, c)
+		d += ARROW_STEP
+
+
+func _chevron(im: ImmediateMesh, p: Vector2, dir: Vector2, col: Color) -> void:
+	## A fat arrowhead with a notched back.
+	var n := dir.orthogonal() * ARROW_WIDTH
+	var tip := p + dir * ARROW_LENGTH * 0.5
+	var notch := p - dir * ARROW_LENGTH * 0.08
+	var back := p - dir * ARROW_LENGTH * 0.5
+	for tri: Array in [[tip, back + n, notch], [tip, notch, back - n]]:
+		for v: Vector2 in tri:
+			im.surface_set_color(col)
+			im.surface_add_vertex(_pos3(v, 0.3))
+
+
+func _ground_strip(im: ImmediateMesh, a: Vector2, b: Vector2, width: float, col: Color) -> void:
+	## A thin flat band that follows the ground, in steps of about a metre.
+	var dir := (b - a).normalized()
+	if dir == Vector2.ZERO:
+		return
+	var n := Vector2(-dir.y, dir.x) * width * 0.5
+	var steps := maxi(1, int(a.distance_to(b)))
+	for i in steps:
+		var p := a.lerp(b, float(i) / steps)
+		var q := a.lerp(b, float(i + 1) / steps)
+		for v: Vector2 in [p - n, p + n, q + n, p - n, q + n, q - n]:
+			im.surface_set_color(col)
+			im.surface_add_vertex(_pos3(v, 0.25))

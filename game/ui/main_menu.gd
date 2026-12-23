@@ -1,19 +1,22 @@
 class_name MainMenu
 extends Control
 ## The title screen (zé, 2026-12-09): the painted island with the ages stacked on it, the menu on the
-## left over the sea. Story Mode, Settings and Credits are shown but locked until they exist;
-## Combat Simulator opens the battle setup. The music is the Music autoload, so it carries on.
+## left over the sea. Story Mode and Credits are shown but locked until they exist;
+## Combat Simulator opens the battle setup, Troop Stats every number of the game. The music is the Music autoload, so it carries on.
 
 const BATTLE_SCENE := "res://battle/battle.tscn"
 ## [label, id, ready?]
 const ITEMS := [
 	["Story Mode", "story", false],
 	["Combat Simulator", "simulator", true],
-	["Settings", "settings", false],
+	["Troop Stats", "stats", true],
+	["Settings", "settings", true],
 	["Credits", "credits", false],
 	["Quit", "quit", true],
 ]
 var buttons: Dictionary = {}
+## The Settings or Troop Stats sheet lying over the menu, if one is open.
+var _sheet: Control
 
 
 func _ready() -> void:
@@ -109,8 +112,39 @@ func _on_pressed(id: String) -> void:
 	match id:
 		"simulator":
 			get_tree().change_scene_to_file(BATTLE_SCENE)
+		"settings":
+			_open(SettingsScreen.new())
+		"stats":
+			var stats := StatsScreen.new()
+			stats.theme = HudTheme.make()
+			_open(stats)
+			stats.open()
 		"quit":
 			get_tree().quit()
+
+
+func _open(sheet: Control) -> void:
+	_close()
+	_sheet = ColorRect.new()
+	(_sheet as ColorRect).color = Color(0.08, 0.03, 0.02, 0.6)
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_sheet)
+	var middle := CenterContainer.new()
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sheet.add_child(middle)
+	middle.add_child(sheet)
+	sheet.connect("closed", _close)
+
+
+func _close() -> void:
+	if _sheet != null:
+		_sheet.queue_free()
+		_sheet = null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_close()
 
 
 func _make_theme() -> Theme:

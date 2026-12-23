@@ -19,7 +19,7 @@ const ICONS := {
 	"pause": "hud/icons/pause", "slow": "hud/icons/slow", "normal": "hud/icons/play", "play": "hud/icons/play",
 	"volley": "hud2/icons/volley", "aimed_shot": "hud2/icons/aimed_shot", "rapid_fire": "hud2/icons/rapid_fire",
 	"fall_back": "hud2/icons/fall_back", "hide": "hud2/icons/hide", "fury": "hud2/icons/fury",
-	"split": "hud2/icons/split", "rank": "hud2/icons/rank", "stats": "hud2/icons/stats",
+	"split": "hud2/icons/split", "join": "hud2/icons/join", "rank": "hud2/icons/rank", "stats": "hud2/icons/stats",
 	"armies": "hud2/icons/armies", "advance_all": "hud2/icons/advance_all", "fast": "hud2/icons/fast",
 	"music_on": "hud2/icons/music_on", "music_off": "hud2/icons/music_off",
 	"settings": "hud2/icons/settings", "menu": "hud2/icons/menu",

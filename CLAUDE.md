@@ -41,7 +41,7 @@ Delegate routine work to the agents in `.claude/agents/`: `tester` (Haiku) for c
 **Never use Fable or Mythos models** (José, 2026-11-11). **No balance bots or audits unless José asks.**
 
 ## Godot lessons (from Ubbe's Saga)
-- Cloud renders use Compatibility; José's PC uses Forward+. Judge looks only on his PC.
+- Cloud renders: `apt-get install mesa-vulkan-drivers`, then run Godot with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run … --rendering-driver vulkan`: the real Forward+ look, as on José's PC (slow, 1–2 fps). Compatibility (`opengl3`) shows wrong colours. `tools/ui_shot.gd` photographs every screen.
 - Front faces are clockwise; a mesh built the other way is invisible.
 - `uniform vec2 pts[N]` from GDScript did not reach the shader; `const vec2[]` works.
 - CPUParticles3D billboard: size is set on the QuadMesh.

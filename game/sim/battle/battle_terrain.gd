@@ -114,6 +114,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 		t.plateaus.append(x)
 	for x: Dictionary in map.get("ridges", []):
 		t.ridges.append(x)
+		_ridge_box(x)
 	for x: Dictionary in map.get("valleys", []):
 		t.valleys.append(x)
 	t.max_slope = float(map.get("max_slope", rules.get("max_slope", 1.1)))
@@ -136,9 +137,25 @@ func _build_cache() -> void:
 	_cache_n = int(size / CACHE_STEP) + 1
 	_cache.resize(_cache_n * _cache_n)
 	var h0 := -half()
-	for iz in _cache_n:
-		for ix in _cache_n:
-			_cache[iz * _cache_n + ix] = raw_height(Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP))
+	var n := _cache_n
+	_cache = _by_rows(n, func(iz: int) -> PackedFloat32Array:
+		var row := PackedFloat32Array()
+		row.resize(n)
+		for ix in n:
+			row[ix] = raw_height(Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP))
+		return row)
+
+
+static func _by_rows(n: int, row_of: Callable) -> PackedFloat32Array:
+	## A grid worked out row by row on every processor core (0.1.28: a big map took 7 s to make).
+	var rows: Array = []
+	rows.resize(n)
+	var task := WorkerThreadPool.add_group_task(func(iz: int) -> void: rows[iz] = row_of.call(iz), n, -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var out := PackedFloat32Array()
+	for r: PackedFloat32Array in rows:
+		out.append_array(r)
+	return out
 
 
 func _smooth_cache(passes: int) -> void:
@@ -147,19 +164,22 @@ func _smooth_cache(passes: int) -> void:
 	var n := _cache_n
 	for _p in passes:
 		for axis in 2:
-			var src := _cache.duplicate()
-			for iz in n:
+			var src := _cache
+			_cache = _by_rows(n, func(iz: int) -> PackedFloat32Array:
+				var row := PackedFloat32Array()
+				row.resize(n)
+				var stride := 1 if axis == 0 else n
 				for ix in n:
+					var at := ix if axis == 0 else iz
+					var from := maxi(at - 2, 0)
+					var to := mini(at + 2, n - 1)
+					var i := iz * n + ix + (from - at) * stride
 					var sum := 0.0
-					var cnt := 0
-					for k in range(-2, 3):
-						var x := ix + (k if axis == 0 else 0)
-						var z := iz + (k if axis == 1 else 0)
-						if x < 0 or z < 0 or x >= n or z >= n:
-							continue
-						sum += src[z * n + x]
-						cnt += 1
-					_cache[iz * n + ix] = sum / cnt
+					for k in to - from + 1:
+						sum += src[i]
+						i += stride
+					row[ix] = sum / (to - from + 1)
+				return row)
 
 
 func _components(value: int) -> Array:
@@ -292,6 +312,8 @@ func raw_height(p: Vector2) -> float:
 		var edge := float(pl.get("edge", 6))
 		raised = maxf(raised, float(pl["h"]) * (1.0 - smoothstep(float(pl["r"]), float(pl["r"]) + edge, d)))
 	for rd in ridges:
+		if not _ridge_box(rd).has_point(p):
+			continue
 		var near := _polyline_near(p, rd["points"])
 		var hw: float = near[2]
 		var soft := float(rd.get("soft", 0.5))
@@ -316,6 +338,19 @@ func raw_height(p: Vector2) -> float:
 			var bed := lerpf(DEEP_BED, FORD_BED, ford_factor(p.x))
 			h = lerpf(h, bed, t)
 	return h
+
+
+static func _ridge_box(rd: Dictionary) -> Rect2:
+	## The ground a ridge can raise (worked out once): everywhere else it adds nothing.
+	if not rd.has("_box"):
+		var pts: Array = rd["points"]
+		var box := Rect2(Vector2(pts[0][0], pts[0][1]), Vector2.ZERO)
+		var hw := 0.0
+		for q: Array in pts:
+			box = box.expand(Vector2(q[0], q[1]))
+			hw = maxf(hw, float(q[2]))
+		rd["_box"] = box.grow(hw + 0.01)
+	return rd["_box"]
 
 
 static func _polyline_near(p: Vector2, pts: Array) -> Array:
@@ -535,18 +570,12 @@ func _build_blocked() -> void:
 	_blocked.fill(0)
 	if rocks.is_empty() and walls.is_empty() and huts.is_empty():
 		return
-	var h0 := -half()
-	for iz in n:
-		for ix in n:
-			var p := Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP)
-			if _obstacle_at(p):
-				_blocked[iz * n + ix] = 1
-
-
-func _obstacle_at(p: Vector2) -> bool:
+	# Each obstacle marks the cells inside its own box only (0.1.28: trying every cell against every
+	# wall took 5 s on Siege).
 	for r in rocks:
-		if p.distance_to(Vector2(r["x"], r["z"])) <= float(r.get("r", 2.0)):
-			return true
+		var c := Vector2(r["x"], r["z"])
+		var rad := float(r.get("r", 2.0))
+		_block_where(Rect2(c, Vector2.ZERO).grow(rad), func(p: Vector2) -> bool: return p.distance_to(c) <= rad)
 	for w in walls:
 		var pts: Array = w["points"]
 		var th := float(w.get("thick", 0.9)) * 0.5 + 0.2
@@ -554,14 +583,30 @@ func _obstacle_at(p: Vector2) -> bool:
 			var a := Vector2(pts[i][0], pts[i][1])
 			var b := Vector2(pts[i + 1][0], pts[i + 1][1])
 			var ab := b - a
-			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-			if p.distance_to(a + ab * t) <= th:
-				return true
+			_block_where(Rect2(a, Vector2.ZERO).expand(b).grow(th), func(p: Vector2) -> bool:
+				var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+				return p.distance_to(a + ab * t) <= th)
 	for hut in huts:
-		var q := (p - Vector2(hut["x"], hut["z"])).rotated(-deg_to_rad(float(hut.get("angle", 0))))
-		if absf(q.x) <= float(hut.get("w", 4)) * 0.5 + 0.2 and absf(q.y) <= float(hut.get("d", 3)) * 0.5 + 0.2:
-			return true
-	return false
+		var c := Vector2(hut["x"], hut["z"])
+		var hw := float(hut.get("w", 4)) * 0.5 + 0.2
+		var hd := float(hut.get("d", 3)) * 0.5 + 0.2
+		var turn := -deg_to_rad(float(hut.get("angle", 0)))
+		_block_where(Rect2(c, Vector2.ZERO).grow(hw + hd), func(p: Vector2) -> bool:
+			var q := (p - c).rotated(turn)
+			return absf(q.x) <= hw and absf(q.y) <= hd)
+
+
+func _block_where(box: Rect2, inside: Callable) -> void:
+	var n := _cache_n
+	var h0 := -half()
+	var x0 := clampi(floori((box.position.x - h0) / CACHE_STEP), 0, n - 1)
+	var x1 := clampi(ceili((box.end.x - h0) / CACHE_STEP), 0, n - 1)
+	var z0 := clampi(floori((box.position.y - h0) / CACHE_STEP), 0, n - 1)
+	var z1 := clampi(ceili((box.end.y - h0) / CACHE_STEP), 0, n - 1)
+	for iz in range(z0, z1 + 1):
+		for ix in range(x0, x1 + 1):
+			if _blocked[iz * n + ix] == 0 and inside.call(Vector2(h0 + ix * CACHE_STEP, h0 + iz * CACHE_STEP)):
+				_blocked[iz * n + ix] = 1
 
 
 func is_blocked(p: Vector2) -> bool:
