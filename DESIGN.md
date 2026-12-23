@@ -387,10 +387,10 @@ Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar 
   - Estilo: antigo e orgânico, com violoncelo, vozes antigas sem palavras, flauta de madeira e tambores de mão. Tambores esparsos nas calmas e intensos no combate. Não reflete as eras.
   - Três tipos: **tema principal** (abertura e menu, 1 música), **aldeia** (calmas, 5) e **combate** (intensas, 3, todas a 125 bpm).
   - Aldeia: playlist aleatória, sem repetir a mesma seguida, com 30–60 s de silêncio entre músicas.
-  - Combate: loop contínuo. O Gemini não dá a bateria em separado, por isso a preparação toca a música abafada e o início da batalha abre-a.
+  - Combate: loop contínuo pela ordem 01 → 03 → 02, com passagens cruzadas ao compasso (aprovadas a 2026-12-23). O Gemini não dá a bateria em separado, por isso a preparação toca a música abafada e o início da batalha abre-a.
   - Mudança de ecrã nunca corta a seco: espera o fim do compasso e toca uma transição curta. A música da aldeia retoma onde ficou; espreitar o outro ecrã por poucos segundos não muda a música.
   - Momentos curtos: entrar em combate, voltar à aldeia, vitória, derrota, nova era.
-  - Efeitos sonoros: testar primeiro no Gemini; se não servir, o Claude procura-os em bibliotecas livres.
+  - Efeitos sonoros: o Claude trata deles, a partir de bibliotecas livres (o Gemini só faz música, testado a 2026-12-23).
 - **Nome:** STRATA (decidido a 2026-12-09).
 
 ## Cidade e economia
