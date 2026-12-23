@@ -44,6 +44,49 @@ var _crowd_r2 := 1.21
 ## weaker than yours): the enemy's blows and shots are scaled by battle_rules ai_strength_<level>.
 var team_strength: Array[float] = [1.0, 1.0]
 var _steps := 0
+## The rules asked for thousands of times a step, read once at the start of each (see _read_rules).
+var _v_accel := 7.0
+var _v_anti_cavalry_damage := 1.5
+var _v_arrive_rate := 2.5
+var _v_arrive_snap := 0.1
+var _v_body_gap := 0.95
+var _v_brawl := 0.0
+var _v_brawl_circle := 1.3
+var _v_brawl_leash := 10.0
+var _v_brawl_memory := 4.0
+var _v_brawl_radius := 8.0
+var _v_catch_up := 1.3
+var _v_crowd_attack_time := 1.3
+var _v_crowd_limit := 4.0
+var _v_defend_front_attackers := 1.0
+var _v_engage_radius := 8.0
+var _v_fight_leash := 3.0
+var _v_flank_angle := 60.0
+var _v_flank_memory := 3.0
+var _v_flow_align_radius := 2.2
+var _v_flow_pressure := 3.0
+var _v_flow_radius := 1.25
+var _v_flow_viscosity := 0.35
+var _v_friend_hard_gap := 0.7
+var _v_friend_push := 0.3
+var _v_hold_leash := 3.0
+var _v_melee_attackers := 2.0
+var _v_melee_threat := 3.5
+var _v_planted_damage := 1.25
+var _v_planted_push := 0.04
+var _v_ranged_melee_damage := 0.5
+var _v_ranged_melee_reach := 1.2
+var _v_rear_angle := 135.0
+var _v_repath_time := 0.4
+var _v_ring_engage := 2.5
+var _v_rout_speed := 1.25
+var _v_run_mult := 1.6
+var _v_spacing := 1.4
+var _v_stuck_time := 1.5
+var _v_unstick_time := 0.6
+var _v_wading_damage := 0.75
+var _v_wrap_leash := 2.0
+var _v_wrap_radius := 9.0
 
 
 static func load_rules() -> Dictionary:
@@ -57,6 +100,7 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 	var sim := BattleSim.new()
 	sim.rules = battle_rules if not battle_rules.is_empty() else load_rules()
 	sim.tick = float(sim.rules.get("tick", 1.0 / 30.0))
+	sim._read_rules()
 	sim.rng.seed = int(setup.get("seed", 1))
 	sim.terrain = BattleTerrain.from_dict(setup.get("map", {}), sim.rules)
 	sim.abilities = data.abilities
@@ -651,10 +695,56 @@ func set_formation(g: BattleGroup, formation: String) -> void:
 
 # --- Simulation ---------------------------------------------------------------
 
+func _read_rules() -> void:
+	_v_accel = float(rules.get("accel", 7.0))
+	_v_anti_cavalry_damage = float(rules.get("anti_cavalry_damage", 1.5))
+	_v_arrive_rate = float(rules.get("arrive_rate", 2.5))
+	_v_arrive_snap = float(rules.get("arrive_snap", 0.1))
+	_v_body_gap = float(rules.get("body_gap", 0.95))
+	_v_brawl = float(rules.get("brawl", 0.0))
+	_v_brawl_circle = float(rules.get("brawl_circle", 1.3))
+	_v_brawl_leash = float(rules.get("brawl_leash", 10.0))
+	_v_brawl_memory = float(rules.get("brawl_memory", 4.0))
+	_v_brawl_radius = float(rules.get("brawl_radius", 8.0))
+	_v_catch_up = float(rules.get("catch_up", 1.3))
+	_v_crowd_attack_time = float(rules.get("crowd_attack_time", 1.3))
+	_v_crowd_limit = float(rules.get("crowd_limit", 4.0))
+	_v_defend_front_attackers = float(rules.get("defend_front_attackers", 1.0))
+	_v_engage_radius = float(rules.get("engage_radius", 8.0))
+	_v_fight_leash = float(rules.get("fight_leash", 3.0))
+	_v_flank_angle = float(rules.get("flank_angle", 60.0))
+	_v_flank_memory = float(rules.get("flank_memory", 3.0))
+	_v_flow_align_radius = float(rules.get("flow_align_radius", 2.2))
+	_v_flow_pressure = float(rules.get("flow_pressure", 3.0))
+	_v_flow_radius = float(rules.get("flow_radius", 1.25))
+	_v_flow_viscosity = float(rules.get("flow_viscosity", 0.35))
+	_v_friend_hard_gap = float(rules.get("friend_hard_gap", 0.7))
+	_v_friend_push = float(rules.get("friend_push", 0.3))
+	_v_hold_leash = float(rules.get("hold_leash", 3.0))
+	_v_melee_attackers = float(rules.get("melee_attackers", 2.0))
+	_v_melee_threat = float(rules.get("melee_threat", 3.5))
+	_v_planted_damage = float(rules.get("planted_damage", 1.25))
+	_v_planted_push = float(rules.get("planted_push", 0.04))
+	_v_ranged_melee_damage = float(rules.get("ranged_melee_damage", 0.5))
+	_v_ranged_melee_reach = float(rules.get("ranged_melee_reach", 1.2))
+	_v_rear_angle = float(rules.get("rear_angle", 135.0))
+	_v_repath_time = float(rules.get("repath_time", 0.4))
+	_v_ring_engage = float(rules.get("ring_engage", 2.5))
+	_v_rout_speed = float(rules.get("rout_speed", 1.25))
+	_v_run_mult = float(rules.get("run_mult", 1.6))
+	_v_spacing = float(rules.get("spacing", 1.4))
+	_v_stuck_time = float(rules.get("stuck_time", 1.5))
+	_v_unstick_time = float(rules.get("unstick_time", 0.6))
+	_v_wading_damage = float(rules.get("wading_damage", 0.75))
+	_v_wrap_leash = float(rules.get("wrap_leash", 2.0))
+	_v_wrap_radius = float(rules.get("wrap_radius", 9.0))
+
+
 func step(dt: float) -> void:
 	if result != "":
 		return
 	time += dt
+	_read_rules()
 	if ai != null and phase == "battle":
 		ai.update(self)
 	_resolve_hits()
@@ -674,6 +764,9 @@ func step(dt: float) -> void:
 	for k in n:
 		var g := groups[k if _steps % 2 == 0 else n - 1 - k]
 		if g.on_field():
+			g.now_pace = pace(g)
+			g.now_follow = g.now_pace * _formation_speed(g) * _r("catch_up", 1.3)
+			g.now_reach = _reach(g)
 			for s in g.soldiers:
 				_update_soldier(s, g, dt)
 	_separate()
@@ -877,13 +970,13 @@ func is_planted(g: BattleGroup) -> bool:
 
 func is_flanked(g: BattleGroup) -> bool:
 	## Struck in melee from the side or behind in the last few seconds.
-	var recent := _r("flank_memory", 3.0)
+	var recent := _v_flank_memory
 	return time - float(g.hit_from[1]) < recent or time - float(g.hit_from[2]) < recent
 
 
 func is_surrounded(g: BattleGroup) -> bool:
 	## Struck in melee from two directions (front, side, rear) in the last few seconds.
-	var recent := _r("flank_memory", 3.0)
+	var recent := _v_flank_memory
 	var n := 0
 	for t: float in g.hit_from:
 		if time - t < recent:
@@ -1297,8 +1390,22 @@ func _compute_slots(g: BattleGroup) -> void:
 	elif g.charging:
 		spacing *= float(_ability("charge").get("spacing", 0.8))
 	if g.order == "encircle" and g.target_group != null and g.target_group.on_field():
+		g.slot_pose.clear()
 		_ring_slots(g, alive)
 		return
+	# A formation that stands as it stood last step keeps its places (0.1.29: working them out for
+	# every group every step was a third of the battle's cost).
+	var ahead := g.waypoints[0] if not g.waypoints.is_empty() else Vector2.INF
+	var pose: Array = [g.anchor, g.facing, alive.size(), spacing, g.formation, g.files, ahead, phase]
+	if pose == g.slot_pose and g.slot_order.size() == alive.size() and g.slots.size() == alive.size():
+		var same := true
+		for x in g.slot_order:
+			if not x.on_field() or x.group != g:
+				same = false
+				break
+		if same:
+			return
+	g.slot_pose = pose
 	var right := Vector2(-g.facing.y, g.facing.x)
 	_update_squeeze(g, alive.size(), spacing, right)
 	var offs := g.formation_offsets(alive.size(), spacing, int(_r("line_width", 8)), int(_r("column_width", 2)))
@@ -1506,43 +1613,43 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		return
 	s.cooldown -= dt
 	s.swing += dt
-	var speed := pace(g)
+	var speed := g.now_pace
 	if g.state == "routing":
 		if not is_final_rout(g):
 			if s.pos.distance_to(g.rally_point) > 2.5:
-				_move_soldier(s, terrain.route(s.pos, g.rally_point)[0], speed * _r("rout_speed", 1.25), dt)
+				_move_soldier(s, terrain.route(s.pos, g.rally_point)[0], speed * _v_rout_speed, dt)
 			return
 		var exit := Vector2(s.pos.x, edge_dir(g.team).y * terrain.half())
-		_move_soldier(s, terrain.route(s.pos, exit)[0], speed * _r("rout_speed", 1.25), dt)
+		_move_soldier(s, terrain.route(s.pos, exit)[0], speed * _v_rout_speed, dt)
 		if absf(s.pos.y) >= terrain.half() - 0.6 and signf(s.pos.y) == edge_dir(g.team).y:
 			s.left = true
 		return
 	var slot: Vector2 = g.slots.get(s, g.anchor)
-	var follow := speed * _formation_speed(g) * _r("catch_up", 1.3)
+	var follow := g.now_follow
 	if s.fallback > 0.0:
 		s.fallback -= dt
-		_move_soldier(s, s.fallback_to, speed * _r("run_mult", 1.6), dt)
+		_move_soldier(s, s.fallback_to, speed * _v_run_mult, dt)
 		return
 	if g.order == "retreat":
 		_move_soldier(s, slot, follow, dt)
 		return
-	var threat := _nearest_enemy(s, _r("melee_threat", 3.5))
+	var threat := _nearest_enemy(s, _v_melee_threat)
 	if g.order == "encircle" and not s.ring_in and g.target_group != null and g.target_group.on_field():
 		# Round the ring to his place; he fights once there (or when cut off on the way), and then
 		# freely, man against man: sending him back to his place on the ring each time he stepped out
 		# of it to strike made the whole group walk back and forth (zé, 0.1.27).
-		s.ring_in = s.pos.distance_to(slot) < _r("ring_engage", 2.5)
-		if not s.ring_in and (threat == null or s.pos.distance_to(threat.pos) > _reach(g) + 0.3 or s.stuck > 0.5):
+		s.ring_in = s.pos.distance_to(slot) < _v_ring_engage
+		if not s.ring_in and (threat == null or s.pos.distance_to(threat.pos) > g.now_reach + 0.3 or s.stuck > 0.5):
 			_move_soldier(s, _ring_waypoint(s, g, slot), follow, dt)
 			return
 		if threat == null:
-			var foe := _nearest_enemy(s, _reach(g) + 2.0)
+			var foe := _nearest_enemy(s, g.now_reach + 2.0)
 			if foe == null:
 				_move_soldier(s, slot, follow, dt)
 				return
 	if g.order in ["move", "form", "flank"] or (g.order == "advance" and not g.is_ranged()):
 		# Walk on to the point; fight only enemies that are already at arm's length.
-		if threat == null or s.pos.distance_to(threat.pos) > _reach(g) + 1.0:
+		if threat == null or s.pos.distance_to(threat.pos) > g.now_reach + 1.0:
 			_move_soldier(s, slot, follow, dt)
 			return
 	if g.is_ranged() and s.ammo > 0 and threat == null and not g.order in ["move", "form", "flank"]:
@@ -1558,25 +1665,25 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	var kept := s.foe() if s.claimed else null
 	# Men in place (Hold, Shield Wall) let go of a foe that drew them off their place: Hold calls
 	# them back at once, even in the middle of a fight (zé 0.1.26).
-	if kept != null and not brawl and kept.pos.distance_to(slot) > _r("fight_leash", 3.0) + _reach(g) + 1.0 \
+	if kept != null and not brawl and kept.pos.distance_to(slot) > _v_fight_leash + g.now_reach + 1.0 \
 			and (g.stance == "defensive" or g.shield_wall):
 		kept = null
 	if kept != null:
 		enemy = kept
 	elif enemy == null:
-		var radius := _r("engage_radius", 8) if g.order in ["attack", "encircle"] else _r("hold_leash", 3) + float(g.unit.get("range", 2)) + 1.0
+		var radius := _v_engage_radius if g.order in ["attack", "encircle"] else _v_hold_leash + float(g.unit.get("range", 2)) + 1.0
 		if brawl:
-			radius = maxf(radius, _r("brawl_radius", 8.0))
+			radius = maxf(radius, _v_brawl_radius)
 		enemy = _nearest_enemy(s, radius)
-	if kept == null and enemy != null and g.order == "hold" and enemy.pos.distance_to(slot) > _r("hold_leash", 3) + _reach(g) + 0.5:
+	if kept == null and enemy != null and g.order == "hold" and enemy.pos.distance_to(slot) > _v_hold_leash + g.now_reach + 0.5:
 		enemy = null
 	# Men keep their place in the line: they fight what comes within a few steps of their slot, and
 	# rear ranks wait in their rank instead of heaping up behind the front (zé, 2026-12-09).
-	var leash := _r("fight_leash", 3.0) + _reach(g)
+	var leash := _v_fight_leash + g.now_reach
 	if brawl:
 		# Bad North melee (zé 0.1.26): once the groups clash the line breaks up, each man goes for
 		# the nearest free foe; with no foe near he walks back to his place (the group re-forms).
-		leash = _r("brawl_leash", 10.0)
+		leash = _v_brawl_leash
 	if kept == null and enemy != null and not g.charging and enemy.pos.distance_to(slot) > leash:
 		enemy = null
 	if enemy == null:
@@ -1586,16 +1693,16 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	if kept == null and _engaged.get(enemy.get_instance_id(), 0) >= _attack_cap(enemy, s.pos):
 		# Attacking: look further for a man nobody is fighting yet, so the men spread round the
 		# enemy's sides and back instead of queueing at its front.
-		var look := _r("wrap_radius", 9.0) if g.order in ["attack", "guard", "encircle"] or brawl else maxf(_reach(g) + 2.5, 3.0)
+		var look := _v_wrap_radius if g.order in ["attack", "guard", "encircle"] or brawl else maxf(g.now_reach + 2.5, 3.0)
 		var free := _free_enemy(s, look)
-		if free != null and free.pos.distance_to(slot) > leash + _r("wrap_leash", 2.0):
+		if free != null and free.pos.distance_to(slot) > leash + _v_wrap_leash:
 			free = null
 		if free == null:
 			# Nobody free near our place: stand in rank, facing the fight; in a loose melee circle the
 			# nearest fight instead, ready for the first opening (0.1.28).
 			s.facing = (enemy.pos - s.pos).normalized()
 			if brawl and enemy.pos.distance_to(slot) <= leash:
-				var out := -s.facing * (_reach(g) + _r("brawl_circle", 1.3))
+				var out := -s.facing * (g.now_reach + _v_brawl_circle)
 				var spot := enemy.pos + out.rotated(0.45 if s.side > 0 else -0.45)
 				if terrain.footing(spot):
 					_move_soldier(s, spot, speed * 0.7, dt)
@@ -1606,7 +1713,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		enemy = free
 	var d := s.pos.distance_to(enemy.pos)
 	s.facing = (enemy.pos - s.pos).normalized()
-	if d <= _reach(g) + 0.4:
+	if d <= g.now_reach + 0.4:
 		g.last_contact = time
 		if kept == null:
 			var eid := enemy.get_instance_id()
@@ -1616,19 +1723,19 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		if s.cooldown <= 0.0:
 			# Missile troops fight hand to hand with melee_damage (about half a warrior's blow: twice
 			# the blows to kill, zé 0.1.23) and at melee_attack_time.
-			var base := float(g.unit.get("melee_damage", float(g.unit.get("damage", 10)) * _r("ranged_melee_damage", 0.5))) \
+			var base := float(g.unit.get("melee_damage", float(g.unit.get("damage", 10)) * _v_ranged_melee_damage)) \
 				if g.is_ranged() else float(g.unit.get("damage", 10))
 			var dmg := base * rng.randf_range(0.85, 1.15) * rank_damage(g)
 			s.cooldown = float(g.unit.get("melee_attack_time" if g.is_ranged() else "attack_time", g.unit.get("attack_time", 1.2)))
 			# A set line strikes harder at what comes at its front; a man wading a ford strikes badly.
 			if s.planted and side_of_attack(g, enemy.pos, s.pos) == 0:
-				dmg *= _r("planted_damage", 1.25)
+				dmg *= _v_planted_damage
 			if terrain.is_ford(s.pos):
-				dmg *= _r("wading_damage", 0.75)
-			if s.crowd >= int(_r("crowd_limit", 4)):
-				s.cooldown *= _r("crowd_attack_time", 1.3)
+				dmg *= _v_wading_damage
+			if s.crowd >= int(_v_crowd_limit):
+				s.cooldown *= _v_crowd_attack_time
 			if g.unit.get("anti_cavalry", false) and enemy.group.unit.get("role", "") == "cavalry":
-				dmg *= _r("anti_cavalry_damage", 1.5)
+				dmg *= _v_anti_cavalry_damage
 			if time < g.fury_until:
 				dmg *= float(_ability("fury").get("damage_mult", 1.4))
 			s.swing = 0.0
@@ -1637,7 +1744,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 			if dmg > 0.0:
 				_apply_damage(s.pos, g, enemy, dmg)
 	else:
-		_move_soldier(s, enemy.pos - s.facing * _reach(g) * 0.8, speed, dt)
+		_move_soldier(s, enemy.pos - s.facing * g.now_reach * 0.8, speed, dt)
 
 
 func _claim_foes() -> void:
@@ -1646,13 +1753,14 @@ func _claim_foes() -> void:
 	## striking a set line spread its blows over every man of it (nobody fell, 0.1.22).
 	for g in groups:
 		var fighting := g.can_fight() and g.order != "retreat"
+		var arm := _reach(g) + 0.6
 		for s in g.soldiers:
 			s.claimed = false
 			if not fighting or not s.on_field() or s.fallback > 0.0 or (g.is_ranged() and s.ammo > 0):
 				s.foe_ref = null
 				continue
 			var f := s.foe()
-			if f == null or not f.on_field() or s.pos.distance_to(f.pos) > _reach(g) + 0.6:
+			if f == null or not f.on_field() or s.pos.distance_to(f.pos) > arm:
 				s.foe_ref = null
 				continue
 			var fid := f.get_instance_id()
@@ -1666,9 +1774,9 @@ func _claim_foes() -> void:
 func is_brawling(g: BattleGroup) -> bool:
 	## A melee group that met the enemy in the last brawl_memory s fights loose, man against man
 	## (zé 0.1.26, Bad North). Shield Wall, Hold and missile troops keep their places.
-	return _r("brawl", 0.0) > 0.5 and not g.is_ranged() and not g.shield_wall and g.stance != "defensive" \
+	return _v_brawl > 0.5 and not g.is_ranged() and not g.shield_wall and g.stance != "defensive" \
 		and g.order in ["guard", "attack", "advance", "encircle"] \
-		and g.last_contact >= 0.0 and time - g.last_contact < _r("brawl_memory", 4.0)
+		and g.last_contact >= 0.0 and time - g.last_contact < _v_brawl_memory
 
 
 func is_braced(target: BattleGroup, from: Vector2) -> bool:
@@ -1731,7 +1839,7 @@ func _foe_within(g: BattleGroup, d: float) -> BattleGroup:
 
 
 func _reach(g: BattleGroup) -> float:
-	return _r("ranged_melee_reach", 1.2) if g.is_ranged() else float(g.unit.get("range", 1.8))
+	return _v_ranged_melee_reach if g.is_ranged() else float(g.unit.get("range", 1.8))
 
 
 func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> void:
@@ -1742,7 +1850,7 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	if s.vel_step < _steps - 1:
 		s.vel = Vector2.ZERO
 	s.vel_step = _steps
-	if s.pos.distance_squared_to(to) < _r("arrive_snap", 0.1) ** 2:
+	if s.pos.distance_squared_to(to) < _v_arrive_snap ** 2:
 		# In his place: stand still (a crawl round the exact spot read as fidgeting).
 		s.vel = Vector2.ZERO
 		return
@@ -1750,7 +1858,7 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	if s.path.is_empty() or s.path_goal.distance_squared_to(to) > 0.64 or time >= s.path_time:
 		s.path = terrain.route(s.pos, to)
 		s.path_goal = to
-		s.path_time = time + _r("repath_time", 0.4) + rng.randf() * 0.2
+		s.path_time = time + _v_repath_time + rng.randf() * 0.2
 	else:
 		s.path[s.path.size() - 1] = to
 	while s.path.size() > 1 and s.pos.distance_squared_to(s.path[0]) < 0.09:
@@ -1762,14 +1870,15 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 		return
 	var top := speed * _terrain_speed(groups[s.gid], s.pos)
 	var step := minf(dist, top * dt)
-	var dir := _sidestep(s, d / dist)
+	var near := _cells_round(s.pos)
+	var dir := _sidestep(s, d / dist, near)
 	if time < s.unstick_until:
 		dir = s.unstick_dir
 	var before := s.pos
 	# Arrive: ease into the place (last waypoint) instead of stopping dead on it.
-	var want := minf(top, s.pos.distance_to(to) * _r("arrive_rate", 2.5)) if s.path.size() == 1 else top
-	var desired := dir * want + _flow(s)
-	s.vel = s.vel.move_toward(desired.limit_length(top * 1.15), _r("accel", 7.0) * dt)
+	var want := minf(top, s.pos.distance_to(to) * _v_arrive_rate) if s.path.size() == 1 else top
+	var desired := dir * want + _flow(s, near)
+	s.vel = s.vel.move_toward(desired.limit_length(top * 1.15), _v_accel * dt)
 	var np := s.pos + s.vel * dt
 	if terrain.walkable(np) or not terrain.walkable(s.pos):
 		s.pos = np
@@ -1788,10 +1897,10 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 	# Not getting anywhere for a while (wedged between men or against a rock): step aside briefly.
 	if dist > 1.0 and s.pos.distance_to(before) < step * 0.2:
 		s.stuck += dt
-		if s.stuck > _r("stuck_time", 1.5):
+		if s.stuck > _v_stuck_time:
 			s.stuck = 0.0
 			s.unstick_dir = (d / dist).rotated(PI * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0))
-			s.unstick_until = time + _r("unstick_time", 0.6)
+			s.unstick_until = time + _v_unstick_time
 	else:
 		s.stuck = maxf(0.0, s.stuck - dt)
 	if dist > 0.3 and s.vel.length() > 0.5:
@@ -1802,42 +1911,37 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 			s.facing = vd
 
 
-func _flow(s: BattleSoldier) -> Vector2:
+func _flow(s: BattleSoldier, near: Array) -> Vector2:
 	## Pressure and viscosity of the crowd (see _move_soldier): away from friends closer than
 	## flow_radius (stronger the closer), and toward the mean velocity of the men of his own group
 	## within flow_align_radius.
 	var g := groups[s.gid]
-	var spacing := _r("spacing", 1.4)
+	var spacing := _v_spacing
 	if g.shield_wall:
 		spacing = float(_ability("shield_wall").get("spacing", 1.0))
-	var rad := minf(_r("flow_radius", 1.25), spacing * 0.9)
-	var align_r2 := _r("flow_align_radius", 2.2) ** 2
+	var rad := minf(_v_flow_radius, spacing * 0.9)
+	var align_r2 := _v_flow_align_radius ** 2
 	var push := Vector2.ZERO
 	var mean := Vector2.ZERO
 	var n := 0
-	var c := _cell_of(s.pos)
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var cell: Variant = _grid.get(c + Vector2i(dx, dz))
-			if cell == null:
+	for cell: Array in near:
+		for o: BattleSoldier in cell:
+			if o == s or o.team != s.team or not o.on_field():
 				continue
-			for o: BattleSoldier in cell:
-				if o == s or o.team != s.team or not o.on_field():
-					continue
-				var to_me := s.pos - o.pos
-				var l2 := to_me.length_squared()
-				if l2 >= align_r2 and l2 >= rad * rad:
-					continue
-				if l2 < rad * rad and l2 > 0.000001:
-					var l := sqrt(l2)
-					var k := 1.0 - l / rad
-					push += to_me / l * k * k
-				if o.gid == s.gid and l2 < align_r2 and o.vel_step >= _steps - 1:
-					mean += o.vel
-					n += 1
-	var out := push * _r("flow_pressure", 3.0)
+			var to_me := s.pos - o.pos
+			var l2 := to_me.length_squared()
+			if l2 >= align_r2 and l2 >= rad * rad:
+				continue
+			if l2 < rad * rad and l2 > 0.000001:
+				var l := sqrt(l2)
+				var k := 1.0 - l / rad
+				push += to_me / l * k * k
+			if o.gid == s.gid and l2 < align_r2 and o.vel_step >= _steps - 1:
+				mean += o.vel
+				n += 1
+	var out := push * _v_flow_pressure
 	if n > 0:
-		out += (mean / n - s.vel) * _r("flow_viscosity", 0.35)
+		out += (mean / n - s.vel) * _v_flow_viscosity
 	return out
 
 
@@ -1861,6 +1965,18 @@ func _cell_of(p: Vector2) -> Vector2i:
 	return Vector2i(floori(p.x / _cell), floori(p.y / _cell))
 
 
+func _cells_round(p: Vector2) -> Array:
+	## The men in the grid cell of a point and the eight round it, cell by cell.
+	var out: Array = []
+	var c := _cell_of(p)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var cell: Variant = _grid.get(c + Vector2i(dx, dz))
+			if cell != null:
+				out.append(cell)
+	return out
+
+
 func _near(p: Vector2, radius: float) -> Array:
 	## Soldiers in the grid cells that touch a circle (may include some a bit farther).
 	var out: Array = []
@@ -1874,24 +1990,19 @@ func _near(p: Vector2, radius: float) -> Array:
 	return out
 
 
-func _sidestep(s: BattleSoldier, dir: Vector2) -> Vector2:
+func _sidestep(s: BattleSoldier, dir: Vector2, near: Array) -> Vector2:
 	## Walk round a friend of another group standing in the way, instead of pushing into him.
-	var c := _cell_of(s.pos)
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var cell: Variant = _grid.get(c + Vector2i(dx, dz))
-			if cell == null:
+	for cell: Array in near:
+		for o: BattleSoldier in cell:
+			if o.gid == s.gid or o.team != s.team or not o.on_field():
 				continue
-			for o: BattleSoldier in cell:
-				if o.gid == s.gid or o.team != s.team or not o.on_field():
-					continue
-				var to_o := o.pos - s.pos
-				var l2 := to_o.length_squared()
-				if l2 < 1.44 and l2 > 0.0001 and to_o.dot(dir) > 0.6 * sqrt(l2):
-					var side := Vector2(-dir.y, dir.x)
-					if side.dot(to_o) > 0.0:
-						side = -side
-					return (dir + side * 0.9).normalized()
+			var to_o := o.pos - s.pos
+			var l2 := to_o.length_squared()
+			if l2 < 1.44 and l2 > 0.0001 and to_o.dot(dir) > 0.6 * sqrt(l2):
+				var side := Vector2(-dir.y, dir.x)
+				if side.dot(to_o) > 0.0:
+					side = -side
+				return (dir + side * 0.9).normalized()
 	return dir
 
 
@@ -1916,7 +2027,7 @@ func _nearest_enemy(s: BattleSoldier, radius: float) -> BattleSoldier:
 
 func _attack_cap(enemy: BattleSoldier, from: Vector2) -> int:
 	## Two can strike a man from the front; one more from the side or behind.
-	var cap := int(_r("melee_attackers", 2))
+	var cap := int(_v_melee_attackers)
 	var side := side_of_attack(enemy.group, from, enemy.pos)
 	if side != 0:
 		cap += 1
@@ -1926,7 +2037,7 @@ func _attack_cap(enemy: BattleSoldier, from: Vector2) -> int:
 		# cliffs, walls or the map edge) keeps its front to one foe per man: the defender's edge in a
 		# narrow place (zé, 2026-12-08). In the open it can be worked over like any line (0.1.22: in
 		# the open it lost almost nobody and won every fight).
-		cap = int(_r("defend_front_attackers", 1))
+		cap = int(_v_defend_front_attackers)
 	return cap
 
 
@@ -2021,9 +2132,9 @@ func side_of_attack(target_group: BattleGroup, from: Vector2, at := Vector2.INF)
 	if dir.length() < 0.01:
 		return 0
 	var angle := absf(rad_to_deg(target_group.facing.angle_to(dir)))
-	if angle < _r("flank_angle", 60):
+	if angle < _v_flank_angle:
 		return 0
-	if angle < _r("rear_angle", 135):
+	if angle < _v_rear_angle:
 		return 1
 	return 2
 
@@ -2097,18 +2208,12 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 
 func _separate() -> void:
 	## Bodies keep apart (body_gap, 0.95 m). Uses the grid, so the cost grows with the crowd, not its square.
-	var min_d := _r("body_gap", 0.95)
 	for cell: Array in _grid.values():
 		for a: BattleSoldier in cell:
-			if not a.on_field():
-				continue
-			var aid := a.get_instance_id()
-			var c := _cell_of(a.pos)
-			for dz in range(-1, 2):
-				for dx in range(-1, 2):
-					var other: Variant = _grid.get(c + Vector2i(dx, dz))
-					if other != null:
-						_push_apart(a, aid, other, min_d)
+			if a.on_field():
+				var aid := a.get_instance_id()
+				for other: Array in _cells_round(a.pos):
+					_push_apart(a, aid, other, _v_body_gap)
 
 
 func _push_apart(a: BattleSoldier, aid: int, others: Array, min_d: float) -> void:
@@ -2128,13 +2233,13 @@ func _push_apart(a: BattleSoldier, aid: int, others: Array, min_d: float) -> voi
 			d = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
 			l = maxf(d.length(), 0.001)
 		var foes := a.team != b.team
-		var wa := _r("planted_push", 0.04) if a.planted and foes else 1.0
-		var wb := _r("planted_push", 0.04) if b.planted and foes else 1.0
+		var wa := _v_planted_push if a.planted and foes else 1.0
+		var wb := _v_planted_push if b.planted and foes else 1.0
 		var push := d / l * (min_d - l)
 		# Friends who only brush each other are eased apart by the crowd's pressure (_flow); a hard
 		# shove here every step made walking groups shake. Only a deep overlap is fixed at once.
-		if not foes and l > min_d * _r("friend_hard_gap", 0.7):
-			push *= _r("friend_push", 0.3)
+		if not foes and l > min_d * _v_friend_hard_gap:
+			push *= _v_friend_push
 		var pa := push * (wa / (wa + wb))
 		var pb := push * (wb / (wa + wb))
 		if terrain.walkable(a.pos + pa):

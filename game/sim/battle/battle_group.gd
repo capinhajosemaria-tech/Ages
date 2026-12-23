@@ -65,6 +65,10 @@ var fight := 1.0
 var outnum := 0.0
 ## Top walking speed (m/s) while marching with the army; 0 = none.
 var pace_cap := 0.0
+## This step's walking speed, the speed of a man catching up with his place, and the reach in melee.
+var now_pace := 0.0
+var now_follow := 0.0
+var now_reach := 0.0
 ## General advance: direction and the shared walking speed of the whole line.
 var advance_dir := Vector2.ZERO
 var advance_speed := 0.0
@@ -107,6 +111,8 @@ var slots: Dictionary = {}
 var slot_order: Array[BattleSoldier] = []
 var slot_facing := Vector2.ZERO
 var slot_form := ""
+## Where and how the formation stood when its places were last worked out.
+var slot_pose: Array = []
 ## Encircle (0.1.23): ring radius round the target and the angle of the middle of our arc.
 var ring_radius := 0.0
 var ring_mid := 0.0

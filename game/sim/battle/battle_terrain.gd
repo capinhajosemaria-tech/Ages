@@ -27,6 +27,7 @@ var rocks: Array[Dictionary] = []
 var walls: Array[Dictionary] = []
 var huts: Array[Dictionary] = []
 var _blocked := PackedByteArray()
+var _open := PackedByteArray()
 const DECK := 0.45
 var forest_speed := 0.7
 var ford_speed := 0.5
@@ -129,6 +130,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t._build_steep()
 	t._clean_steep(int(rules.get("cliff_min_cells", 80)), int(rules.get("pocket_min_cells", 400)))
 	t._build_blocked()
+	t._build_open()
 	t._build_nav()
 	return t
 
@@ -495,9 +497,14 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
 	## True if the straight line a-b stays on walkable ground.
 	var d := a.distance_to(b)
 	var steps := int(d / 0.45)
+	var from := size * 0.5 / CACHE_STEP + 0.5
 	for i in range(1, steps + 1):
-		if not walkable(a.lerp(b, float(i) / (steps + 1))):
-			return false
+		var p := a.lerp(b, float(i) / (steps + 1))
+		var ix := int(p.x / CACHE_STEP + from)
+		var iz := int(p.y / CACHE_STEP + from)
+		if ix < 0 or iz < 0 or ix >= _cache_n or iz >= _cache_n or _open[iz * _cache_n + ix] == 0:
+			if not walkable(p):
+				return false
 	return walkable(b) or not walkable(a)
 
 
@@ -621,13 +628,39 @@ func in_bounds(p: Vector2) -> bool:
 	return absf(p.x) <= half() and absf(p.y) <= half()
 
 
+func _build_open() -> void:
+	## Marks the cells that are plain open ground all over (1; 2 when gentle enough to form up on), so
+	## the questions asked thousands of times a step need one look; only cells by a river, a cliff, an
+	## obstacle or the map's edge are worked out in full.
+	var n := _cache_n
+	_open.resize(n * n)
+	_open.fill(0)
+	var safe := river_hw + BANK + 1.0
+	for ix in range(1, n - 1):
+		var river := river_center(-half() + ix * CACHE_STEP) if has_river else INF
+		for iz in range(1, n - 1):
+			var i := iz * n + ix
+			if _steep[i] == 1 or _blocked[i] == 1 or (has_river and absf(-half() + iz * CACHE_STEP - river) <= safe):
+				continue
+			_open[i] = 2 if _slopes[i] <= stand_slope else 1
+
+
+func _open_at(p: Vector2) -> int:
+	## 0: look closer; 1: walkable; 2: walkable and gentle.
+	var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
+	var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
+	if ix < 0 or iz < 0 or ix >= _cache_n or iz >= _cache_n or _open.is_empty():
+		return 0
+	return _open[iz * _cache_n + ix]
+
+
 func walkable(p: Vector2) -> bool:
-	return in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p)
+	return _open_at(p) > 0 or (in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p))
 
 
 func footing(p: Vector2) -> bool:
 	## Ground a formation can stand on: walkable and not steep.
-	return walkable(p) and slope_at(p) <= stand_slope
+	return _open_at(p) == 2 or (walkable(p) and slope_at(p) <= stand_slope)
 
 
 func firm_toward(p: Vector2, ref: Vector2) -> Vector2:
@@ -668,7 +701,7 @@ func speed_mult(p: Vector2, forest_expert := false) -> float:
 	var m := 1.0
 	if in_forest(p) and not forest_expert:
 		m *= forest_speed
-	if is_ford(p):
+	if has_river and _open_at(p) == 0 and is_ford(p):
 		m *= ford_speed
 	return m * climb_mult(p)
 
