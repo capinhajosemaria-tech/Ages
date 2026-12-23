@@ -1,0 +1,88 @@
+{
+ "_note": "Tribal buildings of the first slice (0.2.1). size [front width, depth] in m; build: seconds of work; posts: workers; makes: what a full crew makes a minute; near: needs trees within reach m, and at full strength from trees of them; clears: fells them. icon: assets/ui/city/.",
+ "buildings": [
+  {
+   "id": "chief_hut",
+   "name": "Chieftain's Hut",
+   "size": [
+    11,
+    9
+   ],
+   "cost": {},
+   "build": 0,
+   "houses": 8,
+   "text": "The heart of the village. Every building needs a road to it."
+  },
+  {
+   "id": "hut",
+   "name": "Hut",
+   "key": "1",
+   "size": [
+    6,
+    6
+   ],
+   "cost": {
+    "wood": 30
+   },
+   "build": 12,
+   "houses": 5,
+   "text": "Homes for 5 people. Families come while a home is free and there is food to spare."
+  },
+  {
+   "id": "gatherers",
+   "name": "Gatherers' Camp",
+   "key": "2",
+   "size": [
+    8,
+    7
+   ],
+   "cost": {
+    "wood": 30
+   },
+   "build": 16,
+   "posts": 4,
+   "makes": {
+    "food": 40
+   },
+   "reach": 38,
+   "trees": 45,
+   "text": "Berries and game. The more standing trees around it, the more food."
+  },
+  {
+   "id": "woodcutter",
+   "name": "Woodcutter",
+   "key": "3",
+   "size": [
+    8,
+    6
+   ],
+   "cost": {
+    "wood": 20
+   },
+   "build": 14,
+   "posts": 3,
+   "makes": {
+    "wood": 26
+   },
+   "reach": 34,
+   "trees": 20,
+   "fells": true,
+   "text": "Fells the trees around it. They grow back slowly, so give each woodcutter his own wood, away from the gatherers."
+  },
+  {
+   "id": "war_camp",
+   "name": "War Camp",
+   "key": "4",
+   "size": [
+    11,
+    10
+   ],
+   "cost": {
+    "wood": 60
+   },
+   "build": 25,
+   "trains": "spear_warrior",
+   "text": "Trains Spear Warriors, 4 at a time. They leave their work, but still eat."
+  }
+ ]
+}

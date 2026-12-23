@@ -1,0 +1,65 @@
+{
+ "_note": "Rules of the village (Alpha 0.2.1, first slice; Claude's first guesses, for zé to judge). Time in seconds at speed 1x. A person eats food_per_person food a minute. A family of family people comes every grow_time s while a house is free and there is food for grow_food_minutes. Hungry for hunger_time s, one person leaves. Trees: a woodcutter fells one for every tree_wood of wood; the stump grows back after tree_regrow s.",
+ "tick": 0.1,
+ "start": {
+  "people": 8,
+  "food": 120,
+  "wood": 150
+ },
+ "food_per_person": 3.0,
+ "grow_time": 26,
+ "family": 2,
+ "grow_food_minutes": 1.5,
+ "hunger_time": 20,
+ "tree_wood": 8,
+ "tree_regrow": 420,
+ "refund": 0.5,
+ "road_width": 3.0,
+ "road_snap": 4.0,
+ "road_min": 4.0,
+ "lot_reach": 18.0,
+ "lot_gap": 0.6,
+ "road_reach": 3.5,
+ "group_size": 4,
+ "train_time": 30,
+ "train_cost": {
+  "food": 24,
+  "wood": 16
+ },
+ "raid": {
+  "_note": "One raid in this slice. Seconds from the start of the village: at rumour a first sign, at warning the countdown shows, at arrives they are at the edge of the village. Measured 2026-12-23 over 4 seeds: 3 groups of ours win about 3 in 4 just standing on Hold (6 lost) and always when they attack (2 lost); 2 groups win about 3 in 4 when they attack.",
+  "rumour": 270,
+  "warning": 390,
+  "arrives": 540,
+  "map": "common/maps/outskirts.json",
+  "ai_style": "balanced",
+  "difficulty": "easier",
+  "groups": [
+   {
+    "unit": "spear_warrior",
+    "size": 4,
+    "x": -9,
+    "z": -34
+   },
+   {
+    "unit": "spear_warrior",
+    "size": 3,
+    "x": 3,
+    "z": -36
+   },
+   {
+    "unit": "slinger",
+    "size": 2,
+    "x": -3,
+    "z": -43
+   }
+  ],
+  "loot": {
+   "food": 60,
+   "wood": 60
+  },
+  "plunder": 0.4,
+  "burns": 1
+ },
+ "max_groups": 3
+}

@@ -1,0 +1,337 @@
+class_name CityScene
+extends Node3D
+## The village on screen (0.2.1, first slice): runs a CitySim, turns the mouse and keys into building,
+## and hands a raid to the battle scene and takes its outcome back.
+
+const SPEEDS := [0.0, 1.0, 2.0, 3.0]
+const MENU := "res://ui/main_menu.tscn"
+const BATTLE := "res://battle/battle.tscn"
+const AUTOSAVE_EVERY := 120.0
+## A village to open, set before this scene does: a save's path; "" for a new one.
+static var open_save := ""
+
+var sim: CitySim
+## "" (looking and picking), "road", "pull" (pulling down) or the id of a building to place.
+var tool := ""
+var picked: CityBuilding
+var speed := 1
+
+var _camera: CityCamera
+var _ground: CityGround
+var _view: CityView
+var _hud: CityHud
+var _road_from: Variant = null
+var _before_pause := 1
+var _acc := 0.0
+var _since_save := 0.0
+
+
+func _ready() -> void:
+	var light := Daylight.add_to(self)
+	var sun: DirectionalLight3D = light["sun"]
+	sun.directional_shadow_max_distance = 260.0
+	var env: Environment = light["env"]
+	# The unknown land fades into mist until there is real fog of war (0.2.3).
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.7, 0.77, 0.8)
+	env.fog_depth_begin = 190.0
+	env.fog_depth_end = 620.0
+	env.fog_sky_affect = 0.4
+	_camera = CityCamera.new()
+	_camera.name = "CameraRig"
+	add_child(_camera)
+	_hud = CityHud.new()
+	_hud.name = "HUD"
+	add_child(_hud)
+	_hud.tool_pressed.connect(take_tool)
+	_hud.speed_pressed.connect(set_speed)
+	_hud.train_pressed.connect(func() -> void: _tell(sim.train(picked)))
+	_hud.work_pressed.connect(func() -> void: sim.toggle_work(picked))
+	_hud.pull_pressed.connect(func() -> void: _pull_down(picked))
+	_hud.battle_pressed.connect(_to_battle)
+	_hud.save_pressed.connect(func() -> void: _tell(CitySave.write(sim), "Village saved"))
+	_hud.load_pressed.connect(func() -> void: reopen(CitySave.newest()))
+	_hud.new_pressed.connect(func() -> void: reopen(""))
+	_hud.leave_pressed.connect(_leave)
+	_open()
+
+
+func reopen(save: String) -> void:
+	open_save = save
+	get_tree().reload_current_scene()
+
+
+func _open() -> void:
+	if open_save != "":
+		sim = CitySave.from_dict(CitySave.read(open_save))
+	var lost := open_save != "" and sim == null
+	open_save = ""
+	if sim == null:
+		sim = CitySim.load_new()
+	_ground = CityGround.new()
+	_ground.name = "Ground"
+	add_child(_ground)
+	_ground.build(sim.map)
+	_view = CityView.new()
+	_view.name = "View"
+	add_child(_view)
+	_view.setup(sim, _ground)
+	_camera.height_at = func(p: Vector2) -> float: return maxf(0.0, _ground.height(p))
+	_camera.bounds = sim.map.half() - 10.0
+	_camera.position = _view.pos3(sim.map.centre + Vector2(0, 14))
+	_hud.setup(sim)
+	if lost:
+		_hud.say("That village was saved by another version and can't be opened. This is a new one.")
+	if not BattleScene.outcome.is_empty():
+		var back := BattleScene.outcome
+		BattleScene.outcome = {}
+		sim.raid_over(bool(back["won"]), int(back["survivors"]))
+		_hud.show_report(sim.raid_report)
+		CitySave.write(sim, CitySave.AUTO)
+	elif sim.raid == "arrived":
+		_hud.show_raid(sim)
+	elif sim.time == 0.0:
+		_hud.show_welcome()
+	var music := get_node_or_null("/root/Music") as MusicPlayer
+	if music != null:
+		music.village(2.0)
+
+
+func _process(delta: float) -> void:
+	var waits := _hud.sheet_open()
+	_camera.free = not waits
+	if not waits:
+		_acc += delta * float(SPEEDS[speed])
+		_since_save += delta * minf(1.0, float(SPEEDS[speed]))
+	var tick := float(sim.rules["tick"])
+	var steps := 0
+	while _acc >= tick and steps < 12:
+		sim.step(tick)
+		_acc -= tick
+		steps += 1
+	_acc = minf(_acc, tick * 4.0)
+	for e in sim.events:
+		_on_event(e)
+	sim.events.clear()
+	if sim.trees_changed:
+		sim.trees_changed = false
+		_ground.refresh_trees()
+	_ground.refresh_roads(sim)
+	if picked != null and not sim.buildings.has(picked):
+		picked = null
+	_view.refresh()
+	_show_tool()
+	_hud.refresh(sim, picked, tool, speed, _camera.camera, _view)
+	if _since_save >= AUTOSAVE_EVERY and sim.raid != "arrived":
+		_since_save = 0.0
+		CitySave.write(sim, CitySave.AUTO)
+
+
+func _on_event(e: Dictionary) -> void:
+	match String(e["type"]):
+		"built":
+			_hud.say("%s finished" % (e["building"] as CityBuilding).kind["name"])
+		"trained":
+			_hud.say("Spear Warriors are ready")
+		"arrived":
+			_hud.say("%d people joined the village" % e["people"])
+		"left":
+			_hud.say("Someone left: there is nothing to eat", true)
+		"hunger":
+			_hud.say("The food has run out! Build a Gatherers' Camp among trees", true)
+		"raid":
+			match String(e["stage"]):
+				"rumour":
+					_hud.say("Smoke rises on the islands. Someone is out there. Train warriors!", true)
+				"warning":
+					_hud.say("Raiders! Their boats are on the way", true)
+				"arrived":
+					take_tool("")
+					# Kept here, so nothing is lost whatever happens in the battle.
+					CitySave.write(sim, CitySave.AUTO)
+					_hud.show_raid(sim)
+
+
+# --- Building -----------------------------------------------------------------
+
+func take_tool(id: String) -> void:
+	## Takes a tool in hand, or puts it down when it was in hand already.
+	tool = "" if id == tool else id
+	_road_from = null
+	if tool != "":
+		picked = null
+	_view.ghost("")
+	_view.way(null)
+	_view.ring(null)
+
+
+func _mouse() -> Variant:
+	if _hud.sheet_open() or get_viewport().gui_get_hovered_control() != null:
+		return null
+	return _camera.ground_point(get_viewport().get_mouse_position(), _ground.height)
+
+
+func _show_tool() -> void:
+	## Ghosts under the mouse for the tool in hand, and why it can't go there.
+	var note := ""
+	if tool == "":
+		_view.ring(picked, float(picked.kind.get("reach", 0)) if picked != null else 0.0)
+	else:
+		var p: Variant = _mouse()
+		if tool == "road":
+			var at: Variant = snap(p) if p != null else null
+			if _road_from == null:
+				_view.way(at)
+				note = "Click where the road starts" if p != null else ""
+			elif at == null:
+				_view.way(_road_from)
+			else:
+				note = sim.road_problem(_road_from, at)
+				_view.way(_road_from, at, note == "")
+				if note == "":
+					note = "%d m" % (_road_from as Vector2).distance_to(at)
+		elif tool == "pull":
+			var b := sim.at_point(p) if p != null else null
+			_view.ring(b)
+			var near := sim.roads.nearest(p) if p != null and b == null else {}
+			if not near.is_empty() and near["d"] < 2.0:
+				var l: Vector2i = near["link"]
+				_view.way(sim.roads.points[l.x], sim.roads.points[l.y], false)
+				note = "Remove this road"
+			else:
+				_view.way(null)
+				note = "Pull down: half the wood comes back" if b != null else ""
+		elif p == null:
+			_view.ghost(tool)
+			_view.ring(null)
+		else:
+			var lot := sim.lot_at(tool, p)
+			_view.ghost(tool, lot)
+			var kind: Dictionary = sim.kinds[tool]
+			_view.ring(null, float(kind.get("reach", 0)), lot["at"])
+			note = lot["why"]
+			if note == "" and kind.has("trees"):
+				var woods := minf(1.0, sim.map.trees_near(lot["at"], float(kind["reach"])) / float(kind["trees"]))
+				note = "Trees around: %d%% of a full yield" % int(woods * 100.0)
+	_hud.note(note)
+
+
+func snap(p: Vector2) -> Vector2:
+	return sim.roads.snap(p, float(sim.rules["road_snap"]))
+
+
+func click(p: Vector2, keep := false) -> void:
+	## A left click on the land with the tool in hand. keep: the building stays in hand (Shift).
+	match tool:
+		"":
+			picked = sim.at_point(p)
+		"road":
+			var at := snap(p)
+			if _road_from == null:
+				_road_from = at
+			else:
+				var why := sim.build_road(_road_from, at)
+				_tell(why)
+				if why == "":
+					_road_from = at  # and on from there
+		"pull":
+			var b := sim.at_point(p)
+			if b != null:
+				_pull_down(b)
+			else:
+				var near := sim.roads.nearest(p)
+				if not near.is_empty() and near["d"] < 2.0:
+					sim.remove_road(near["link"])
+		_:
+			var why := sim.place(tool, p)
+			_tell(why)
+			if why == "" and not keep:
+				take_tool("")
+
+
+func _pull_down(b: CityBuilding) -> void:
+	_tell(sim.demolish(b))
+
+
+func _tell(why: String, fine := "") -> void:
+	if why != "":
+		_hud.say(why, true)
+	elif fine != "":
+		_hud.say(fine)
+
+
+func set_speed(s: int) -> void:
+	## 0 pauses; pausing again goes back to the speed before.
+	if s == 0 and speed == 0:
+		speed = _before_pause
+		return
+	if speed > 0:
+		_before_pause = speed
+	speed = s
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if _hud.sheet_open():
+			if event.is_action_pressed("ui_cancel"):
+				_hud.close_sheet()
+			return
+		match (event as InputEventKey).keycode:
+			KEY_SPACE:
+				set_speed(0)
+			KEY_R:
+				take_tool("road")
+			KEY_X:
+				take_tool("pull")
+			KEY_N:
+				_hud.toggle_music()
+			KEY_F1, KEY_F2, KEY_F3:
+				set_speed((event as InputEventKey).keycode - KEY_F1 + 1)
+			KEY_F5:
+				_tell(CitySave.write(sim), "Village saved")
+			KEY_ESCAPE:
+				if _road_from != null:
+					_road_from = null
+				elif tool != "":
+					take_tool("")
+				elif picked != null:
+					picked = null
+				else:
+					_hud.show_menu()
+			_:
+				for id: String in sim.kinds:
+					if OS.get_keycode_string(event.keycode) == String(sim.kinds[id].get("key", "")):
+						take_tool(id)
+	elif event is InputEventMouseButton and event.pressed and not _hud.sheet_open():
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			var p: Variant = _camera.ground_point(event.position, _ground.height)
+			if p != null:
+				click(p, event.shift_pressed)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			if _road_from != null:
+				_road_from = null
+			elif tool != "":
+				take_tool("")
+			else:
+				picked = null
+
+
+# --- The raid and leaving -----------------------------------------------------
+
+func _to_battle() -> void:
+	if sim.groups.is_empty():
+		# Nobody to stand in their way: no battle, only the plunder.
+		_hud.show_report(sim.raid_over(false, 0))
+		CitySave.write(sim, CitySave.AUTO)
+		return
+	CitySave.write(sim, CitySave.AUTO)
+	open_save = CitySave.AUTO
+	BattleScene.outcome = {}
+	BattleScene.encounter = sim.encounter()
+	get_tree().change_scene_to_file(BATTLE)
+
+
+func _leave() -> void:
+	CitySave.write(sim, CitySave.AUTO)
+	get_tree().change_scene_to_file(MENU)

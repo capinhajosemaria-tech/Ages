@@ -14,6 +14,7 @@ var _only := ""
 var _frames := 0
 var _menu: Node
 var _main: Node
+var _city: Node
 
 
 func _initialize() -> void:
@@ -62,6 +63,8 @@ func _initialize() -> void:
 	_main = packed.instantiate()
 	root.add_child(_main)
 	_main.call_deferred("start_battle")
+	_city = (load(MainMenu.VILLAGE_SCENE) as PackedScene).instantiate()
+	root.add_child(_city)
 
 
 func _process(_delta: float) -> bool:
@@ -81,9 +84,15 @@ func _process(_delta: float) -> bool:
 			print("FAIL main_scene: battle, terrain or camera missing (groups %d, time %.2f, terrain %s)" % [
 				sim.groups.size() if sim != null else -1, sim.time if sim != null else -1.0, _main.get_node_or_null("World/Scenery/Terrain") != null])
 		var btns: Dictionary = _menu.get("buttons")
-		var menu_ok: bool = btns.size() == 6 and btns["story"].disabled and not btns["simulator"].disabled and not btns["settings"].disabled
-		print("PASS main_menu: six buttons, Story Mode locked" if menu_ok else "FAIL main_menu: buttons missing or wrong")
+		var menu_ok: bool = btns.size() == 7 and btns["story"].disabled and not btns["simulator"].disabled and not btns["settings"].disabled
+		print("PASS main_menu: seven buttons, Story Mode locked" if menu_ok else "FAIL main_menu: buttons missing or wrong")
 		if not menu_ok:
+			_failed += 1
+		var ran: CitySim = _city.get("sim")
+		var city_ok := ran != null and _city.get_node_or_null("Ground/Land") != null and _city.get_node_or_null("CameraRig/Camera") != null
+		city_ok = city_ok and ran.buildings.size() == 1 and _city.get("_hud").call("sheet_open")
+		print("PASS village_scene: opens with land, camera and the chief's hut" if city_ok else "FAIL village_scene: something is missing")
+		if not city_ok:
 			_failed += 1
 		print("TESTS OK" if _failed == 0 else "TESTS FAILED: %d" % _failed)
 		quit(1 if _failed > 0 else 0)

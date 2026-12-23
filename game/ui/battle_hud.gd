@@ -14,6 +14,8 @@ signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
 signal save_requested(title: String)
 signal minimap_clicked(world: Vector2)
 signal stats_saved
+## The battle of a village raid is done with (won, lost or given up).
+signal home_pressed
 
 const ABILITY_ACCENT := Color(1.0, 0.6, 0.3)
 const ORDERS := [
@@ -49,6 +51,13 @@ var _deploy: PanelContainer
 var _result: PanelContainer
 var _result_text: Label
 var _result_banner: TextureRect
+## Result buttons of the simulator, and the one that leads back to the village after a raid.
+var _simulator_only: Array = []
+var _home: Button
+var _pause: PauseSheet
+var _encounter := false
+var _title: Label
+var _deploy_text: Label
 var _markers: HudMarkers
 var _box: Panel
 var _stats: PanelContainer
@@ -81,9 +90,9 @@ func _ready() -> void:
 	_markers.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
 	root.add_child(_markers)
 
-	var title := _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 16)
-	title.position = Vector2(14, 10)
-	root.add_child(title)
+	_title = _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 16)
+	_title.position = Vector2(14, 10)
+	root.add_child(_title)
 	_help = _outlined_label("Click a soldier or banner to pick his group\nDrag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 15)
 	root.add_child(_help)
 
@@ -122,7 +131,7 @@ func _ready() -> void:
 	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
 	row.add_child(_advance_all)
 	var armies := _round("armies", "Esc", "Battle menu  [Esc]\nPick another battle, map or armies. The battle waits while it is open.", 52)
-	armies.pressed.connect(func() -> void: show_setup(true))
+	armies.pressed.connect(open_menu)
 	row.add_child(armies)
 	row.add_child(_vsep())
 	_men = Label.new()
@@ -211,6 +220,7 @@ func _ready() -> void:
 	dtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dbox.add_child(dtitle)
 	var dtext := Label.new()
+	_deploy_text = dtext
 	dtext.text = "Form up south of the blue line. You can also pick and place the enemy, north of the red line."
 	HudArt.ink(dtext, 14)
 	dtext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -227,6 +237,7 @@ func _ready() -> void:
 	srow.alignment = BoxContainer.ALIGNMENT_CENTER
 	srow.add_theme_constant_override("separation", 6)
 	dbox.add_child(srow)
+	_simulator_only.append(srow)
 	var sname := LineEdit.new()
 	sname.placeholder_text = "Name this battle…"
 	sname.custom_minimum_size = Vector2(200, 30)
@@ -290,6 +301,16 @@ func _ready() -> void:
 	change.custom_minimum_size = Vector2(150, 40)
 	change.pressed.connect(show_setup)
 	rrow.add_child(change)
+	_simulator_only.append_array([again, change])
+	_home = Button.new()
+	_home.text = "Return to the village"
+	_home.custom_minimum_size = Vector2(240, 40)
+	_home.visible = false
+	_home.pressed.connect(func() -> void: home_pressed.emit())
+	rrow.add_child(_home)
+	_pause = PauseSheet.new()
+	_pause.gave_up.connect(func() -> void: home_pressed.emit())
+	root.add_child(_pause)
 
 	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
 	_backdrop = TextureRect.new()
@@ -352,7 +373,30 @@ var _menu_pause := false
 
 
 func battle_waits() -> bool:
-	return (_setup.visible and _menu_pause) or _unit_stats.visible
+	return (_setup.visible and _menu_pause) or _unit_stats.visible or _pause.visible
+
+
+func set_encounter(on: bool) -> void:
+	## A raid on the village, not a battle of the simulator: no other armies to pick, and one way home.
+	_encounter = on
+	_title.text = _title.text.replace("Battle simulator", "Raid on the village")
+	_deploy_text.text = "Form up south of the blue line. The raiders come from the north."
+	_home.visible = on
+	for b: Control in _simulator_only:
+		b.visible = not on
+
+
+func open_menu() -> void:
+	if not _encounter:
+		show_setup(true)
+	elif not _result.visible:
+		_pause.visible = true
+
+
+func close_pause() -> bool:
+	var was := _pause.visible
+	_pause.visible = false
+	return was
 
 
 func show_setup(pause := false) -> void:

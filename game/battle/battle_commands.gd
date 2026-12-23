@@ -94,9 +94,14 @@ func _box_select(box: Rect2, add: bool) -> void:
 	_aiming = sim.phase == "battle" and not selected_soldiers.is_empty()
 
 
+## A raid on the village is being fought, not a battle of the simulator.
+var raid := false
+
+
 func can_command(team: int) -> bool:
 	## Whose groups the mouse and keys may pick and order. While deploying, both armies (to set up a test).
-	if sim.phase == "deploy":
+	## Not in a raid on the village: the raiders stand where they stand.
+	if sim.phase == "deploy" and not raid:
 		return true
 	match control:
 		"both":

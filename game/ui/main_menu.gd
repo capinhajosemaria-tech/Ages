@@ -2,12 +2,14 @@ class_name MainMenu
 extends Control
 ## The title screen (zé, 2026-12-09): the painted island with the ages stacked on it, the menu on the
 ## left over the sea. Story Mode and Credits are shown but locked until they exist;
-## Combat Simulator opens the battle setup, Troop Stats every number of the game. The music is the Music autoload, so it carries on.
+## The Village is the first playable slice of the city (0.2.1); Combat Simulator opens the battle setup, Troop Stats every number of the game. The music is the Music autoload, so it carries on.
 
 const BATTLE_SCENE := "res://battle/battle.tscn"
+const VILLAGE_SCENE := "res://city/city.tscn"
 ## [label, id, ready?]
 const ITEMS := [
 	["Story Mode", "story", false],
+	["The Village", "village", true],
 	["Combat Simulator", "simulator", true],
 	["Troop Stats", "stats", true],
 	["Settings", "settings", true],
@@ -110,6 +112,8 @@ func _menu_button(label: String, can_use: bool) -> Button:
 
 func _on_pressed(id: String) -> void:
 	match id:
+		"village":
+			_open(_village_sheet())
 		"simulator":
 			get_tree().change_scene_to_file(BATTLE_SCENE)
 		"settings":
@@ -121,6 +125,15 @@ func _on_pressed(id: String) -> void:
 			stats.open()
 		"quit":
 			get_tree().quit()
+
+
+func _village_sheet() -> Control:
+	## Go on with the last village, or land on a new shore.
+	var p := VillageSheet.new()
+	p.chosen.connect(func(save: String) -> void:
+		CityScene.open_save = save
+		get_tree().change_scene_to_file(VILLAGE_SCENE))
+	return p
 
 
 func _open(sheet: Control) -> void:

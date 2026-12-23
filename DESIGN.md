@@ -376,6 +376,17 @@ Ordem revista a 2026-12-16, depois da auditoria externa (Gemini e Grok): primeir
 | 0.2.8 Batalha-tutorial e história | Story Mode funciona; batalha da fuga no vau; cartões do conselheiro; Skip; painéis da história |
 | 0.2.9 Tutorial da cidade e ataque | Tutorial guiado; rumores; acampamento no nevoeiro; o ataque grande. Fecha o M2 |
 
+**Fatia jogável, como ficou na 0.2.1 (2026-12-23; números provisórios do Claude, a afinar com o José):**
+
+- Entra-se por The Village no menu principal; o Story Mode continua bloqueado até à 0.2.8.
+- Mapa: a zona inicial do esboço em 360 × 360 m (o tamanho verdadeiro, cerca de 900 m, vem na 0.2.3). Começa só com a Chieftain's Hut, 8 pessoas, 120 de comida e 150 de madeira.
+- Cada pessoa come 3 de comida por minuto. Uma família de 2 chega a cada 26 s se houver casa livre e comida para minuto e meio.
+- Hut: 30 madeira, casa para 5. Gatherers' Camp: 30 madeira, 4 trabalhadores, até 40 de comida por minuto. Woodcutter: 20 madeira, 3 trabalhadores, até 26 de madeira por minuto. War Camp: 60 madeira.
+- A produção depende das árvores de pé à volta. O lenhador abate-as mesmo e elas voltam ao fim de 7 minutos, por isso lenhadores e coletores não devem partilhar a mesma mata.
+- Os trabalhadores distribuem-se sozinhos: primeiro os coletores que chegam para alimentar todos, depois o resto do trabalho. Dá para parar um edifício.
+- Treinar 4 Spear Warriors custa 24 de comida, 16 de madeira e 30 s; no máximo 3 grupos.
+- Um só raid: sinal aos 4,5 minutos, aviso com contagem aos 6,5, chegada aos 9. São 9 raiders. Ganhar dá 60 de comida e 60 de madeira; perder leva 40% das reservas e uma cabana. Sem guerreiros não há batalha, só o saque.
+
 Regras técnicas do M2 (auditoria, 2026-12-16): a simulação da cidade fica em `sim/city/` como regras puras, como a batalha, e a cena chama `city_sim.step(dt)`. Cada ação do jogador é uma função com resposta clara (feito, ou o motivo por que não). A cidade passa à batalha uma descrição do encontro (terreno, exércitos, paliçada, saque em jogo) e recebe de volta mortos, sobreviventes e saque. Durante a batalha a cidade fica em pausa e não se simula.
 
 Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar no mapa da cidade, outposts e carroças, as duas missões do Tribal, o Chieftain, moral e necessidades, incêndio, éditos, mercador ambulante); M4 Bronze; M5 Ferro; depois a 1.ª versão no itch.io.

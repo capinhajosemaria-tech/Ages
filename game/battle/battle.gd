@@ -5,10 +5,17 @@ extends BattleCommands
 ## then click the ground to move there or an enemy to attack it.
 
 
+const VILLAGE_SCENE := "res://city/city.tscn"
+## A battle the village asks for (CitySim.encounter()), set before this scene opens; empty = the simulator.
+static var encounter: Dictionary = {}
+## What came of it, for the village to read: {"won", "survivors"}.
+static var outcome: Dictionary = {}
+
+
 func _ready() -> void:
 	GameData.use_user_stats = true
 	data = GameData.load_all()
-	_build_environment()
+	Daylight.add_to(self)
 	_camera = BattleCamera.new()
 	_camera.name = "CameraRig"
 	add_child(_camera)
@@ -33,7 +40,23 @@ func _ready() -> void:
 	var list := _load_roster()
 	var maps: Array = GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json").get("maps", [])
 	_hud.build_setup(list, maps)
-	_hud.show_setup()
+	_hud.home_pressed.connect(_go_home)
+	if encounter.is_empty():
+		_hud.show_setup()
+	else:
+		raid = true
+		_hud.set_encounter(true)
+		load_battle.call_deferred([], String(encounter["map_file"]), encounter)
+
+
+func _go_home() -> void:
+	## A battle that came from the village ends (or was given up): the outcome goes back with it.
+	var men := 0
+	for g: Dictionary in encounter["teams"][0]:
+		men += int(g["size"])
+	outcome = {"won": sim != null and sim.result == "victory", "survivors": men - (sim.losses[BattleSim.PLAYER] if sim != null else 0)}
+	encounter = {}
+	get_tree().change_scene_to_file(VILLAGE_SCENE)
 
 
 func _exit_tree() -> void:
@@ -77,6 +100,8 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	var screen := LoadingScreen.new()
 	add_child(screen)
 	var setup := _new_battle(armies, map_file, options)
+	if options.has("name") and not encounter.is_empty():
+		setup["name"] = options["name"]
 	screen.open(String(setup.get("name", _map_name())))
 	screen.progress(0.05, "Reading the map…")
 	await get_tree().process_frame
@@ -322,14 +347,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				# Esc steps back one thing at a time: an armed order, then the selection, then the
 				# battle menu (zé 0.1.25: no way back to the battle list from inside a battle).
-				if _hud.setup_visible():
+				if _hud.close_pause():
+					pass
+				elif _hud.setup_visible():
 					_hud.hide_setup()
 				elif draw_mode != "" or armed_key != "":
 					_cancel_draw()
 				elif not selected_soldiers.is_empty():
 					selected_soldiers.clear()
 				else:
-					_hud.show_setup(true)
+					_hud.open_menu()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 				var i := int(key.keycode - KEY_1)
 				var mine := _player_groups()
@@ -357,34 +384,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_press_ground = _camera.ground_point(mb.position, sim.terrain.height)
 			else:
 				_left_release(mb)
-
-
-func _build_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.38, 0.55, 0.78)
-	sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.82)
-	sky_mat.ground_horizon_color = Color(0.55, 0.58, 0.5)
-	sky.sky_material = sky_mat
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.75
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	# Filmic with its white left at 1 burned the grass to mint green (0.1.28).
-	env.tonemap_white = 5.0
-	env.tonemap_exposure = 1.15
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-50, -35, 0)
-	sun.light_energy = 1.55
-	sun.light_color = Color(1.0, 0.96, 0.88)
-	sun.shadow_enabled = true
-	add_child(sun)
 
 
 func _on_event(e: Dictionary) -> void:

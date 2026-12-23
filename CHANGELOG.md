@@ -1,5 +1,15 @@
 # Changelog
 
+## Alpha 0.2.1 — 2026-12-23
+The first piece of the city: The Village, on the main menu. Build, feed, train, fight, and live with what comes of it.
+- The land is the starting area of zé's sketch (the bay and its beaches, the river mouth, the big northern forest, the wooded peninsula), at a smaller size for now.
+- Roads: free, drawn from point to point; they join and cross by themselves. Buildings stand beside a road, door to it, and work only when the road leads to the Chieftain's Hut.
+- Four buildings in blocks with outlines: Hut, Gatherers' Camp, Woodcutter, War Camp. Food and wood come from the trees around: a woodcutter really fells them, they grow back slowly, and gatherers make less where few are left.
+- People: families come while there is a free home and food to spare, and leave when there is none. They fill the work by themselves, food first. A tag over each building in trouble says what is wrong.
+- The War Camp trains Spear Warriors in groups of 4, up to 3 groups. They leave their work but still eat.
+- One raid, about 9 minutes in, with a sign and then a countdown. It opens a battle in the fields outside the village with the warriors you trained. The dead stay dead; you win the raiders' stores, or lose part of yours and a hut.
+- Pause and three speeds, a free camera (WASD or the edge of the window, Q/E, wheel; it looks lower as it comes closer), save, load and autosave.
+
 ## Alpha 0.1.29 — 2026-12-23
 Cleanup: nothing changes in how the game plays. Seven recorded battles end exactly as before, man by man (tools/sim_hash.gd).
 - Big battles cost about 40% less to compute (96 against 96 men: from about 19 ms to 11–12 ms a step on the test machine), so there is more room for frames.
