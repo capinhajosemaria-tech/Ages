@@ -31,3 +31,28 @@ static func add_to(parent: Node3D) -> Dictionary:
 	sun.shadow_enabled = true
 	parent.add_child(sun)
 	return {"env": env, "sun": sun}
+
+
+static func golden(light: Dictionary) -> void:
+	## The village's light: a lower, warmer sun, blue shade, deeper corners and fires that glow.
+	var env: Environment = light["env"]
+	var sun: DirectionalLight3D = light["sun"]
+	sun.rotation_degrees = Vector3(-44, 32, 0)
+	sun.light_color = Color(1.0, 0.91, 0.76)
+	sun.light_energy = 1.75
+	sun.light_angular_distance = 0.6
+	sun.directional_shadow_blend_splits = true
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.72, 0.86)
+	env.ambient_light_energy = 0.72
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.3
+	if not GameSettings.performance:
+		env.ssao_enabled = true
+		env.ssao_radius = 1.4
+		env.ssao_intensity = 1.8

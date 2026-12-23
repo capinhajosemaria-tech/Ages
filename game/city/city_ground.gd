@@ -1,114 +1,150 @@
 class_name CityGround
 extends Node3D
-## The land of the village: ground, water, trees and the dirt roads, drawn from a CityMap.
+## The land of the village: ground, water, roads and yards, drawn from a CityMap. Roads and yards are
+## painted on a map of worn ground that the land and everything that grows on it read.
 
 const CELL := CityMap.CELL
 const BEYOND := CityMap.BEYOND
 const MIST := Color(0.66, 0.72, 0.74)
-const DIRT := Color(0.5, 0.39, 0.26)
+## Squares (m) of the map of worn ground, and how far a road or yard frays out.
+const WORN := 0.5
+const FRAY := 1.3
 
 var map: CityMap
-var _roads: MeshInstance3D
-var _pines: Array[MultiMeshInstance3D] = []
-var _leafy: Array[MultiMeshInstance3D] = []
+var flora: CityFlora
 var _laid := ""
-var _stones: MultiMeshInstance3D
-var _stone_at := PackedVector2Array()
+var _n := 0
+var _worn: Image
+var _worn_tex: ImageTexture
+var _land: ShaderMaterial
+var _mounds: MeshInstance3D
 
 
 func build(m: CityMap) -> void:
 	map = m
+	_worn = Image.create_empty(int(map.size / WORN), int(map.size / WORN), false, Image.FORMAT_RG8)
+	_worn_tex = ImageTexture.create_from_image(_worn)
+	_land = ShaderMaterial.new()
+	_land.shader = preload("res://nature/land.gdshader")
+	for t in ["grass", "forest_floor", "earth", "rock"]:
+		_land.set_shader_parameter(t, Painted.picture(t + ".jpg"))
+	_land.set_shader_parameter("noise", Painted.picture("noise.png"))
+	_land.set_shader_parameter("worn", _worn_tex)
+	_land.set_shader_parameter("worn_size", map.size)
 	_build_land()
-	var water := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(2400, 2400)
-	water.mesh = plane
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.15, 0.36, 0.46, 0.82)
-	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wm.roughness = 0.12
-	water.material_override = wm
-	water.position.y = CityMap.WATER_LEVEL
-	add_child(water)
-	_build_trees()
-	_roads = MeshInstance3D.new()
-	_roads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var rm := StandardMaterial3D.new()
-	rm.vertex_color_use_as_albedo = true
-	rm.vertex_color_is_srgb = true
-	rm.roughness = 1.0
-	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_roads.material_override = rm
-	add_child(_roads)
-	_build_stones()
+	flora = CityFlora.new()
+	flora.name = "Flora"
+	add_child(flora)
+	flora.build(map, self)
+	Painted.set_for_all("worn", _worn_tex)
+	Painted.set_for_all("worn_size", map.size)
+	_mounds = MeshInstance3D.new()
+	_mounds.material_override = _land
+	add_child(_mounds)
 
 
 func _build_land() -> void:
-	var h0 := -map.half() - BEYOND
-	var n := int((map.size + BEYOND * 2.0) / CELL) + 1
+	var wide := map.size + BEYOND * 2.0
+	_n = int(wide / CELL) + 1
+	var h0 := -wide * 0.5
 	# Every row is worked out by itself, on all the processor's cores.
 	var rows: Array = []
-	rows.resize(n)
-	var task := WorkerThreadPool.add_group_task(func(iz: int) -> void: rows[iz] = _row(h0, n, iz), n, -1, true)
+	rows.resize(_n)
+	var task := WorkerThreadPool.add_group_task(func(iz: int) -> void: rows[iz] = _row(h0, iz), _n, -1, true)
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var kinds := PackedVector2Array()
 	for r: Array in rows:
 		verts.append_array(r[0])
 		normals.append_array(r[1])
 		colors.append_array(r[2])
+		kinds.append_array(r[3])
 	var index := PackedInt32Array()
-	for iz in n - 1:
-		for ix in n - 1:
-			var i := iz * n + ix
+	for iz in _n - 1:
+		for ix in _n - 1:
+			var i := iz * _n + ix
 			# Clockwise seen from above.
-			index.append_array([i, i + 1, i + n, i + 1, i + n + 1, i + n])
+			index.append_array([i, i + 1, i + _n, i + 1, i + _n + 1, i + _n])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV2] = kinds
 	arrays[Mesh.ARRAY_INDEX] = index
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.95
 	var mi := MeshInstance3D.new()
 	mi.name = "Land"
 	mi.mesh = mesh
-	mi.material_override = mat
+	mi.material_override = _land
 	add_child(mi)
+	# The same colours as a picture for the grass (alpha: how much of a meadow it is), and the heights for the water.
+	var tint := Image.create_empty(_n, _n, false, Image.FORMAT_RGBA8)
+	var bed := Image.create_empty(_n, _n, false, Image.FORMAT_RF)
+	for i in verts.size():
+		var c := colors[i]
+		c.a = clampf(1.0 - maxf(kinds[i].x * 0.8, kinds[i].y * 1.6), 0.0, 1.0)
+		tint.set_pixel(i % _n, int(i / float(_n)), c)
+		bed.set_pixel(i % _n, int(i / float(_n)), Color(verts[i].y, 0, 0))
+	# Pixels sit on the corners of the land: the picture is one square wider than it.
+	var across := wide + CELL
+	Painted.mesh("nature/grass", true)
+	Painted.set_for_all("ground_color", ImageTexture.create_from_image(tint))
+	Painted.set_for_all("ground_size", across)
+	var water := MeshInstance3D.new()
+	water.name = "Water"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2400, 2400)
+	water.mesh = plane
+	var wm := ShaderMaterial.new()
+	wm.shader = preload("res://nature/water.gdshader")
+	wm.set_shader_parameter("bed", ImageTexture.create_from_image(bed))
+	wm.set_shader_parameter("bed_size", across)
+	wm.set_shader_parameter("noise", Painted.picture("noise.png"))
+	water.material_override = wm
+	water.position.y = CityMap.WATER_LEVEL
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
 
 
-func _row(h0: float, n: int, iz: int) -> Array:
+func _row(h0: float, iz: int) -> Array:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	var z := h0 + iz * CELL
-	for ix in n:
-		var p := Vector2(h0 + ix * CELL, z)
-		var gx := map.height(p + Vector2(1, 0)) - map.height(p - Vector2(1, 0))
-		var gz := map.height(p + Vector2(0, 1)) - map.height(p - Vector2(0, 1))
+	var kinds := PackedVector2Array()
+	for ix in _n:
+		var p := Vector2(h0 + ix * CELL, h0 + iz * CELL)
 		verts.append(Vector3(p.x, map.height(p), p.y))
-		normals.append(Vector3(-gx, 2.0, -gz).normalized())
-		colors.append(_color(p, Vector2(gx, gz).length() * 0.5))
-	return [verts, normals, colors]
+		normals.append(_normal(p))
+		colors.append(_color(p))
+		kinds.append(Vector2(wood(p), map.sand(p)))
+	return [verts, normals, colors, kinds]
 
 
-func _color(p: Vector2, steep: float) -> Color:
-	var d := map.to_water(p)
-	var patch := map.patch(p)
-	var c := Color(0.33, 0.49, 0.21).lerp(Color(0.46, 0.56, 0.26), patch)
+func _normal(p: Vector2) -> Vector3:
+	var gx := map.height(p + Vector2(1.5, 0)) - map.height(p - Vector2(1.5, 0))
+	var gz := map.height(p + Vector2(0, 1.5)) - map.height(p - Vector2(0, 1.5))
+	return Vector3(-gx, 3.0, -gz).normalized()
+
+
+func wood(p: Vector2) -> float:
+	## 0 open land .. 1 under the trees of a wood.
+	var most := 0.0
 	for f: Dictionary in map.forests:
-		var k := p.distance_to(Vector2(float(f["x"]), float(f["z"]))) / float(f["r"])
-		c = c.lerp(Color(0.24, 0.34, 0.16), 1.0 - smoothstep(0.75, 1.1, k))
-	c = c.lerp(Color(0.5, 0.42, 0.3), smoothstep(0.3, 0.55, steep) * 0.8)
-	c = c.lerp(Color(0.84, 0.75, 0.54).lerp(Color(0.76, 0.66, 0.46), patch), map.sand(p))
-	if d < 0.0:
-		c = Color(0.7, 0.64, 0.46).lerp(Color(0.18, 0.3, 0.33), smoothstep(0.0, 14.0, -d))
+		most = maxf(most, 1.0 - smoothstep(0.78, 1.1, p.distance_to(Vector2(float(f["x"]), float(f["z"]))) / float(f["r"])))
+	return most
+
+
+func meadow(p: Vector2) -> float:
+	return clampf(1.0 - maxf(wood(p) * 0.8, map.sand(p) * 1.6), 0.0, 1.0)
+
+
+func _color(p: Vector2) -> Color:
+	var c := Color(0.36, 0.49, 0.20).lerp(Color(0.52, 0.58, 0.26), map.patch(p))
+	c = c.lerp(Color(0.3, 0.42, 0.19), wood(p) * 0.7)
 	var past := maxf(absf(p.x), absf(p.y)) - map.half()
 	return c.lerp(MIST, smoothstep(-6.0, 60.0, past))
 
@@ -117,91 +153,98 @@ func height(p: Vector2) -> float:
 	return map.height(p)
 
 
-# --- Trees --------------------------------------------------------------------
-
-func _build_trees() -> void:
-	var trunk := TroopModels._cyl(0.16, 0.26, 2.2, 5)
-	_pines = [_many(trunk, Color(0.35, 0.25, 0.15)), _many(TroopModels._cyl(0.0, 1.9, 3.4, 7), Color(0.15, 0.32, 0.17)), _many(TroopModels._cyl(0.0, 1.4, 2.8, 7), Color(0.18, 0.37, 0.19))]
-	_leafy = [_many(trunk, Color(0.38, 0.27, 0.16)), _many(TroopModels._ball(1.9, 3.2, 8), Color(0.31, 0.46, 0.18)), _many(TroopModels._ball(1.2, 2.1, 7), Color(0.4, 0.53, 0.22))]
-	refresh_trees()
-
-
-func _build_stones() -> void:
-	## Grey stones scattered in the grass and on the shore, only to look at.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	_stones = _many(TroopModels._ball(0.55, 0.7, 6), Color(0.47, 0.46, 0.43))
-	while _stone_at.size() < 110:
-		var p := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * map.half()
-		if map.to_water(p) > -1.5:
-			_stone_at.append(p)
-
-
-func _put_stones(sim: CitySim) -> void:
-	var free: Array = []
-	for i in _stone_at.size():
-		var near := sim.roads.nearest(_stone_at[i])
-		if (near.is_empty() or near["d"] > 2.6) and not sim.buildings.any(func(b: CityBuilding) -> bool: return b.at.distance_to(_stone_at[i]) < b.size().length() * 0.5 + 1.0):
-			free.append(i)
-	_stones.multimesh.instance_count = free.size()
-	for k in free.size():
-		var i: int = free[k]
-		var big := 0.4 + 1.1 * fposmod(i * 0.618, 1.0)
-		_stones.multimesh.set_instance_transform(k, Transform3D(Basis(Vector3.UP, i).scaled(Vector3(big, big * 0.8, big * 1.2)), Vector3(_stone_at[i].x, map.height(_stone_at[i]), _stone_at[i].y)))
-
-
-func _many(mesh: Mesh, color: Color) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = CityModels.mat(color)
-	add_child(mi)
-	return mi
-
-
 func refresh_trees() -> void:
-	## Every standing tree; called when some were felled or grew back.
-	var spots: Array = [[], []]
-	for i in map.trees.size():
-		if map.tree_back[i] == 0.0:
-			(spots[map.tree_kinds[i]] as Array).append(i)
-	_put(_pines, spots[0], [1.0, 3.3, 5.2], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
-	_put(_leafy, spots[1], [1.0, 3.4, 4.6], [Vector3.ZERO, Vector3.ZERO, Vector3(0.7, 0, 0.4)])
+	flora.refresh_trees()
 
 
-func _put(parts: Array[MultiMeshInstance3D], trees: Array, lifts: Array, shifts: Array) -> void:
-	for k in parts.size():
-		var mm := parts[k].multimesh
-		mm.instance_count = trees.size()
-		for j in trees.size():
-			var i: int = trees[j]
-			var p := map.trees[i]
-			var big := 0.8 + 0.5 * fposmod(sin(i * 12.9898) * 43758.5, 1.0)
-			var b := Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * big)
-			mm.set_instance_transform(j, Transform3D(b, Vector3(p.x, map.height(p) - 0.1, p.y) + b * (shifts[k] as Vector3) + Vector3(0, float(lifts[k]) * big, 0)))
+# --- Roads and yards ----------------------------------------------------------
 
+static func stand(m: CityMap, b: CityBuilding) -> float:
+	## How high a building stands: on the highest ground under it, so no wall is buried.
+	var h := m.height(b.at)
+	for ix in 5:
+		for iz in 5:
+			h = maxf(h, m.height(b.at + (Vector2(ix / 4.0 - 0.5, iz / 4.0 - 0.5) * b.size()).rotated(b.angle)))
+	return h
 
-# --- Roads --------------------------------------------------------------------
 
 func refresh_roads(sim: CitySim) -> void:
-	## Redrawn when a road or a building came or went; the stones make way too.
+	## Painted again when a road or a building came or went.
 	var roads := sim.roads
-	var width := float(sim.rules["road_width"])
-	var now := str(roads.points, roads.links, sim.buildings.size())
+	var now := str(roads.points, roads.links, sim.buildings.map(func(b: CityBuilding) -> int: return b.id))
 	if now == _laid:
 		return
 	_laid = now
+	_worn.fill(Color(0, 0, 0))
+	var hw := float(sim.rules["road_width"]) * 0.5
+	for l in roads.links:
+		_wear_road(roads.points[l.x], roads.points[l.y], hw)
+	for b in sim.buildings:
+		_wear_yard(b)
+	_worn_tex.update(_worn)
+	_raise_mounds(sim)
+
+
+func _wear(from: Vector2, to: Vector2, channel: int, how: Callable) -> void:
+	## how(p) -> 0..1 for the squares between two corners; the most worn stays.
+	var n := _worn.get_width()
+	var a := Vector2i(((from + Vector2.ONE * map.half()) / WORN).floor()).clampi(0, n - 1)
+	var b := Vector2i(((to + Vector2.ONE * map.half()) / WORN).ceil()).clampi(0, n - 1)
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			var v := float(how.call(Vector2(x + 0.5, y + 0.5) * WORN - Vector2.ONE * map.half()))
+			if v > 0.0:
+				var c := _worn.get_pixel(x, y)
+				c[channel] = maxf(c[channel], minf(v, 1.0))
+				_worn.set_pixel(x, y, c)
+
+
+func _wear_road(a: Vector2, b: Vector2, hw: float) -> void:
+	var edge := Vector2.ONE * (hw + FRAY)
+	_wear(a.min(b) - edge, a.max(b) + edge, 0, func(p: Vector2) -> float:
+		return 1.0 - p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) / (hw + FRAY))
+
+
+func _wear_yard(b: CityBuilding) -> void:
+	var half := b.size() * 0.5
+	var edge := Vector2.ONE * (half.length() + FRAY)
+	_wear(b.at - edge, b.at + edge, 1, func(p: Vector2) -> float:
+		var q := (p - b.at).rotated(-b.angle).abs() - half * 0.72
+		return 1.0 - Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() / (half.x * 0.28 + FRAY))
+
+
+func _raise_mounds(sim: CitySim) -> void:
+	## Where the ground slopes, each yard is levelled with earth that runs out into the grass.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for l in roads.links:
-		strip(st, map, roads.points[l.x], roads.points[l.y], width, DIRT)
-	for i in roads.points.size():
-		disc(st, map, roads.points[i], width * 0.5, DIRT)
-	_roads.mesh = st.commit() if not roads.links.is_empty() else null
-	_put_stones(sim)
+	for b in sim.buildings:
+		var top := stand(map, b) + 0.03
+		var half := b.size() * 0.5
+		var rings: Array = []
+		for r: Array in [[0.0, 0.0], [half.x * 0.96, half.y * 0.96], [half.x + 0.9, half.y + 0.9], [half.x + 2.4, half.y + 2.4]]:
+			var ring: Array = []
+			for k in 32:
+				var d := Vector2.from_angle(k * TAU / 32.0)
+				# A square with round corners.
+				var p := b.at + (d / pow(pow(absf(d.x), 5.0) + pow(absf(d.y), 5.0), 0.2) * Vector2(r[0], r[1])).rotated(b.angle)
+				var g := map.height(p)
+				var y: float = [top, top, lerpf(top, g, 0.35), g - 0.06][rings.size()]
+				ring.append(Vector3(p.x, y, p.y))
+			rings.append(ring)
+		for i in 3:
+			for k in 32:
+				var e := (k + 1) % 32
+				for v: Array in [[i, k], [i + 1, k], [i + 1, e], [i, k], [i + 1, e], [i, e]]:
+					var q: Vector3 = rings[v[0]][v[1]]
+					var p := Vector2(q.x, q.z)
+					st.set_color(_color(p))
+					st.set_uv2(Vector2(wood(p), map.sand(p)))
+					st.set_normal(Vector3.UP if v[0] < 2 else (_normal(p) + Vector3.UP).normalized())
+					st.add_vertex(q)
+	_mounds.mesh = st.commit()
 
+
+# --- Marks on the ground (what the player is about to build) ------------------
 
 static func strip(st: SurfaceTool, m: CityMap, a: Vector2, b: Vector2, width: float, color: Color, lift := 0.09) -> void:
 	## A ribbon along the ground, darker in the two ruts.

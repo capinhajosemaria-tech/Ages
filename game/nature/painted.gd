@@ -1,0 +1,90 @@
+class_name Painted
+extends RefCounted
+## Loads the models made in blender/ and dresses each part (by the name of its material) with the
+## game's own shaders and José's painted pictures.
+
+const DIR := "res://assets/models/"
+const PICTURES := "res://assets/textures/ground/"
+## name: [picture, tint, flatness, ink line]
+const PARTS := {
+	"wood": ["planks.jpg", Color(0.92, 0.9, 0.92), 0.55, true],
+	"planks": ["planks.jpg", Color(1.0, 1.0, 1.0), 0.9, true],
+	"bark": ["planks.jpg", Color(0.62, 0.62, 0.66), 0.7, true],
+	"plain": ["", Color.WHITE, 0.8, true],
+	"rock": ["", Color.WHITE, 0.95, true],
+	"dry_stone": ["dry_stone.jpg", Color(1.05, 1.05, 1.1), 0.7, true],
+	"daub": ["daub.jpg", Color(1.0, 1.12, 1.2), 0.5, true],
+	"wicker": ["wicker.jpg", Color(1.35, 1.3, 1.2), 0.6, true],
+	"thatch": ["thatch.jpg", Color(1.12, 1.12, 1.05), 0.45, false],
+	"hide": ["hide.jpg", Color.WHITE, 0.6, false],
+	"cloth": ["", Color.WHITE, 0.6, false],
+	"leaf": ["", Color.WHITE, 0.55, false],
+	"glow": ["", Color.WHITE, 0.0, false],
+}
+
+static var _mats: Dictionary = {}
+static var _meshes: Dictionary = {}
+
+
+static func picture(file: String) -> Texture2D:
+	return load(PICTURES + file)
+
+
+static func mesh(path: String, plant := false) -> Mesh:
+	## The mesh of a model under assets/models/, dressed. plant: sways, varies and makes way for roads.
+	if _meshes.has(path):
+		return _meshes[path]
+	var scene: Node = (load(DIR + path + ".glb") as PackedScene).instantiate()
+	var found := scene.find_children("*", "MeshInstance3D", true, false)
+	var m: Mesh = (found[0] as MeshInstance3D).mesh
+	for i in m.get_surface_count():
+		m.surface_set_material(i, _dress(m.surface_get_material(i).resource_name, path, plant))
+	scene.free()
+	_meshes[path] = m
+	return m
+
+
+static func _dress(part: String, path: String, plant: bool) -> Material:
+	var tree := plant and (path.contains("oak") or path.contains("pine") or path.contains("birch"))
+	var key := "%s %s %s %s" % [part, plant, tree, path.contains("pine")]
+	if _mats.has(key):
+		return _mats[key]
+	var m := ShaderMaterial.new()
+	if part == "grass":
+		m.shader = preload("res://nature/grass.gdshader")
+		_mats[key] = m
+		return m
+	var p: Array = PARTS[part]
+	m.shader = preload("res://nature/painted.gdshader")
+	if p[0] != "":
+		m.set_shader_parameter("picture", picture(p[0]))
+		m.set_shader_parameter("has_picture", true)
+	m.set_shader_parameter("tint", Vector3(p[1].r, p[1].g, p[1].b))
+	m.set_shader_parameter("flatness", (0.3 if path.contains("pine") else 0.12) if plant and part == "leaf" else p[2])
+	m.set_shader_parameter("moss", 0.55 if part == "rock" else 0.0)
+	m.set_shader_parameter("glow", 2.6 if part == "glow" else 0.0)
+	m.set_shader_parameter("thin", 0.3 if part == "leaf" else 0.0)
+	if plant:
+		m.set_shader_parameter("vary", 0.8 if part == "leaf" and tree else 0.35)
+		m.set_shader_parameter("sway", (0.16 if tree else 1.6) if part in ["leaf", "bark"] else 0.0)
+		m.set_shader_parameter("clears", not tree)
+	if p[3] and (not plant or part == "rock"):
+		m.next_pass = _ink_line(plant)
+	_mats[key] = m
+	return m
+
+
+static func _ink_line(plant: bool) -> ShaderMaterial:
+	var key := "ink %s" % plant
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://nature/outline.gdshader")
+		m.set_shader_parameter("clears", plant)
+		_mats[key] = m
+	return _mats[key]
+
+
+static func set_for_all(parameter: String, value: Variant) -> void:
+	## Hands the map of worn ground (and the like) to every plant.
+	for k: String in _mats:
+		(_mats[k] as ShaderMaterial).set_shader_parameter(parameter, value)

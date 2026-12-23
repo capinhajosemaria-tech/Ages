@@ -5,6 +5,8 @@ extends Node3D
 
 const GOOD := Color(0.35, 0.85, 0.35, 0.55)
 const BAD := Color(0.9, 0.25, 0.2, 0.55)
+## Where smoke rises from a building.
+const SMOKE := {"chief_hut": Vector3(3.3, 0.7, -3.3), "hut": Vector3(0, 4.2, 0.35)}
 
 var sim: CitySim
 var _ground: CityGround
@@ -65,32 +67,58 @@ func refresh() -> void:
 
 func _raise(b: CityBuilding) -> Dictionary:
 	var node := Node3D.new()
-	node.position = _stand(b.at, b)
+	node.position = Vector3(b.at.x, CityGround.stand(sim.map, b), b.at.y)
 	node.rotation.y = -b.angle
 	add_child(node)
 	var body := CityModels.build(b.kind["id"])
 	node.add_child(body)
+	if SMOKE.has(b.kind["id"]):
+		body.add_child(_smoke(SMOKE[b.kind["id"]]))
 	var poles: Node3D = null
 	if not b.done():
 		poles = CityModels.scaffold(b.size())
 		node.add_child(poles)
-	# A trodden yard under it hides the slope of the ground.
-	var yard := TroopModels._box(Vector3(b.size().x, 1.6, b.size().y))
-	var mi := MeshInstance3D.new()
-	mi.mesh = yard
-	mi.material_override = CityModels.mat(CityModels.EARTH)
-	mi.position.y = -0.78
-	node.add_child(mi)
 	return {"node": node, "body": body, "poles": poles}
 
 
-func _stand(at: Vector2, b: CityBuilding) -> Vector3:
-	## On the highest ground under it, so no wall or yard is buried.
-	var h := _ground.height(at)
-	for ix in 5:
-		for iz in 5:
-			h = maxf(h, _ground.height(at + (Vector2(ix / 4.0 - 0.5, iz / 4.0 - 0.5) * b.size()).rotated(b.angle)))
-	return Vector3(at.x, h, at.y)
+func _smoke(at: Vector3) -> CPUParticles3D:
+	var s := CPUParticles3D.new()
+	s.position = at
+	s.amount = 14
+	s.lifetime = 6.0
+	s.preprocess = 6.0
+	s.direction = Vector3(0.35, 1, 0.1)
+	s.spread = 7.0
+	s.gravity = Vector3(0.12, 0.05, 0.03)
+	s.initial_velocity_min = 0.6
+	s.initial_velocity_max = 0.9
+	var grow := Curve.new()
+	grow.max_value = 3.0
+	grow.add_point(Vector2(0, 0.5))
+	grow.add_point(Vector2(1, 2.6))
+	s.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.8, 0.8, 0.8, 0.0), Color(0.82, 0.82, 0.82, 0.32), Color(0.9, 0.9, 0.9, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
+	s.color_ramp = fade
+	var puff := QuadMesh.new()
+	puff.size = Vector2(0.7, 0.7)
+	var soft := GradientTexture2D.new()
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(0.5, 0.0)
+	soft.gradient = Gradient.new()
+	soft.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = soft
+	puff.material = m
+	s.mesh = puff
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return s
 
 
 func _refresh_men() -> void:
@@ -118,7 +146,7 @@ func _refresh_men() -> void:
 			(fig["weapon"] as Node3D).rotation.x = 1.35  # spears up: at ease
 			man.add_child(fig["pivot"])
 			man.position = pos3(spot, 0.1)
-			man.position.y = _stand(camp.at, camp).y + 0.08
+			man.position.y = CityGround.stand(sim.map, camp) + 0.03
 			man.rotation.y = -camp.angle
 			add_child(man)
 			_men.append(man)

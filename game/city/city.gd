@@ -28,6 +28,7 @@ var _since_save := 0.0
 
 func _ready() -> void:
 	var light := Daylight.add_to(self)
+	Daylight.golden(light)
 	var sun: DirectionalLight3D = light["sun"]
 	sun.directional_shadow_max_distance = 260.0
 	var env: Environment = light["env"]
