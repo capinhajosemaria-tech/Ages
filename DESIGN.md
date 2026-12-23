@@ -367,19 +367,21 @@ Ordem revista a 2026-12-16, depois da auditoria externa (Gemini e Grok): primeir
 | Ronda | Conteúdo |
 | --- | --- |
 | 0.2.1 Fatia jogável | Só a zona inicial, câmara livre, estradas simples, 3–4 edifícios em blocos (cabana, coletores-caçadores, lenhador, campo de guerra), comida e madeira, treinar Spear Warriors, um ataque de raiders com aviso que abre uma batalha num mapa dos arredores e devolve à cidade os mortos e o saque, gravar e carregar básico |
-| 0.2.2 Desempenho | Cidade e batalha juntas no PC do zé; orçamento de cerca de 8 ms de simulação e 12 ms de desenho com 200 soldados; modo Performance nas Settings |
-| 0.2.3 Mapa e nevoeiro | Mapa inteiro do esboço em blocos (detalhe só na zona inicial), dividido em setores; nevoeiro numa textura pequena atualizada só quando algo se mexe; batedor; encontros no nevoeiro (ruínas, bandidos a guardar pedra) |
-| 0.2.4 Estradas e construção | Estradas de terra desenhadas à mão; lotes; custo, construtores, tempo de obra; os 5 edifícios iniciais |
-| 0.2.5 Economia | 4 recursos; produção; trabalhadores por prioridade; crescimento da população; depósito; ícone por cima de cada edifício parado com o motivo; velocidades; gravar completo |
-| 0.2.6 Pesquisa e tropas | Árvore Tribal na fogueira dos anciãos; pedreira, armazém, poço, paliçada, torre de vigia; as 3 tropas; cartão de objetivos |
-| 0.2.7 Modelos e vida | Antes de tudo, a prova do pipeline: método dos contornos no Godot (inverted hull), Git LFS, uma tropa e um edifício do Blender. Depois os modelos dos edifícios Tribal, aldeões e carroças decorativos (MultiMesh), fumo, músicas da cidade |
-| 0.2.8 Batalha-tutorial e história | Story Mode funciona; batalha da fuga no vau; cartões do conselheiro; Skip; painéis da história |
-| 0.2.9 Tutorial da cidade e ataque | Tutorial guiado; rumores; acampamento no nevoeiro; o ataque grande. Fecha o M2 |
+| 0.2.2 Aspeto da aldeia | Feita a 2026-12-23: texturas do Gemini no chão, árvores, relva, água e edifícios Tribal com muito pormenor, luz dourada, FPS no ecrã |
+| 0.2.3 Aspeto das batalhas | Feita a 2026-12-23: os 11 mapas de batalha no mesmo estilo, sem mexer nas regras |
+| 0.2.4 Desempenho | Cidade e batalha juntas no PC do zé; orçamento de cerca de 8 ms de simulação e 12 ms de desenho com 200 soldados; modo Performance nas Settings |
+| 0.2.5 Mapa e nevoeiro | Mapa inteiro do esboço em blocos (detalhe só na zona inicial), dividido em setores; nevoeiro numa textura pequena atualizada só quando algo se mexe; batedor; encontros no nevoeiro (ruínas, bandidos a guardar pedra) |
+| 0.2.6 Estradas e construção | Estradas de terra desenhadas à mão; lotes; custo, construtores, tempo de obra; os 5 edifícios iniciais |
+| 0.2.7 Economia | 4 recursos; produção; trabalhadores por prioridade; crescimento da população; depósito; ícone por cima de cada edifício parado com o motivo; velocidades; gravar completo |
+| 0.2.8 Pesquisa e tropas | Árvore Tribal na fogueira dos anciãos; pedreira, armazém, poço, paliçada, torre de vigia; as 3 tropas; cartão de objetivos |
+| 0.2.9 Modelos e vida | Tropas em modelos do Blender, aldeões e carroças decorativos (MultiMesh), os edifícios Tribal que faltarem (os cinco primeiros, o fumo e os contornos ficaram feitos na 0.2.2) |
+| 0.2.10 Batalha-tutorial e história | Story Mode funciona; batalha da fuga no vau; cartões do conselheiro; Skip; painéis da história |
+| 0.2.11 Tutorial da cidade e ataque | Tutorial guiado; rumores; acampamento no nevoeiro; o ataque grande. Fecha o M2 |
 
 **Fatia jogável, como ficou na 0.2.1 (2026-12-23; números provisórios do Claude, a afinar com o José):**
 
-- Entra-se por The Village no menu principal; o Story Mode continua bloqueado até à 0.2.8.
-- Mapa: a zona inicial do esboço em 360 × 360 m (o tamanho verdadeiro, cerca de 900 m, vem na 0.2.3). Começa só com a Chieftain's Hut, 8 pessoas, 120 de comida e 150 de madeira.
+- Entra-se por The Village no menu principal; o Story Mode continua bloqueado até à 0.2.10.
+- Mapa: a zona inicial do esboço em 360 × 360 m (o tamanho verdadeiro, cerca de 900 m, vem na 0.2.5). Começa só com a Chieftain's Hut, 8 pessoas, 120 de comida e 150 de madeira.
 - Cada pessoa come 3 de comida por minuto. Uma família de 2 chega a cada 26 s se houver casa livre e comida para minuto e meio.
 - Hut: 30 madeira, casa para 5. Gatherers' Camp: 30 madeira, 4 trabalhadores, até 40 de comida por minuto. Woodcutter: 20 madeira, 3 trabalhadores, até 26 de madeira por minuto. War Camp: 60 madeira.
 - A produção depende das árvores de pé à volta. O lenhador abate-as mesmo e elas voltam ao fim de 7 minutos, por isso lenhadores e coletores não devem partilhar a mesma mata.
@@ -689,6 +691,8 @@ O mapa-mundo abre na era do Bronze, com o primeiro barco, e cresce com as eras: 
 
 ## Estilo visual
 
+**Aspeto dos mapas (José, 2026-12-23, aprovado com um close-up: "Top top"):** o mapa usa as texturas que o José fez no Gemini, com relva, água, árvores e edifícios de muito pormenor, luz quente e contornos finos. Vale para a aldeia (0.2.2) e para os mapas de batalha (0.2.3). Nas batalhas a leitura vem primeiro: rocha à vista só onde ninguém passa, terra nas encostas íngremes, chão de floresta até à borda exata da floresta, linhas de altura a cada metro, relva mais baixa para se verem os homens. Os modelos são feitos por scripts em blender/ a partir das imagens do Gemini.
+
 **Estilo escolhido (2026-12-08):** low-poly com muito pormenor, textura "pintada" e contornos pretos finos, sem contornos nos efeitos (fogo, fumo, água, faíscas, pólvora). Não é realista como Manor Lords. Render de referência: cabana tribal em /mnt/project-files/design/estilo/cabana-tribal-contornos.png (o script do Blender está ao lado). Faltam a casa clássica e o grupo de 6 soldados.
 
 **Interface por era (decidido a 2026-12-09):** o kit base da interface (pedra, pergaminho, ferro e brasa, com as cores do logo) é igual em todas as eras. Cada era muda só os acentos: as placas de título, o emblema da era, os ecrãs de carregamento e pequenos motivos nas molduras.
@@ -814,5 +818,5 @@ O Gemini e o Grok auditaram o jogo na 0.1.27 (relatórios e análise em /mnt/pro
 - [ ] **Caixa da 1.ª versão:** o que se simplifica (ver Âmbito e produção). Antes do M4.
 - [ ] **A terra fictícia:** clima e geografia, nome da cidade, quantos povos vizinhos e quem é o rival.
 - [ ] **Capítulos por era:** 2 ou 3, e o fio do enredo do início ao fim.
-- [ ] **Contornos no Godot:** inverted hull ou pós-processamento (proposta das auditorias: inverted hull). Antes dos modelos do Blender (0.2.7).
+- [ ] **Contornos no Godot:** inverted hull ou pós-processamento (proposta das auditorias: inverted hull). Antes dos modelos do Blender (0.2.9).
 - [ ] **Git LFS** para `.blend`, `.glb` e áudio, antes do primeiro asset grande.

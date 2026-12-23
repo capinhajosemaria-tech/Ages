@@ -129,15 +129,17 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 ## M2 City mode, Tribal (plan agreed with José 2026-12-11, reordered 2026-12-16 after the audit; see DESIGN.md "Plano do M2")
 Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds are Alpha 0.2.x, each with a Windows exe. City rules live in sim/city/ as pure rules (city_sim.step), like the battle.
 - [x] 0.2.1 DONE 2026-12-23. Playable slice: start area only, free camera, simple roads, 3–4 block buildings (hut, gatherer-hunters, woodcutter, war camp), food and wood, train Spear Warriors, one raider attack with a warning that opens a battle on an outskirts map and brings dead, survivors and loot back to the city, basic save/load
-  - Left for later on purpose: the first raid is the only one; the map is 360 m a side instead of ~900 (0.2.3 brings the real size); no villagers walking about (0.2.7); numbers in data/common/city/rules.json and data/era1_tribal/buildings.json are first guesses for zé to judge
-- [ ] 0.2.2 Performance: city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
-- [ ] 0.2.3 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
-- [ ] 0.2.4 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
-- [ ] 0.2.5 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load
-- [ ] 0.2.6 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card
-- [ ] 0.2.7 Models and life: first the pipeline proof (outline method in Godot, Git LFS, one Blender troop and one building), then the Tribal buildings (Gemini art in design/edificios/), decorative villagers and carts (MultiMesh), smoke, city music
-- [ ] 0.2.8 Tutorial battle and story: Story Mode works; escape battle at a ford; guided advisor cards (small, corner, highlight); Skip; story panels
-- [ ] 0.2.9 City tutorial and raid: guided tutorial (~30 min), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Closes M2
+  - Left for later on purpose: the first raid is the only one; the map is 360 m a side instead of ~900 (0.2.5 brings the real size); no villagers walking about (0.2.9); numbers in data/common/city/rules.json and data/era1_tribal/buildings.json are first guesses for zé to judge
+- [x] 0.2.2 DONE 2026-12-23. The village in the painted look (zé: "o que o faz parecer fraco é tudo"): his Gemini textures on the ground, detailed trees, grass, water and Tribal buildings, golden light, FPS on screen
+- [x] 0.2.3 DONE 2026-12-23. The eleven battle maps in the same look, rules untouched
+- [ ] 0.2.4 Performance: city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
+- [ ] 0.2.5 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
+- [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
+- [ ] 0.2.7 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load
+- [ ] 0.2.8 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card
+- [ ] 0.2.9 Models and life: the troops as Blender models (they now look plain beside the maps), Git LFS if the repository grows too big, decorative villagers and carts (MultiMesh), the remaining Tribal buildings as their rounds bring them (the first five, smoke and outlines were done in 0.2.2)
+- [ ] 0.2.10 Tutorial battle and story: Story Mode works; escape battle at a ford; guided advisor cards (small, corner, highlight); Skip; story panels
+- [ ] 0.2.11 City tutorial and raid: guided tutorial (~30 min), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Closes M2
 - Art: advisor = shaman woman (design/conselheiro/ESCOLHIDO-conselheira-xama.jpg), Chieftain portrait = design/conselheiro/ESCOLHIDO-chieftain.jpg (José, 2026-12-11)
 
 ## Style tests (can run alongside)

@@ -71,14 +71,7 @@ func refresh_trees() -> void:
 
 
 func _many(path: String, spots: Array) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = Painted.mesh(path, true)
-	mm.instance_count = spots.size()
-	for i in spots.size():
-		mm.set_instance_transform(i, spots[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
+	var mi := Painted.many(path, spots, true)
 	add_child(mi)
 	return mi
 

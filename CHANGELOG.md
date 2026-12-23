@@ -1,5 +1,20 @@
 # Changelog
 
+## Alpha 0.2.3 — 2026-12-23
+The eleven battle maps in the same painted look as the village. The rules of battle are untouched.
+- Painted ground: meadow, wood floor up to the exact edge of each wood, earth on steep slopes, sandy banks, bare rock only on cliffs (where nobody walks). A thin line still follows every metre of height.
+- Flowing water with foam and reeds, grass that moves, near and far trees, flowers and boulders.
+- New models: log bridges with a road leading to them, thatched huts and a stone hall, dry stone walls, palisades, and the fort with its towers and gate.
+- The land goes on past the edge of the map into mist, with a pale line where the battlefield ends. Trees out there step aside when the camera backs into them.
+
+## Alpha 0.2.2 — 2026-12-23
+The village map made again from zé's Gemini pictures. Villages saved in 0.2.1 do not open: the shore changed.
+- Ground, sand, woods, roads and yards painted with his textures; clear water with waves on the shore; the coast curves.
+- Trees, bushes, ferns, flowers, reeds, rocks and thousands of tufts of grass that move in the wind.
+- Chieftain's Hut, Hut, Gatherers' Camp, Woodcutter and War Camp as detailed models, with smoke, props and trodden yards.
+- Warmer light, soft shade in the corners, fires that glow. Performance graphics in Settings makes all of it lighter.
+- The frames per second show in the top left corner of the village.
+
 ## Alpha 0.2.1 — 2026-12-23
 The first piece of the city: The Village, on the main menu. Build, feed, train, fight, and live with what comes of it.
 - The land is the starting area of zé's sketch (the bay and its beaches, the river mouth, the big northern forest, the wooded peninsula), at a smaller size for now.

@@ -32,15 +32,51 @@ static func picture(file: String) -> Texture2D:
 
 static func mesh(path: String, plant := false) -> Mesh:
 	## The mesh of a model under assets/models/, dressed. plant: sways, varies and makes way for roads.
-	if _meshes.has(path):
-		return _meshes[path]
+	var key := "%s %s" % [path, plant]
+	if _meshes.has(key):
+		return _meshes[key]
 	var scene: Node = (load(DIR + path + ".glb") as PackedScene).instantiate()
 	var found := scene.find_children("*", "MeshInstance3D", true, false)
-	var m: Mesh = (found[0] as MeshInstance3D).mesh
+	# Its own copy: the same rock can be a plant here and a wall of stone there.
+	var m: Mesh = (found[0] as MeshInstance3D).mesh.duplicate()
 	for i in m.get_surface_count():
 		m.surface_set_material(i, _dress(m.surface_get_material(i).resource_name, path, plant))
 	scene.free()
-	_meshes[path] = m
+	_meshes[key] = m
+	return m
+
+
+static func many(path: String, spots: Array, plant := false) -> MultiMeshInstance3D:
+	## The same model at many places (Transform3D), drawn in one go.
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh(path, plant)
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, spots[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	return mi
+
+
+static func land(worn: Texture2D, worn_size: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://nature/land.gdshader")
+	for t in ["grass", "forest_floor", "earth", "rock"]:
+		m.set_shader_parameter(t, picture(t + ".jpg"))
+	m.set_shader_parameter("noise", picture("noise.png"))
+	m.set_shader_parameter("worn", worn)
+	m.set_shader_parameter("worn_size", worn_size)
+	return m
+
+
+static func water(bed: Texture2D, bed_size: float) -> ShaderMaterial:
+	## bed: a picture of the height of the ground, bed_size metres across.
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://nature/water.gdshader")
+	m.set_shader_parameter("bed", bed)
+	m.set_shader_parameter("bed_size", bed_size)
+	m.set_shader_parameter("noise", picture("noise.png"))
 	return m
 
 

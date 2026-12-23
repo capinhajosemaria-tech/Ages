@@ -18,12 +18,33 @@ func test_every_tree_has_a_far_version() -> void:
 
 
 func test_a_yard_wears_the_grass_away() -> void:
-	var s := CitySim.load_new()
-	var g := CityGround.new()
-	g.map = s.map
-	g._worn = Image.create_empty(int(s.map.size / CityGround.WORN), int(s.map.size / CityGround.WORN), false, Image.FORMAT_RG8)
-	g._wear_yard(s.buildings[0])
-	var px := Vector2i((s.buildings[0].at + Vector2.ONE * s.map.half()) / CityGround.WORN)
-	check(g._worn.get_pixelv(px).g > 0.9, "bare earth under the hut")
-	check(g._worn.get_pixelv(px + Vector2i(60, 0)).g < 0.1, "grass 30 m away")
-	g.free()
+	var w := WornMap.new(100.0)
+	w.yard(Vector2(10, 5), Vector2(8, 6), 0.4)
+	check(w.at(Vector2(10, 5)).g > 0.9, "bare earth under the hut")
+	check(w.at(Vector2(30, 5)).g < 0.1, "grass 20 m away")
+	w.road(Vector2(-40, 0), Vector2(0, 0), 1.0)
+	check(w.at(Vector2(-20, 0)).r > 0.8, "a road")
+
+
+func test_battle_maps_are_dressed() -> void:
+	## Every map: its bridges, walls and huts have models, none turned inside out (they came out black).
+	var rules := GameData.read_json("res://data/common/battle_rules.json")
+	for m: Dictionary in GameData.read_json("res://data/common/battle_maps.json")["maps"]:
+		var t := BattleTerrain.from_dict(GameData.read_json("res://data/" + String(m["file"]))["map"], rules)
+		var b := BattleBuilt.new()
+		b.build(t, WornMap.new(t.size))
+		for path: String in b._sets:
+			for at: Transform3D in b._sets[path]:
+				if at.basis.determinant() <= 0.0:
+					check(false, "%s inside out on %s" % [path, m["id"]])
+		check_eq(b._sets.is_empty(), t.rocks.is_empty() and t.walls.is_empty() and t.huts.is_empty(), "things stand on " + String(m["id"]))
+		b.free()
+
+
+func test_the_drawn_ground_is_the_ground_of_the_rules() -> void:
+	var t := BattleTerrain.from_dict(GameData.read_json("res://data/common/maps/first_blood.json")["map"], GameData.read_json("res://data/common/battle_rules.json"))
+	for p: Vector2 in [Vector2(0, 0), Vector2(31, -22), Vector2(-59, 59)]:
+		check_eq(BattleScenery.land_height(t, p), t.ground_height(p), "same height at %s" % p)
+	var x := t.half() + 30.0
+	check(BattleScenery.land_height(t, Vector2(x, t.river_center(x))) < BattleTerrain.WATER_LEVEL, "the river runs on past the edge")
+	check_eq(BattleScenery.meadow(t, Vector2(0, t.river_center(0.0))), 0.0, "no grass in the river")

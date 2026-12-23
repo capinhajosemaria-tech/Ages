@@ -6,38 +6,28 @@ extends Node3D
 const CELL := CityMap.CELL
 const BEYOND := CityMap.BEYOND
 const MIST := Color(0.66, 0.72, 0.74)
-## Squares (m) of the map of worn ground, and how far a road or yard frays out.
-const WORN := 0.5
-const FRAY := 1.3
 
 var map: CityMap
 var flora: CityFlora
 var _laid := ""
 var _n := 0
-var _worn: Image
-var _worn_tex: ImageTexture
+var _worn: WornMap
 var _land: ShaderMaterial
 var _mounds: MeshInstance3D
 
 
 func build(m: CityMap) -> void:
 	map = m
-	_worn = Image.create_empty(int(map.size / WORN), int(map.size / WORN), false, Image.FORMAT_RG8)
-	_worn_tex = ImageTexture.create_from_image(_worn)
-	_land = ShaderMaterial.new()
-	_land.shader = preload("res://nature/land.gdshader")
-	for t in ["grass", "forest_floor", "earth", "rock"]:
-		_land.set_shader_parameter(t, Painted.picture(t + ".jpg"))
-	_land.set_shader_parameter("noise", Painted.picture("noise.png"))
-	_land.set_shader_parameter("worn", _worn_tex)
-	_land.set_shader_parameter("worn_size", map.size)
+	_worn = WornMap.new(map.size)
+	_land = Painted.land(_worn.texture, map.size)
 	_build_land()
 	flora = CityFlora.new()
 	flora.name = "Flora"
 	add_child(flora)
 	flora.build(map, self)
-	Painted.set_for_all("worn", _worn_tex)
+	Painted.set_for_all("worn", _worn.texture)
 	Painted.set_for_all("worn_size", map.size)
+	Painted.set_for_all("reach", CityFlora.GRASS_REACH)
 	_mounds = MeshInstance3D.new()
 	_mounds.material_override = _land
 	add_child(_mounds)
@@ -99,12 +89,7 @@ func _build_land() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2400, 2400)
 	water.mesh = plane
-	var wm := ShaderMaterial.new()
-	wm.shader = preload("res://nature/water.gdshader")
-	wm.set_shader_parameter("bed", ImageTexture.create_from_image(bed))
-	wm.set_shader_parameter("bed_size", across)
-	wm.set_shader_parameter("noise", Painted.picture("noise.png"))
-	water.material_override = wm
+	water.material_override = Painted.water(ImageTexture.create_from_image(bed), across)
 	water.position.y = CityMap.WATER_LEVEL
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
@@ -175,42 +160,14 @@ func refresh_roads(sim: CitySim) -> void:
 	if now == _laid:
 		return
 	_laid = now
-	_worn.fill(Color(0, 0, 0))
+	_worn.clear()
 	var hw := float(sim.rules["road_width"]) * 0.5
 	for l in roads.links:
-		_wear_road(roads.points[l.x], roads.points[l.y], hw)
+		_worn.road(roads.points[l.x], roads.points[l.y], hw)
 	for b in sim.buildings:
-		_wear_yard(b)
-	_worn_tex.update(_worn)
+		_worn.yard(b.at, b.size(), b.angle)
+	_worn.show_changes()
 	_raise_mounds(sim)
-
-
-func _wear(from: Vector2, to: Vector2, channel: int, how: Callable) -> void:
-	## how(p) -> 0..1 for the squares between two corners; the most worn stays.
-	var n := _worn.get_width()
-	var a := Vector2i(((from + Vector2.ONE * map.half()) / WORN).floor()).clampi(0, n - 1)
-	var b := Vector2i(((to + Vector2.ONE * map.half()) / WORN).ceil()).clampi(0, n - 1)
-	for y in range(a.y, b.y + 1):
-		for x in range(a.x, b.x + 1):
-			var v := float(how.call(Vector2(x + 0.5, y + 0.5) * WORN - Vector2.ONE * map.half()))
-			if v > 0.0:
-				var c := _worn.get_pixel(x, y)
-				c[channel] = maxf(c[channel], minf(v, 1.0))
-				_worn.set_pixel(x, y, c)
-
-
-func _wear_road(a: Vector2, b: Vector2, hw: float) -> void:
-	var edge := Vector2.ONE * (hw + FRAY)
-	_wear(a.min(b) - edge, a.max(b) + edge, 0, func(p: Vector2) -> float:
-		return 1.0 - p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) / (hw + FRAY))
-
-
-func _wear_yard(b: CityBuilding) -> void:
-	var half := b.size() * 0.5
-	var edge := Vector2.ONE * (half.length() + FRAY)
-	_wear(b.at - edge, b.at + edge, 1, func(p: Vector2) -> float:
-		var q := (p - b.at).rotated(-b.angle).abs() - half * 0.72
-		return 1.0 - Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() / (half.x * 0.28 + FRAY))
 
 
 func _raise_mounds(sim: CitySim) -> void:

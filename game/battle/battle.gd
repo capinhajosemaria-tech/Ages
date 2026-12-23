@@ -15,7 +15,7 @@ static var outcome: Dictionary = {}
 func _ready() -> void:
 	GameData.use_user_stats = true
 	data = GameData.load_all()
-	Daylight.add_to(self)
+	Daylight.golden(Daylight.add_to(self))
 	_camera = BattleCamera.new()
 	_camera.name = "CameraRig"
 	add_child(_camera)

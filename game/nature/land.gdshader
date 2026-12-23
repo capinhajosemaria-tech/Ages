@@ -9,13 +9,19 @@ uniform sampler2D rock : source_color, repeat_enable, filter_linear_mipmap_aniso
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D worn : filter_linear, repeat_disable;
 uniform float worn_size = 360.0;
+uniform float water_level = 0.0;
+// Battle maps: COLOR.a is 0 on cliffs, where nobody walks; only those show bare rock. Steep but
+// walkable ground shows earth, and thin lines run along every metre of height.
+uniform bool battle = false;
 
 varying vec3 at;
 varying float slope;
+varying vec3 up;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	slope = 1.0 - normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+	up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	slope = 1.0 - up.y;
 }
 
 vec3 spread(sampler2D t, vec2 p, float size, float swap) {
@@ -51,12 +57,31 @@ void fragment() {
 	float ripple = sin(p.x * 2.1 + p.y * 3.3 + mid.r * 22.0) * 0.5 + 0.5;
 	s *= 0.94 + 0.08 * ripple;
 	c = mix(c, s, sand);
-	float wet = 1.0 - smoothstep(0.05, 0.42, at.y + (fine.r - 0.5) * 0.12);
+	float wet = 1.0 - smoothstep(0.05, 0.42, at.y - water_level + (fine.r - 0.5) * 0.12);
 	c = mix(c, c * vec3(0.5, 0.48, 0.47), wet * sand);
 
 	// Steep ground shows stone.
-	float bare = smoothstep(0.045, 0.1, slope + (fine.g - 0.5) * 0.05) * (1.0 - sand);
-	c = mix(c, spread(rock, p, 5.0, swap) * 1.35, bare * 0.9);
+	vec3 stone = spread(rock, p, 5.0, swap) * 1.35;
+	if (battle) {
+		float cliff = smoothstep(0.3, 0.6, 1.0 - COLOR.a + (fine.g - 0.5) * 0.35) * (1.0 - sand);
+		float worn_slope = smoothstep(0.1, 0.24, slope + (fine.g - 0.5) * 0.1 + (mid.r - 0.5) * 0.08) * (1.0 - sand);
+		vec3 e = spread(earth, p, 3.2, swap) / vec3(0.080, 0.059, 0.0354);
+		c = mix(c, vec3(0.30, 0.20, 0.10) * mix(vec3(1.0), e, 0.55), worn_slope * 0.72);
+		// The picture laid from the side, or it would run down the wall in streaks.
+		vec3 k3 = pow(abs(up), vec3(3.0));
+		vec3 wall = (spread(rock, at.zy, 7.5, swap) * k3.x + spread(rock, at.xy, 7.5, swap) * k3.z + spread(rock, p, 7.5, swap) * k3.y) / (k3.x + k3.y + k3.z);
+		float bands = texture(noise, vec2(p.x + p.y, at.y * 9.0) / 60.0).r;
+		c = mix(c, wall * mix(1.0, 1.5, bands), cliff);
+		// A line every metre of height, every two where it is steep.
+		float run = sqrt(max(1.0 - up.y * up.y, 0.0)) / max(up.y, 0.05);
+		float every = run > 0.6 ? 2.0 : 1.0;
+		float away = abs(fract(at.y / every + 0.5) - 0.5) * every / max(run, 0.03);
+		float soft = max(fwidth(at.y) / max(run, 0.03), 0.03);
+		c *= 1.0 - 0.42 * (1.0 - smoothstep(0.06, 0.06 + soft, away)) * (1.0 - cliff) * step(0.7, at.y) * smoothstep(0.03, 0.08, run);
+	} else {
+		float bare = smoothstep(0.045, 0.1, slope + (fine.g - 0.5) * 0.05) * (1.0 - sand);
+		c = mix(c, stone, bare * 0.9);
+	}
 
 	// Roads and yards: trodden earth with ragged edges, two ruts and grass between them.
 	vec2 k = texture(worn, p / worn_size + 0.5).rg;

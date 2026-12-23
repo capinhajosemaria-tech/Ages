@@ -26,7 +26,8 @@ Read this first in every session. Details live in the files it points to.
   - `data/` — every game number, JSON. `common/` plus one folder per age (`era1_tribal/` …). New ages add data, not engine code.
   - `battle/`, `city/`, `ui/` — scenes and nodes. The village hands a raid to the battle through `BattleScene.encounter` and reads `BattleScene.outcome` back; `tools/city_shot.gd` photographs it. `assets/models/<age>/<type>/` — `.glb` from Blender.
   - `tests/` — `test_*.gd` files; every `test_*` method runs in `tests/run_tests.gd`.
-- `blender/` — source `.blend` files and `textures.py`.
+- `game/nature/` — the painted look shared by village and battle: shaders, `Painted` (loads and dresses models), `WornMap` (roads and yards).
+- `blender/` — source `.blend` files, `textures.py`, and the scripts that make the game's models (`mesh_kit.py`, `tribal_buildings.py`, `nature.py`, `battle_pieces.py`; `pip install bpy` is enough). `tools/look_shot.gd` photographs the village, `tools/battle_look.gd` any battle map.
 - `tools/check_godot.sh` — import + headless tests → ALL PASS / SOME CHECKS FAILED.
 
 ## Working rules
