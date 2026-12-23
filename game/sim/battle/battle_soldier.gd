@@ -23,7 +23,6 @@ var facing := Vector2(0, -1)
 var hp := 100.0
 var max_hp := 100.0
 var cooldown := 0.0
-var ammo := 0
 var alive := true
 ## True once a fleeing or retreating soldier has left the map (survived).
 var left := false
@@ -53,6 +52,12 @@ var unstick_until := -1.0
 var vel := Vector2.ZERO
 var vel_step := -10
 var unstick_dir := Vector2.ZERO
+## Encircle (0.1.28): which way round the ring he walks (kept, so he never turns back half-way),
+## and whether he has reached the ring (from then on he fights freely instead of walking back to it).
+var ring_way := 0.0
+var ring_in := false
+## 1 or -1: which way he circles a fight he cannot get into yet.
+var side := 1
 
 
 func foe() -> BattleSoldier:

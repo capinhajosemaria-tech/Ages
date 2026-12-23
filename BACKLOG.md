@@ -96,35 +96,40 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Placeholder soldier figures: human proportions, whole figure in team colour, a shade per troop type, own weapon, minimal gestures (attack, block, fall). Final art later
 - [x] Esc opens the battle menu mid-battle (battle waits) 
 - [x] Bugs: AI retreated at the start (fixed); Shield Wall broke on first contact (fixed); 1 v 1 spears measured close; Charge into Hold is suicide (numbers for zé to tune)
-- [ ] zé tunes the numbers in Unit stats and sends Strata-stats.json; Claude makes them the game's numbers
+- [x] zé tunes the numbers in Unit stats and sends Strata-stats.json; Claude makes them the game's numbers (0.1.28)
 - [ ] AI sometimes brings more men (per scenario)
 
 ### Round 0.1.28 combat polish (zé's 0.1.26/0.1.27 feedback, 2026-12-10/11; audit additions 2026-12-16)
-- [ ] Join [J]: selected units form up as ONE group (keep Split)
-- [ ] Line/Column forming: men take short, direct paths to their places (no long weird detours)
-- [ ] Encircle: fix the back-and-forth loop, a little more fluid group fights
-- [ ] Loading screen: varying art + loading text, centred, not too big
-- [ ] Starting camera: low (~25–30° down), behind the player's army looking at the enemy, whole army in view
-- [ ] Order arrows a bit bigger, following the real path; Volley circle more subdued
-- [ ] Stats screen: every unit stat with DPS, global for both armies, easy to find
-- [ ] zé's tuned numbers (project files design/stats/Strata-stats-ze-2026-12-11.json) become the game's numbers, with fight_min 0.4, missile crit ×3, Shield Wall 8 s then 4 s cooldown (95% missile block)
-- [ ] Combat music as one loop 01 → 03 → 02 with blended crossfades
-- [ ] Bug: AI soldiers end up on steep valley walls (AI placement must use the same slope filter as pathing)
-- [ ] (audit) Defending AI on open ground forms a line as wide as the attacker's
-- [ ] (audit) The AI does not charge into a line on Hold; the Charge text says a braced line punishes it
-- [ ] (audit) Group cards show "fights at N%" when a group fights badly; short cue when a flank opens
-- [ ] (audit) Performance setting (shadows 4096, MSAA off); zé runs the 8×12 vs 8×12 load test on his PC and sends the FPS. Under 30 fps: soldiers drawn with MultiMesh, pooled arrows and stones
+- [x] Join [J]: selected units form up as ONE group (keep Split)
+- [x] Line/Column forming: men take short, direct paths to their places (no long weird detours)
+- [x] Encircle: fix the back-and-forth loop, a little more fluid group fights
+- [x] Loading screen: varying art + loading text, centred, not too big
+- [x] Starting camera: low (~25–30° down), behind the player's army looking at the enemy, whole army in view
+- [x] Order arrows a bit bigger, following the real path; Volley circle more subdued
+- [x] Stats screen: every unit stat with DPS, global for both armies, easy to find
+- [x] zé's tuned numbers (project files design/stats/Strata-stats-ze-2026-12-11.json) become the game's numbers, with fight_min 0.4, missile crit ×3, Shield Wall 8 s then 4 s cooldown (95% missile block)
+- [x] New music (zé approved the theme and the transitions, 2026-12-23): files in project files `musica/`. `menu_theme.ogg` (80 bpm) on the main menu; combat as one loop `combat_01_shields` (124 bpm) → `combat_03_last_stand` (124) → `combat_02_hunt` (126) → 01. Transition points on bar lines, in seconds: 01 enters 0.015, leaves 168.41; 03 enters 0.015, leaves 174.21; 02 enters 7.60 (skips its quiet intro), leaves 169.51. The next track starts at the leave point while the old one fades out (2 bars 01 → 03, 1 bar the others). The fixed `BPM` in `music_player.gd` becomes one per track; combat music plays muffled in deployment and opens when the battle starts
+- [x] Short cues (zé accepted the cuts for now and judges them again in the game), same folder. `sting_to_battle` (5.4 s): on battle start, over the muffled music as it fades; the hit is at 2.05 s and the open combat track enters about 1 s after it. `sting_victory` (13.3 s), `sting_defeat` (8.7 s) and `sting_to_village` (8.2 s): start on a bar line while the combat track fades in about 1 s (1.6 s for the village). Defeat is in another key: if it clashes, silence the combat track first
+- [ ] Village playlist when city mode exists: `village_01_morning` ready (-16 LUFS, no loop), 02–05 to come
+- [ ] (later, zé 2026-12-23) Sound effects: the first synthesised battle sounds were rejected; start again from real recordings, not synthesis
+- [x] Bug: AI soldiers end up on steep valley walls (AI placement must use the same slope filter as pathing)
+- [x] (audit) Defending AI on open ground forms a line as wide as the attacker's
+- [x] (audit) The AI does not charge into a line on Hold; the Charge text says a braced line punishes it
+- [x] (audit) Group cards show "fights at N%" when a group fights badly; short cue when a flank opens
+- [x] (audit) Performance setting (shadows 4096, MSAA off)
+- [ ] zé runs the 8×12 vs 8×12 load test on his PC and sends the FPS. Under 30 fps: soldiers drawn with MultiMesh, pooled arrows and stones
 
-### Round 0.1.29 cleanup (audit 2026-12-16; no change to how the game plays, tests prove it)
-- [ ] Delete dead code that contradicts fixed decisions: rout/rally state machine, ammo counting and ammo fields of bows/slings/javelins, the old Flank order
-- [ ] Split battle_sim.gd, battle_ai.gd and battle.gd into smaller pure helpers (combat, formations, abilities; AI attack/defence); BattleSim stays the front door
-- [ ] Profile the hot loops (_update_soldier, _claim_foes, per-man route refresh) and keep them free of temporary arrays
-- [ ] A headless test that fails if the 8×12 load test's sim step goes over budget
-- [ ] test_data.gd checks that every id referenced in data resolves in all 7 age folders
+### Round 0.1.29 cleanup, DONE 2026-12-23 (audit 2026-12-16; no change to how the game plays, tests prove it)
+- [x] Delete dead code that contradicts fixed decisions: rout/rally state machine, ammo counting and ammo fields of bows/slings/javelins, the old Flank order (its button went in an earlier round; the march round the side stays, as the AI uses it)
+- [x] Split battle_sim.gd, battle_ai.gd and battle.gd into smaller pure helpers (combat, formations, abilities; AI attack/defence); BattleSim stays the front door
+- [x] Profile the hot loops (_update_soldier, _claim_foes, per-man route refresh) and keep them free of temporary arrays
+- [x] A headless test that fails if the 8×12 load test's sim step goes over budget
+- [x] test_data.gd checks that every id referenced in data resolves in all 7 age folders
 
 ## M2 City mode, Tribal (plan agreed with José 2026-12-11, reordered 2026-12-16 after the audit; see DESIGN.md "Plano do M2")
 Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds are Alpha 0.2.x, each with a Windows exe. City rules live in sim/city/ as pure rules (city_sim.step), like the battle.
-- [ ] 0.2.1 Playable slice: start area only, free camera, simple roads, 3–4 block buildings (hut, gatherer-hunters, woodcutter, war camp), food and wood, train Spear Warriors, one raider attack with a warning that opens a battle on an outskirts map and brings dead, survivors and loot back to the city, basic save/load
+- [x] 0.2.1 DONE 2026-12-23. Playable slice: start area only, free camera, simple roads, 3–4 block buildings (hut, gatherer-hunters, woodcutter, war camp), food and wood, train Spear Warriors, one raider attack with a warning that opens a battle on an outskirts map and brings dead, survivors and loot back to the city, basic save/load
+  - Left for later on purpose: the first raid is the only one; the map is 360 m a side instead of ~900 (0.2.3 brings the real size); no villagers walking about (0.2.7); numbers in data/common/city/rules.json and data/era1_tribal/buildings.json are first guesses for zé to judge
 - [ ] 0.2.2 Performance: city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
 - [ ] 0.2.3 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
 - [ ] 0.2.4 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings

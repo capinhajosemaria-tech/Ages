@@ -3,6 +3,8 @@ extends Node3D
 ## Rotating battle camera. WASD/arrows pan, Q/E or middle mouse rotate, wheel zooms.
 ## Uses real time, so it still moves while the battle is paused.
 
+const FOV := 50.0
+
 @export var pan_speed := 0.9
 @export var rotate_speed := 1.6
 @export var min_distance := 10.0
@@ -13,6 +15,8 @@ var pitch := deg_to_rad(-52.0)
 var distance := 48.0
 var bounds := 40.0
 var camera: Camera3D
+## Height of the ground at a point (Vector2 -> float); the camera rides over hills and never dips under.
+var height_at := Callable()
 var _rotating := false
 
 
@@ -23,7 +27,7 @@ func _ready() -> void:
 		camera.name = "Camera"
 		add_child(camera)
 	camera.current = true
-	camera.fov = 50.0
+	camera.fov = FOV
 	_apply()
 
 
@@ -73,7 +77,29 @@ func _apply() -> void:
 	if camera != null:
 		var back := Vector3(0, 0, 1).rotated(Vector3.RIGHT, pitch)
 		camera.position = back * distance
+		if height_at.is_valid():
+			position.y = lerpf(position.y, float(height_at.call(Vector2(position.x, position.z))), 0.12)
+			var at := position + camera.position.rotated(Vector3.UP, yaw)
+			camera.position.y += maxf(0.0, float(height_at.call(Vector2(at.x, at.z))) + 2.0 - at.y)
 		camera.rotation = Vector3(pitch, 0, 0)
+
+
+func frame(centre: Vector2, toward: Vector2, points: Array[Vector2]) -> void:
+	## Low behind the points, looking over them toward a spot, far enough back to see them all.
+	var ahead := (toward - centre).normalized() if toward.distance_to(centre) > 1.0 else Vector2(0, -1)
+	var right := ahead.orthogonal()
+	var wide := 8.0
+	var deep := 0.0
+	for p in points:
+		wide = maxf(wide, absf((p - centre).dot(right)))
+		deep = maxf(deep, -(p - centre).dot(ahead))
+	yaw = atan2(-ahead.x, -ahead.y)
+	pitch = deg_to_rad(-28.0)
+	# The picture is widest at 16:9; the group cards take its left edge, so leave a margin.
+	distance = clampf(wide * 1.45 / tan(deg_to_rad(FOV * 0.5) * 1.6) + deep + 8.0, 26.0, max_distance)
+	var spot := centre + ahead * distance * 0.15
+	position = Vector3(spot.x, float(height_at.call(spot)) if height_at.is_valid() else 0.0, spot.y)
+	_apply()
 
 
 func ground_point(screen: Vector2, height_at: Callable) -> Variant:

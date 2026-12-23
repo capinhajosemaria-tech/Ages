@@ -45,7 +45,7 @@ const UNIT_HELP := {
 	"hp": "Life", "damage": "Damage per blow (or per shot for missile troops)", "attack_time": "Seconds between blows or shots",
 	"range": "Reach (m): spear length, or missile range", "speed": "Base pace (m/s)", "morale": "Morale",
 	"armor": "Armour: taken off every blow", "melee_damage": "Missile troops: damage per blow hand to hand",
-	"melee_attack_time": "Missile troops: seconds between blows hand to hand", "ammo": "Shots (infinite ammo is on)",
+	"melee_attack_time": "Missile troops: seconds between blows hand to hand",
 	"shield": "Has a shield (1) or not (0)", "anti_cavalry": "Strong against chariots and horses (1) or not (0)",
 }
 
@@ -53,10 +53,12 @@ var _base: GameData
 var _base_rules: Dictionary
 ## What zé changed: {"units": {id: {key: v}}, "abilities": {...}, "rules": {...}}.
 var stats: Dictionary = {}
-var _tab := "units"
+var _tab := "compare"
 var _pick: OptionButton
 var _filter: LineEdit
 var _grid: GridContainer
+var _scroll: ScrollContainer
+var _compare: VBoxContainer
 var _ids: Array[String] = []
 var _note: Label
 var _tab_buttons: Dictionary = {}
@@ -78,13 +80,13 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 	var title := Label.new()
-	title.text = "Unit stats · your numbers"
+	title.text = "Unit stats"
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", HudArt.INK_RED)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var tip := Label.new()
-	tip.text = "Changed numbers show in red, with the game's number beside them. Saved changes apply from the next battle you start (Play again or To the field)."
+	tip.text = "These numbers count for the whole game: every battle, your troops and the enemy's. Numbers you changed show in red, beside the game's own; saved changes apply from the next battle."
 	tip.add_theme_font_size_override("font_size", 13)
 	tip.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -93,12 +95,12 @@ func _ready() -> void:
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	tabs.add_theme_constant_override("separation", 8)
 	box.add_child(tabs)
-	for it: Array in [["units", "Troops"], ["abilities", "Abilities"], ["rules", "Combat rules"]]:
+	for it: Array in [["compare", "Compare"], ["units", "Change a troop"], ["abilities", "Abilities"], ["rules", "Combat rules"]]:
 		var b := Button.new()
 		b.text = it[1]
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(150, 38)
+		b.custom_minimum_size = Vector2(170, 40)
 		b.add_theme_color_override("font_pressed_color", HudArt.INK_RED)
 		var id: String = it[0]
 		b.pressed.connect(func() -> void: set_tab(id))
@@ -122,6 +124,11 @@ func _ready() -> void:
 	scroll.custom_minimum_size = Vector2(980, 520)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
+	_scroll = scroll
+	_compare = VBoxContainer.new()
+	_compare.custom_minimum_size = Vector2(980, 520)
+	_compare.add_theme_constant_override("separation", 10)
+	box.add_child(_compare)
 	_grid = GridContainer.new()
 	_grid.columns = 4
 	_grid.add_theme_constant_override("h_separation", 14)
@@ -148,7 +155,7 @@ func _ready() -> void:
 		b.custom_minimum_size = Vector2(130, 40)
 		b.pressed.connect(it[2])
 		buttons.add_child(b)
-	set_tab("units")
+	set_tab("compare")
 
 
 func open() -> void:
@@ -177,7 +184,9 @@ func set_tab(id: String) -> void:
 		for a: String in _base.abilities:
 			_ids.append(a)
 			_pick.add_item(String(_base.abilities[a].get("name", a)))
-	_pick.visible = id != "rules"
+	_pick.visible = id in ["units", "abilities"]
+	_scroll.visible = id != "compare"
+	_compare.visible = id == "compare"
 	_filter.visible = id == "rules"
 	_fill()
 
@@ -192,7 +201,27 @@ func _record(id: String) -> Dictionary:
 	return _base.abilities.get(id, {})
 
 
+func _fill_compare() -> void:
+	## Every troop side by side with your numbers in place, in the game's own ages.
+	for c in _compare.get_children():
+		c.queue_free()
+	var rules := _base_rules.duplicate()
+	rules.merge(stats["rules"], true)
+	for era: String in ["tribal", "bronze"]:
+		_compare.add_child(_label(era.capitalize(), 18, HudArt.INK_RED))
+		var rows: Array = []
+		for u: Dictionary in _base.rosters.get(era, []):
+			var rec := u.duplicate()
+			rec.merge(stats["units"].get(u["id"], {}), true)
+			rows.append([rec, "Missile" if UnitTable.shoots(u) else "Melee"])
+		_compare.add_child(UnitTable.make(rows, rules, "Kind"))
+	_compare.add_child(_label("DPS is damage per second when every blow lands. The best number of each column is in red.", 14, HudArt.INK_SOFT))
+
+
 func _fill() -> void:
+	if _tab == "compare":
+		_fill_compare()
+		return
 	for c in _grid.get_children():
 		c.queue_free()
 	for t in ["Number", "Yours", "Game's", "What it does"]:
@@ -303,6 +332,9 @@ func _label(t: String, size: int, col: Color) -> Label:
 func _reset_this() -> void:
 	if _tab == "rules":
 		stats["rules"] = {}
+	elif _tab == "compare":
+		_note.text = "Pick a troop or an ability first (the other tabs)."
+		return
 	elif _pick.selected >= 0 and _pick.selected < _ids.size():
 		stats[_tab].erase(_ids[_pick.selected])
 	_note.text = "Not saved yet."
@@ -328,7 +360,7 @@ func _save() -> void:
 	if f == null:
 		_note.text = "Could not save."
 		return
-	stats["format"] = 1
+	stats["format"] = GameData.STATS_FORMAT
 	f.store_string(JSON.stringify(stats, "  "))
 	f.close()
 	_note.text = "Saved: %d numbers of yours. They apply from the next battle." % _changes()

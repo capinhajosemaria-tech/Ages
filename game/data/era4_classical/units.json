@@ -34,7 +34,6 @@
         "weapons",
         "armor"
       ],
-      "ammo": 2,
       "replaces": "swordsman",
       "note": "pilum volley, shield wall"
     },
@@ -51,8 +50,7 @@
       "armor": 1,
       "gear": [
         "weapons"
-      ],
-      "ammo": 24
+      ]
     },
     {
       "id": "cavalry",
@@ -84,8 +82,7 @@
       "armor": 1,
       "gear": [
         "weapons"
-      ],
-      "ammo": 8
+      ]
     },
     {
       "id": "companion",

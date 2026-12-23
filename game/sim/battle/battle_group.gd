@@ -23,6 +23,9 @@ var stance := "normal"
 ## guard (stand, but attack enemies that come close), hold (stand firm), move, attack, retreat, rout
 var order := "guard"
 var waypoints: Array[Vector2] = []
+## A drawn line or column (0.1.28): once near, the men walk straight to their places (order "form").
+var form_up := false
+var form_since := 0.0
 var end_facing := Vector2.ZERO
 ## Weak, because two groups often target each other.
 var target_group: BattleGroup:
@@ -34,7 +37,7 @@ var _target: WeakRef
 
 var morale := 50.0
 var max_morale := 50.0
-## ready (fighting fit), routing, gone (left the map), dead, merged (soldiers moved to another group)
+## ready (fighting fit), gone (left the map), dead, merged (soldiers moved to another group)
 var state := "ready"
 var last_hit := -100.0
 ## Charge ability running: the group runs at its target in tight order until every man has struck.
@@ -42,6 +45,10 @@ var charging := false
 var charge_until := 0.0
 ## Shield Wall ability on.
 var shield_wall := false
+## It lasts until this time (zé 0.1.28: 8 s, then 4 s before it can go up again).
+var wall_until := 0.0
+## Struck from the side or behind last step (to tell the player when a flank opens).
+var was_flanked := false
 ## Aimed Shot ability running until this time.
 var aimed_until := -1.0
 ## Fall Back running, Rapid Fire, Hide: active until these times.
@@ -49,8 +56,6 @@ var run_until := -1.0
 var rapid_until := -1.0
 var hidden_until := -1.0
 var fury_until := -1.0
-## Times this group broke. The first breaks end at a rally point near its own edge; the last one leaves the field.
-var routs := 0
 ## How well the group fights now (1 = full strength): lower with low morale, when flanked or
 ## surrounded and when badly outnumbered nearby. Scales the blows it deals and takes.
 var fight := 1.0
@@ -58,12 +63,13 @@ var fight := 1.0
 var outnum := 0.0
 ## Top walking speed (m/s) while marching with the army; 0 = none.
 var pace_cap := 0.0
+## This step's walking speed, the speed of a man catching up with his place, and the reach in melee.
+var now_pace := 0.0
+var now_follow := 0.0
+var now_reach := 0.0
 ## General advance: direction and the shared walking speed of the whole line.
 var advance_dir := Vector2.ZERO
 var advance_speed := 0.0
-var rally_point := Vector2.ZERO
-## When a broken group regroups (the countdown shown on its marker).
-var rally_time := 0.0
 ## Last time this group was struck in melee from the front, the flank and the rear.
 var hit_from := [-100.0, -100.0, -100.0]
 ## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
@@ -100,6 +106,8 @@ var slots: Dictionary = {}
 var slot_order: Array[BattleSoldier] = []
 var slot_facing := Vector2.ZERO
 var slot_form := ""
+## Where and how the formation stood when its places were last worked out.
+var slot_pose: Array = []
 ## Encircle (0.1.23): ring radius round the target and the angle of the middle of our arc.
 var ring_radius := 0.0
 var ring_mid := 0.0
@@ -131,7 +139,7 @@ func survivors() -> int:
 
 
 func on_field() -> bool:
-	return state == "ready" or state == "routing"
+	return state == "ready"
 
 
 func can_fight() -> bool:
@@ -144,14 +152,6 @@ func forest_expert() -> bool:
 
 func is_ranged() -> bool:
 	return unit.get("role", "") == "ranged"
-
-
-func ammo_left() -> int:
-	var n := 0
-	for s in soldiers:
-		if s.on_field():
-			n += s.ammo
-	return n
 
 
 func centroid() -> Vector2:

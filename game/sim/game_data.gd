@@ -26,6 +26,7 @@ var minutes_per_year: float = 5.0
 ## "abilities": {id: {key: value}}, "rules": {key: value}}. Only the game applies them
 ## (use_user_stats); tests and tools read the data as it is.
 const USER_STATS := "user://stats.json"
+const STATS_FORMAT := 2
 static var use_user_stats := false
 
 
@@ -55,11 +56,18 @@ static func load_all() -> GameData:
 	return d
 
 
-static func user_stats() -> Dictionary:
-	if not FileAccess.file_exists(USER_STATS):
+static func user_stats(path := USER_STATS) -> Dictionary:
+	if not FileAccess.file_exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(USER_STATS))
-	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	if int(parsed.get("format", 1)) < STATS_FORMAT:
+		# Numbers saved before 0.1.28: zé's became the game's own then, and these would put back the
+		# ones he changed since (fight_min, critical shots). Kept beside it, no longer used.
+		DirAccess.rename_absolute(path, path.get_basename() + "-before-0.1.28.json")
+		return {}
+	return parsed
 
 
 func apply_stats(stats: Dictionary) -> void:

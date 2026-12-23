@@ -31,7 +31,6 @@
       "gear": [
         "weapons"
       ],
-      "ammo": 15,
       "gunpowder": true,
       "replaces": "crossbowman"
     },
@@ -68,7 +67,6 @@
         "weapons",
         "armor"
       ],
-      "ammo": 6,
       "gunpowder": true,
       "replaces": "light_cavalry"
     },
@@ -104,7 +102,6 @@
       "gear": [
         "iron"
       ],
-      "ammo": 20,
       "gunpowder": true
     }
   ]

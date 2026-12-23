@@ -30,7 +30,7 @@ O código da Fase 2 em Godot nunca chegou a começar, por isso quase todo o trab
 | Mercado: preços por rumor, rotas automáticas, contratos, reputação, feiras, cidades que reagem | Preços sazonais (sem estações) |
 | Combate: peso do saque, reconhecimento, ataque de madrugada, mercenários, formações, heróis com epítetos | Feridos, desgaste de ferramentas, demografia individual |
 | Cidade: população como número, um só armazém, rival, troféus visíveis, caminhos que se formam sozinhos | Linhagem do jarl (passa a um herói por era) |
-| Overlays, modo foto, música feita pelo José (cidade e combate) |  |
+| Overlays, modo foto, música (tema, aldeia e combate) |  |
 
 A versão de browser (Beta 0.20.1) continua jogável e fica arquivada no repositório antigo.
 
@@ -245,10 +245,10 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 - Cenários e sandbox (2026-12-09): o ecrã de preparação tem dois separadores. Scenarios: batalhas prontas (mapa, quem ataca, comportamento da IA e os dois exércitos já em formação, com largura de frente e direção). Sandbox: tudo livre como antes; durante a preparação podem pôr-se as duas tropas e gravar a batalha com um nome ("Save battle"), que aparece em Scenarios > Your battles (e pode apagar-se). Ficam em user://battles/.
 - A IA defensiva também vigia as travessias do rio para onde ninguém vai ainda (com homens a mais), e os atiradores ficam a apoiar as entradas que o inimigo procura.
 - Corpo a corpo (zé, 2026-12-09): em campo aberto as formações mantêm as linhas e o espaçamento (param onde as frentes se tocam, as filas de trás esperam no lugar); numa ponte ou passagem estreita o aperto e a lentidão ficam, de propósito. A IA atacante marcha junta e em linha; só manda um destacamento pequeno quando o grosso já está perto, em formação.
-- Música (zé, 2026-12-09): o tema do zé (Ages_01) toca em loop; botão Music On/Off no canto superior direito (tecla N), a escolha fica guardada.
-- Músicas de combate (zé, 2026-12-11, Alpha 0.1.27): as três do zé (Ages_01 nova mistura, Ages_02, Ages_03; todas a 125 bpm, intro de 8 compassos, mesma duração). Cada batalha começada toca a seguinte, ao acaso mas nunca a mesma duas vezes seguidas; a troca espera pelo fim do compasso. O menu principal toca o tema (Ages_01). Ainda são misturas completas: a preparação sem bateria fica para quando houver as duas partes. Fundo do simulador de batalhas: a batalha na colina (Gemini).
+- Música: [N] ou o botão no canto superior direito liga e desliga; o volume está nas Settings. O que toca em cada momento está em "Música e sons" (0.1.28).
 - Menus (zé, 2026-12-09): pergaminho com moldura de pedra por cima do fundo do logo (substitui os painéis semi-transparentes).
-- Menu principal (zé, 2026-12-09): o jogo abre num ecrã de título com a ilha pintada das eras empilhadas ao pôr do sol (kit 2, 10_title_bg). À esquerda, por cima do mar: STRATA e os botões Story Mode (bloqueado, "Coming soon", até haver campanha), Combat Simulator (o simulador atual), Settings, Credits e Quit. Continue e Load Game entram por cima do Story Mode quando houver campanha. A música do tema (Ages_01) passa a ser a música do menu principal.
+- Menu principal (zé, 2026-12-09): o jogo abre num ecrã de título com a ilha pintada das eras empilhadas ao pôr do sol (kit 2, 10_title_bg). À esquerda, por cima do mar: STRATA e os botões Story Mode (bloqueado, "Coming soon", até haver campanha), Combat Simulator (o simulador atual), Settings, Credits e Quit. Continue e Load Game entram por cima do Story Mode quando houver campanha. O tema principal (Gemini, 0.1.28) é a música do menu. Desde a 0.2.1 há também o botão The Village.
+- (0.1.28) Câmara inicial: baixa (~28°), atrás do exército do jogador e virada para o inimigo. Ecrã de carregamento com uma cena pintada diferente de cada vez e uma dica. Troop Stats e Settings no menu principal. Os números do ecrã Unit stats contam para o jogo inteiro e para os dois lados.
 - Terreno mais realista: relevo com ruído mais natural, vales, planaltos e rampas. As encostas muito íngremes são falésias onde ninguém passa, e os caminhos contornam-nas sozinhos. Há rocha nas encostas, pedras soltas, árvores de folha e pinheiros.
 - No ecrã de preparação escolhe-se o mapa, quem ataca (o inimigo, o jogador ou ambos), o comportamento da IA (Balanced, Aggressive, Cautious, Flanking) e a formação inicial de cada exército (Line, Wide, Deep, Wings, Left, Right, Scattered).
 - Quando defende, a IA segura as posições: os atiradores disparam dali e a infantaria ataca quem se aproxima e depois volta ao seu posto. Contra-ataca quando o atacante fica muito fraco.
@@ -267,8 +267,9 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
 
 - Golpes matam: tropas de corpo a corpo matam em 3–4 golpes, caçadores em 2–3 flechas, fundas em ~4 pedras; atiradores em corpo a corpo precisam do dobro dos golpes. Um golpe de frente pode ser bloqueado (20%; 35% com escudo, que também apanha 40% dos projéteis); pelo lado ou por trás nunca. Qualquer golpe que acerta pode ser crítico (10%): tira quase toda a vida, e a flecha de um caçador mata logo.
 - Munições infinitas para os atiradores.
-- Shield Wall: bloqueia 90% dos projéteis e 55% dos golpes de frente, dura o tempo que se quiser e desfaz-se quando o grupo recebe ordem de andar.
-- Ordens: Advance (Z: cada grupo vai ao inimigo mais perto e ataca; atiradores param ao alcance e disparam), Retreat (R: correm 12 m para trás e viram-se para o inimigo), Line e Column, Encircle (B), Split (X), Hold (H: postura defensiva, não se mexem até o inimigo chegar). Sem botão de rank. Clicar no chão move na formação atual; clicar num inimigo vai até ao alcance e ataca.
+- Shield Wall (zé, 0.1.28, 2026-12-23): bloqueia 95% dos projéteis e 60% dos golpes de frente, dura 8 s e só pode voltar a subir 4 s depois de baixar. Desfaz-se antes se o grupo receber ordem de andar.
+- (0.1.28) IA: em campo aberto a linha que defende é tão larga como a do atacante; nunca carrega contra uma linha em Hold ou Shield Wall de frente; ninguém é colocado em encostas íngremes. Um grupo luta no mínimo a 40% da força.
+- Ordens: Advance (Z: cada grupo vai ao inimigo mais perto e ataca; atiradores param ao alcance e disparam), Retreat (R: correm 12 m para trás e viram-se para o inimigo), Line e Column, Encircle (B), Split (X), Hold (H: postura defensiva, não se mexem até o inimigo chegar). Sem botão de rank. Clicar no chão move na formação atual; clicar num inimigo vai até ao alcance e ataca. (0.1.28) Join (J): os grupos escolhidos passam a ser um só, um por tipo de tropa. Line e Column: perto do sítio, cada homem vai a direito para o lugar mais perto.
 - Sem ordens: corpo a corpo ataca inimigos a menos de 3 m (exceto em Hold); atiradores disparam sempre que há inimigo ao alcance e lutam corpo a corpo se ele chegar a menos de 3 m.
 - Movimento como água: cada homem acelera e trava suavemente, chega ao lugar devagar, é empurrado com suavidade por amigos demasiado perto e acompanha o passo dos do seu grupo.
 - Um só cursor (a seta simples), sempre igual.
@@ -375,6 +376,17 @@ Ordem revista a 2026-12-16, depois da auditoria externa (Gemini e Grok): primeir
 | 0.2.8 Batalha-tutorial e história | Story Mode funciona; batalha da fuga no vau; cartões do conselheiro; Skip; painéis da história |
 | 0.2.9 Tutorial da cidade e ataque | Tutorial guiado; rumores; acampamento no nevoeiro; o ataque grande. Fecha o M2 |
 
+**Fatia jogável, como ficou na 0.2.1 (2026-12-23; números provisórios do Claude, a afinar com o José):**
+
+- Entra-se por The Village no menu principal; o Story Mode continua bloqueado até à 0.2.8.
+- Mapa: a zona inicial do esboço em 360 × 360 m (o tamanho verdadeiro, cerca de 900 m, vem na 0.2.3). Começa só com a Chieftain's Hut, 8 pessoas, 120 de comida e 150 de madeira.
+- Cada pessoa come 3 de comida por minuto. Uma família de 2 chega a cada 26 s se houver casa livre e comida para minuto e meio.
+- Hut: 30 madeira, casa para 5. Gatherers' Camp: 30 madeira, 4 trabalhadores, até 40 de comida por minuto. Woodcutter: 20 madeira, 3 trabalhadores, até 26 de madeira por minuto. War Camp: 60 madeira.
+- A produção depende das árvores de pé à volta. O lenhador abate-as mesmo e elas voltam ao fim de 7 minutos, por isso lenhadores e coletores não devem partilhar a mesma mata.
+- Os trabalhadores distribuem-se sozinhos: primeiro os coletores que chegam para alimentar todos, depois o resto do trabalho. Dá para parar um edifício.
+- Treinar 4 Spear Warriors custa 24 de comida, 16 de madeira e 30 s; no máximo 3 grupos.
+- Um só raid: sinal aos 4,5 minutos, aviso com contagem aos 6,5, chegada aos 9. São 9 raiders. Ganhar dá 60 de comida e 60 de madeira; perder leva 40% das reservas e uma cabana. Sem guerreiros não há batalha, só o saque.
+
 Regras técnicas do M2 (auditoria, 2026-12-16): a simulação da cidade fica em `sim/city/` como regras puras, como a batalha, e a cena chama `city_sim.step(dt)`. Cada ação do jogador é uma função com resposta clara (feito, ou o motivo por que não). A cidade passa à batalha uma descrição do encontro (terreno, exércitos, paliçada, saque em jogo) e recebe de volta mortos, sobreviventes e saque. Durante a batalha a cidade fica em pausa e não se simula.
 
 Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar no mapa da cidade, outposts e carroças, as duas missões do Tribal, o Chieftain, moral e necessidades, incêndio, éditos, mercador ambulante); M4 Bronze; M5 Ferro; depois a 1.ª versão no itch.io.
@@ -383,14 +395,14 @@ Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar 
 
 - **Religião:** leve e fictícia. Há um edifício religioso por era, que muda com ela (Shrine, Temple, Monastery, Cathedral...). É um serviço e, a partir de certa era, uma necessidade das casas médias e altas, e sobe a moral. Tem bênçãos ativas com recarga (festival, bênção da colheita) que custam ouro ou recursos. Não há fé como recurso, nem conversão, nem guerras religiosas.
 - **Política:** éditos em cartas. Há 1 lugar no Tribal, mais um a cada duas eras, até 4 nos 1700s. Cada édito tem uma vantagem e um custo (por exemplo Conscription, Free Trade, Martial Law, Patronage). Os novos desbloqueiam-se com a árvore e as eras, e trocar tem uma recarga de cerca de 2 anos de jogo.
-- **Música (revista a 2026-12-09, substitui a ideia das eras):** composta pelo José no FL Studio (originais em WAV; no jogo em OGG). Não reflete as eras: músicas variadas, acústicas, com sintetizadores ou, quase sempre, uma mistura.
-  - Duas categorias: **cidade** (calma, 85–100 bpm) e **combate** (intensa, 120–130 bpm).
-  - Cidade: playlist aleatória, sem repetir a mesma seguida, com 30–60 s de silêncio entre músicas.
-  - Combate: loop contínuo. O ecrã de preparação toca a música de combate sem bateria nem baixo; quando a batalha começa, estes entram no compasso seguinte. Cada música de combate vem em dois ficheiros com a mesma duração, a começar no compasso 1: `combat_NN_nome_BPMbpm_drums.wav` (bateria e baixo) e `..._rest.wav` (o resto).
-  - Mudança de ecrã nunca corta a seco: espera o fim do compasso e toca um stinger curto do José (afinar de ouvido mais tarde). A música da cidade retoma onde ficou; espreitar o outro ecrã por poucos segundos não muda a música.
-  - Base do combate: bateria rock épica 4/4 com fill a cada 8 compassos, acordes menores (Mi menor, Si menor) num pad sintetizado, baixo sintetizado pesado com notas simples, amostra de voz angélica ou tribal, acentos raros. A terceira música muda uma peça grande (tonalidade, bateria a meio tempo ou instrumento principal).
-  - Regras: bpm fixo por música; loops de combate perfeitos, em múltiplos de 8 compassos; introduções até 8 compassos; master à volta de -14 LUFS e -1 dB de pico; graves com espaço para os sons da batalha.
-  - Quantidade na 1.ª versão (eras 1–3): menu 1, cidade 5, combate 3 (Ages_01, 125 bpm, é a primeira), 5 stingers (entrar em combate, voltar à cidade, vitória, derrota, nova era). Cada era seguinte junta 2 de cidade e 1 de combate (cerca de 22 no total); mais é bem-vindo, sobretudo na cidade. Primeiro faz falta mais 1 de combate.
+- **Música e sons (revisto a 2026-12-23):** feitos no Gemini, com os pedidos do documento https://claude.ai/artifact/K4zisZauSUfodmSnckCXAC. No jogo desde a 0.1.28; as antigas do José saíram.
+  - Estilo: antigo e orgânico, com violoncelo, vozes antigas sem palavras, flauta de madeira e tambores de mão. Tambores esparsos nas calmas e intensos no combate. Não reflete as eras.
+  - Três tipos: **tema principal** (abertura e menu, 1 música), **aldeia** (calmas, 5) e **combate** (intensas, 3, a 124 e 126 bpm; os pontos de passagem estão em data/common/music.json).
+  - Aldeia: playlist aleatória, sem repetir a mesma seguida, com 30–60 s de silêncio entre músicas.
+  - Combate: loop contínuo pela ordem 01 → 03 → 02, com passagens cruzadas ao compasso (aprovadas a 2026-12-23). O Gemini não dá a bateria em separado, por isso a preparação toca a música abafada e o início da batalha abre-a.
+  - Mudança de ecrã nunca corta a seco: espera o fim do compasso e toca uma transição curta. A música da aldeia retoma onde ficou; espreitar o outro ecrã por poucos segundos não muda a música.
+  - Momentos curtos: entrar em combate, voltar à aldeia, vitória, derrota, nova era.
+  - Efeitos sonoros: o Claude trata deles, a partir de bibliotecas livres (o Gemini só faz música, testado a 2026-12-23).
 - **Nome:** STRATA (decidido a 2026-12-09).
 
 ## Cidade e economia
