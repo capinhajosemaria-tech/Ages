@@ -30,7 +30,7 @@ O código da Fase 2 em Godot nunca chegou a começar, por isso quase todo o trab
 | Mercado: preços por rumor, rotas automáticas, contratos, reputação, feiras, cidades que reagem | Preços sazonais (sem estações) |
 | Combate: peso do saque, reconhecimento, ataque de madrugada, mercenários, formações, heróis com epítetos | Feridos, desgaste de ferramentas, demografia individual |
 | Cidade: população como número, um só armazém, rival, troféus visíveis, caminhos que se formam sozinhos | Linhagem do jarl (passa a um herói por era) |
-| Overlays, modo foto, música feita pelo José (cidade e combate) |  |
+| Overlays, modo foto, música (tema, aldeia e combate) |  |
 
 A versão de browser (Beta 0.20.1) continua jogável e fica arquivada no repositório antigo.
 
@@ -383,14 +383,14 @@ Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar 
 
 - **Religião:** leve e fictícia. Há um edifício religioso por era, que muda com ela (Shrine, Temple, Monastery, Cathedral...). É um serviço e, a partir de certa era, uma necessidade das casas médias e altas, e sobe a moral. Tem bênçãos ativas com recarga (festival, bênção da colheita) que custam ouro ou recursos. Não há fé como recurso, nem conversão, nem guerras religiosas.
 - **Política:** éditos em cartas. Há 1 lugar no Tribal, mais um a cada duas eras, até 4 nos 1700s. Cada édito tem uma vantagem e um custo (por exemplo Conscription, Free Trade, Martial Law, Patronage). Os novos desbloqueiam-se com a árvore e as eras, e trocar tem uma recarga de cerca de 2 anos de jogo.
-- **Música (revista a 2026-12-09, substitui a ideia das eras):** composta pelo José no FL Studio (originais em WAV; no jogo em OGG). Não reflete as eras: músicas variadas, acústicas, com sintetizadores ou, quase sempre, uma mistura.
-  - Duas categorias: **cidade** (calma, 85–100 bpm) e **combate** (intensa, 120–130 bpm).
-  - Cidade: playlist aleatória, sem repetir a mesma seguida, com 30–60 s de silêncio entre músicas.
-  - Combate: loop contínuo. O ecrã de preparação toca a música de combate sem bateria nem baixo; quando a batalha começa, estes entram no compasso seguinte. Cada música de combate vem em dois ficheiros com a mesma duração, a começar no compasso 1: `combat_NN_nome_BPMbpm_drums.wav` (bateria e baixo) e `..._rest.wav` (o resto).
-  - Mudança de ecrã nunca corta a seco: espera o fim do compasso e toca um stinger curto do José (afinar de ouvido mais tarde). A música da cidade retoma onde ficou; espreitar o outro ecrã por poucos segundos não muda a música.
-  - Base do combate: bateria rock épica 4/4 com fill a cada 8 compassos, acordes menores (Mi menor, Si menor) num pad sintetizado, baixo sintetizado pesado com notas simples, amostra de voz angélica ou tribal, acentos raros. A terceira música muda uma peça grande (tonalidade, bateria a meio tempo ou instrumento principal).
-  - Regras: bpm fixo por música; loops de combate perfeitos, em múltiplos de 8 compassos; introduções até 8 compassos; master à volta de -14 LUFS e -1 dB de pico; graves com espaço para os sons da batalha.
-  - Quantidade na 1.ª versão (eras 1–3): menu 1, cidade 5, combate 3 (Ages_01, 125 bpm, é a primeira), 5 stingers (entrar em combate, voltar à cidade, vitória, derrota, nova era). Cada era seguinte junta 2 de cidade e 1 de combate (cerca de 22 no total); mais é bem-vindo, sobretudo na cidade. Primeiro faz falta mais 1 de combate.
+- **Música e sons (revisto a 2026-12-23):** feitos no Gemini, com os pedidos do documento https://claude.ai/artifact/K4zisZauSUfodmSnckCXAC. As músicas do José ficam no jogo até haver novas.
+  - Estilo: antigo e orgânico, com violoncelo, vozes antigas sem palavras, flauta de madeira e tambores de mão. Tambores esparsos nas calmas e intensos no combate. Não reflete as eras.
+  - Três tipos: **tema principal** (abertura e menu, 1 música), **aldeia** (calmas, 5) e **combate** (intensas, 3, todas a 125 bpm).
+  - Aldeia: playlist aleatória, sem repetir a mesma seguida, com 30–60 s de silêncio entre músicas.
+  - Combate: loop contínuo. O Gemini não dá a bateria em separado, por isso a preparação toca a música abafada e o início da batalha abre-a.
+  - Mudança de ecrã nunca corta a seco: espera o fim do compasso e toca uma transição curta. A música da aldeia retoma onde ficou; espreitar o outro ecrã por poucos segundos não muda a música.
+  - Momentos curtos: entrar em combate, voltar à aldeia, vitória, derrota, nova era.
+  - Efeitos sonoros: testar primeiro no Gemini; se não servir, o Claude procura-os em bibliotecas livres.
 - **Nome:** STRATA (decidido a 2026-12-09).
 
 ## Cidade e economia

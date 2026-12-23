@@ -109,6 +109,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [ ] Stats screen: every unit stat with DPS, global for both armies, easy to find
 - [ ] zé's tuned numbers (project files design/stats/Strata-stats-ze-2026-12-11.json) become the game's numbers, with fight_min 0.4, missile crit ×3, Shield Wall 8 s then 4 s cooldown (95% missile block)
 - [ ] Combat music as one loop 01 → 03 → 02 with blended crossfades
+- [ ] New music and sounds from Gemini (request doc in DESIGN.md, "Música e sons"): replace the current tracks as they arrive; muffled music in deployment that opens when the battle starts
 - [ ] Bug: AI soldiers end up on steep valley walls (AI placement must use the same slope filter as pathing)
 - [ ] (audit) Defending AI on open ground forms a line as wide as the attacker's
 - [ ] (audit) The AI does not charge into a line on Hold; the Charge text says a braced line punishes it
