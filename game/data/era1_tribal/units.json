@@ -52,7 +52,6 @@
       "gear": [
         "hides"
       ],
-      "ammo": 20,
       "abilities": [
         {
           "id": "volley",
@@ -88,7 +87,6 @@
         "wood",
         "hides"
       ],
-      "ammo": 25,
       "note": "good in forest (no forest slowdown, better aim from cover), flanks",
       "flanker": true,
       "forest_expert": true,

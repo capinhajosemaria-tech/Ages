@@ -1,5 +1,12 @@
 # Changelog
 
+## Alpha 0.1.29 — 2026-12-23
+Cleanup: nothing changes in how the game plays. Seven recorded battles end exactly as before, man by man (tools/sim_hash.gd).
+- Big battles cost about 40% less to compute (96 against 96 men: from about 19 ms to 11–12 ms a step on the test machine), so there is more room for frames.
+- Gone from the code: groups that broke, ran and rallied, and counting arrows and stones. Neither has been in the game since 0.1.15 and 0.1.23.
+- The biggest scripts are split in layers of under 700 lines: the battle rules (battle_state, battle_formation, battle_combat, battle_orders, battle_sim), the AI (moves, defence, attack), the terrain and the battle screen.
+- New checks: every name in the data files (troops, abilities, gear, resources, maps) must exist, in all seven ages.
+
 ## Alpha 0.1.28 — 2026-12-23
 Combat polish: closes the list from zé's playtests of 0.1.26 and 0.1.27.
 - zé's own numbers are the game's numbers now (his file of 2026-12-11), with what he settled afterwards: a group never fights below 40% strength, a critical shot does ×3, and Shield Wall holds 8 s and then rests 4 s. Numbers saved earlier on the Unit stats screen are put aside in stats-before-0.1.28.json, so they don't hide the new ones.

@@ -51,7 +51,7 @@ func test_rosters() -> void:
 			if u.get("gunpowder", false):
 				check(d.is_active("gunpowder", e), "%s/%s needs gunpowder" % [e, u["id"]])
 			if u["role"] == "ranged":
-				check(u.has("ammo"), "%s/%s ranged has ammo" % [e, u["id"]])
+				check(UnitTable.shoots(u), "%s/%s ranged shoots" % [e, u["id"]])
 			if u.get("elite", false):
 				elites += 1
 		check_eq(elites, 1 if i >= 3 else 0, "%s: elite units (only from Classical)" % e)
@@ -63,3 +63,44 @@ func test_missions() -> void:
 		check(d.missions.has(e), "%s has missions" % e)
 		var mid: Dictionary = d.missions[e]["mid"]
 		check(mid["requires"].size() >= 1 and mid["unlocks"] != "", "%s mid mission links to the tree" % e)
+
+
+func test_every_id_leads_somewhere() -> void:
+	## A name written in one file and not in the other (a typo, something renamed) only showed when a
+	## battle asked for it. Troops, abilities, gear, resources, missions, scenarios and maps, all ages.
+	var d := GameData.load_all()
+	var types := {}
+	for e: String in d.era_order:
+		var seen := {}
+		for u: Dictionary in d.rosters[e]:
+			check(not seen.has(u["id"]), "%s/%s is there once" % [e, u["id"]])
+			seen[u["id"]] = true
+			types[u["id"]] = true
+			for a: Dictionary in u.get("abilities", []):
+				check(d.abilities.has(a["id"]), "%s/%s ability %s exists" % [e, u["id"], a["id"]])
+			for g: String in u["gear"]:
+				check(d.resources.has(g), "%s/%s gear %s is a resource" % [e, u["id"], g])
+	for u: String in types:
+		check(d.units.has(u), "unit %s can be found by its name" % u)
+	for id: String in d.resources:
+		var r: Dictionary = d.resources[id]
+		if r.has("replaced_by"):
+			check(d.resources.has(r["replaced_by"]), "resource %s: %s exists" % [id, r["replaced_by"]])
+		for key in ["from", "until"]:
+			if r.has(key):
+				check(r[key] in d.era_order, "resource %s: age %s exists" % [id, r[key]])
+	for e: String in d.missions:
+		check(e in d.era_order, "missions of a known age (%s)" % e)
+	var maps := {}
+	for m: Dictionary in GameData.read_json("res://data/common/battle_maps.json").get("maps", []):
+		maps[m["id"]] = true
+	for sc: Dictionary in GameData.read_json("res://data/common/scenarios.json").get("scenarios", []):
+		check(maps.has(sc.get("map", "")), "scenario %s: map exists" % sc.get("id", "?"))
+		var n := 0
+		for team: Array in sc.get("teams", []):
+			for g: Dictionary in team:
+				n += 1
+				var where := "scenario %s: %s" % [sc.get("id", "?"), g.get("unit", "?")]
+				check(d.rosters.has(g.get("era", "tribal")), where + " is of a known age")
+				check(d.rosters.get(g.get("era", "tribal"), []).any(func(u: Dictionary) -> bool: return u["id"] == g.get("unit", "")), where + " is a troop of that age")
+		check(n > 0, "scenario %s has troops" % sc.get("id", "?"))

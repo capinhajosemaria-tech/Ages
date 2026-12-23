@@ -119,12 +119,12 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] (audit) Performance setting (shadows 4096, MSAA off)
 - [ ] zé runs the 8×12 vs 8×12 load test on his PC and sends the FPS. Under 30 fps: soldiers drawn with MultiMesh, pooled arrows and stones
 
-### Round 0.1.29 cleanup (audit 2026-12-16; no change to how the game plays, tests prove it)
-- [ ] Delete dead code that contradicts fixed decisions: rout/rally state machine, ammo counting and ammo fields of bows/slings/javelins, the old Flank order
-- [ ] Split battle_sim.gd, battle_ai.gd and battle.gd into smaller pure helpers (combat, formations, abilities; AI attack/defence); BattleSim stays the front door
-- [ ] Profile the hot loops (_update_soldier, _claim_foes, per-man route refresh) and keep them free of temporary arrays
-- [ ] A headless test that fails if the 8×12 load test's sim step goes over budget
-- [ ] test_data.gd checks that every id referenced in data resolves in all 7 age folders
+### Round 0.1.29 cleanup, DONE 2026-12-23 (audit 2026-12-16; no change to how the game plays, tests prove it)
+- [x] Delete dead code that contradicts fixed decisions: rout/rally state machine, ammo counting and ammo fields of bows/slings/javelins, the old Flank order (its button went in an earlier round; the march round the side stays, as the AI uses it)
+- [x] Split battle_sim.gd, battle_ai.gd and battle.gd into smaller pure helpers (combat, formations, abilities; AI attack/defence); BattleSim stays the front door
+- [x] Profile the hot loops (_update_soldier, _claim_foes, per-man route refresh) and keep them free of temporary arrays
+- [x] A headless test that fails if the 8×12 load test's sim step goes over budget
+- [x] test_data.gd checks that every id referenced in data resolves in all 7 age folders
 
 ## M2 City mode, Tribal (plan agreed with José 2026-12-11, reordered 2026-12-16 after the audit; see DESIGN.md "Plano do M2")
 Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds are Alpha 0.2.x, each with a Windows exe. City rules live in sim/city/ as pure rules (city_sim.step), like the battle.

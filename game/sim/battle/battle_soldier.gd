@@ -23,7 +23,6 @@ var facing := Vector2(0, -1)
 var hp := 100.0
 var max_hp := 100.0
 var cooldown := 0.0
-var ammo := 0
 var alive := true
 ## True once a fleeing or retreating soldier has left the map (survived).
 var left := false

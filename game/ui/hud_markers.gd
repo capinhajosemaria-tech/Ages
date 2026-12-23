@@ -45,7 +45,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], camera: Camera3D) -> 
 
 func _make(g: BattleGroup) -> Dictionary:
 	## A small marker over each group: men left and a morale bar. Name and state show when the group
-	## is selected or under the mouse, or when something is wrong (wavering, flanked, routing).
+	## is selected or under the mouse, or when something is wrong (wavering, flanked).
 	var col: Color = TEAM_COLORS[g.team]
 	var root := PanelContainer.new()
 	var plate := "blue" if g.team == BattleSim.PLAYER else "red"
@@ -138,8 +138,6 @@ func _update(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: bool, c
 		gname = "flanked"
 	elif waver:
 		gname = "shaken"
-	elif g.is_ranged() and g.ammo_left() == 0:
-		gname = "no_ammo"
 	glyph.visible = gname != ""
 	if gname != "":
 		glyph.texture = HudArt.fit(HudArt.tex("hud2/icons/" + gname))
@@ -201,8 +199,6 @@ static func state_text(sim: BattleSim, g: BattleGroup, with_fight := true) -> St
 		parts.append("Fury")
 	if sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
 		parts.append("Climbing")
-	if g.is_ranged() and g.ammo_left() == 0:
-		parts.append("No ammo")
 	if sim.time < g.aimed_until:
 		parts.append("Aimed")
 	return " · ".join(parts)

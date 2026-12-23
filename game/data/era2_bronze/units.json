@@ -51,7 +51,6 @@
       "gear": [
         "weapons"
       ],
-      "ammo": 40,
       "replaces": "slinger",
       "abilities": [
         {
@@ -155,7 +154,6 @@
         "wood",
         "hides"
       ],
-      "ammo": 25,
       "flanker": true,
       "abilities": [
         {

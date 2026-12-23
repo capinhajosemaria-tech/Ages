@@ -16,7 +16,6 @@
         "muskets",
         "uniforms"
       ],
-      "ammo": 20,
       "gunpowder": true,
       "replaces": "pikeman",
       "note": "volley fire, bayonet, square vs cavalry"
@@ -36,7 +35,6 @@
         "muskets",
         "uniforms"
       ],
-      "ammo": 10,
       "gunpowder": true,
       "replaces": "rodelero"
     },
@@ -55,7 +53,6 @@
         "muskets",
         "uniforms"
       ],
-      "ammo": 20,
       "gunpowder": true
     },
     {
@@ -73,7 +70,6 @@
         "muskets",
         "uniforms"
       ],
-      "ammo": 10,
       "gunpowder": true,
       "replaces": "reiter",
       "note": "can dismount to fire"
@@ -111,7 +107,6 @@
       "gear": [
         "iron"
       ],
-      "ammo": 25,
       "gunpowder": true,
       "replaces": "cannon",
       "note": "canister at close range"

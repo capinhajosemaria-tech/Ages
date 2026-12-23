@@ -37,7 +37,7 @@ var _target: WeakRef
 
 var morale := 50.0
 var max_morale := 50.0
-## ready (fighting fit), routing, gone (left the map), dead, merged (soldiers moved to another group)
+## ready (fighting fit), gone (left the map), dead, merged (soldiers moved to another group)
 var state := "ready"
 var last_hit := -100.0
 ## Charge ability running: the group runs at its target in tight order until every man has struck.
@@ -56,8 +56,6 @@ var run_until := -1.0
 var rapid_until := -1.0
 var hidden_until := -1.0
 var fury_until := -1.0
-## Times this group broke. The first breaks end at a rally point near its own edge; the last one leaves the field.
-var routs := 0
 ## How well the group fights now (1 = full strength): lower with low morale, when flanked or
 ## surrounded and when badly outnumbered nearby. Scales the blows it deals and takes.
 var fight := 1.0
@@ -72,9 +70,6 @@ var now_reach := 0.0
 ## General advance: direction and the shared walking speed of the whole line.
 var advance_dir := Vector2.ZERO
 var advance_speed := 0.0
-var rally_point := Vector2.ZERO
-## When a broken group regroups (the countdown shown on its marker).
-var rally_time := 0.0
 ## Last time this group was struck in melee from the front, the flank and the rear.
 var hit_from := [-100.0, -100.0, -100.0]
 ## Line ends covered by water, the map edge or friends (0..2): a shield wall there cannot be flanked.
@@ -144,7 +139,7 @@ func survivors() -> int:
 
 
 func on_field() -> bool:
-	return state == "ready" or state == "routing"
+	return state == "ready"
 
 
 func can_fight() -> bool:
@@ -157,14 +152,6 @@ func forest_expert() -> bool:
 
 func is_ranged() -> bool:
 	return unit.get("role", "") == "ranged"
-
-
-func ammo_left() -> int:
-	var n := 0
-	for s in soldiers:
-		if s.on_field():
-			n += s.ammo
-	return n
 
 
 func centroid() -> Vector2:

@@ -21,7 +21,8 @@ Read this first in every session. Details live in the files it points to.
 
 ## Layout
 - `game/` — the Godot 4.7 project (Forward+).
-  - `sim/` — pure rules (RefCounted, no nodes), tested headless. `battle/`, `city/`, `market/`.
+  - `sim/` — pure rules (RefCounted, no nodes), tested headless. `battle/`, `city/`, `market/`. The battle is layered by inheritance, each file knowing only those before it: battle_state → battle_formation → battle_combat → battle_orders → battle_sim (the front door). Same for battle_ai_moves → _defence → _attack → battle_ai.
+  - `tools/sim_hash.gd` — fingerprint of seven battles: run before and after a change that must not alter play.
   - `data/` — every game number, JSON. `common/` plus one folder per age (`era1_tribal/` …). New ages add data, not engine code.
   - `battle/`, `world/`, `ui/` — scenes and nodes. `assets/models/<age>/<type>/` — `.glb` from Blender.
   - `tests/` — `test_*.gd` files; every `test_*` method runs in `tests/run_tests.gd`.

@@ -15,12 +15,16 @@ const HELP := {
 }
 
 
+static func shoots(u: Dictionary) -> bool:
+	return float(u.get("range", 0)) > 5.0
+
+
 static func dps(u: Dictionary) -> float:
 	return float(u.get("damage", 0)) / maxf(0.01, float(u.get("attack_time", 1)))
 
 
 static func melee_dps(u: Dictionary, rules: Dictionary) -> float:
-	if not u.has("ammo") and not u.has("melee_damage"):
+	if not shoots(u) and not u.has("melee_damage"):
 		return dps(u)
 	var damage := float(u.get("melee_damage", float(u.get("damage", 0)) * float(rules.get("ranged_melee_damage", 0.5))))
 	return damage / maxf(0.01, float(u.get("melee_attack_time", u.get("attack_time", 1))))

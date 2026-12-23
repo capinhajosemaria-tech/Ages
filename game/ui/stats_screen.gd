@@ -45,7 +45,7 @@ const UNIT_HELP := {
 	"hp": "Life", "damage": "Damage per blow (or per shot for missile troops)", "attack_time": "Seconds between blows or shots",
 	"range": "Reach (m): spear length, or missile range", "speed": "Base pace (m/s)", "morale": "Morale",
 	"armor": "Armour: taken off every blow", "melee_damage": "Missile troops: damage per blow hand to hand",
-	"melee_attack_time": "Missile troops: seconds between blows hand to hand", "ammo": "Shots (infinite ammo is on)",
+	"melee_attack_time": "Missile troops: seconds between blows hand to hand",
 	"shield": "Has a shield (1) or not (0)", "anti_cavalry": "Strong against chariots and horses (1) or not (0)",
 }
 
@@ -213,7 +213,7 @@ func _fill_compare() -> void:
 		for u: Dictionary in _base.rosters.get(era, []):
 			var rec := u.duplicate()
 			rec.merge(stats["units"].get(u["id"], {}), true)
-			rows.append([rec, "Missile" if u.has("ammo") else "Melee"])
+			rows.append([rec, "Missile" if UnitTable.shoots(u) else "Melee"])
 		_compare.add_child(UnitTable.make(rows, rules, "Kind"))
 	_compare.add_child(_label("DPS is damage per second when every blow lands. The best number of each column is in red.", 14, HudArt.INK_SOFT))
 

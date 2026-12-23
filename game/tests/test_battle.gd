@@ -83,7 +83,7 @@ func test_melee_ends_with_a_winner() -> void:
 	sim.order_attack(b, a)
 	sim.run(180)
 	check(sim.result != "", "battle ended (result '%s')" % sim.result)
-	check(a.alive_count() < 6 or b.alive_count() < 6 or a.state != "ready" or b.state != "ready", "there were losses or a rout")
+	check(a.alive_count() < 6 or b.alive_count() < 6 or a.state != "ready" or b.state != "ready", "there were losses")
 
 
 func _morale_after_attack(attacker_from: Vector2) -> float:
@@ -123,7 +123,7 @@ func test_no_breaking_but_fight_worse() -> void:
 	var fresh := sim.fight_mult(g)
 	g.morale = 0.0
 	sim.run(3)
-	check_eq(g.state, "ready", "no morale is no rout")
+	check_eq(g.state, "ready", "no morale, but it stays")
 	check(g.can_fight(), "it still fights")
 	var low := sim.fight_mult(g)
 	check(low < fresh, "but worse (%.2f vs %.2f)" % [low, fresh])
@@ -171,26 +171,26 @@ func test_ai_pulls_out_a_beaten_group() -> void:
 	check_eq(g.order, "retreat", "two men left and no morale: the AI pulls them out")
 
 
-func test_slingers_use_ammo() -> void:
+func _shots(sim: BattleSim) -> int:
+	return sim.events.filter(func(e: Dictionary) -> bool: return e["type"] == "shot").size()
+
+
+func test_slingers_shoot_and_never_run_out() -> void:
 	var sim := _duel_sim()
 	var d := _data()
-	var s := sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(0, 30), 6)
+	sim.add_group(BattleSim.PLAYER, d.units["slinger"], Vector2(0, 30), 6)
 	var target := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(0, 16), 6)
 	target.morale = 10000.0
 	sim.order_hold(target)
-	sim.rules["infinite_ammo"] = false
-	var start := s.ammo_left()
 	sim.run(10)
-	check(s.ammo_left() < start, "slingers shot")
-	var hurt := false
-	for x in target.soldiers:
-		if x.hp < x.max_hp:
-			hurt = true
-	check(hurt, "stones hit")
+	check(_shots(sim) > 0, "slingers shot")
+	check(target.soldiers.any(func(x: BattleSoldier) -> bool: return x.hp < x.max_hp), "stones hit")
 	for x in target.soldiers:
 		x.hp = 100000.0  # blows kill fast since 0.1.23: keep a target standing
 	sim.run(120)
-	check_eq(s.ammo_left(), 0, "ammo runs out when ammo is limited")
+	sim.events.clear()
+	sim.run(10)
+	check(_shots(sim) > 0, "and still shoot after two minutes")
 
 
 func test_retreat_saves_the_group() -> void:
@@ -284,7 +284,7 @@ func test_playtest_balance() -> void:
 	check(sim._terrain_speed(hunters, forest) > sim._terrain_speed(spear, forest), "hunters are not slowed by forest")
 
 
-func test_wavering_before_rout() -> void:
+func test_wavering_keeps_fighting() -> void:
 	var sim := _duel_sim()
 	var g := sim.add_group(BattleSim.PLAYER, _data().units["spear_warrior"], Vector2(0, 20), 6)
 	check(not sim.is_wavering(g), "fresh group is steady")
@@ -292,7 +292,7 @@ func test_wavering_before_rout() -> void:
 	check(sim.is_wavering(g) and g.state == "ready", "low morale wavers but still fights")
 	sim.add_group(BattleSim.ENEMY, _data().units["spear_warrior"], Vector2(0, -30), 6)
 	sim.step(sim.tick)
-	check_eq(g.state, "ready", "wavering is not a rout")
+	check_eq(g.state, "ready", "a wavering group stays and fights")
 
 
 func test_one_death_does_not_break_a_group() -> void:
@@ -363,14 +363,12 @@ func test_move_goes_to_the_point_and_ranged_do_not_stop() -> void:
 	var foe := sim.add_group(BattleSim.ENEMY, d.units["spear_warrior"], Vector2(10, 5), 6)
 	sim.order_hold(foe)
 	sim.order_move(sl, Vector2(0, 12))
-	sim.rules["infinite_ammo"] = false  # to count the shots
-	var start := sl.ammo_left()
 	sim.run(6)
-	check_eq(sl.ammo_left(), start, "slingers do not shoot while walking")
+	check_eq(_shots(sim), 0, "slingers do not shoot while walking")
 	sim.run(12)
 	check(sl.anchor.distance_to(Vector2(0, 12)) < 0.5, "slingers reached the point")
 	sim.run(4)
-	check(sl.ammo_left() < start, "slingers shoot once there")
+	check(_shots(sim) > 0, "slingers shoot once there")
 
 
 func test_split_group() -> void:

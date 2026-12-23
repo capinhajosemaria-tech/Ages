@@ -48,8 +48,7 @@
       "armor": 0,
       "gear": [
         "weapons"
-      ],
-      "ammo": 20
+      ]
     },
     {
       "id": "horseman",
@@ -82,7 +81,6 @@
       "gear": [
         "weapons"
       ],
-      "ammo": 8,
       "replaces": "hunter"
     }
   ]

@@ -203,7 +203,7 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		var is_shown := g in shown and g.on_field()
 		(gv["ring"] as MeshInstance3D).visible = false
 		var range_ring: MeshInstance3D = gv["range"]
-		range_ring.visible = is_shown and g.is_ranged() and g.ammo_left() > 0
+		range_ring.visible = is_shown and g.is_ranged()
 		if range_ring.visible:
 			var r := float(g.unit.get("range", 20))
 			range_ring.position = pos3(c, 0.3)
