@@ -35,14 +35,20 @@ static func mesh(path: String, plant := false) -> Mesh:
 	var key := "%s %s" % [path, plant]
 	if _meshes.has(key):
 		return _meshes[key]
-	var scene: Node = (load(DIR + path + ".glb") as PackedScene).instantiate()
-	var found := scene.find_children("*", "MeshInstance3D", true, false)
 	# Its own copy: the same rock can be a plant here and a wall of stone there.
-	var m: Mesh = (found[0] as MeshInstance3D).mesh.duplicate()
+	var m := raw_mesh(path)
 	for i in m.get_surface_count():
 		m.surface_set_material(i, _dress(m.surface_get_material(i).resource_name, path, plant))
-	scene.free()
 	_meshes[key] = m
+	return m
+
+
+static func raw_mesh(path: String) -> Mesh:
+	## A copy of a model's mesh, not dressed.
+	var scene: Node = (load(DIR + path + ".glb") as PackedScene).instantiate()
+	var found := scene.find_children("*", "MeshInstance3D", true, false)
+	var m: Mesh = (found[0] as MeshInstance3D).mesh.duplicate()
+	scene.free()
 	return m
 
 

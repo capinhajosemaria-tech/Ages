@@ -13,6 +13,9 @@ func _run() -> void:
 	root.add_child(b)
 	await process_frame
 	var army := [{"unit": "spear_warrior", "groups": 2, "size": 10, "era": "tribal"}, {"unit": "hunter", "groups": 1, "size": 8, "era": "tribal"}]
+	# BIG=1: 96 men a side, for counting what a big battle costs to draw.
+	if OS.get_environment("BIG") != "":
+		army = [{"unit": "spear_warrior", "groups": 4, "size": 12, "era": "tribal"}, {"unit": "slinger", "groups": 2, "size": 12, "era": "tribal"}, {"unit": "hunter", "groups": 2, "size": 12, "era": "tribal"}]
 	var shown := ""
 	for i in range(1, args.size()):
 		var a := args[i].split(":")

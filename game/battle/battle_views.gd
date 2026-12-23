@@ -3,12 +3,17 @@ extends Node3D
 ## The men, their group's banner and range circle, and the missiles in flight, drawn from the battle's
 ## rules (BattleSim) every frame.
 
+## How long (s) a blow is seen.
+const BLOW := 0.42
 const TEAM_COLORS := [Color(0.22, 0.4, 0.85), Color(0.78, 0.2, 0.14)]
 
 var sim: BattleSim
 ## Soldier -> the nodes that draw him; group -> its banner, range circle and destination ring.
 var soldiers: Dictionary = {}
 var groups: Dictionary = {}
+## The men whose troop has its own model (the others are nodes, TroopModels), and the rings of the chosen.
+var _men: Men
+var _rings: MultiMesh
 var _missiles: Array[Dictionary] = []
 var _scenery: BattleScenery
 var _sel: TorusMesh
@@ -18,6 +23,16 @@ var _clock := 0.0
 func setup(battle: BattleSim, scenery: BattleScenery) -> void:
 	sim = battle
 	_scenery = scenery
+	_men = Men.new()
+	add_child(_men)
+	_rings = MultiMesh.new()
+	_rings.transform_format = MultiMesh.TRANSFORM_3D
+	_rings.mesh = _sel_mesh()
+	var rings := MultiMeshInstance3D.new()
+	rings.multimesh = _rings
+	rings.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
+	rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rings)
 	for g in sim.groups:
 		add_group(g)
 
@@ -73,23 +88,21 @@ func add_group(g: BattleGroup) -> void:
 	for s in g.soldiers:
 		if soldiers.has(s):
 			continue
+		if Men.has(String(g.unit["id"])):
+			soldiers[s] = {"men": String(g.unit["id"]), "big": randf_range(0.96, 1.07), "turn": atan2(-s.facing.x, -s.facing.y), "step": randf(),
+				"walk": 0.0, "wall": 0.0, "ready": 0.0, "flash": 0.0, "fall": 0.0}
+			continue
 		var root := Node3D.new()
 		var m: Dictionary = TroopModels.build(g.unit, team_col)
 		var pivot: Node3D = m["pivot"]
 		root.add_child(pivot)
 		var w: Node3D = m["weapon"]
 		var shield: Variant = m["shield"]
-		var sel := MeshInstance3D.new()
-		sel.mesh = _sel_mesh()
-		sel.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
-		sel.position.y = 0.08
-		sel.visible = false
-		root.add_child(sel)
 		add_child(root)
 		root.position = pos3(s.pos)
 		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
 		soldiers[s] = {"root": root, "pivot": pivot, "body": m["body"], "parts": m["parts"], "weapon": w,
-			"rest_z": w.position.z, "sel": sel, "shield": shield, "shield_rest": m["shield_rest"],
+			"rest_z": w.position.z, "shield": shield, "shield_rest": m["shield_rest"],
 			"shield_wall": m["shield_wall"], "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": m["body_mat"]}
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
@@ -147,11 +160,15 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 	_clock += sim_dt
 	var dead_mat := _scenery.mat_of("dead", Color(0.3, 0.27, 0.25))
 	var flash_mat := _scenery.mat_of("flash", Color(1, 0.95, 0.85), true)
+	_men.begin()
+	_draw_rings(chosen, between)
 	for s: BattleSoldier in soldiers:
 		var v: Dictionary = soldiers[s]
+		if v.has("men"):
+			_draw_man(s, v, delta, sim_dt, between)
+			continue
 		var root: Node3D = v["root"]
 		var pivot: Node3D = v["pivot"]
-		(v["sel"] as MeshInstance3D).visible = chosen.has(s)
 		if s.left:
 			root.visible = false
 			continue
@@ -194,6 +211,7 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		if float(v["flash"]) > 0.0:
 			v["flash"] = float(v["flash"]) - sim_dt
 			(v["body"] as MeshInstance3D).material_override = flash_mat if float(v["flash"]) > 0.0 else v["body_mat"]
+	_men.show_all()
 	for g: BattleGroup in groups:
 		var gv: Dictionary = groups[g]
 		var c := g.centroid()
@@ -213,6 +231,44 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		if dest.visible:
 			dest.position = pos3(g.anchor if g.order == "form" else g.waypoints[-1], 0.15)
 	_fly_missiles(sim_dt)
+
+
+static func between_steps(s: BattleSoldier, part: float) -> Vector2:
+	## Drawn between his last two places in the rules: smooth at any game speed (a jump is not smoothed).
+	return s.pos if s.prev_pos == Vector2.INF or s.prev_pos.distance_squared_to(s.pos) > 4.0 else s.prev_pos.lerp(s.pos, part)
+
+
+func _draw_man(s: BattleSoldier, v: Dictionary, delta: float, sim_dt: float, between: float) -> void:
+	if s.left:
+		return
+	var at := between_steps(s, between)
+	v["flash"] = maxf(0.0, float(v["flash"]) - sim_dt)
+	var blow := 0.0
+	if s.alive:
+		var speed := 0.0 if s.prev_pos == Vector2.INF else minf(s.prev_pos.distance_to(s.pos) / sim.tick, 8.0)
+		v["turn"] = lerp_angle(float(v["turn"]), atan2(-s.facing.x, -s.facing.y), clampf(delta * 10.0, 0.0, 1.0))
+		v["walk"] = move_toward(float(v["walk"]), clampf((speed - 0.15) / 1.0, 0.0, 1.0), sim_dt * 4.0)
+		v["wall"] = move_toward(float(v["wall"]), 1.0 if s.group.shield_wall else 0.0, sim_dt * 4.0)
+		var fights := s.swing < 2.5 or s.planted or s.foe() != null
+		v["ready"] = move_toward(float(v["ready"]), 1.0 if fights else 0.0, sim_dt * 3.5)
+		# A pace is about 1.5 m; standing men breathe and look about, slingers whirl.
+		v["step"] = fposmod(float(v["step"]) + sim_dt * (maxf(speed / 1.5, 0.0) if float(v["walk"]) > 0.05 else (0.9 if v["men"] == "slinger" and fights else 0.12)), 1.0)
+		blow = clampf(s.swing / BLOW, 0.0, 1.0) if s.swing < BLOW else 0.0
+	else:
+		v["fall"] = minf(1.0, float(v["fall"]) + sim_dt * 3.0)
+	_men.place(v["men"], TEAM_COLORS[s.team], pos3(at), v["turn"], v["big"],
+		Men.doing(v["step"], v["walk"], v["wall"], blow, ease(float(v["fall"]), 0.4) if not s.alive else 0.0, v["ready"], float(v["flash"]) > 0.0))
+
+
+func _draw_rings(chosen: Dictionary, between: float) -> void:
+	if _rings.instance_count < chosen.size():
+		_rings.instance_count = chosen.size() + 32
+	var n := 0
+	for s: BattleSoldier in chosen:
+		if s.alive and not s.left:
+			_rings.set_instance_transform(n, Transform3D(Basis(), pos3(between_steps(s, between), 0.08)))
+			n += 1
+	_rings.visible_instance_count = n
 
 
 func _sel_mesh() -> TorusMesh:
