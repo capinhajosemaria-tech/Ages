@@ -46,6 +46,8 @@ var valleys: Array[Dictionary] = []
 var max_slope := 1.1
 ## Routes take a straight shortcut only over ground gentler than this.
 var route_steep := 0.5
+## Nobody is given a place to stand on ground steeper than this (0.1.28, zé: men on the valley walls).
+var stand_slope := 0.7
 ## Nav cost of steep ground: (1 / climb_mult) to this power (2 until 0.1.23; 3 keeps the AI off valley walls).
 var climb_power := 3.0
 ## Cliffs (too steep) on the cache grid, and the nav grid for routing.
@@ -119,6 +121,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t.climb_to = float(rules.get("climb_to", 2.2))
 	t.climb_min = float(rules.get("climb_min", 0.15))
 	t.route_steep = float(rules.get("route_steep", 0.5))
+	t.stand_slope = float(rules.get("stand_slope", 0.7))
 	t.climb_power = float(rules.get("route_climb_power", 3.0))
 	t._build_cache()
 	t._smooth_cache(int(rules.get("terrain_smooth_passes", 2)))
@@ -577,15 +580,33 @@ func walkable(p: Vector2) -> bool:
 	return in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p)
 
 
+func footing(p: Vector2) -> bool:
+	## Ground a formation can stand on: walkable and not steep.
+	return walkable(p) and slope_at(p) <= stand_slope
+
+
+func firm_toward(p: Vector2, ref: Vector2) -> Vector2:
+	## p if it is firm ground, else the nearest firm ground on the way from p to ref (ref itself at worst).
+	if footing(p) or not footing(ref):
+		return p
+	var steps := maxi(1, int(ref.distance_to(p) / 0.5))
+	for i in range(1, steps):
+		var q := p.lerp(ref, float(i) / steps)
+		if footing(q):
+			return q
+	return ref
+
+
 func free_width(p: Vector2, right: Vector2, limit: float, step := 0.5) -> float:
 	## Walkable width across "right" at p, counting at most "limit" metres to each side (0.1.22: a
 	## formation narrows where the way is narrower than its front).
 	if not walkable(p):
 		return 0.0
+	var firm := footing(p)
 	var w := 0.0
 	for side in [-1.0, 1.0]:
 		var k := step
-		while k <= limit and walkable(p + right * side * k):
+		while k <= limit and (footing(p + right * side * k) if firm else walkable(p + right * side * k)):
 			k += step
 		w += k - step
 	return w

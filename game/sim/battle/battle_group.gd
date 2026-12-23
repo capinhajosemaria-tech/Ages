@@ -23,6 +23,9 @@ var stance := "normal"
 ## guard (stand, but attack enemies that come close), hold (stand firm), move, attack, retreat, rout
 var order := "guard"
 var waypoints: Array[Vector2] = []
+## A drawn line or column (0.1.28): once near, the men walk straight to their places (order "form").
+var form_up := false
+var form_since := 0.0
 var end_facing := Vector2.ZERO
 ## Weak, because two groups often target each other.
 var target_group: BattleGroup:
@@ -42,6 +45,10 @@ var charging := false
 var charge_until := 0.0
 ## Shield Wall ability on.
 var shield_wall := false
+## It lasts until this time (zé 0.1.28: 8 s, then 4 s before it can go up again).
+var wall_until := 0.0
+## Struck from the side or behind last step (to tell the player when a flank opens).
+var was_flanked := false
 ## Aimed Shot ability running until this time.
 var aimed_until := -1.0
 ## Fall Back running, Rapid Fire, Hide: active until these times.

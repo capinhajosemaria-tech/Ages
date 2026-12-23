@@ -1,5 +1,5 @@
 {
-  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest. abilities: ids from data/common/abilities.json, the lowest rank that has them and the key; shield: frontal cover (battle_rules shield_*). 0.1.23 (zé): spears kill in 3-4 blows, hunters in 2-3 hits, slingers in ~4; melee_damage = blow of a missile troop hand to hand (twice the blows).",
+  "_note": "Rosters decided 2026-12-08. Stats are first guesses for the combat prototype (m, m/s, s). gear = resources spent to train and to replace losses. Speed is the unit's base pace; battle_rules walk_mult and run_mult turn it into walking and charging speed. Ranges 20/20 since the second playtest (2026-12-08); Hunters' edge is the forest. abilities: ids from data/common/abilities.json, the lowest rank that has them and the key; shield: frontal cover (battle_rules shield_*). 0.1.23 (zé): spears kill in 3-4 blows, hunters in 2-3 hits, slingers in ~4; melee_damage = blow of a missile troop hand to hand (twice the blows). 0.1.28 (2026-12-23): zé's own tuned numbers (export of 2026-12-11) are the game's numbers.",
   "units": [
     {
       "id": "spear_warrior",
@@ -7,10 +7,10 @@
       "role": "infantry",
       "hp": 100,
       "damage": 33,
-      "attack_time": 1.6,
-      "range": 1.8,
+      "attack_time": 2.0,
+      "range": 2.0,
       "speed": 3.0,
-      "morale": 60,
+      "morale": 100,
       "armor": 2,
       "gear": [
         "wood",
@@ -44,11 +44,11 @@
       "role": "ranged",
       "hp": 70,
       "damage": 28,
-      "attack_time": 1.7,
-      "range": 20,
+      "attack_time": 1.75,
+      "range": 23,
       "speed": 3.2,
-      "morale": 45,
-      "armor": 0,
+      "morale": 100,
+      "armor": 0.5,
       "gear": [
         "hides"
       ],
@@ -70,25 +70,25 @@
           "key": "V"
         }
       ],
-      "melee_damage": 16,
-      "melee_attack_time": 1.6
+      "melee_damage": 20,
+      "melee_attack_time": 2.5
     },
     {
       "id": "hunter",
       "name": "Hunters",
       "role": "ranged",
-      "hp": 75,
-      "damage": 46,
-      "attack_time": 2.4,
-      "range": 20,
-      "speed": 3.4,
-      "morale": 50,
-      "armor": 0,
+      "hp": 78,
+      "damage": 50,
+      "attack_time": 2.8,
+      "range": 26,
+      "speed": 3.85,
+      "morale": 100,
+      "armor": 1,
       "gear": [
         "wood",
         "hides"
       ],
-      "ammo": 15,
+      "ammo": 25,
       "note": "good in forest (no forest slowdown, better aim from cover), flanks",
       "flanker": true,
       "forest_expert": true,
@@ -109,8 +109,8 @@
           "key": "V"
         }
       ],
-      "melee_damage": 16,
-      "melee_attack_time": 1.6
+      "melee_damage": 20,
+      "melee_attack_time": 1.5
     }
   ]
 }

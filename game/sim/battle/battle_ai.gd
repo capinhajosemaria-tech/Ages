@@ -76,6 +76,10 @@ func think(sim: BattleSim) -> void:
 			mine.erase(g)
 	if mine.is_empty():
 		return
+	for g in mine:
+		# The enemy set himself on Hold (or raised his shields) while our charge was on its way: walk in.
+		if g.charging and g.target_group != null and _braced_front(sim, g, g.target_group):
+			g.charging = false
 	# The whole army leaves only once it has been badly beaten, not because the other army is bigger
 	# from the start (0.1.24 bug, zé: with 3 spear + 6 slinger groups against 3 spear groups the AI
 	# ran as the battle began).
@@ -368,7 +372,7 @@ func _assign_targets(sim: BattleSim, melee: Array[BattleGroup], foes: Array[Batt
 				if side == 0.0:
 					side = 1.0
 			var round_p := best.centroid() + right * side * (_line_w(sim, best) * 0.5 + 8.0)
-			if sim.terrain.walkable(round_p) and sim.terrain.reachable(g.anchor, round_p):
+			if sim.terrain.footing(round_p) and sim.terrain.reachable(g.anchor, round_p):
 				how = "flank"
 		load[best] += 1
 		g.ai_target_id = best.id
@@ -548,14 +552,16 @@ func _walkable_near(t: BattleTerrain, p: Vector2, from: Vector2) -> Vector2:
 	## The place itself if men can get there by any route (they walk round a wall or a hut), else
 	## the nearest such spot around it. Clipping the straight line instead (reachable_toward) kept a
 	## group behind a field wall forever and the army piled up there (zé, 2026-12-09).
-	if t.walkable(p) and t.reachable(from, p):
+	# Firm ground only (0.1.28, zé: groups glitched on the valley walls), unless we already stand on a slope.
+	var steep_ok := not t.footing(from)
+	if (t.footing(p) or steep_ok and t.walkable(p)) and t.reachable(from, p):
 		return p
 	for r in [2.0, 4.0, 6.0, 9.0, 12.0]:
 		for k in 8:
 			var q: Vector2 = p + Vector2.RIGHT.rotated(TAU * k / 8.0) * r
-			if t.walkable(q) and t.reachable(from, q):
+			if (t.footing(q) or steep_ok and t.walkable(q)) and t.reachable(from, q):
 				return q
-	return t.reachable_toward(p, from)
+	return t.firm_toward(t.reachable_toward(p, from), from)
 
 
 func _line_w(sim: BattleSim, g: BattleGroup) -> float:
@@ -898,6 +904,7 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 			if not known:
 				entrances.append({"at": e, "out": c["out"], "width": c["width"], "men": 1})
 	entrances.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["men"]) > int(b["men"]))
+	_merge_open_ways(sim, foes)
 	var melee: Array[BattleGroup] = []
 	var men := 0
 	for g in mine:
@@ -912,12 +919,17 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 	# A reserve stays in the middle when there are men to spare.
 	melee.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.alive_count() > b.alive_count())
 	var reserve: BattleGroup = null
-	if melee.size() > k and men >= per * (k + 1):
+	var open_field := entrances[0].get("open", false) as bool
+	if melee.size() > k and men >= per * (k + 1) and (not open_field or melee.size() >= int(sim.rules.get("ai_reserve_from", 4))):
 		reserve = melee.pop_back()
 	var load := []
 	for i in k:
 		load.append(0)
+	if open_field:
+		_open_line(sim, melee, entrances[0])
 	for g in melee:
+		if open_field:
+			break
 		# The entrance with the most enemy men per defender, nearest first on ties.
 		var best := 0
 		var best_score := -INF
@@ -950,7 +962,7 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 			# ...or extends the line in a wide one.
 			post = at + Vector2(-out.y, out.x) * (_line_w(sim, g) + 2.0) * (1.0 if g.id % 2 == 0 else -1.0)
 		g.formation = "line"
-		g.ai_post = sim.terrain.reachable_toward(post, _core)
+		g.ai_post = sim.terrain.firm_toward(sim.terrain.reachable_toward(post, _core), _core)
 		g.ai_post_face = out
 		g.ai_role = "hold"
 	var taken: Array[Vector2] = []
@@ -974,6 +986,62 @@ func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 		reserve.ai_post = _core
 		reserve.ai_post_face = entrances[0]["out"]
 		reserve.ai_role = "reserve"
+
+
+var _open_at := Vector2.INF
+var _open_out := Vector2.ZERO
+
+
+func _merge_open_ways(sim: BattleSim, foes: Array[BattleGroup]) -> void:
+	## Open ground (audit, 0.1.28): when every way in is wide and they lie side by side there is no
+	## gap to close; treat them as one front facing the middle of the enemy, so the defenders draw one
+	## line instead of a post per enemy group with open sides.
+	if entrances.is_empty() or foes.is_empty():
+		return
+	var at := Vector2.ZERO
+	var men := 0
+	for e: Dictionary in entrances:
+		if float(e["width"]) < float(sim.rules.get("ai_open_width", 22)) \
+				or (e["at"] as Vector2).distance_to(entrances[0]["at"]) > float(sim.rules.get("ai_open_merge", 60)):
+			return
+		at += (e["at"] as Vector2) * int(e["men"])
+		men += int(e["men"])
+	at /= maxf(1.0, men)
+	var fc := Vector2.ZERO
+	for f in foes:
+		fc += f.centroid()
+	fc /= foes.size()
+	var out := (fc - _core).normalized()
+	if out == Vector2.ZERO:
+		out = -sim.edge_dir(team)
+	# Don't shuffle the line about for every step the enemy takes.
+	if _open_at != Vector2.INF and _open_at.distance_to(at) < 8.0 and absf(_open_out.angle_to(out)) < 0.45:
+		at = _open_at
+		out = _open_out
+	_open_at = at
+	_open_out = out
+	entrances = [{"at": at, "out": out, "width": 99.0, "men": men, "open": true}]
+
+
+func _open_line(sim: BattleSim, melee: Array[BattleGroup], e: Dictionary) -> void:
+	## One line abreast across the open front, as wide as the attacker's melee line.
+	var out: Vector2 = e["out"]
+	var right := Vector2(-out.y, out.x)
+	var gap := float(sim.rules.get("ai_march_gap", 2.5))
+	_match_width(sim, melee, right, gap)
+	melee.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.anchor.dot(right) < b.anchor.dot(right))
+	var need := -gap
+	for g in melee:
+		need += _line_w(sim, g) + gap
+	var x := -need * 0.5
+	for g in melee:
+		var w := _line_w(sim, g)
+		var post: Vector2 = (e["at"] as Vector2) + right * (x + w * 0.5)
+		g.formation = "line"
+		g.ai_post = _walkable_near(sim.terrain, sim.terrain.clamp_to_map(post, 3.0), _core)
+		g.ai_post_face = out
+		g.ai_role = "hold"
+		x += w + gap
 
 
 func _patch_holes(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup]) -> void:
@@ -1036,7 +1104,7 @@ func _think_defender(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -
 		var melee := _nearest(foes, g.anchor, true)
 		if melee != null and g.anchor.distance_to(melee.anchor) < float(sim.rules.get("ai_kite_distance", 7)):
 			var away := ((g.anchor - melee.anchor).normalized() - g.ai_post_face).normalized()
-			sim.order_move(g, sim.terrain.clamp_to_map(g.anchor + away * 8.0, 3.0), g.ai_post_face)
+			sim.order_move(g, _walkable_near(sim.terrain, sim.terrain.clamp_to_map(g.anchor + away * 8.0, 3.0), g.anchor), g.ai_post_face)
 			g.ai_state = "kite"
 			return
 		if g.order == "move":
@@ -1097,7 +1165,7 @@ func _think_shooter(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) ->
 	if melee != null and g.anchor.distance_to(melee.anchor) < float(sim.rules.get("ai_kite_distance", 7)):
 		# Step back towards our own side: a chasing player leaves his position (and gets exposed).
 		var away := ((g.anchor - melee.anchor).normalized() + sim.edge_dir(team) * 0.7).normalized()
-		sim.order_move(g, sim.terrain.clamp_to_map(g.anchor + away * 10.0, 3.0), -away)
+		sim.order_move(g, _walkable_near(sim.terrain, sim.terrain.clamp_to_map(g.anchor + away * 10.0, 3.0), g.anchor), -away)
 		g.ai_state = "kite"
 		return
 	if g.order == "move" and g.ai_state in ["kite", "step_up"]:
@@ -1206,11 +1274,17 @@ func _attack(sim: BattleSim, g: BattleGroup, target: BattleGroup) -> void:
 		sim.use_ability(g, "fury")
 	# No charging into a line standing braced to meet it (it costs every charger a blow for nothing);
 	# charge what is walking, shooting or open from the side (0.1.22).
-	if sim.can_use(g, "charge", target) == "" and not sim.is_braced(target, g.anchor):
+	if sim.can_use(g, "charge", target) == "" and not sim.is_braced(target, g.anchor) and not _braced_front(sim, g, target):
 		sim.use_ability(g, "charge", target)
 		return
 	if g.order != "attack" or g.target_group != target:
 		sim.order_attack(g, target)
+
+
+func _braced_front(sim: BattleSim, g: BattleGroup, target: BattleGroup) -> bool:
+	## A line on Hold or in a Shield Wall, seen from the front: a charge into it is suicide (audit).
+	return (target.stance == "defensive" or target.shield_wall) and not target.is_ranged() \
+		and sim.side_of_attack(target, g.anchor) == 0
 
 
 func _too_steep(sim: BattleSim, from: Vector2, to: Vector2) -> bool:
