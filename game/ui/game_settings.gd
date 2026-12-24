@@ -9,6 +9,8 @@ static var music_volume := 0.8
 ## Performance graphics: smaller, harder shadows and no smoothing of edges, for a slow PC.
 static var performance := false
 static var fullscreen := false
+## Transitions, sliding panels and the living background of the menu (Motion).
+static var motion := true
 
 
 static func load_saved() -> void:
@@ -17,6 +19,7 @@ static func load_saved() -> void:
 		return
 	music_muted = bool(cfg.get_value("audio", "music_muted", music_muted))
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", music_volume)), 0.0, 1.0)
+	motion = bool(cfg.get_value("graphics", "motion", motion))
 	performance = bool(cfg.get_value("graphics", "performance", performance))
 	fullscreen = bool(cfg.get_value("graphics", "fullscreen", fullscreen))
 
@@ -27,6 +30,7 @@ static func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "music_muted", music_muted)
 	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("graphics", "motion", motion)
 	cfg.set_value("graphics", "performance", performance)
 	cfg.set_value("graphics", "fullscreen", fullscreen)
 	cfg.save(FILE)

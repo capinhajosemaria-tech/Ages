@@ -40,17 +40,17 @@ func rebuild(sim: BattleSim) -> void:
 		var top := HBoxContainer.new()
 		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(top)
-		var key := HudArt.ink(Label.new(), 18, HudArt.INK_RED)
+		var key := HudArt.ink(Label.new(), 20, HudArt.INK_RED)
 		key.text = str(n) if n <= 8 else ""
 		key.custom_minimum_size.x = 22
 		top.add_child(key)
 		top.add_child(HudArt.icon_rect(HudArt.unit_icon(String(g.unit.get("id", ""))), 26))
-		var name := HudArt.ink(Label.new(), 17)
+		var name := HudArt.ink(Label.new(), 20)
 		name.text = g.display_name()
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.clip_text = true
 		top.add_child(name)
-		var count := HudArt.ink(Label.new(), 17)
+		var count := HudArt.ink(Label.new(), 20)
 		top.add_child(count)
 		top.add_child(HudArt.icon_rect(HudArt.rank_icon(String(g.rank)), 24))
 		var bars := []
@@ -59,7 +59,7 @@ func rebuild(sim: BattleSim) -> void:
 			bg.custom_minimum_size = Vector2(0, 10)
 			box.add_child(bg)
 			bars.append(bg.get_child(0))
-		var state := HudArt.ink(Label.new(), 14, HudArt.INK_SOFT)
+		var state := HudArt.ink(Label.new(), 17, HudArt.INK_SOFT)
 		state.clip_text = true
 		state.custom_minimum_size.x = 230
 		box.add_child(state)
@@ -67,7 +67,7 @@ func rebuild(sim: BattleSim) -> void:
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(card)
 		# How well the group fights, in its own line and colour when it is not at full strength.
-		var fight := HudArt.ink(Label.new(), 15, HudArt.INK_RED)
+		var fight := HudArt.ink(Label.new(), 17, HudArt.INK_RED)
 		fight.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		fight.visible = false
 		box.add_child(fight)

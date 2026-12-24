@@ -18,6 +18,7 @@ var camera: Camera3D
 ## Height of the ground at a point (Vector2 -> float); the camera rides over hills and never dips under.
 var height_at := Callable()
 var _rotating := false
+var _glide: Tween
 
 
 func _ready() -> void:
@@ -60,6 +61,9 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if _glide != null and mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_MIDDLE]:
+			_glide.kill()
+			_glide = null
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			distance = maxf(min_distance, distance * 0.9)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
@@ -100,6 +104,21 @@ func frame(centre: Vector2, toward: Vector2, points: Array[Vector2]) -> void:
 	var spot := centre + ahead * distance * 0.15
 	position = Vector3(spot.x, float(height_at.call(spot)) if height_at.is_valid() else 0.0, spot.y)
 	_apply()
+
+
+func glide_in() -> void:
+	## The opening of a battle: the camera comes down to its place behind the army. Any key or the wheel
+	## simply carries on from there.
+	if Motion.still():
+		return
+	var goal := distance
+	var tilt := pitch
+	distance = goal * 1.35
+	pitch = tilt - deg_to_rad(9.0)
+	var t := create_tween().set_parallel().set_ignore_time_scale(true)
+	_glide = t
+	t.tween_property(self, "distance", goal, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "pitch", tilt, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func ground_point(screen: Vector2, height_at: Callable) -> Variant:

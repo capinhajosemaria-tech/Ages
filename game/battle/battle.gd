@@ -53,12 +53,14 @@ func _ready() -> void:
 
 func _go_home() -> void:
 	## A battle that came from the village ends (or was given up): the outcome goes back with it.
+	if encounter.is_empty():
+		return
 	var men := 0
 	for g: Dictionary in encounter["teams"][0]:
 		men += int(g["size"])
 	outcome = {"won": sim != null and sim.result == "victory", "survivors": men - (sim.losses[BattleSim.PLAYER] if sim != null else 0)}
 	encounter = {}
-	get_tree().change_scene_to_file(VILLAGE_SCENE)
+	Flow.go(self, VILLAGE_SCENE, "The Village")
 
 
 func _exit_tree() -> void:
@@ -131,7 +133,9 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	# One frame drawn behind the screen first, so the battle appears whole.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	screen.queue_free()
+	screen.close()
+	_hud.arrive()
+	_camera.glide_in()
 
 
 func _map_name() -> String:
@@ -216,7 +220,7 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	_look_at_armies()
 	if _music() != null:
 		_music().deploy()
-	_hud.setup(sim)
+	_hud.setup(sim, String(setup.get("name", _options.get("scenario", ""))) if setup.has("name") or _options.has("scenario") else _map_name())
 
 
 func _look_at_armies() -> void:
@@ -268,7 +272,7 @@ func save_battle(title: String) -> String:
 func _start_fight() -> void:
 	if sim.phase == "deploy":
 		sim.start_battle()
-		_hud.flash("The battle begins!")
+		_hud.announce("The battle begins")
 		if _music() != null:
 			_music().battle_start()
 

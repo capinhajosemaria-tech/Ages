@@ -14,7 +14,7 @@ func _init() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	p.add_child(box)
-	var l := HudArt.ink(Label.new(), 26)
+	var l := HudArt.title(Label.new(), 32)
 	l.text = "The battle waits"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(l)
@@ -27,9 +27,9 @@ func _init() -> void:
 
 
 func _button(text: String, tip: String) -> Button:
-	var b := Button.new()
+	var b := HudTheme.primary(Button.new(), 22)
 	b.text = text
 	b.tooltip_text = tip
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(260, 46)
+	b.custom_minimum_size = Vector2(320, 56)
 	return b

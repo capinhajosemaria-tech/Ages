@@ -83,12 +83,12 @@ func _make(g: BattleGroup) -> Dictionary:
 	var rank_name := String(g.rank).capitalize()
 	name_label.text = g.display_name() if g.rank == "recruit" else "%s %s" % [rank_name, g.display_name()]
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.add_theme_font_size_override("font_size", 15)
+	name_label.add_theme_font_size_override("font_size", 17)
 	name_label.add_theme_color_override("font_color", col.darkened(0.45))
 	box.add_child(name_label)
 	var count := Label.new()
 	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count.add_theme_font_size_override("font_size", 16)
+	count.add_theme_font_size_override("font_size", 18)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var crow := HBoxContainer.new()
 	crow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -110,7 +110,7 @@ func _make(g: BattleGroup) -> Dictionary:
 	bar_bg.add_child(bar)
 	var state := Label.new()
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	state.add_theme_font_size_override("font_size", 14)
+	state.add_theme_font_size_override("font_size", 17)
 	box.add_child(state)
 	add_child(root)
 	rec.merge({"root": root, "plate": plate, "count": count, "bar": bar, "state": state, "name": name_label, "glyph": glyph, "hover": false})
