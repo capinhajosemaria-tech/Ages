@@ -14,6 +14,7 @@ var groups: Dictionary = {}
 ## The men whose troop has its own model (the others are nodes, TroopModels), and the rings of the chosen.
 var _men: Men
 var _rings: MultiMesh
+var _engines: BattleEngines
 var _missiles: Array[Dictionary] = []
 var _scenery: BattleScenery
 var _sel: TorusMesh
@@ -33,6 +34,9 @@ func setup(battle: BattleSim, scenery: BattleScenery) -> void:
 	rings.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
 	rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rings)
+	_engines = BattleEngines.new()
+	add_child(_engines)
+	_engines.setup(sim)
 	for g in sim.groups:
 		add_group(g)
 
@@ -83,13 +87,22 @@ func shoot(e: Dictionary) -> void:
 	_missiles.append({"node": mi, "from": e["from"], "to": e["to"], "flight": maxf(float(e["flight"]), 0.05), "t": 0.0})
 
 
+func siege_event(e: Dictionary) -> void:
+	if e["type"] == "gate_hit":
+		_engines.strike(e)
+	elif e["type"] == "gate_broken":
+		_engines.fell(e["gate"])
+
+
 func add_group(g: BattleGroup) -> void:
 	var team_col: Color = TEAM_COLORS[g.team]
+	_engines.add_group(g, team_col)
+	var kind := String(g.unit.get("model", g.unit["id"]))
 	for s in g.soldiers:
 		if soldiers.has(s):
 			continue
-		if Men.has(String(g.unit["id"])):
-			soldiers[s] = {"men": String(g.unit["id"]), "big": randf_range(0.96, 1.07), "turn": atan2(-s.facing.x, -s.facing.y), "step": randf(),
+		if Men.has(kind):
+			soldiers[s] = {"men": kind, "big": randf_range(0.96, 1.07), "turn": atan2(-s.facing.x, -s.facing.y), "step": randf(),
 				"walk": 0.0, "wall": 0.0, "ready": 0.0, "flash": 0.0, "fall": 0.0}
 			continue
 		var root := Node3D.new()
@@ -230,6 +243,7 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		dest.visible = g.on_field() and (g.team == BattleSim.PLAYER or both) and (g.order == "form" or (not g.waypoints.is_empty() and g.order in ["move", "retreat"]))
 		if dest.visible:
 			dest.position = pos3(g.anchor if g.order == "form" else g.waypoints[-1], 0.15)
+	_engines.refresh(sim_dt)
 	_fly_missiles(sim_dt)
 
 

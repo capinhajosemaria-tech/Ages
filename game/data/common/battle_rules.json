@@ -205,5 +205,20 @@
   "stand_slope": 0.7,
   "ai_open_width": 22.0,
   "ai_open_merge": 60.0,
-  "brawl_circle": 1.3
+  "brawl_circle": 1.3,
+  "_note_r24": "Alpha 0.2.4 (2026-12-24, zé: siege): only the side that holds the fort opens and shuts its gate (O), with a group within gate_reach m inside, and not while somebody stands in the gateway. A gate takes gate_hp blows' worth: a battering ram strikes ram_damage every ram_time s with its full crew (less with fewer, none under ram_crew_min); other melee men hack at gate_hand of their damage. Men on a wall are hit by wall_cover as many missiles from below, and shoot from the height (height_*). roof_block: missiles the ram's roof stops.",
+  "gate_hp": 1500,
+  "gate_reach": 16.0,
+  "gate_rest": 2.0,
+  "gate_hand": 0.1,
+  "gate_hand_reach": 3.2,
+  "ram_damage": 110,
+  "ram_time": 3.0,
+  "ram_crew_min": 3,
+  "ram_stand": 3.0,
+  "roof_block": 0.9,
+  "wall_cover": 0.5,
+  "ai_siege_wait": 33.0,
+  "ai_ram_wait": 45, "ai_ram_patience": 25.0,
+  "ai_gate_safe": 24.0
 }

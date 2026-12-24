@@ -1,5 +1,5 @@
 class_name BattleFormation
-extends BattleState
+extends BattleSiege
 ## Formations: every man's place in a line, column or ring, turning, squeezing through narrow ways, and
 ## groups keeping clear of each other. See BattleState for the layers.
 
@@ -118,6 +118,8 @@ func _turn(g: BattleGroup, dt: float) -> void:
 
 func _about_face_anchor(g: BattleGroup) -> Vector2:
 	## Turning about, the front rank is the old rear rank: the anchor moves back by the depth.
+	if terrain.on_walk(g.anchor):
+		return g.anchor
 	var depth := _half_depth(g, _r("spacing", 1.4)) * 2.0
 	var p := g.anchor - g.facing * depth
 	return p if terrain.walkable(p) else g.anchor
@@ -141,6 +143,10 @@ func _reform(g: BattleGroup) -> void:
 	if foe != null and foe.centroid().distance_to(c) > 1.0:
 		face = (foe.centroid() - c).normalized()
 	# The anchor is the front rank's middle: put it a half depth ahead of the men's centre.
+	if terrain.on_walk(c):
+		g.anchor = terrain.walk_spot(c)
+		g.desired_facing = terrain.outward(g.anchor)
+		return
 	var front := c + face * _half_depth(g, _r("spacing", 1.4))
 	front = terrain.out_of_deep(terrain.clamp_to_map(front, 1.0), c)
 	if not terrain.walkable(front):
@@ -163,12 +169,14 @@ func _keep_apart() -> void:
 	var rate := _r("apart_speed", 0.8) * tick
 	for i in groups.size():
 		var a := groups[i]
-		if not a.can_fight() or not a.waypoints.is_empty() or a.charging or a.order in ["attack", "flank", "advance", "retreat", "encircle"]:
+		if terrain.on_walk(a.anchor):
+			continue  # (their places on the wall keep them apart, see _wall_places)
+		if not a.can_fight() or not a.waypoints.is_empty() or a.charging or a.order in ["attack", "flank", "advance", "retreat", "encircle", "breach"]:
 			continue
 		for j in range(i + 1, groups.size()):
 			var b := groups[j]
 			if b.team != a.team or not b.can_fight() or not b.waypoints.is_empty() or b.charging \
-					or b.order in ["attack", "flank", "advance", "retreat", "encircle"]:
+					or b.order in ["attack", "flank", "advance", "retreat", "encircle", "breach"]:
 				continue
 			# Each formation is a box from its front rank (the anchor) back through its ranks.
 			var hda := _half_depth(a, spacing)
@@ -232,7 +240,10 @@ func _compute_slots(g: BattleGroup) -> void:
 	var offs := g.formation_offsets(alive.size(), spacing, int(_r("line_width", 8)), int(_r("column_width", 2)))
 	var spots: Array[Vector2] = []
 	var firm := terrain.footing(g.anchor)
-	for i in alive.size():
+	var on_wall := g.waypoints.is_empty() and terrain.on_walk(g.anchor)
+	if on_wall:
+		spots = _wall_places(g, alive.size(), spacing)
+	for i in (0 if on_wall else alive.size()):
 		var p := terrain.reachable_toward(g.anchor + right * offs[i].x - g.facing * offs[i].y, g.anchor)
 		p = terrain.firm_toward(terrain.clamp_to_map(p, 0.5), g.anchor)
 		# Places pulled back from a cliff or wall can land on top of each other: then the man can't get

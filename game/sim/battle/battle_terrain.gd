@@ -1,5 +1,5 @@
 class_name BattleTerrain
-extends BattleRelief
+extends BattleWalls
 ## Battle map as pure rules: height, forest, river with fords, cliffs, speed and routing.
 ## Height = rolling noise + hills + raised features (plateaus, ridges and ramps) + valley walls,
 ## then the river carve. Slopes steeper than max_slope are cliffs: nobody walks there.
@@ -32,12 +32,17 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 			t.fords.append(bb)
 	for o: Dictionary in map.get("obstacles", []):
 		match String(o.get("type", "rock")):
-			"wall", "palisade", "stone_wall", "gate":
+			"wall", "palisade", "gate":
 				t.walls.append(o)
 			"hut":
 				t.huts.append(o)
 			_:
 				t.rocks.append(o)
+	for x: Dictionary in map.get("flats", []):
+		t.flats.append(x)
+	t.read_walls(map)
+	# A wall-walk is narrow: its map is routed on a finer grid.
+	t.nav_step = NAV_STEP if t.ramparts.is_empty() else FINE_NAV_STEP
 	t.forest_speed = float(rules.get("forest_speed", 0.7))
 	t.ford_speed = float(rules.get("ford_speed", 0.5))
 	var noise: Dictionary = map.get("noise", {})
@@ -66,8 +71,10 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t._build_steep()
 	t._clean_steep(int(rules.get("cliff_min_cells", 80)), int(rules.get("pocket_min_cells", 400)))
 	t._build_blocked()
+	t._build_walks()
 	t._build_open()
 	t._build_nav()
+	t._build_regions()
 	return t
 
 
@@ -89,60 +96,66 @@ func _clean_steep(cliff_min: int, pocket_min: int) -> void:
 
 
 func _build_nav() -> void:
-	_nav_n = int(size / NAV_STEP)
+	_nav_n = int(size / nav_step)
 	_nav = AStarGrid2D.new()
 	_nav.region = Rect2i(0, 0, _nav_n, _nav_n)
-	_nav.cell_size = Vector2(NAV_STEP, NAV_STEP)
+	_nav.cell_size = Vector2(nav_step, nav_step)
 	_nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_nav.update()
 	for iz in _nav_n:
 		for ix in _nav_n:
-			var c := _nav_center(Vector2i(ix, iz))
-			var ok := walkable(c)
-			if ok:
-				# A cell is open only if all of it is: a route between open cells never crosses a cliff
-				# the men can't walk (they used to get stuck at cliff rims, zé 2026-12-08). Deep water
-				# keeps the old, looser test so fords stay open.
-				var bad := 0
-				var cliff := false
-				for o in [Vector2(-0.85, -0.85), Vector2(0.85, -0.85), Vector2(-0.85, 0.85), Vector2(0.85, 0.85),
-						Vector2(0, -0.85), Vector2(0, 0.85), Vector2(-0.85, 0), Vector2(0.85, 0)]:
-					if is_cliff(c + o) or is_blocked(c + o):
-						cliff = true
-					elif not walkable(c + o):
-						bad += 1
-				ok = bad <= 1 and not cliff
-			_nav.set_point_solid(Vector2i(ix, iz), not ok)
-			if ok:
-				# Routes prefer level ground and climb only when it saves a lot of walking.
-				# Squared, so a long walk on the flat beats a short climb (zé, 2026-12-08).
-				_nav.set_point_weight_scale(Vector2i(ix, iz), pow(1.0 / climb_mult(c), climb_power))
+			_open_nav_cell(Vector2i(ix, iz))
 	# Cells along an edge (water, cliff, wall) cost more, so routes keep to the middle of a pass or a
 	# bridge approach instead of scraping along its side, where a formation's outer men snag (0.1.22).
 	var edge := PackedByteArray()
 	edge.resize(_nav_n * _nav_n)
 	for iz in _nav_n:
 		for ix in _nav_n:
+			if ix == 0 or iz == 0 or ix == _nav_n - 1 or iz == _nav_n - 1:
+				edge[iz * _nav_n + ix] = 1
 			if _nav.is_point_solid(Vector2i(ix, iz)):
-				continue
-			for dz in range(-1, 2):
-				for dx in range(-1, 2):
-					var n := Vector2i(ix + dx, iz + dz)
-					if (dx != 0 or dz != 0) and (not _nav.is_in_boundsv(n) or _nav.is_point_solid(n)):
-						edge[iz * _nav_n + ix] = 1
+				for z in range(maxi(iz - 1, 0), mini(iz + 2, _nav_n)):
+					for x in range(maxi(ix - 1, 0), mini(ix + 2, _nav_n)):
+						edge[z * _nav_n + x] = 1
 	for iz in _nav_n:
 		for ix in _nav_n:
-			if edge[iz * _nav_n + ix] == 1:
-				var c2 := Vector2i(ix, iz)
+			var c2 := Vector2i(ix, iz)
+			if edge[iz * _nav_n + ix] == 1 and not _nav.is_point_solid(c2):
 				_nav.set_point_weight_scale(c2, _nav.get_point_weight_scale(c2) * EDGE_WEIGHT)
 
 
+func _open_nav_cell(cell: Vector2i) -> void:
+	## Works out whether men can cross a cell, and how dear that is.
+	var c := _nav_center(cell)
+	var ok := walkable(c)
+	if ok:
+		# A cell is open only if all of it is: a route between open cells never crosses a cliff
+		# the men can't walk (they used to get stuck at cliff rims, zé 2026-12-08). Deep water
+		# keeps the old, looser test so fords stay open.
+		var bad := 0
+		var cliff := false
+		var e := 0.85 * nav_step / NAV_STEP
+		for o: Vector2 in [Vector2(-e, -e), Vector2(e, -e), Vector2(-e, e), Vector2(e, e), Vector2(0, -e), Vector2(0, e), Vector2(-e, 0), Vector2(e, 0)]:
+			if _open_at(c + o) > 0:
+				continue
+			if is_cliff(c + o) or is_blocked(c + o):
+				cliff = true
+			elif not walkable(c + o):
+				bad += 1
+		ok = bad <= 1 and not cliff
+	_nav.set_point_solid(cell, not ok)
+	if ok:
+		# Routes prefer level ground and climb only when it saves a lot of walking.
+		# Squared, so a long walk on the flat beats a short climb (zé, 2026-12-08).
+		_nav.set_point_weight_scale(cell, pow(1.0 / climb_mult(c), climb_power))
+
+
 func _nav_cell(p: Vector2) -> Vector2i:
-	return Vector2i(clampi(int((p.x + half()) / NAV_STEP), 0, _nav_n - 1), clampi(int((p.y + half()) / NAV_STEP), 0, _nav_n - 1))
+	return Vector2i(clampi(int((p.x + half()) / nav_step), 0, _nav_n - 1), clampi(int((p.y + half()) / nav_step), 0, _nav_n - 1))
 
 
 func _nav_center(c: Vector2i) -> Vector2:
-	return Vector2(-half() + (c.x + 0.5) * NAV_STEP, -half() + (c.y + 0.5) * NAV_STEP)
+	return Vector2(-half() + (c.x + 0.5) * nav_step, -half() + (c.y + 0.5) * nav_step)
 
 
 func _open_cell(c: Vector2i) -> Vector2i:
@@ -158,6 +171,145 @@ func _open_cell(c: Vector2i) -> Vector2i:
 				if _nav.is_in_boundsv(n) and not _nav.is_point_solid(n):
 					return n
 	return c
+
+
+func _open_cell_of(p: Vector2) -> Vector2i:
+	## The open nav cell to start or end a route in. By a wall it must be one on the point's own side.
+	var c := _nav_cell(p)
+	if ramparts.is_empty() or not _nav.is_point_solid(c):
+		return _open_cell(c)
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			var n := c + Vector2i(dx, dz)
+			if _nav.is_in_boundsv(n) and not _nav.is_point_solid(n):
+				var d := _nav_center(n).distance_squared_to(p)
+				if d < best_d and clear_line(p, _nav_center(n)):
+					best_d = d
+					best = n
+	return best if best.x >= 0 else _open_cell(c)
+
+
+# --- Gates (0.2.4) -----------------------------------------------------------------
+
+## Which walled-off part of the map each nav cell is in while every gate is shut (0: nobody stands there).
+var _region := PackedInt32Array()
+## Nearest place inside our own part to a goal outside it: [our part, goal cell] -> point.
+var _nearest_in: Dictionary = {}
+
+
+func _build_regions() -> void:
+	if gates.is_empty():
+		return
+	_region.resize(_nav_n * _nav_n)
+	var k := 0
+	for start in _region.size():
+		if _region[start] != 0 or _nav.is_point_solid(Vector2i(start % _nav_n, start / _nav_n)):
+			continue
+		k += 1
+		_region[start] = k
+		var stack := PackedInt32Array([start])
+		while not stack.is_empty():
+			var i := stack[stack.size() - 1]
+			stack.resize(stack.size() - 1)
+			var x := i % _nav_n
+			for j: int in [i - 1 if x > 0 else -1, i + 1 if x < _nav_n - 1 else -1, i - _nav_n, i + _nav_n]:
+				if j >= 0 and j < _region.size() and _region[j] == 0 and not _nav.is_point_solid(Vector2i(j % _nav_n, j / _nav_n)):
+					_region[j] = k
+					stack.append(j)
+	for g in gates:
+		g["inside"] = _region_of((g["mid"] as Vector2) - (g["out"] as Vector2) * 3.0)
+		g["outside"] = _region_of((g["mid"] as Vector2) + (g["out"] as Vector2) * 3.0)
+
+
+func _region_of(p: Vector2) -> int:
+	var c := _open_cell_of(p)
+	var r := _region[c.y * _nav_n + c.x]
+	if r == 0:
+		# In a gateway: he belongs with the nearer side.
+		var g := gate_at(p, 5.0)
+		if g >= 0:
+			return int(gates[g]["outside" if (p - (gates[g]["mid"] as Vector2)).dot(gates[g]["out"]) > 0.0 else "inside"])
+	return r
+
+
+func is_inside(p: Vector2) -> bool:
+	## Within the walls (the courtyard, the stairs or the walks).
+	return not gates.is_empty() and _region_of(p) == int(gates[0]["inside"])
+
+
+func joined(a: Vector2, b: Vector2) -> bool:
+	## No shut gate between two points (always true on a map without gates).
+	if gates.is_empty():
+		return true
+	var ra := _region_of(a)
+	var rb := _region_of(b)
+	if ra == rb:
+		return true
+	for g in gates:
+		if g["open"] and ra in [g["inside"], g["outside"]] and rb in [g["inside"], g["outside"]]:
+			return true
+	return false
+
+
+func set_gate(i: int, open: bool) -> void:
+	## Lets men through a gate, or no longer.
+	var g := gates[i]
+	if g["open"] == open:
+		return
+	g["open"] = open
+	var a: Vector2 = g["a"]
+	var b: Vector2 = g["b"]
+	var box := Rect2(a, Vector2.ZERO).expand(b).grow(1.0)
+	for iz in range(floori((box.position.y + half()) / CACHE_STEP), ceili((box.end.y + half()) / CACHE_STEP) + 1):
+		for ix in range(floori((box.position.x + half()) / CACHE_STEP), ceili((box.end.x + half()) / CACHE_STEP) + 1):
+			var p := Vector2(ix, iz) * CACHE_STEP - Vector2.ONE * half()
+			if zone(p) == GROUND and gate_distance(i, p) <= PARAPET:
+				_blocked[iz * _cache_n + ix] = 0 if open else 1
+				_open[iz * _cache_n + ix] = 0  # (looked at in full, see _build_open)
+	var from := _nav_cell(box.position) - Vector2i.ONE
+	var to := _nav_cell(box.end) + Vector2i.ONE
+	for z in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			_open_nav_cell(Vector2i(x, z))
+	_route_cache.clear()
+	_nearest_in.clear()
+
+
+func as_near_as(from: Vector2, to: Vector2) -> Vector2:
+	## to, or while a shut gate bars the way the nearest place to it that can be walked to.
+	if joined(from, to):
+		return to
+	var mine := _region_of(from)
+	var goal := _nav_cell(to)
+	var key := Vector3i(mine, goal.x, goal.y)
+	if not _nearest_in.has(key):
+		var best := from
+		var best_d := INF
+		for r in range(1, _nav_n):
+			if r * nav_step > best_d + nav_step:
+				break
+			for k in range(-r, r + 1):
+				for c: Vector2i in [goal + Vector2i(k, -r), goal + Vector2i(k, r), goal + Vector2i(-r, k), goal + Vector2i(r, k)]:
+					if _nav.is_in_boundsv(c) and _region[c.y * _nav_n + c.x] == mine:
+						var d := _nav_center(c).distance_to(to)
+						if d < best_d:
+							best_d = d
+							best = _nav_center(c)
+		_nearest_in[key] = best
+	return _nearest_in[key]
+
+
+func same_level(a: Vector2, b: Vector2) -> bool:
+	## Whether a blow can pass between two men near each other: not through a wall or a shut gate, nor
+	## between the foot of a wall and the men on it.
+	if ramparts.is_empty():
+		return true
+	var za := zone(a)
+	if za == zone(b) and za != GROUND:
+		return true
+	return clear_line(a, b)
 
 
 func clear_line(a: Vector2, b: Vector2) -> bool:
@@ -334,6 +486,8 @@ func reachable_toward(p: Vector2, ref: Vector2) -> Vector2:
 
 func out_of_deep(p: Vector2, ref: Vector2) -> Vector2:
 	## A point in deep water or on a cliff moved to walkable ground (the bank on ref's side for water).
+	if on_walk(p) and not walkable(p):
+		return walk_spot(p)  # a click on the parapet means the walk behind it
 	if is_deep(p):
 		p = Vector2(p.x, river_center(p.x) + bank_side(ref) * (river_hw + 1.0))
 	if walkable(p) or _nav == null:
@@ -350,6 +504,8 @@ func reachable(from: Vector2, to: Vector2) -> bool:
 	## True if men can walk from one point to the other (round cliffs and deep water).
 	if clear_line(from, to):
 		return true
+	if not gates.is_empty():
+		return joined(from, to)
 	var fc := _open_cell(_nav_cell(from))
 	var tc := _open_cell(_nav_cell(to))
 	return fc == tc or not _nav.get_id_path(fc, tc).is_empty()
@@ -394,11 +550,13 @@ func route(from: Vector2, to: Vector2, clearance := 0.0) -> Array[Vector2]:
 	## clearance: room kept to each side of a straight leg (groups pass 1 m; one man passes 0).
 	var out: Array[Vector2] = []
 	to = out_of_deep(to, from)
+	if not gates.is_empty():
+		to = as_near_as(from, to)
 	if from.distance_squared_to(to) < 0.01 or wide_line(from, to, clearance):
 		out.append(to)
 		return out
-	var fc := _open_cell(_nav_cell(from))
-	var tc := _open_cell(_nav_cell(to))
+	var fc := _open_cell_of(from)
+	var tc := _open_cell_of(to)
 	var key := Vector4i(fc.x, fc.y, tc.x, tc.y)
 	var path: PackedVector2Array
 	if _route_cache.has(key):

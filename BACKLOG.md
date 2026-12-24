@@ -132,7 +132,9 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
   - Left for later on purpose: the first raid is the only one; the map is 360 m a side instead of ~900 (0.2.5 brings the real size); no villagers walking about (0.2.9); numbers in data/common/city/rules.json and data/era1_tribal/buildings.json are first guesses for zé to judge
 - [x] 0.2.2 DONE 2026-12-23. The village in the painted look (zé: "o que o faz parecer fraco é tudo"): his Gemini textures on the ground, detailed trees, grass, water and Tribal buildings, golden light, FPS on screen
 - [x] 0.2.3 DONE 2026-12-23. The eleven battle maps in the same look, rules untouched
-- [ ] 0.2.4 Performance: city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
+- [x] 0.2.4 Siege rules (zé, 2026-12-24): gate only the defenders open, men on the walls, stairs, battering ram, AI for both sides, Hold the Fort
+- [ ] José plays Siege and Hold the Fort: is the gate too strong or too weak, do the walls feel worth holding?
+- [ ] Performance (next free number once José has his PC again): city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
 - [ ] 0.2.5 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
 - [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
 - [ ] 0.2.7 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load

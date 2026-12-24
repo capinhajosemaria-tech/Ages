@@ -271,6 +271,8 @@ func _go() -> void:
 		return
 	var opts := {"attacker": String(sc.get("attacker", "enemy")), "ai_style": String(sc.get("ai_style", "balanced")),
 		"teams": sc["teams"], "scenario": String(sc.get("name", "")), "control": control, "difficulty": difficulty}
+	if sc.get("turned", false):
+		opts["turned"] = true
 	if sc.has("deploy_line"):
 		opts["deploy_line"] = sc["deploy_line"]
 	fight.emit([], _scenario_map_file(sc), opts)

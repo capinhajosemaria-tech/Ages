@@ -27,6 +27,11 @@ var waypoints: Array[Vector2] = []
 var form_up := false
 var form_since := 0.0
 var end_facing := Vector2.ZERO
+## Where the last move was to end, also when a shut gate stops it short (0.2.4).
+var goal := Vector2.ZERO
+## The gate this group is breaking down (order "breach", -1 none), and the time in this swing of a ram.
+var gate := -1
+var ram_swing := 0.0
 ## Weak, because two groups often target each other.
 var target_group: BattleGroup:
 	get:

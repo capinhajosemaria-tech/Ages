@@ -146,6 +146,11 @@ func _give_move(to: Vector2) -> void:
 	for g in gs:
 		avg += g.anchor
 	avg /= gs.size()
+	# Outside a shut gate, a click on it is an order to break it.
+	var gate := sim.terrain.gate_at(to, 2.5)
+	if gate >= 0 and sim.phase == "battle" and sim.gate_shut(gate) and gs[0].team != sim.fort_team:
+		_attack_gate(gate)
+		return
 	var enemy_sel := selected_soldiers[0].team == BattleSim.ENEMY if not selected_soldiers.is_empty() else false
 	if sim.phase == "deploy" and not enemy_sel and to.y < sim.deploy_line:
 		_hud.flash("Stay on your side until the battle starts")
@@ -158,7 +163,43 @@ func _give_move(to: Vector2) -> void:
 	gs.sort_custom(func(a: BattleGroup, b: BattleGroup) -> bool: return a.anchor.dot(right) < b.anchor.dot(right))
 	for i in gs.size():
 		var offset := (i - (gs.size() - 1) * 0.5) * GROUP_SPACING
-		sim.order_move(gs[i], to + right * offset)
+		# On a wall they stand beside each other along it.
+		sim.order_move(gs[i], sim.terrain.walk_spot(to, offset) if sim.terrain.on_walk(to) else to + right * offset)
+
+
+func holds_fort() -> bool:
+	## The player commands the side whose fort it is: only he opens and shuts the gate (zé, 0.2.4).
+	return not sim.terrain.gates.is_empty() and (control == "both" or (control == "player" and sim.fort_team == BattleSim.PLAYER))
+
+
+func _work_gate(gate: int) -> void:
+	## [O] or the button over the gate.
+	var why := sim.work_gate(sim.fort_team, gate) if holds_fort() else "Only the defenders of the fort can open the gate"
+	if why != "":
+		_hud.flash(why)
+
+
+func _attack_gate(gate: int) -> void:
+	## A click on the gate by men who are not of the fort.
+	if selected_soldiers.is_empty() or selected_soldiers[0].team == sim.fort_team:
+		return
+	if sim.phase != "battle":
+		_hud.flash("Start the battle first")
+		return
+	if not sim.gate_shut(gate):
+		_give_move(sim.terrain.gates[gate]["mid"])
+		return
+	_aiming = false
+	var ram := false
+	var hands := false
+	for g in _commit_selection():
+		sim.order_breach(g, gate)
+		ram = ram or sim.is_ram(g)
+		hands = hands or not g.is_ranged()
+	if not hands:
+		_hud.flash("Missile troops can't break a gate")
+	else:
+		_hud.flash("To the gate!" if ram else "Without a battering ram this will take very long")
 
 
 func group_at(p: Variant) -> BattleGroup:

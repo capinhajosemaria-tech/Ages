@@ -12,6 +12,8 @@ signal ability_pressed(key: String)
 signal start_pressed
 signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
 signal save_requested(title: String)
+signal gate_toggled(gate: int)
+signal gate_attacked(gate: int)
 signal minimap_clicked(world: Vector2)
 signal stats_saved
 ## The battle of a village raid is done with (won, lost or given up).
@@ -88,6 +90,8 @@ func _ready() -> void:
 	var root := _root
 	_markers = HudMarkers.new()
 	_markers.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
+	_markers.gate_toggled.connect(gate_toggled.emit)
+	_markers.gate_attacked.connect(gate_attacked.emit)
 	root.add_child(_markers)
 
 	_title = _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 16)
@@ -195,7 +199,6 @@ func _ready() -> void:
 		_ability_buttons[k] = b
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_font_size_override("font_size", 12)
 	_hint.add_theme_font_size_override("font_size", 16)
 	bar_box.add_child(_hint)
 
@@ -611,7 +614,7 @@ func _process(_delta: float) -> void:
 	_stats.position = Vector2(view.x - _stats.size.x - 12, _top.position.y + _top.size.y + 8)
 
 
-func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "") -> void:
+func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "", holds_fort := false) -> void:
 	var deploying := sim.phase == "deploy"
 	_clock.text = "--:--" if deploying else "%d:%02d" % [int(sim.time) / 60, int(sim.time) % 60]
 	_phase_label.text = ("Deployment" if deploying else "Battle") + "  ·  %d fps" % Engine.get_frames_per_second()
@@ -653,7 +656,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			_hint.text = "Click the ground to place them  ·  L / C to draw a line or column  ·  right click deselects"
 		else:
 			_hint.text = "Click the ground to move  ·  click an enemy to attack  ·  right click deselects"
-	_markers.refresh(sim, selected, camera)
+	_markers.refresh(sim, selected, camera, holds_fort)
 	if sim.result != "" and not _result.visible and not _setup.visible:
 		_result.visible = true
 		var lost: int = sim.losses[BattleSim.PLAYER]

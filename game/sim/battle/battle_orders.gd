@@ -17,6 +17,14 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 	g.form_up = false
 	g.target_group = null
 	g.end_facing = face.normalized()
+	g.goal = to
+	if terrain.on_walk(to):
+		# Up on the wall each man takes his own way up the stairs, and they line the parapet.
+		to = terrain.walk_spot(to)
+		g.end_facing = terrain.outward(to)
+		g.form_up = true
+	elif terrain.zone(g.anchor) != BattleWalls.GROUND:
+		g.form_up = true
 	if phase == "deploy" and rim_deploy and not terrain.reachable(g.anchor, to) and terrain.walkable(to):
 		# Deployment is placing, not marching: a spot the men can't walk to (a rim above cliffs)
 		# is still a place to put them before the battle.
@@ -95,10 +103,30 @@ func order_fall_back(g: BattleGroup) -> void:
 func order_attack(g: BattleGroup, target: BattleGroup) -> void:
 	if phase == "deploy" or not g.can_fight() or target == null or target.team == g.team or not target.on_field():
 		return
+	var gate := gate_in_the_way(g, _reach_point(target))
+	if gate >= 0 and not g.is_ranged() and not terrain.is_inside(g.anchor):
+		order_breach(g, gate)
+		g.target_group = target
+		return
 	g.order = "attack"
 	g.stance = "normal"
 	g.target_group = target
 	g.waypoints.clear()
+
+
+func order_breach(g: BattleGroup, gate: int) -> void:
+	## Go to a shut gate and break it down: quick with a battering ram, slow by hand.
+	if phase == "deploy" or not g.can_fight() or g.is_ranged() or not gate_shut(gate):
+		return
+	g.stance = "normal"
+	if g.order == "breach" and g.gate == gate:
+		return
+	g.order = "breach"
+	g.gate = gate
+	g.ram_swing = 0.0
+	g.target_group = null
+	g.form_up = false
+	g.waypoints = terrain.route(g.anchor, breach_spot(g, gate), _r("route_clearance", 1.0))
 
 
 func order_hold(g: BattleGroup) -> void:
@@ -357,7 +385,7 @@ func order_advance(gs: Array[BattleGroup], toward: Vector2) -> void:
 func order_stop(gs: Array[BattleGroup]) -> void:
 	## Halt where they are and stand guard.
 	for g in gs:
-		if g.can_fight() and g.order in ["advance", "move", "form", "attack", "flank", "encircle"]:
+		if g.can_fight() and g.order in ["advance", "move", "form", "attack", "flank", "encircle", "breach"]:
 			order_guard(g)
 
 

@@ -13,6 +13,8 @@ var eras: Dictionary = {}
 var rosters: Dictionary = {}
 ## Unit id -> newest unit record with that id (a unit kept across ages is upgraded).
 var units: Dictionary = {}
+## Siege engines (data/common/siege_units.json): troops of no single age.
+var engines: Array[Dictionary] = []
 ## Resource id -> resource record from data/common/resources.json.
 var resources: Dictionary = {}
 ## Age id -> mission record from data/common/missions.json.
@@ -45,6 +47,10 @@ static func load_all() -> GameData:
 				unit["era"] = id
 				d.rosters[id].append(unit)
 				d.units[unit["id"]] = unit
+	# Siege engines belong to no single age.
+	for unit: Dictionary in _read_json(DATA_DIR + "/common/siege_units.json").get("units", []):
+		d.engines.append(unit)
+		d.units[unit["id"]] = unit
 	for res: Dictionary in _read_json(DATA_DIR + "/common/resources.json").get("resources", []):
 		d.resources[res["id"]] = res
 	for a: Dictionary in _read_json(DATA_DIR + "/common/abilities.json").get("abilities", []):
@@ -74,6 +80,9 @@ func apply_stats(stats: Dictionary) -> void:
 	## Puts zé's numbers over the data's: units in every age's roster, and abilities.
 	var u: Dictionary = stats.get("units", {})
 	for id: String in u:
+		for rec in engines:
+			if rec["id"] == id:
+				rec.merge(u[id], true)
 		for era: String in rosters:
 			for rec: Dictionary in rosters[era]:
 				if rec["id"] == id:

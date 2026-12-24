@@ -87,27 +87,104 @@ def courses(k, x, z0, z1, y0, y1, face, step=.45, size=.85):
         y += h; r += 1
 
 
-def fort_wall(k):
-    """Three metres of curtain wall, 4.5 m high, with merlons (1.2 m thick)."""
-    k.plank(V(0, 2.1, 0), (1.1, 4.7, 3.0), tint=(.27, .25, .22), mat='plain')
-    for g in (-1, 1): courses(k, g * .52, -1.5, 1.5, -.3, 4.4, g)
-    k.plank(V(0, 4.48, 0), (1.4, .16, 3.0), tint=FORT, mat='rock')
-    for z in (-1.05, 0.45):
-        for g in (-1, 1): k.plank(V(g * .42, 4.9, z), (.42, .72, .82), tint=np.array(FORT) * k.r(.9, 1.1), mat='rock'); k.plank(V(g * .42, 5.3, z), (.5, .12, .9), tint=np.array(FORT) * .85, mat='rock')
+RAMP = 5.0  # how deep a rampart is behind its outer edge (x = 0); men walk on it at y = 3.4
 
 
-def gate(k):
-    """Two leaves of oak bound with iron, five metres wide, under a stone arch-beam."""
+def rampart(k):
+    """Three metres of a wall men stand on: the parapet along x = 0, the walk behind it (+x), 3.4 m up."""
+    k.plank(V(RAMP / 2 - .3, 1.35, 0), (RAMP + .3, 3.9, 3.0), tint=(.27, .25, .22), mat='plain')
+    courses(k, -.52, -1.5, 1.5, -.3, 4.4, -1); courses(k, RAMP - .1, -1.5, 1.5, -.3, 3.3, 1)
+    x = .52
+    while x < RAMP - .05:  # flagstones
+        w = min(k.r(.75, 1.0), RAMP - x); z = -1.5
+        while z < 1.45:
+            d = min(k.r(.7, 1.15), 1.5 - z); d = 1.5 - z if 1.5 - z - d < .3 else d
+            k.plank(V(x + w / 2, 3.33 + k.r(-.012, .012), z + d / 2), (w - .035, .14, d - .035), tint=np.array(FORT) * k.r(.86, 1.06) * V(1.04, 1, .93), mat='rock'); z += d
+        x += w
+    k.plank(V(-.05, 3.9, 0), (.95, 1.0, 3.0), tint=np.array(FORT) * .8, mat='rock'); k.plank(V(-.05, 4.44, 0), (1.1, .12, 3.0), tint=np.array(FORT) * .95, mat='rock')
+    for z in (-1.05, .45): k.plank(V(-.12, 4.76, z), (.72, .6, .85), tint=np.array(FORT) * k.r(.9, 1.1), mat='rock'); k.plank(V(-.12, 5.09, z), (.82, .11, .94), tint=np.array(FORT) * .85, mat='rock')
+
+
+def rampart_kerb(k):
+    """A metre of the low edge that keeps men from stepping off the walk."""
+    k.plank(V(0, .1, 0), (.34, .32, .97), tint=np.array(FORT) * k.r(.9, 1.05), mat='rock')
+
+
+def rampart_end(k):
+    """The wall across the end of a rampart, beside the gate (5.6 m along z)."""
+    k.plank(V(0, 2.0, 0), (.4, 4.6, 5.6), tint=(.27, .25, .22), mat='plain')
+    for g in (-1, 1): courses(k, g * .2, -2.8, 2.8, -.3, 4.3, g)
+    for i in range(10): k.plank(V(0, -.07 + i * .46, 2.76), (.64, .43, .26), tint=np.array(FORT) * k.r(.86, 1.08), mat='rock')  # corner stones
+    k.plank(V(0, 4.36, 0), (.75, .14, 5.9), tint=FORT, mat='rock')
+
+
+def stairs(k):
+    """Stone stairs from the walk (x = 0, y = 3.4) down to the yard (x = 7), 2.8 m wide."""
+    n = 14
+    for i in range(n):
+        y = 3.4 * (1 - (i + 1) / n) + .12
+        for z, w in ((-.72, 1.36), (.68, 1.44)): k.plank(V(7 * (i + .5) / n, y - .16, z), (7 / n + .05, .34, w - .02), tint=np.array(FORT) * k.r(.88, 1.08) * V(1.04, 1, .93), mat='rock')
     for g in (-1, 1):
-        for i in range(6): k.plank(V(k.r(-.02, .02), 1.75, g * (.22 + i * .4)), (.28, 3.6 + k.r(-.05, .05), .37), tint=(.75, .68, .62))
-        for y in (.6, 1.8, 3.0):
-            for x in (-.18, .18): k.plank(V(x, y, g * 1.22), (.07, .2, 2.3), tint=(.2, .2, .22), mat='plain')
-            for i in range(5):
-                for x in (-.22, .22): k.stone((x, y, g * (.3 + i * .45)), .05, (.32, .32, .34), 0, 1)
-        k.plank(V(0, 1.8, g * 2.62), (1.7, 4.2, .5), tint=np.array(FORT) * .95, mat='rock')
-    k.plank(V(0, 3.95, 0), (1.8, .7, 5.7), tint=np.array(FORT) * .9, mat='rock')
-    for i in range(4): k.plank(V(0, 4.65, -2.1 + i * 1.4), (1.5, .7, .8), tint=np.array(FORT) * k.r(.9, 1.1), mat='rock')
-    k.skull(V(-1.05, 3.95, 0), 1.3, math.pi / 2); k.skull(V(1.05, 3.95, 0), 1.3, -math.pi / 2)
+        for i in range(7):
+            top = 3.4 * (1 - i / 7) + .2; k.plank(V(i + .5, top / 2 - .25, g * 1.62), (.98, top + .5, .42), tint=np.array(FORT) * k.r(.84, 1.02), mat='rock')
+            k.plank(V(i + .5, top + .03, g * 1.62), (1.02, .1, .5), tint=np.array(FORT) * k.r(.92, 1.08), mat='rock')
+
+
+def gate_frame(k):
+    """Two stone posts and the arch-beam of a gate, five metres wide."""
+    for g in (-1, 1): k.plank(V(0, 1.8, g * 2.62), (1.7, 4.2, .5), tint=np.array(FORT) * .95, mat='rock')
+    k.plank(V(0, 4.15, 0), (1.8, .7, 5.7), tint=np.array(FORT) * .9, mat='rock')
+    for i in range(4): k.plank(V(0, 4.8, -2.1 + i * 1.4), (1.5, .62, .8), tint=np.array(FORT) * k.r(.9, 1.1), mat='rock')
+    k.skull(V(-1.05, 4.15, 0), 1.3, math.pi / 2); k.skull(V(1.05, 4.15, 0), 1.3, -math.pi / 2)
+
+
+def gate_leaf(k):
+    """One leaf of a gate, oak bound with iron; it hangs at z = 0 and reaches to z = 2.4."""
+    for i in range(6): k.plank(V(k.r(-.02, .02), 1.85, .22 + i * .4), (.28, 3.7 + k.r(-.05, .05), .385), tint=(.75, .68, .62))
+    for y in (.6, 1.8, 3.0):
+        for x in (-.18, .18): k.plank(V(x, y, 1.22), (.07, .2, 2.3), tint=(.2, .2, .22), mat='plain')
+        for i in range(5):
+            for x in (-.22, .22): k.stone((x, y, .3 + i * .45), .05, (.32, .32, .34), 0, 1)
+
+
+def ram(k):
+    """The house of a battering ram: a frame on log wheels under a roof of hides. It rolls to -z; its
+    crew walks inside. The beam that swings in it is ram_beam."""
+    for x in (-1.2, 1.2):
+        k.pole([V(x, .42, -2.3), V(x, .42, 2.3)], .11, .1, 8, wob=.012); k.pole([V(x, 1.75, -2.45), V(x, 1.75, 2.45)], .09, .085, 8, wob=.015)
+        for z in (-1.9, 0, 1.9): k.pole([V(x, .3, z), V(x, 1.85, z)], .085, .075); k.lash(V(x, 1.75, z), V(0, 0, 1), .12, 3); k.lash(V(x, .44, z), V(0, 0, 1), .14, 2)
+        for z in (-1.45, 1.45):
+            s = 1 if x > 0 else -1
+            k.pole([V(x + s * .12, .42, z), V(x + s * .32, .42, z)], .42, seg=14, tint=(.8, .72, .64)); k.pole([V(x + s * .3, .42, z), V(x + s * .42, .42, z)], .1, seg=7)
+    for z in (-1.9, 0, 1.9):
+        for g in (-1, 1): k.pole([V(g * 1.32, 1.62, z), V(-g * .12, 2.72, z)], .075, seg=6)
+        k.pole([V(-1.25, 1.75, z), V(1.25, 1.75, z)], .07, seg=6); k.lash(V(0, 2.62, z), V(0, 0, 1), .12, 3)
+    k.pole([V(0, 2.66, -2.6), V(0, 2.68, 2.6)], .085, .08, 8, wob=.012)
+    # Hides over the roof, each sagging a little, laid like great scales.
+    for g in (-1, 1):
+        for row, (d0, d1) in enumerate(((.42, 1.12), (-.04, .6))):
+            for i in range(4):
+                z0 = -2.5 + i * 1.24 + (.12 if row else 0); z1 = z0 + 1.36; n = 5; v, uv, t = [], [], []; tone = np.array((1.0, .92, .84)) * k.r(.72, 1.1)
+                for a in range(n + 1):
+                    for b in range(n + 1):
+                        d = d0 + (d1 - d0) * b / n; z = z0 + (z1 - z0) * a / n
+                        edge = .05 * math.sin(a * 2.1 + i * 1.7 + row) if b == n else 0
+                        p = V(g * (.02 + 1.55 * (d + edge)), 2.78 - 1.32 * (d + edge) + .05 * (2 - row) * .6 - .07 * math.sin(math.pi * a / n) * math.sin(math.pi * b / n), z)
+                        v.append(p); uv.append((a / n * .9 + k.r(0, .02), b / n * .9)); t.append(tone * (.8 + .2 * b / n))
+                f = [q for a in range(n) for b in range(n) for q in ((a * (n + 1) + b, (a + 1) * (n + 1) + b, a * (n + 1) + b + 1), (a * (n + 1) + b + 1, (a + 1) * (n + 1) + b, (a + 1) * (n + 1) + b + 1))]
+                k.add('hide', v, uv, f, np.array(t), V(0, .5, 0))
+    for x, z, y in ((-.55, -2.52, 2.3), (.55, -2.52, 2.3)): k.rope([V(0, 2.66, z), V(x, y, z - .02), V(x * 1.9, y - .55, z)], .035)
+    k.skull(V(0, 2.75, -2.62), 1.25, 0)
+
+
+def ram_beam(k):
+    """The swinging beam: a whole trunk with a head of bronze, hung on ropes. It strikes towards -z."""
+    k.pole([V(0, 1.15, -2.5), V(0, 1.15, 2.2)], .27, .22, 12, wob=.012, tint=(.8, .72, .66))
+    k.pole([V(0, 1.15, -2.42), V(0, 1.15, -2.78)], .33, .3, 12, mat='plain', tint=(.66, .47, .22), ends=True); k.pole([V(0, 1.15, -2.76), V(0, 1.15, -3.02)], .26, .16, 10, mat='plain', tint=(.74, .54, .27), ends=True)
+    for g in (-1, 1): k.pole([V(g * .2, 1.3, -2.6), V(g * .42, 1.42, -2.5), V(g * .5, 1.25, -2.36), V(g * .42, 1.08, -2.42)], .09, .045, 7, mat='plain', tint=(.70, .5, .24), ends=False)
+    for z in (-1.75, -.6, .6, 1.75): k.lash(V(0, 1.15, z), V(0, 0, 1), .27, 4)
+    for z in (-1.7, 1.7):
+        for g in (-1, 1): k.rope([V(g * .2, 1.3, z), V(g * .1, 2.6, z)], .035)
 
 
 def tower(k):
@@ -148,6 +225,7 @@ def bridge_rail(k):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     made = dict(hut=lambda k: house(k, 4.5, 3.2, 1.95, 1.75), hall=lambda k: house(k, 9, 6, 2.9, 3.0, True), field_wall=field_wall, palisade=palisade,
-        fort_wall=fort_wall, gate=gate, tower=tower, bridge_deck=bridge_deck, bridge_post=bridge_post, bridge_rail=bridge_rail)
+        rampart=rampart, rampart_kerb=rampart_kerb, rampart_end=rampart_end, stairs=stairs,
+        gate_frame=gate_frame, gate_leaf=gate_leaf, ram=ram, ram_beam=ram_beam, tower=tower, bridge_deck=bridge_deck, bridge_post=bridge_post, bridge_rail=bridge_rail)
     for i, (n, fn) in enumerate(made.items()):
         if len(sys.argv) < 2 or n in sys.argv[1:]: k = Kit(40 + i); fn(k); k.write(os.path.join(OUT, n + '.glb'))

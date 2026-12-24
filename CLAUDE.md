@@ -21,13 +21,13 @@ Read this first in every session. Details live in the files it points to.
 
 ## Layout
 - `game/` — the Godot 4.7 project (Forward+).
-  - `sim/` — pure rules (RefCounted, no nodes), tested headless. `battle/`, `city/`, `market/`. The battle is layered by inheritance, each file knowing only those before it: battle_state → battle_formation → battle_combat → battle_orders → battle_sim (the front door). Same for battle_ai_moves → _defence → _attack → battle_ai.
+  - `sim/` — pure rules (RefCounted, no nodes), tested headless. `battle/`, `city/`, `market/`. The battle is layered by inheritance, each file knowing only those before it: battle_state → battle_siege → battle_formation → battle_combat → battle_orders → battle_sim (the front door). Same for battle_ai_moves → _defence → _attack → _siege → battle_ai, and for battle_relief → battle_walls → battle_terrain.
   - `tools/sim_hash.gd` — fingerprint of seven battles: run before and after a change that must not alter play.
   - `data/` — every game number, JSON. `common/` plus one folder per age (`era1_tribal/` …). New ages add data, not engine code.
   - `battle/`, `city/`, `ui/` — scenes and nodes. The village hands a raid to the battle through `BattleScene.encounter` and reads `BattleScene.outcome` back; `tools/city_shot.gd` photographs it. `assets/models/<age>/<type>/` — `.glb` from Blender.
   - `tests/` — `test_*.gd` files; every `test_*` method runs in `tests/run_tests.gd`.
 - `game/nature/` — the painted look shared by village and battle: shaders, `Painted` (loads and dresses models), `WornMap` (roads and yards).
-- `blender/` — source `.blend` files, `textures.py`, and the scripts that make the game's models (`mesh_kit.py`, `tribal_buildings.py`, `nature.py`, `battle_pieces.py`; `pip install bpy` is enough). `tools/look_shot.gd` photographs the village, `tools/battle_look.gd` any battle map.
+- `blender/` — source `.blend` files, `textures.py`, and the scripts that make the game's models (`mesh_kit.py`, `tribal_buildings.py`, `nature.py`, `battle_pieces.py`; `pip install bpy` is enough). `tools/look_shot.gd` photographs the village, `tools/battle_look.gd` any battle map, `tools/siege_look.gd` a siege with the AI on both sides.
 - `tools/check_godot.sh` — import + headless tests → ALL PASS / SOME CHECKS FAILED.
 
 ## Working rules

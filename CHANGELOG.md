@@ -1,5 +1,15 @@
 # Changelog
 
+## Alpha 0.2.4 — 2026-12-24
+Siege rules for the fort (zé, 2026-12-24). The other battle maps play exactly as before.
+- The fort on the Siege map is new: its walls are thick, with a walk about four metres wide behind the parapet where men stand and fight, and four stairs up from the yard.
+- Only the defenders open and shut the gate: the button over it, or [O], with a group of theirs nearby. An open gate lets the enemy in too, and it can't be shut on somebody standing in it.
+- Battering Ram: a crew of 8 under a roof of hides that stops most missiles from the front and above. Click the gate with it picked. A full crew needs about 40 seconds; spears can hack at the gate too, about three times slower. It is in the troop list of the simulator.
+- Men on a wall: click the wall and they climb the stairs and line the parapet, which stops half of the missiles. Hand to hand, only men on the same level reach each other.
+- The enemy knows all this. Defending, it puts missile troops on the walls, keeps melee troops behind the gate, and comes out for a ram that is left alone. Attacking, it brings the ram up under cover of its slingers and storms in when the gate falls.
+- Siege has its ram and a garrison on the walls. New scenario, Hold the Fort: the fort is yours. On the Siege map in the sandbox, choose that the enemy attacks and you get the fort.
+- New models in the painted look: ramparts, stairs, a gate with leaves that swing and fall, the ram.
+
 ## Alpha 0.2.3 — 2026-12-23
 The eleven battle maps in the same painted look as the village. The rules of battle are untouched.
 - Painted ground: meadow, wood floor up to the exact edge of each wood, earth on steep slopes, sandy banks, bare rock only on cliffs (where nobody walks). A thin line still follows every metre of height.

@@ -324,7 +324,8 @@ func _free_enemy(s: BattleSoldier, radius: float) -> BattleSoldier:
 		if e.team == s.team or not e.on_field():
 			continue
 		var d := e.pos.distance_squared_to(s.pos)
-		if d < best_d and _engaged.get(e.get_instance_id(), 0) < _attack_cap(e, s.pos):
+		if d < best_d and _engaged.get(e.get_instance_id(), 0) < _attack_cap(e, s.pos) \
+				and (not walled or terrain.same_level(s.pos, e.pos)):
 			best_d = d
 			best = e
 	return best
@@ -364,6 +365,8 @@ func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier, bonus := 0.
 		chance += _r("forest_expert_hit", 0.15)
 	if terrain.in_forest(target.pos):
 		chance *= _r("forest_cover", 0.5)
+	if walled and terrain.on_walk(target.pos) and not terrain.on_walk(s.pos):
+		chance *= _r("wall_cover", 0.5)
 	if terrain.height(s.pos) - terrain.height(target.pos) > _r("height_bonus_m", 1.5):
 		chance += _r("height_hit", 0.15)
 	# Packed crowds are easy to hit (a shield wall is packed on purpose and covered by its shields).
@@ -402,6 +405,10 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 	var defensive := tg.stance == "defensive" and tg.can_fight()
 	if defensive:
 		mult *= _r("defensive_missile", 0.7) if missile else _r("defensive_melee", 0.85)
+	if missile and tg.unit.get("roof", false) and rng.randf() < _r("roof_block", 0.85):
+		tg.last_hit = time
+		events.append({"type": "block", "soldier": t, "side": side})
+		return
 	# Blocks and critical blows (0.1.23, zé): a blow either lands in full, is blocked or is a critical.
 	# Only a man facing the blow can block it: melee men parry some frontal blows, shields catch more
 	# (and catch missiles), a shield wall most. From the side or behind nothing is blocked.

@@ -57,6 +57,8 @@ var climb_from := 0.3
 var climb_to := 2.2
 var climb_min := 0.15
 const NAV_STEP := 2.0
+const FINE_NAV_STEP := 1.0
+var nav_step := NAV_STEP
 ## Extra cost of a nav cell next to water, a cliff, a wall or the map edge.
 const EDGE_WEIGHT := 1.6
 var _nav: AStarGrid2D
@@ -201,6 +203,11 @@ func half() -> float:
 	return size * 0.5
 
 
+func _level_ground() -> Array[Dictionary]:
+	## Places where the rolling ground is made even (BattleWalls: under a fort).
+	return []
+
+
 func raw_height(p: Vector2) -> float:
 	var h := 0.0
 	if noise_amp > 0.0:
@@ -219,6 +226,8 @@ func raw_height(p: Vector2) -> float:
 			amp *= 0.5
 			freq *= 2.07
 		h += noise_amp * sum
+	for f in _level_ground():
+		h = lerpf(float(f.get("h", 1.0)), h, smoothstep(float(f["r"]), float(f["r"]) + float(f.get("edge", 10)), p.distance_to(Vector2(f["x"], f["z"]))))
 	for hill in hills:
 		var r: float = hill["r"]
 		var d := p.distance_to(Vector2(hill["x"], hill["z"]))

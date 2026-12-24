@@ -8,6 +8,8 @@ const FRONT_Z := 38.0
 const BACK_Z := 45.0
 const SPACING := 12.0
 const ROW_GAP := 7.0
+## Between the two armies' deploy lines (battle_rules deploy_gap).
+const DEPLOY_GAP := 12.0
 
 
 const LAYOUTS := ["line", "wide", "deep", "wings", "left", "right", "scattered"]
@@ -98,6 +100,43 @@ static func build(base: Dictionary, units: Dictionary, armies: Array, layouts: A
 		teams[team] = t
 	setup["teams"] = teams
 	return setup
+
+
+static func turned(setup: Dictionary) -> Dictionary:
+	## The same battlefield turned half round (0.2.4): the player always fights from the south, so to
+	## give him the fort that lies in the north the whole map turns, armies and all.
+	var out: Dictionary = _turn(setup.duplicate(true))
+	var spawn: Dictionary = out.get("spawn", {})
+	if spawn.has("player") and spawn.has("enemy"):
+		out["spawn"] = {"player": spawn["enemy"], "enemy": spawn["player"]}
+	if out.has("deploy_line"):
+		out["deploy_line"] = DEPLOY_GAP - float(out["deploy_line"])
+	return out
+
+
+static func _turn(v: Variant) -> Variant:
+	if v is Dictionary:
+		for key: String in v:
+			if key in ["x", "z"]:
+				v[key] = -float(v[key])
+			elif key == "points" or key == "face":
+				v[key] = _turn_points(v[key])
+			else:
+				v[key] = _turn(v[key])
+	elif v is Array:
+		for i in v.size():
+			v[i] = _turn(v[i])
+	return v
+
+
+static func _turn_points(v: Array) -> Array:
+	## [x, z, ...] or a list of them.
+	if not v.is_empty() and v[0] is Array:
+		return v.map(_turn_points)
+	var out := v.duplicate()
+	for i in 2:
+		out[i] = -float(out[i])
+	return out
 
 
 static func count_men(army: Array) -> int:

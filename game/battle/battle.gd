@@ -27,6 +27,8 @@ func _ready() -> void:
 		_camera.position.x = w.x
 		_camera.position.z = w.y)
 	_hud.order_pressed.connect(_on_order)
+	_hud.gate_toggled.connect(_work_gate)
+	_hud.gate_attacked.connect(_attack_gate)
 	_hud.speed_pressed.connect(_on_speed)
 	_hud.restart_pressed.connect(func() -> void: load_battle(_armies, _map_file, _options))
 	_hud.armies_chosen.connect(load_battle)
@@ -82,6 +84,9 @@ func _load_roster() -> Array:
 			rec["_era"] = era
 			_roster[u["id"]] = rec
 			list.append(rec)
+	for u in data.engines:
+		_roster[u["id"]] = u
+		list.append(u)
 	return list
 
 
@@ -151,6 +156,12 @@ func _new_battle(armies: Array, map_file: String, options: Dictionary) -> Dictio
 	speed_mode = "normal"
 	_acc = 0.0
 	var setup := GameData.read_json(GameData.DATA_DIR + "/" + _map_file)
+	# The fort on its map is the enemy's to hold; when he attacks it is yours (0.2.4).
+	var turned: bool = _options.get("turned", false) or (not _options.has("teams") and _options.get("attacker", "") == "enemy"
+		and setup.get("map", {}).has("ramparts"))
+	if turned:
+		setup = BattleSetup.turned(setup)
+		_options["turned"] = true
 	if _options.has("teams"):
 		# A scenario (built in or saved from the sandbox): every group where it was placed.
 		var teams: Array = _options["teams"]
@@ -241,6 +252,8 @@ func save_battle(title: String) -> String:
 	var rec := {"format": 1, "name": title.strip_edges(), "map_file": _map_file,
 		"attacker": String(opts.get("attacker", "enemy")), "ai_style": String(opts.get("ai_style", "balanced")),
 		"text": "Your own battle, saved %s." % Time.get_date_string_from_system(), "teams": sim.deployment()}
+	if _options.get("turned", false):
+		rec["turned"] = true
 	if _options.has("deploy_line"):
 		rec["deploy_line"] = _options["deploy_line"]
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -295,7 +308,7 @@ func _process(delta: float) -> void:
 	if before == "" and sim.result != "" and _music() != null:
 		_music().finish("defeat" if sim.result == "defeat" else "victory")
 	_update_cursor()
-	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, draw_mode, draw_from != null, armed_key)
+	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, draw_mode, draw_from != null, armed_key, holds_fort())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -340,6 +353,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						_select_group(g, true)
 			KEY_B:
 				_on_order("flank")
+			KEY_O:
+				if not sim.terrain.gates.is_empty():
+					_work_gate(0)
 			KEY_N:
 				_hud.toggle_music()
 			KEY_ENTER, KEY_KP_ENTER:
@@ -405,6 +421,14 @@ func _on_event(e: Dictionary) -> void:
 			_views.hit(e["soldier"])
 		"shot":
 			_views.shoot(e)
+		"gate_hit":
+			_views.siege_event(e)
+		"gate_broken":
+			_views.siege_event(e)
+			_hud.flash("The gate is broken!")
+		"gate":
+			if holds_fort():
+				_hud.flash("The gate opens: the enemy can come in too" if e["open"] else "The gate is shut")
 		"flanked":
 			var g: BattleGroup = e["group"]
 			if g.team == BattleSim.PLAYER or control == "both":

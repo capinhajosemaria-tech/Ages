@@ -2,8 +2,8 @@ class_name BattleState
 extends RefCounted
 ## The battle as it stands: rules, groups, who is where, and the questions the other parts ask about it
 ## (who is near, flanked, surrounded, how fast, what may be used). Changes nothing by itself.
-## The battle is built in layers, each knowing only those under it: BattleState, BattleFormation
-## (places in the ranks), BattleCombat (soldiers: moving, striking, shooting), BattleOrders (what a
+## The battle is built in layers, each knowing only those under it: BattleState, BattleSiege (gates and
+## walls), BattleFormation (places in the ranks), BattleCombat (soldiers: moving, striking, shooting), BattleOrders (what a
 ## player or the AI can ask for) and BattleSim (setting up and stepping), which is the one to use.
 
 const PLAYER := 0
@@ -11,6 +11,8 @@ const ENEMY := 1
 
 var rules: Dictionary = {}
 var terrain: BattleTerrain
+## The map has walls men stand on: who can reach whom must be asked there.
+var walled := false
 var groups: Array[BattleGroup] = []
 var team_names: Array[String] = ["Player", "Enemy"]
 var ai: BattleAI
@@ -432,6 +434,21 @@ func _nearest_group(g: BattleGroup, radius: float) -> BattleGroup:
 	return best
 
 
+func _reach_point(g: BattleGroup) -> Vector2:
+	## Where to go to get at a group: the middle of its men; by a fort, the man nearest to it, as the
+	## middle of men round a corner of the wall is no place to stand.
+	var c := g.centroid()
+	if terrain.ramparts.is_empty():
+		return c
+	var best := g.anchor
+	var best_d := INF
+	for s in g.soldiers:
+		if s.on_field() and s.pos.distance_squared_to(c) < best_d:
+			best_d = s.pos.distance_squared_to(c)
+			best = s.pos
+	return best
+
+
 func _foe_within(g: BattleGroup, d: float) -> BattleGroup:
 	## The enemy group of the nearest enemy man within d m of any of our men, or null.
 	var best: BattleSoldier = null
@@ -510,7 +527,7 @@ func _nearest_enemy(s: BattleSoldier, radius: float) -> BattleSoldier:
 			for e: BattleSoldier in cell:
 				if e.team != s.team and e.on_field():
 					var d := e.pos.distance_squared_to(s.pos)
-					if d < best_d:
+					if d < best_d and (not walled or terrain.same_level(s.pos, e.pos)):
 						best_d = d
 						best = e
 	return best

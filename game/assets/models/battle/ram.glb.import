@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dmgxd7qlon2j2"
-path="res://.godot/imported/fort_wall.glb-2e386ad86ae893814d06647b5552f3f0.scn"
+uid="uid://doos0mn6exak"
+path="res://.godot/imported/ram.glb-286f6b08b68ec9f187abbeec392d7856.scn"
 
 [deps]
 
-source_file="res://assets/models/battle/fort_wall.glb"
-dest_files=["res://.godot/imported/fort_wall.glb-2e386ad86ae893814d06647b5552f3f0.scn"]
+source_file="res://assets/models/battle/ram.glb"
+dest_files=["res://.godot/imported/ram.glb-286f6b08b68ec9f187abbeec392d7856.scn"]
 
 [params]
 

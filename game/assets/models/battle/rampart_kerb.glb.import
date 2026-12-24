@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://csalc0g0n2qtr"
-path="res://.godot/imported/gate.glb-ba85b3d2558c72829d6351400b582f46.scn"
+uid="uid://cljwei28q5gai"
+path="res://.godot/imported/rampart_kerb.glb-f708529d590051be9986aec9ccc95899.scn"
 
 [deps]
 
-source_file="res://assets/models/battle/gate.glb"
-dest_files=["res://.godot/imported/gate.glb-ba85b3d2558c72829d6351400b582f46.scn"]
+source_file="res://assets/models/battle/rampart_kerb.glb"
+dest_files=["res://.godot/imported/rampart_kerb.glb-f708529d590051be9986aec9ccc95899.scn"]
 
 [params]
 

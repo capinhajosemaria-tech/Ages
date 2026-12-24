@@ -4,12 +4,15 @@ extends Control
 ## wrong. The group's name and what it is doing show when it is picked or under the mouse.
 
 signal pressed(group: BattleGroup, add: bool)
+signal gate_toggled(gate: int)
+signal gate_attacked(gate: int)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const LIFT := 3.0
 const BAR := 30.0
 
 var _markers: Dictionary = {}
+var _gates: Array[GateMarker] = []
 
 
 func _init() -> void:
@@ -21,6 +24,15 @@ func setup(sim: BattleSim) -> void:
 	for b: Dictionary in _markers.values():
 		(b["root"] as Control).queue_free()
 	_markers.clear()
+	for m in _gates:
+		m.queue_free()
+	_gates.clear()
+	for i in sim.terrain.gates.size():
+		var m := GateMarker.make(i)
+		m.toggled.connect(func(gate: int) -> void: gate_toggled.emit(gate))
+		m.attacked.connect(func(gate: int) -> void: gate_attacked.emit(gate))
+		add_child(m)
+		_gates.append(m)
 	for g in sim.groups:
 		add_group(g)
 
@@ -38,7 +50,9 @@ func rebuild(g: BattleGroup) -> void:
 	_markers[g] = _make(g)
 
 
-func refresh(sim: BattleSim, selected: Array[BattleGroup], camera: Camera3D) -> void:
+func refresh(sim: BattleSim, selected: Array[BattleGroup], camera: Camera3D, holds_fort := false) -> void:
+	for m in _gates:
+		m.refresh(sim, camera, holds_fort)
 	for g: BattleGroup in _markers:
 		_update(sim, g, _markers[g], g in selected, camera)
 
@@ -191,13 +205,17 @@ static func state_text(sim: BattleSim, g: BattleGroup, with_fight := true) -> St
 		parts.append("Flanking")
 	elif g.order == "encircle":
 		parts.append("Encircling")
+	elif g.order == "breach":
+		parts.append("Ramming the gate" if g.ram_swing > 0.0 else "Going for the gate")
 	elif g.order == "attack":
 		parts.append("Attacking")
 	elif g.order == "advance":
 		parts.append("Advancing")
 	if sim.time < g.fury_until:
 		parts.append("Fury")
-	if sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
+	if sim.terrain.on_walk(g.centroid()):
+		parts.append("On the wall")
+	elif sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
 		parts.append("Climbing")
 	if sim.time < g.aimed_until:
 		parts.append("Aimed")

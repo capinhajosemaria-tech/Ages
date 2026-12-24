@@ -1,5 +1,5 @@
 class_name BattleAI
-extends BattleAIAttack
+extends BattleAISiege
 ## Enemy army AI with a plan, rethought every ai_think seconds.
 ## Attacking (zé, 2026-12-08): "march": the army moves as one body at a slow pace, melee groups side by
 ##          side in line at the front and missile troops a little behind; in a narrow way (ford, bridge,
@@ -43,7 +43,7 @@ func think(sim: BattleSim) -> void:
 	# A group that is nearly gone and fighting badly is pulled out to save the survivors, like the
 	# player can (no more breaking and running, zé 2026-12-08). Not when surrounded: no way out.
 	for g in mine.duplicate():
-		if g.order != "retreat" and g.alive_count() <= float(sim.rules.get("ai_retreat_left", 0.3)) * g.start_size \
+		if g.order != "retreat" and sim.terrain.joined(g.anchor, _way_home(sim, g)) and g.alive_count() <= float(sim.rules.get("ai_retreat_left", 0.3)) * g.start_size \
 				and g.morale <= float(sim.rules.get("ai_retreat_morale", 0.25)) * g.max_morale and not sim.is_surrounded(g):
 			sim.order_retreat(g)
 			g.ai_state = "pull_out"
@@ -62,6 +62,9 @@ func think(sim: BattleSim) -> void:
 		if g.team == team:
 			my_start += g.start_size
 	var beaten := my_n <= (1.0 - float(sim.rules.get("ai_flee_after_losses", 0.5))) * my_start
+	if (fleeing or beaten) and not sim.terrain.joined(mine[0].anchor, _way_home(sim, mine[0])):
+		beaten = false  # shut in its own fort: it fights to the end
+		fleeing = false
 	if fleeing or (beaten and my_n < float(sim.rules.get("ai_flee_ratio", 0.35)) * foe_n):
 		fleeing = true
 		for g in mine:
@@ -80,7 +83,21 @@ func think(sim: BattleSim) -> void:
 			posture = "attack"
 			plan = "assault"
 			plan_since = sim.time
+		elif _holds_fort(sim):
+			_think_fort(sim, mine, foes)
+			return
 		else:
 			_think_defence(sim, mine, foes)
 			return
-	_think_attack(sim, mine, foes, float(my_n) / maxf(1.0, foe_n))
+	var ratio := float(my_n) / maxf(1.0, foe_n)
+	if sim.terrain.gates.is_empty():
+		_think_attack(sim, mine, foes, ratio)
+	elif _holds_fort(sim):
+		_mind_gate(sim, mine, foes, true)
+		_think_attack(sim, mine, foes, ratio)
+	else:
+		_think_siege_attack(sim, mine, foes, ratio)
+
+
+func _way_home(sim: BattleSim, g: BattleGroup) -> Vector2:
+	return Vector2(g.anchor.x, sim.edge_dir(team).y * (sim.terrain.half() - 2.0))

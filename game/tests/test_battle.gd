@@ -707,8 +707,8 @@ func test_battle_maps_load_and_connect() -> void:
 		for p in path:
 			clear = clear and sim.terrain.clear_line(prev, p)
 			prev = p
-		if base.get("sealed", false):
-			# Siege (0.1.23): the gate is shut until the siege rules come; nobody may walk in.
+		if not sim.terrain.gates.is_empty():
+			# Siege: the gate starts shut; nobody walks in until it is opened or broken.
 			check(not sim.terrain.reachable(a, b), "%s: the shut fort can't be walked into" % m["name"])
 		else:
 			check(clear and path.back().distance_to(b) < 3.0, "%s: a clear way from one army to the other" % m["name"])
@@ -968,6 +968,8 @@ func test_scenarios_start_in_good_order() -> void:
 	for sc: Dictionary in list:
 		check(maps.has(sc["map"]), "%s: its map is on the list" % sc["name"])
 		var setup := GameData.read_json(GameData.DATA_DIR + "/" + String(maps[sc["map"]]))
+		if sc.get("turned", false):
+			setup = BattleSetup.turned(setup)
 		setup["teams"] = [{"groups": sc["teams"][0]}, {"groups": sc["teams"][1]}]
 		if sc.has("deploy_line"):
 			setup["deploy_line"] = sc["deploy_line"]

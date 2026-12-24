@@ -44,6 +44,9 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 					s.facing = grp.facing
 			if String(g.get("stance", "")) == "defensive":
 				sim.order_defend(grp)
+	if String(setup.get("enemy_posture", "attack")) != "defend":
+		sim.fort_team = PLAYER
+	sim._set_up_gates()
 	sim.ai = BattleAI.new(ENEMY)
 	sim.ai.posture = String(setup.get("enemy_posture", "attack"))
 	sim.ai.style = String(setup.get("ai_style", "balanced"))
@@ -125,6 +128,7 @@ func step(dt: float) -> void:
 				_update_soldier(s, g, dt)
 	_separate()
 	if phase == "battle":
+		_strike_gates(dt)
 		_check_result()
 
 
@@ -176,7 +180,7 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 	g.was_flanked = flanked
 	# A shield wall holds for its 8 s while the men stand; told to walk anywhere, they break it (zé).
 	if g.shield_wall and phase == "battle" and (time >= g.wall_until or not g.waypoints.is_empty() or g.charging \
-			or g.order in ["move", "form", "attack", "flank", "advance", "retreat", "encircle"]):
+			or g.order in ["move", "form", "attack", "flank", "advance", "retreat", "encircle", "breach"]):
 		_lower_wall(g)
 		events.append({"type": "ability", "group": g, "id": "shield_wall"})
 	var was_wavering := is_wavering(g)
@@ -245,7 +249,9 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 			if not (g.order == "move" and time - g.last_contact < 0.5):
 				_advance_anchor(g, dt)
 			if g.waypoints.is_empty():
-				if g.order == "retreat":
+				if g.order == "retreat" and not terrain.joined(g.anchor, Vector2(g.anchor.x, edge_dir(g.team).y * (terrain.half() - 2.0))):
+					order_guard(g)  # shut in: nowhere to run to
+				elif g.order == "retreat":
 					g.state = "gone"
 					for s in g.soldiers:
 						if s.alive:
@@ -255,12 +261,22 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 				g.order = "guard"
 				if g.end_facing != Vector2.ZERO:
 					g.desired_facing = g.end_facing
+		"breach":
+			if not gate_shut(g.gate):
+				var after := g.target_group
+				order_guard(g)
+				if after != null and after.on_field() and not is_ram(g):
+					order_attack(g, after)
+			else:
+				_advance_anchor(g, dt)
+				if g.anchor.distance_to(breach_spot(g, g.gate)) < 8.0:
+					g.desired_facing = (terrain.gates[g.gate]["mid"] - g.anchor).normalized()
 		"attack":
 			var tg := g.target_group
 			if tg == null or not tg.on_field():
 				order_guard(g)
 			else:
-				var c := tg.centroid()
+				var c := _reach_point(tg)
 				var d := g.anchor.distance_to(c)
 				var stand := float(g.unit.get("range", 2)) * 0.85 if g.is_ranged() else 1.0
 				if not g.is_ranged():

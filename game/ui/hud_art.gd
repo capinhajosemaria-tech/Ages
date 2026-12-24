@@ -23,11 +23,12 @@ const ICONS := {
 	"armies": "hud2/icons/armies", "advance_all": "hud2/icons/advance_all", "fast": "hud2/icons/fast",
 	"music_on": "hud2/icons/music_on", "music_off": "hud2/icons/music_off",
 	"settings": "hud2/icons/settings", "menu": "hud2/icons/menu",
+	"gate_open": "hud2/icons/gate_open", "gate_shut": "hud2/icons/gate_shut",
 	"b_hut": "city/hut", "b_gatherers": "city/gatherers", "b_woodcutter": "city/woodcutter", "b_war_camp": "city/war_camp",
 }
 ## Unit id keywords -> unit icon, first match wins.
 const UNIT_ICONS := [
-	["sling", "hud/icons/sling"], ["chariot", "hud2/icons/unit_chariot"], ["cannon", "hud2/icons/unit_chariot"],
+	["battering_ram", "hud2/icons/unit_ram"], ["sling", "hud/icons/sling"], ["chariot", "hud2/icons/unit_chariot"], ["cannon", "hud2/icons/unit_chariot"],
 	["artillery", "hud2/icons/unit_chariot"], ["hunter", "hud2/icons/unit_knife"], ["javelin", "hud2/icons/unit_knife"],
 	["light_infantry", "hud2/icons/unit_knife"], ["archer", "hud/icons/bow"], ["bow", "hud/icons/bow"],
 	["arquebus", "hud/icons/bow"], ["line_infantry", "hud/icons/bow"], ["axe", "hud2/icons/unit_axe"],
