@@ -243,7 +243,17 @@ func _compute_slots(g: BattleGroup) -> void:
 	var on_wall := g.waypoints.is_empty() and terrain.on_walk(g.anchor)
 	if on_wall:
 		spots = _wall_places(g, alive.size(), spacing)
-	for i in (0 if on_wall else alive.size()):
+	# All of it on plain ground: every place is where the ranks put it.
+	var plain := false
+	if not on_wall:
+		var reach := 0.0
+		for o in offs:
+			reach = maxf(reach, o.length_squared())
+		plain = terrain.room_at(g.anchor) >= sqrt(reach) + 0.5
+	if plain:
+		for o in offs:
+			spots.append(g.anchor + right * o.x - g.facing * o.y)
+	for i in (0 if on_wall or plain else alive.size()):
 		var p := terrain.reachable_toward(g.anchor + right * offs[i].x - g.facing * offs[i].y, g.anchor)
 		p = terrain.firm_toward(terrain.clamp_to_map(p, 0.5), g.anchor)
 		# Places pulled back from a cliff or wall can land on top of each other: then the man can't get

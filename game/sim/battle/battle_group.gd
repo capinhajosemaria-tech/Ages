@@ -105,6 +105,10 @@ var hold_until := 0.0
 ## Centroid and soldiers on the field, cached once per step by BattleSim (for cheap neighbour checks).
 var center := Vector2.ZERO
 var count := 0
+## How far the outermost man was from the centre, and clear ground (at least) between this group and
+## the nearest enemy one, at the start of the step: nobody looks for a foe nearer than that.
+var spread := 0.0
+var foe_gap := -INF
 ## Slot of each soldier on the field, recomputed every step.
 var slots: Dictionary = {}
 ## Men in place order, and the facing and shape they were matched to their places for.

@@ -76,7 +76,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 		_move_soldier(s, slot, follow, dt)
 		return
 	# Only a few can strike one man at once: the rest wait behind or look for a free enemy.
-	if kept == null and _engaged.get(enemy.get_instance_id(), 0) >= _attack_cap(enemy, s.pos):
+	if kept == null and _engaged.get(enemy.iid, 0) >= _attack_cap(enemy, s.pos):
 		# Attacking: look further for a man nobody is fighting yet, so the men spread round the
 		# enemy's sides and back instead of queueing at its front.
 		var look := _v_wrap_radius if g.order in ["attack", "guard", "encircle"] or brawl else maxf(g.now_reach + 2.5, 3.0)
@@ -102,7 +102,7 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 	if d <= g.now_reach + 0.4:
 		g.last_contact = time
 		if kept == null:
-			var eid := enemy.get_instance_id()
+			var eid := enemy.iid
 			_engaged[eid] = int(_engaged.get(eid, 0)) + 1
 			s.foe_ref = weakref(enemy)
 			s.claimed = true
@@ -149,7 +149,7 @@ func _claim_foes() -> void:
 			if f == null or not f.on_field() or s.pos.distance_to(f.pos) > arm:
 				s.foe_ref = null
 				continue
-			var fid := f.get_instance_id()
+			var fid := f.iid
 			if int(_engaged.get(fid, 0)) >= _attack_cap(f, s.pos):
 				s.foe_ref = null
 				continue
@@ -209,7 +209,7 @@ func _move_soldier(s: BattleSoldier, to: Vector2, speed: float, dt: float) -> vo
 		return
 	var top := speed * _terrain_speed(groups[s.gid], s.pos)
 	var step := minf(dist, top * dt)
-	var near := _cells_round(s.pos)
+	var near := _friends_round(s.pos, s.team)
 	var dir := _sidestep(s, d / dist, near)
 	if time < s.unstick_until:
 		dir = s.unstick_dir
@@ -263,21 +263,22 @@ func _flow(s: BattleSoldier, near: Array) -> Vector2:
 	var push := Vector2.ZERO
 	var mean := Vector2.ZERO
 	var n := 0
-	for cell: Array in near:
-		for o: BattleSoldier in cell:
-			if o == s or o.team != s.team or not o.on_field():
-				continue
-			var to_me := s.pos - o.pos
-			var l2 := to_me.length_squared()
-			if l2 >= align_r2 and l2 >= rad * rad:
-				continue
-			if l2 < rad * rad and l2 > 0.000001:
-				var l := sqrt(l2)
-				var k := 1.0 - l / rad
-				push += to_me / l * k * k
-			if o.gid == s.gid and l2 < align_r2 and o.vel_step >= _steps - 1:
-				mean += o.vel
-				n += 1
+	var rad2 := rad * rad
+	var look2 := maxf(align_r2, rad2)
+	var at := s.pos
+	var gid := s.gid
+	for o: BattleSoldier in near:
+		var to_me := at - o.pos
+		var l2 := to_me.length_squared()
+		if l2 >= look2 or o == s or not o.alive or o.left:
+			continue
+		if l2 < rad2 and l2 > 0.000001:
+			var l := sqrt(l2)
+			var k := 1.0 - l / rad
+			push += to_me / l * k * k
+		if o.gid == gid and l2 < align_r2 and o.vel_step >= _steps - 1:
+			mean += o.vel
+			n += 1
 	var out := push * _v_flow_pressure
 	if n > 0:
 		out += (mean / n - s.vel) * _v_flow_viscosity
@@ -286,17 +287,18 @@ func _flow(s: BattleSoldier, near: Array) -> Vector2:
 
 func _sidestep(s: BattleSoldier, dir: Vector2, near: Array) -> Vector2:
 	## Walk round a friend of another group standing in the way, instead of pushing into him.
-	for cell: Array in near:
-		for o: BattleSoldier in cell:
-			if o.gid == s.gid or o.team != s.team or not o.on_field():
-				continue
-			var to_o := o.pos - s.pos
-			var l2 := to_o.length_squared()
-			if l2 < 1.44 and l2 > 0.0001 and to_o.dot(dir) > 0.6 * sqrt(l2):
-				var side := Vector2(-dir.y, dir.x)
-				if side.dot(to_o) > 0.0:
-					side = -side
-				return (dir + side * 0.9).normalized()
+	var at := s.pos
+	var gid := s.gid
+	for o: BattleSoldier in near:
+		if o.gid == gid:
+			continue
+		var to_o := o.pos - at
+		var l2 := to_o.length_squared()
+		if l2 < 1.44 and l2 > 0.0001 and o.alive and not o.left and to_o.dot(dir) > 0.6 * sqrt(l2):
+			var side := Vector2(-dir.y, dir.x)
+			if side.dot(to_o) > 0.0:
+				side = -side
+			return (dir + side * 0.9).normalized()
 	return dir
 
 
@@ -320,19 +322,31 @@ func _free_enemy(s: BattleSoldier, radius: float) -> BattleSoldier:
 	## The nearest enemy within reach that is not already fully engaged.
 	var best: BattleSoldier = null
 	var best_d := radius * radius
-	for e: BattleSoldier in _near(s.pos, radius):
-		if e.team == s.team or not e.on_field():
-			continue
-		var d := e.pos.distance_squared_to(s.pos)
-		if d < best_d and _engaged.get(e.get_instance_id(), 0) < _attack_cap(e, s.pos) \
-				and (not walled or terrain.same_level(s.pos, e.pos)):
-			best_d = d
-			best = e
+	if groups[s.gid].foe_gap > radius:
+		return null
+	var grid := _side_grid[1 - s.team]
+	var c := _cell_of(s.pos)
+	var r := ceili(radius / _cell)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var cell: Variant = grid.get(c + Vector2i(dx, dz))
+			if cell == null:
+				continue
+			for e: BattleSoldier in cell:
+				var d := e.pos.distance_squared_to(s.pos)
+				if d >= best_d or not e.alive or e.left:
+					continue
+				var busy: int = _engaged.get(e.iid, 0)
+				if (busy == 0 or busy < _attack_cap(e, s.pos)) and (not walled or terrain.same_level(s.pos, e.pos)):
+					best_d = d
+					best = e
 	return best
 
 
 func _shoot_target(s: BattleSoldier, g: BattleGroup) -> BattleSoldier:
 	var rng_m := float(g.unit.get("range", 20))
+	var aim := g.target_group
+	var at := s.pos
 	var best: BattleSoldier = null
 	var best_d := INF
 	for eg in groups:
@@ -340,13 +354,18 @@ func _shoot_target(s: BattleSoldier, g: BattleGroup) -> BattleSoldier:
 			continue
 		if eg.anchor.distance_to(s.pos) > rng_m + 12.0 or is_hidden(eg):
 			continue
-		var bias := -1000.0 if eg == g.target_group else 0.0
+		var bias := -1000.0 if eg == aim else 0.0
+		# Nobody of a group whose nearest man must be further off than the one already found.
+		var near := minf(rng_m, best_d - bias)
+		if eg.center.distance_to(at) - eg.spread - STEP_SLACK > near:
+			continue
 		for e in eg.soldiers:
-			if not e.on_field():
+			if e.pos.distance_squared_to(at) > near * near * 1.001 or not e.alive or e.left:
 				continue
-			var d := e.pos.distance_to(s.pos)
+			var d := e.pos.distance_to(at)
 			if d <= rng_m and d + bias < best_d:
 				best_d = d + bias
+				near = d
 				best = e
 	return best
 
@@ -474,22 +493,25 @@ func _separate() -> void:
 	for cell: Array in _grid.values():
 		for a: BattleSoldier in cell:
 			if a.on_field():
-				var aid := a.get_instance_id()
-				for other: Array in _cells_round(a.pos):
-					_push_apart(a, aid, other, _v_body_gap)
+				_push_apart(a, _men_round(a.pos), _v_body_gap)
 
 
-func _push_apart(a: BattleSoldier, aid: int, others: Array, min_d: float) -> void:
+func _push_apart(a: BattleSoldier, others: Array, min_d: float) -> void:
 	## Bodies keep apart; a soldier standing his ground gives way much less than an enemy walking into him.
+	var aid := a.iid
+	var min_d2 := min_d * min_d
+	var look2 := maxf(_crowd_r2, min_d2)
 	for b: BattleSoldier in others:
-		if b.get_instance_id() <= aid or not b.on_field():
+		if b.iid <= aid:
 			continue
 		var d := a.pos - b.pos
 		var l2 := d.length_squared()
+		if l2 >= look2 or not b.alive or b.left:
+			continue
 		if l2 < _crowd_r2 and a.team == b.team:
 			a.crowd += 1
 			b.crowd += 1
-		if l2 >= min_d * min_d:
+		if l2 >= min_d2:
 			continue
 		var l := sqrt(l2)
 		if l < 0.001:

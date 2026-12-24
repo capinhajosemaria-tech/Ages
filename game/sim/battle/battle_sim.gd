@@ -297,5 +297,8 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 	var planted := is_planted(g)
 	for s in g.soldiers:
 		s.planted = planted
-	g.anchored = _anchored_ends(g) if planted else 0
-	g.walled = _anchored_ends(g, false) if planted else 0
+	if planted:
+		_read_ends(g)
+	else:
+		g.anchored = 0
+		g.walled = 0

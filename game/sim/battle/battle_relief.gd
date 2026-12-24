@@ -25,6 +25,10 @@ var walls: Array[Dictionary] = []
 var huts: Array[Dictionary] = []
 var _blocked := PackedByteArray()
 var _open := PackedByteArray()
+## Cells to the nearest one that is not plain (open and gentle): 0 = not plain itself (see _build_room).
+var _room := PackedByteArray()
+## Cells a wood may reach into; elsewhere in_forest() needs no measuring.
+var _wooded := PackedByteArray()
 const DECK := 0.45
 var forest_speed := 0.7
 var ford_speed := 0.5
@@ -335,7 +339,8 @@ func slope_at(p: Vector2) -> float:
 
 func climb_mult(p: Vector2) -> float:
 	## Steep ground is slow to go up or down.
-	return lerpf(1.0, climb_min, smoothstep(climb_from, climb_to, slope_at(p)))
+	var steep := slope_at(p)
+	return 1.0 if steep <= climb_from else lerpf(1.0, climb_min, smoothstep(climb_from, climb_to, steep))
 
 
 func is_cliff(p: Vector2) -> bool:
@@ -398,7 +403,24 @@ func in_bounds(p: Vector2) -> bool:
 	return absf(p.x) <= half() and absf(p.y) <= half()
 
 
+func _build_wooded() -> void:
+	_wooded.resize(_cache_n * _cache_n)
+	_wooded.fill(0)
+	for f in forests:
+		var c := (Vector2(f["x"], f["z"]) + Vector2.ONE * half()) / CACHE_STEP
+		var r := float(f["r"]) / CACHE_STEP + 1.0
+		for iz in range(maxi(0, floori(c.y - r)), mini(_cache_n - 1, ceili(c.y + r)) + 1):
+			for ix in range(maxi(0, floori(c.x - r)), mini(_cache_n - 1, ceili(c.x + r)) + 1):
+				if Vector2(ix, iz).distance_squared_to(c) <= r * r:
+					_wooded[iz * _cache_n + ix] = 1
+
+
 func in_forest(p: Vector2) -> bool:
+	if not _wooded.is_empty() and in_bounds(p):
+		var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
+		var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
+		if _wooded[iz * _cache_n + ix] == 0:
+			return false
 	for f in forests:
 		if p.distance_to(Vector2(f["x"], f["z"])) < float(f["r"]):
 			return true

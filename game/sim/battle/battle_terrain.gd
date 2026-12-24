@@ -73,6 +73,8 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t._build_blocked()
 	t._build_walks()
 	t._build_open()
+	t._build_room()
+	t._build_wooded()
 	t._build_nav()
 	t._build_regions()
 	return t
@@ -136,7 +138,7 @@ func _open_nav_cell(cell: Vector2i) -> void:
 		var cliff := false
 		var e := 0.85 * nav_step / NAV_STEP
 		for o: Vector2 in [Vector2(-e, -e), Vector2(e, -e), Vector2(-e, e), Vector2(e, e), Vector2(0, -e), Vector2(0, e), Vector2(-e, 0), Vector2(e, 0)]:
-			if _open_at(c + o) > 0:
+			if _open_at(c + o) in [1, 2]:
 				continue
 			if is_cliff(c + o) or is_blocked(c + o):
 				cliff = true
@@ -317,13 +319,21 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
 	var d := a.distance_to(b)
 	var steps := int(d / 0.45)
 	var from := size * 0.5 / CACHE_STEP + 0.5
-	for i in range(1, steps + 1):
+	var each := d / (steps + 1)
+	var i := 1
+	while i <= steps:
 		var p := a.lerp(b, float(i) / (steps + 1))
+		i += 1
 		var ix := int(p.x / CACHE_STEP + from)
 		var iz := int(p.y / CACHE_STEP + from)
 		if ix < 0 or iz < 0 or ix >= _cache_n or iz >= _cache_n or _open[iz * _cache_n + ix] == 0:
 			if not walkable(p):
 				return false
+		elif _open[iz * _cache_n + ix] == SHUT:
+			return false
+		elif _room[iz * _cache_n + ix] > 2:
+			# Plain ground all round: on to the first sample that may lie outside it.
+			i += int((_room[iz * _cache_n + ix] - 2) * CACHE_STEP / each)
 	return walkable(b) or not walkable(a)
 
 
@@ -335,10 +345,15 @@ func easy_line(a: Vector2, b: Vector2) -> bool:
 	var limit := route_steep
 	var d := a.distance_to(b)
 	var steps := int(d / 1.0)
-	var worst := 0.0
-	for i in range(1, steps + 1):
-		worst = maxf(worst, slope_at(a.lerp(b, float(i) / (steps + 1))))
-	return worst <= maxf(limit, maxf(slope_at(a), slope_at(b)) + 0.05)
+	limit = maxf(limit, maxf(slope_at(a), slope_at(b)) + 0.05)
+	var each := d / (steps + 1)
+	var i := 1
+	while i <= steps:
+		var p := a.lerp(b, float(i) / (steps + 1))
+		if slope_at(p) > limit:
+			return false
+		i += 1 + int(room_at(p) / each)
+	return true
 
 
 func _build_blocked() -> void:
@@ -395,10 +410,13 @@ func is_blocked(p: Vector2) -> bool:
 	return _blocked[iz * _cache_n + ix] == 1
 
 
+const SHUT := 3
+
+
 func _build_open() -> void:
 	## Marks the cells that are plain open ground all over (1; 2 when gentle enough to form up on), so
-	## the questions asked thousands of times a step need one look; only cells by a river, a cliff, an
-	## obstacle or the map's edge are worked out in full.
+	## the questions asked thousands of times a step need one look, and SHUT those that are cliff or
+	## obstacle and nothing else; only cells by a river, a gate or the map's edge are worked out in full.
 	var n := _cache_n
 	_open.resize(n * n)
 	_open.fill(0)
@@ -407,13 +425,54 @@ func _build_open() -> void:
 		var river := river_center(-half() + ix * CACHE_STEP) if has_river else INF
 		for iz in range(1, n - 1):
 			var i := iz * n + ix
-			if _steep[i] == 1 or _blocked[i] == 1 or (has_river and absf(-half() + iz * CACHE_STEP - river) <= safe):
+			if has_river and absf(-half() + iz * CACHE_STEP - river) <= safe:
+				continue
+			if _steep[i] == 1 or _blocked[i] == 1:
+				_open[i] = SHUT
 				continue
 			_open[i] = 2 if _slopes[i] <= stand_slope else 1
 
 
+func _build_room() -> void:
+	## How much plain ground (open, gentle enough to stand on and to route over) lies round each cell, in
+	## cells: a line or a formation that fits in it needs no look at every step of the way.
+	var n := _cache_n
+	var gentle := minf(stand_slope, route_steep)
+	_room.resize(n * n)
+	_room.fill(0)
+	for i in n * n:
+		if _open[i] == 2 and _slopes[i] <= gentle:
+			_room[i] = 255
+	for g in gates:
+		# A gate opens and shuts: its ground is always looked at in full.
+		var box := Rect2(g["a"], Vector2.ZERO).expand(g["b"]).grow(PARAPET + 1.0)
+		for iz in range(maxi(0, floori((box.position.y + half()) / CACHE_STEP)), mini(n - 1, ceili((box.end.y + half()) / CACHE_STEP)) + 1):
+			for ix in range(maxi(0, floori((box.position.x + half()) / CACHE_STEP)), mini(n - 1, ceili((box.end.x + half()) / CACHE_STEP)) + 1):
+				_room[iz * n + ix] = 0
+	# Two sweeps, each cell one more than the least of the neighbours already done (the rim is 0).
+	for iz in range(1, n - 1):
+		for ix in range(1, n - 1):
+			var i := iz * n + ix
+			if _room[i] > 0:
+				_room[i] = mini(254, mini(mini(_room[i - 1], _room[i - n]), mini(_room[i - n - 1], _room[i - n + 1]))) + 1
+	for iz in range(n - 2, 0, -1):
+		for ix in range(n - 2, 0, -1):
+			var i := iz * n + ix
+			if _room[i] > 0:
+				_room[i] = mini(_room[i], mini(254, mini(mini(_room[i + 1], _room[i + n]), mini(_room[i + n + 1], _room[i + n - 1]))) + 1)
+
+
+func room_at(p: Vector2) -> float:
+	## Everything within this many metres is plain ground (0 or less: look closer).
+	var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
+	var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
+	if ix < 0 or iz < 0 or ix >= _cache_n or iz >= _cache_n or _room.is_empty():
+		return 0.0
+	return maxf(0.0, (_room[iz * _cache_n + ix] - 2) * CACHE_STEP)
+
+
 func _open_at(p: Vector2) -> int:
-	## 0: look closer; 1: walkable; 2: walkable and gentle.
+	## 0: look closer; 1: walkable; 2: walkable and gentle; SHUT: nobody can stand there.
 	var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
 	var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
 	if ix < 0 or iz < 0 or ix >= _cache_n or iz >= _cache_n or _open.is_empty():
@@ -422,12 +481,16 @@ func _open_at(p: Vector2) -> int:
 
 
 func walkable(p: Vector2) -> bool:
-	return _open_at(p) > 0 or (in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p))
+	var known := _open_at(p)
+	if known > 0:
+		return known != SHUT
+	return in_bounds(p) and not is_deep(p) and not is_cliff(p) and not is_blocked(p)
 
 
 func footing(p: Vector2) -> bool:
 	## Ground a formation can stand on: walkable and not steep.
-	return _open_at(p) == 2 or (walkable(p) and slope_at(p) <= stand_slope)
+	var known := _open_at(p)
+	return known == 2 or (known != SHUT and walkable(p) and slope_at(p) <= stand_slope)
 
 
 func firm_toward(p: Vector2, ref: Vector2) -> Vector2:
@@ -445,6 +508,8 @@ func firm_toward(p: Vector2, ref: Vector2) -> Vector2:
 func free_width(p: Vector2, right: Vector2, limit: float, step := 0.5) -> float:
 	## Walkable width across "right" at p, counting at most "limit" metres to each side (0.1.22: a
 	## formation narrows where the way is narrower than its front).
+	if room_at(p) >= limit:
+		return floorf(limit / step) * step * 2.0
 	if not walkable(p):
 		return 0.0
 	var firm := footing(p)
@@ -523,8 +588,14 @@ func wide_line(a: Vector2, b: Vector2, clearance: float) -> bool:
 		return true
 	var n := (b - a).orthogonal() / d
 	var steps := int(d / 0.7)
-	for i in range(1, steps):
+	var i := 0
+	while i < steps - 1:
+		i += 1
 		var q := a.lerp(b, float(i) / steps)
+		var room := room_at(q) - clearance
+		if room >= 0.0:
+			i += int(room * steps / d)
+			continue
 		if q.distance_to(a) < 1.2 or q.distance_to(b) < 1.2:
 			continue
 		if not walkable(q + n * clearance) or not walkable(q - n * clearance):
