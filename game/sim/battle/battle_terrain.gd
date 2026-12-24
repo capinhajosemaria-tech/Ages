@@ -195,15 +195,14 @@ func _open_cell_of(p: Vector2) -> Vector2i:
 
 # --- Gates (0.2.4) -----------------------------------------------------------------
 
-## Which walled-off part of the map each nav cell is in while every gate is shut (0: nobody stands there).
+## Which part of the map each nav cell is in, cut off from the others by cliffs, water, walls and shut
+## gates (0: nobody stands there).
 var _region := PackedInt32Array()
 ## Nearest place inside our own part to a goal outside it: [our part, goal cell] -> point.
 var _nearest_in: Dictionary = {}
 
 
 func _build_regions() -> void:
-	if gates.is_empty():
-		return
 	_region.resize(_nav_n * _nav_n)
 	var k := 0
 	for start in _region.size():
@@ -421,12 +420,28 @@ func _build_open() -> void:
 	_open.resize(n * n)
 	_open.fill(0)
 	var safe := river_hw + BANK + 1.0
+	if has_river:
+		_by_river.resize(n * n)
+		_by_river.fill(0)
 	for ix in range(1, n - 1):
-		var river := river_center(-half() + ix * CACHE_STEP) if has_river else INF
+		var x := -half() + ix * CACHE_STEP
+		var river := river_center(x) if has_river else INF
+		var bend := 0.0
+		var ford := 0
+		if has_river:
+			bend = maxf(absf(river_center(x - 0.25) - river), absf(river_center(x + 0.25) - river)) + 0.35
+			ford = _ford_across(x)
 		for iz in range(1, n - 1):
 			var i := iz * n + ix
-			if has_river and absf(-half() + iz * CACHE_STEP - river) <= safe:
-				continue
+			var off := absf(-half() + iz * CACHE_STEP - river)
+			if has_river and off <= safe:
+				_by_river[i] = 1
+				if ford < 0 and off + bend < river_hw:
+					_open[i] = SHUT  # deep all over
+					continue
+				# Dry ground beside the water, or a crossing: as any other cell. The rest is looked at in full.
+				if ford <= 0 and (off - bend <= river_hw or _lowest_round(i) < WATER_LEVEL):
+					continue
 			if _steep[i] == 1 or _blocked[i] == 1:
 				_open[i] = SHUT
 				continue
@@ -469,6 +484,25 @@ func room_at(p: Vector2) -> float:
 	if ix < 0 or iz < 0 or ix >= _cache_n or iz >= _cache_n or _room.is_empty():
 		return 0.0
 	return maxf(0.0, (_room[iz * _cache_n + ix] - 2) * CACHE_STEP)
+
+
+func _ford_across(x: float) -> int:
+	## A column of cells: 1 if a ford or bridge covers all its width, -1 if none touches it, 0 in between.
+	var out := -1
+	for f in fords:
+		var reach := float(f["half_width"]) + (0.0 if f.get("bridge", false) else 0.5) - absf(x - float(f["x"]))
+		if reach >= 0.3:
+			return 1
+		if reach > -0.3:
+			out = 0
+	return out
+
+
+func _lowest_round(i: int) -> float:
+	var low := INF
+	for row in [i - _cache_n, i, i + _cache_n]:
+		low = minf(low, minf(_cache[row - 1], minf(_cache[row], _cache[row + 1])))
+	return low
 
 
 func _open_at(p: Vector2) -> int:
@@ -522,11 +556,17 @@ func free_width(p: Vector2, right: Vector2, limit: float, step := 0.5) -> float:
 	return w
 
 
+func _beside_river(p: Vector2) -> bool:
+	var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
+	var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
+	return _by_river.is_empty() or ix < 1 or iz < 1 or ix >= _cache_n - 1 or iz >= _cache_n - 1 or _by_river[iz * _cache_n + ix] == 1
+
+
 func speed_mult(p: Vector2, forest_expert := false) -> float:
 	var m := 1.0
 	if in_forest(p) and not forest_expert:
 		m *= forest_speed
-	if has_river and _open_at(p) == 0 and is_ford(p):
+	if has_river and _beside_river(p) and is_ford(p):
 		m *= ford_speed
 	return m * climb_mult(p)
 
@@ -573,7 +613,7 @@ func reachable(from: Vector2, to: Vector2) -> bool:
 		return joined(from, to)
 	var fc := _open_cell(_nav_cell(from))
 	var tc := _open_cell(_nav_cell(to))
-	return fc == tc or not _nav.get_id_path(fc, tc).is_empty()
+	return fc == tc or (_region[fc.y * _nav_n + fc.x] == _region[tc.y * _nav_n + tc.x] and not _nav.is_point_solid(fc))
 
 
 func wide_line(a: Vector2, b: Vector2, clearance: float) -> bool:

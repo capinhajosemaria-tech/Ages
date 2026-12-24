@@ -42,10 +42,10 @@ func _better_ground(sim: BattleSim, at: Vector2, foes: Array[BattleGroup]) -> Ve
 		for side in range(-3, 4):
 			var p := at + dir * (k * 5.0) + Vector2(-dir.y, dir.x) * side * 6.0
 			p = t.clamp_to_map(p, 6.0)
-			if not t.walkable(p) or not t.reachable(at, p) or p.distance_to(fc) < 25.0 or _too_steep(sim, at, p):
+			if not t.walkable(p) or not t.reachable(at, p) or p.distance_to(fc) < 25.0:
 				continue
 			var score := t.height(p) * 1.5 + minf(t.half() - absf(p.y), 40.0) * 0.4 - absf(float(side)) * 0.5
-			if score > best_score:
+			if score > best_score and not _too_steep(sim, at, p):
 				best_score = score
 				best = p
 	return best
@@ -142,7 +142,7 @@ func _shooter_spot(sim: BattleSim, g: BattleGroup, e: Dictionary, taken: Array[V
 	while back <= reach * 0.75:
 		for side in range(-16, 17, 4):
 			var p := at - out * back + right * float(side)
-			if not t.walkable(p) or not t.reachable(p, _core) or p.distance_to(at) > reach * 0.8 or _too_steep(sim, g.anchor, p):
+			if not t.walkable(p) or not t.reachable(p, _core) or p.distance_to(at) > reach * 0.8:
 				continue
 			var clash := false
 			for q in taken:
@@ -151,7 +151,7 @@ func _shooter_spot(sim: BattleSim, g: BattleGroup, e: Dictionary, taken: Array[V
 			if clash:
 				continue
 			var score := t.height(p) * 1.5 - absf(back - reach * 0.45) * 0.15 - absf(float(side)) * 0.05
-			if score > best_score:
+			if score > best_score and not _too_steep(sim, g.anchor, p):  # (asked last: it is dear)
 				best_score = score
 				best = p
 		back += 2.0

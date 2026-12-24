@@ -18,11 +18,20 @@ func _initialize() -> void:
 		sim.step(sim.tick)
 	var t := {}
 	var worst: Array[float] = []
+	var peak := 0.0
+	var peak_parts := {}
 	var steps := int(secs / sim.tick)
 	for i in steps:
 		var t0 := Time.get_ticks_usec()
-		_timed_step(sim, mine, t)
-		worst.append((Time.get_ticks_usec() - t0) / 1000.0)
+		var one := {}
+		_timed_step(sim, mine, one)
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		worst.append(ms)
+		for k: String in one:
+			t[k] = float(t.get(k, 0.0)) + one[k]
+		if ms > peak:
+			peak = ms
+			peak_parts = one
 	worst.sort()
 	var men := 0
 	for g in sim.groups:
@@ -33,7 +42,7 @@ func _initialize() -> void:
 	print("PROFILE %s, %.0f-%.0f s, %d men left: %.2f ms a step; median %.2f, 99%% under %.1f, worst %.1f" % [
 		which, from, sim.time, men, sum / steps / 1000.0, worst[steps / 2], worst[int(steps * 0.99)], worst[-1]])
 	for k: String in t:
-		print("  %-12s %6.2f ms" % [k, t[k] / steps / 1000.0])
+		print("  %-12s %6.2f ms   in the worst step %6.2f" % [k, t[k] / steps / 1000.0, peak_parts[k] / 1000.0])
 	_questions(sim)
 	quit()
 

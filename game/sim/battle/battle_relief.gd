@@ -25,6 +25,8 @@ var walls: Array[Dictionary] = []
 var huts: Array[Dictionary] = []
 var _blocked := PackedByteArray()
 var _open := PackedByteArray()
+## Cells by the water (1): only there can a man be wading.
+var _by_river := PackedByteArray()
 ## Cells to the nearest one that is not plain (open and gentle): 0 = not plain itself (see _build_room).
 var _room := PackedByteArray()
 ## Cells a wood may reach into; elsewhere in_forest() needs no measuring.
