@@ -12,6 +12,7 @@ Quality of battles (zé, 2026-12-24): lighter to compute, and rid of what a hunt
 - Fix: the reserve of a fort no longer runs up behind the shut gate to be shot by slingers outside.
 - Fix: a column turning about at the foot of the fort, or groups joined (J) round it, could get their places on the wall or in the yard behind the shut gate, and push against the stones for ever. Men inside and outside a shut gate now join apart.
 - Fix: in the sandbox melee troops really stand in the front row, missile troops behind.
+- The enemy storms a fort with all its melee troops at once when the gate is down, instead of in waves with a reserve (zé, 2026-12-24). On other maps it attacks as before.
 - Tools: tools/bug_hunt.gd (random battles, watched for men stuck, in walls or miscounted) and tools/sim_profile.gd (where a step spends its time).
 
 ## Alpha 0.2.4 — 2026-12-24

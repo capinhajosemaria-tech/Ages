@@ -267,3 +267,27 @@ func test_encircle_breaks_the_gate_first() -> void:
 	var g := sim.groups_of(BattleSim.PLAYER)[0]
 	sim.order_encircle(g, sim.groups_of(BattleSim.ENEMY)[0])
 	check_eq(g.order, "breach", "the gate is in the way")
+
+
+func test_the_enemy_storms_the_gate_all_together() -> void:
+	## zé, 2026-12-24: once the gate is down every melee group goes in at once, no reserve and no second wave.
+	var spears: Array = []
+	for k in 4:
+		spears.append(_put("spear_warrior", 10, -6 + k * 11, 30))
+	var sim := _fort(spears, [_put("spear_warrior", 10, 10, -14, Vector2(0, 1)), _put("spear_warrior", 10, 10, -20, Vector2(0, 1))])
+	sim.ai = null
+	var ai := BattleAI.new(0)
+	ai.posture = "attack"
+	sim.start_battle()
+	while sim.time < 3.0:
+		ai.update(sim)
+		sim.step(sim.tick)
+	sim._hurt_gate(0, 99999.0, sim.groups[0])
+	var until := sim.time + 3.0
+	while sim.time < until:
+		ai.update(sim)
+		sim.step(sim.tick)
+	for g in sim.groups:
+		if g.team == 0:
+			check(g.order in ["attack", "flank", "encircle"], "group %d goes in (%s, %s)" % [g.id, g.order, g.ai_state])
+			check(not g.ai_state in ["second_wave", "reserve", "detach"], "group %d is not kept back" % g.id)
