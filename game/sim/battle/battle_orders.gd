@@ -109,6 +109,7 @@ func order_attack(g: BattleGroup, target: BattleGroup) -> void:
 		g.target_group = target
 		return
 	g.order = "attack"
+	g.near_since = time
 	g.stance = "normal"
 	g.target_group = target
 	g.waypoints.clear()

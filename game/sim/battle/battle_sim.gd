@@ -288,8 +288,11 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 						and gate_in_the_way(g, c) >= 0 and not terrain.is_inside(g.anchor):
 					order_attack(g, tg)  # shut in our face: break it down
 					return
-				# (toe to toe with a wall between them is not there yet: on round by the way in)
-				if d > stand or (walled and not g.is_ranged() and not terrain.same_level(g.anchor, c)):
+				if d > stand:
+					g.near_since = time
+				# Near enough, but for a while nobody has crossed spears: a wall lies between, or the ranks
+				# are so deep (on stairs, on a bridge) that the front stopped short. On, until they meet.
+				if d > stand or (not g.is_ranged() and time - maxf(g.near_since, g.last_contact) > 2.0):
 					# (the way there is dear to work out: five times a second is soon enough)
 					if g.waypoints.is_empty() or (_steps + g.id) % 6 == 0:
 						g.waypoints = terrain.route(g.anchor, c, _r("route_clearance", 1.0))

@@ -66,3 +66,18 @@ func test_a_man_behind_a_field_wall_walks_round_it() -> void:
 	sim.order_move(g, Vector2(13, 3))
 	sim.run(20.0)
 	check(g.soldiers[0].pos.distance_to(Vector2(13, 3)) < 1.5, "he gets there (at %s)" % g.soldiers[0].pos)
+
+
+func test_a_place_nobody_can_reach_is_approached_not_walked_through() -> void:
+	## Sent up a cliff, the formation marched on through the rock and left its men at the foot.
+	var map: Dictionary = GameData.read_json("res://data/common/maps/valley.json")["map"]
+	var sim := _sim([[0, "spear_warrior", 26, 44, 10], [1, "spear_warrior", 0, -50, 1]], map)
+	var g := sim.groups[0]
+	var t := sim.terrain
+	check(not t.reachable(g.anchor, Vector2(60, 32.7)), "the rim can't be reached")
+	sim.order_move(g, Vector2(60, 32.7))
+	sim.run(25.0)
+	check(t.reachable(g.anchor, Vector2(26, 44)) and t.walkable(g.anchor), "they stay on ground they can walk")
+	check_eq(g.order, "guard", "and know they have arrived")
+	for s in g.soldiers:
+		check(s.pos.distance_to(g.slots[s]) < 2.0, "each in his place")

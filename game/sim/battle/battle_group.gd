@@ -32,6 +32,8 @@ var goal := Vector2.ZERO
 ## The gate this group is breaking down (order "breach", -1 none), and the time in this swing of a ram.
 var gate := -1
 var ram_swing := 0.0
+## Attacking: when it last had ground to cover to its foe.
+var near_since := 0.0
 ## Weak, because two groups often target each other.
 var target_group: BattleGroup:
 	get:

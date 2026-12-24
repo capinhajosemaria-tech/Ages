@@ -11,7 +11,7 @@ extends SceneTree
 const MAPS := ["first_blood", "vale_defense", "over_the_river", "war", "siege", "siege", "siege", "river_crossing", "hill_fort", "valley", "farmstead", "old_bridge", "outskirts"]
 const TRIBAL := ["spear_warrior", "spear_warrior", "spear_warrior", "slinger", "hunter"]
 const BRONZE := ["bronze_spearman", "axeman", "archer", "chariot"]
-const MAX_S := 420.0
+const MAX_S := 300.0
 
 var data: GameData
 var maps := {}
@@ -175,7 +175,7 @@ func _check(sim: BattleSim, men: Array[BattleSoldier], watch: Dictionary, name: 
 		var going: bool = g.order in ["move", "attack", "breach", "flank", "encircle", "advance", "form", "retreat"]
 		var at := g.centroid()
 		var shooting := g.is_ranged() and g.target_group != null and at.distance_to(g.target_group.centroid()) < float(g.unit.get("range", 20)) + 6.0
-		var barred := g.target_group != null and not t.joined(g.anchor, g.target_group.anchor) and t.is_inside(g.anchor)
+		var barred := g.target_group != null and (not t.reachable(g.anchor, g.target_group.centroid()) and (t.gates.is_empty() or t.is_inside(g.anchor)))
 		if not going or shooting or barred or at.distance_to(w.get("at", Vector2.INF)) > 1.5 or sim.time - g.last_contact < 6.0 \
 				or (g.order == "breach" and at.distance_to(sim.breach_spot(g, g.gate)) < 8.0) or w.get("order", "") != g.order:
 			w["at"] = at

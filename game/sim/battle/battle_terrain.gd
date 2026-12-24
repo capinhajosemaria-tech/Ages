@@ -199,7 +199,7 @@ func _open_cell_of(p: Vector2) -> Vector2i:
 ## Which part of the map each nav cell is in, cut off from the others by cliffs, water, walls and shut
 ## gates (0: nobody stands there).
 var _region := PackedInt32Array()
-## Nearest place inside our own part to a goal outside it: [our part, goal cell] -> point.
+## Nearest place inside our own part to a goal outside it: (our part, goal cell) -> point.
 var _nearest_in: Dictionary = {}
 
 
@@ -280,10 +280,11 @@ func set_gate(i: int, open: bool) -> void:
 
 
 func as_near_as(from: Vector2, to: Vector2) -> Vector2:
-	## to, or while a shut gate bars the way the nearest place to it that can be walked to.
-	if joined(from, to):
-		return to
+	## to, or when a shut gate bars the way or it lies up a cliff the nearest place to it that can be
+	## walked to.
 	var mine := _region_of(from)
+	if mine == _region_of(to) or (not gates.is_empty() and joined(from, to)):
+		return to
 	var goal := _nav_cell(to)
 	var key := Vector3i(mine, goal.x, goal.y)
 	if not _nearest_in.has(key):
@@ -669,6 +670,10 @@ func route(from: Vector2, to: Vector2, clearance := 0.0) -> Array[Vector2]:
 		return out
 	var fc := _open_cell_of(from)
 	var tc := _open_cell_of(to)
+	if gates.is_empty() and _region[fc.y * _nav_n + fc.x] != _region[tc.y * _nav_n + tc.x]:
+		# Nobody can walk there: as near as they can get, not straight at the cliff.
+		to = as_near_as(from, to)
+		tc = _open_cell_of(to)
 	var key := Vector4i(fc.x, fc.y, tc.x, tc.y)
 	var path: PackedVector2Array
 	if _route_cache.has(key):
