@@ -12,10 +12,16 @@ static func _part(parent: Node3D, mesh: Mesh, at: Vector3) -> void:
 	parent.add_child(mi)
 
 
-static func build(id: String) -> Node3D:
+static func model(id: String, which := 0) -> String:
+	## The model of a building; huts come in three kinds, so no street looks stamped.
+	return "tribal/" + id + (["", "_1", "_2"][which % 3] if id == "hut" else "")
+
+
+static func build(id: String, which := 0) -> Node3D:
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
-	mi.mesh = Painted.mesh("tribal/" + id)
+	mi.name = "Model"
+	mi.mesh = Painted.mesh(model(id, which))
 	n.add_child(mi)
 	return n
 

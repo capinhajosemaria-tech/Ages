@@ -5,8 +5,6 @@ extends Node3D
 
 const GOOD := Color(0.35, 0.85, 0.35, 0.55)
 const BAD := Color(0.9, 0.25, 0.2, 0.55)
-## Where smoke rises from a building.
-const SMOKE := {"chief_hut": Vector3(3.3, 0.7, -3.3), "hut": Vector3(0, 4.2, 0.35)}
 
 var sim: CitySim
 var _ground: CityGround
@@ -53,9 +51,12 @@ func refresh() -> void:
 			_shown[b.id] = _raise(b)
 		var v: Dictionary = _shown[b.id]
 		if v["poles"] != null:
-			# The building rises out of the ground between its poles.
-			(v["body"] as Node3D).scale.y = maxf(0.04, clampf(b.built / maxf(0.1, float(b.kind["build"])), 0.0, 1.0))
+			# Posts first, then walls and roof, from the ground up (nature/rising.gdshader).
+			var model: MeshInstance3D = (v["body"] as Node3D).get_node("Model")
+			model.set_instance_shader_parameter("risen", clampf(b.built / maxf(0.1, float(b.kind["build"])), 0.02, 1.0))
 			if b.done():
+				model.mesh = Painted.mesh(CityModels.model(b.kind["id"], b.id))
+				Hearth.light_up(v["body"], CityModels.model(b.kind["id"], b.id))
 				(v["poles"] as Node3D).queue_free()
 				v["poles"] = null
 	for id: int in _shown.keys():
@@ -70,55 +71,18 @@ func _raise(b: CityBuilding) -> Dictionary:
 	node.position = Vector3(b.at.x, CityGround.stand(sim.map, b), b.at.y)
 	node.rotation.y = -b.angle
 	add_child(node)
-	var body := CityModels.build(b.kind["id"])
+	var body := CityModels.build(b.kind["id"], b.id)
 	node.add_child(body)
-	if SMOKE.has(b.kind["id"]):
-		body.add_child(_smoke(SMOKE[b.kind["id"]]))
 	var poles: Node3D = null
 	if not b.done():
 		poles = CityModels.scaffold(b.size())
 		node.add_child(poles)
+		var model: MeshInstance3D = body.get_node("Model")
+		model.mesh = Painted.rising(CityModels.model(b.kind["id"], b.id))
+		model.set_instance_shader_parameter("top", model.mesh.get_aabb().end.y)
+	else:
+		Hearth.light_up(body, CityModels.model(b.kind["id"], b.id))
 	return {"node": node, "body": body, "poles": poles}
-
-
-func _smoke(at: Vector3) -> CPUParticles3D:
-	var s := CPUParticles3D.new()
-	s.position = at
-	s.amount = 14
-	s.lifetime = 6.0
-	s.preprocess = 6.0
-	s.direction = Vector3(0.35, 1, 0.1)
-	s.spread = 7.0
-	s.gravity = Vector3(0.12, 0.05, 0.03)
-	s.initial_velocity_min = 0.6
-	s.initial_velocity_max = 0.9
-	var grow := Curve.new()
-	grow.max_value = 3.0
-	grow.add_point(Vector2(0, 0.5))
-	grow.add_point(Vector2(1, 2.6))
-	s.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.colors = PackedColorArray([Color(0.8, 0.8, 0.8, 0.0), Color(0.82, 0.82, 0.82, 0.32), Color(0.9, 0.9, 0.9, 0.0)])
-	fade.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
-	s.color_ramp = fade
-	var puff := QuadMesh.new()
-	puff.size = Vector2(0.7, 0.7)
-	var soft := GradientTexture2D.new()
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(0.5, 0.0)
-	soft.gradient = Gradient.new()
-	soft.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = soft
-	puff.material = m
-	s.mesh = puff
-	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return s
 
 
 func _refresh_men() -> void:

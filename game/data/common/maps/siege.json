@@ -1,4 +1,5 @@
 {
+  "hour": 19.7,
  "_note": "Siege map (zé's sketch, 2026-12-09; remade 2026-12-24 for the siege rules): a fort with five towers on a broad rise in the middle of the north half, ringed by woods. Its wall is thick enough to stand on (ramparts: outer edge from one side of the gate round to the other, the fort on the side of Vector2.orthogonal(); stairs 'at' metres along it). The gate faces the player's side: only the holders of the fort open it, the others must break it. When the player defends, the map is turned half round (BattleSetup.turned).",
  "seed": 71,
  "era": "tribal",

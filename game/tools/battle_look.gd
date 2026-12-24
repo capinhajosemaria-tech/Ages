@@ -1,6 +1,6 @@
 extends SceneTree
 ## Looks at battle maps with armies drawn up, without the menus (run like ui_shot.gd):
-## -- <folder> <map>[:distance[:yaw[:x,z[:pitch]]]] ...
+## -- <folder> <map>[:distance[:yaw[:x,z[:pitch[:hour]]]]] ...
 
 
 func _initialize() -> void:
@@ -35,6 +35,8 @@ func _run() -> void:
 			b._camera.position = Vector3(at[0], 0, at[1])
 		if a.size() > 4:
 			b._camera.pitch = deg_to_rad(float(a[4]))
+		if a.size() > 5:
+			b._day.set_hour(float(a[5]))
 		for k in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw

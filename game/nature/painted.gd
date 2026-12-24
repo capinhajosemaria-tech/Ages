@@ -19,8 +19,10 @@ const PARTS := {
 	"hide": ["hide.jpg", Color.WHITE, 0.6, false],
 	"cloth": ["", Color.WHITE, 0.6, false],
 	"leaf": ["", Color.WHITE, 0.55, false],
-	"glow": ["", Color.WHITE, 0.0, false],
+	"pane": ["", Color.WHITE, 0.0, false],
 }
+## How deep the strokes of each picture are carved.
+const RELIEF := {"wood": 0.6, "planks": 0.6, "bark": 1.0, "dry_stone": 1.0, "daub": 0.5, "wicker": 0.9, "thatch": 0.9, "hide": 0.3}
 
 static var _mats: Dictionary = {}
 static var _meshes: Dictionary = {}
@@ -41,6 +43,26 @@ static func mesh(path: String, plant := false) -> Mesh:
 		m.surface_set_material(i, _dress(m.surface_get_material(i).resource_name, path, plant))
 	_meshes[key] = m
 	return m
+
+
+static func rising(path: String) -> Mesh:
+	## The same model for a building going up: its instance parameter "risen" (0..1) says how far.
+	var key := "rising " + path
+	if not _meshes.has(key):
+		var m := raw_mesh(path)
+		for i in m.get_surface_count():
+			var part := m.surface_get_material(i).resource_name
+			var was := _dress(part, path, false)
+			if part != "flame":
+				var up: ShaderMaterial = was.duplicate()
+				up.next_pass = null
+				up.shader = preload("res://nature/rising.gdshader")
+				up.set_shader_parameter("early", 2.4 if part in ["wood", "bark"] else 1.0)
+				m.surface_set_material(i, up)
+			else:
+				m.surface_set_material(i, was)
+		_meshes[key] = m
+	return _meshes[key]
 
 
 static func raw_mesh(path: String) -> Mesh:
@@ -101,6 +123,10 @@ static func _dress(part: String, path: String, plant: bool) -> Material:
 		m.shader = preload("res://nature/grass.gdshader")
 		_mats[key] = m
 		return m
+	if part == "flame":
+		m.shader = preload("res://nature/flame.gdshader")
+		_mats[key] = m
+		return m
 	var p: Array = PARTS[part]
 	m.shader = preload("res://nature/painted.gdshader")
 	if p[0] != "":
@@ -109,7 +135,8 @@ static func _dress(part: String, path: String, plant: bool) -> Material:
 	m.set_shader_parameter("tint", Vector3(p[1].r, p[1].g, p[1].b))
 	m.set_shader_parameter("flatness", (0.3 if path.contains("pine") else 0.12) if plant and part == "leaf" else p[2])
 	m.set_shader_parameter("moss", 0.55 if part == "rock" else 0.0)
-	m.set_shader_parameter("glow", 2.6 if part == "glow" else 0.0)
+	m.set_shader_parameter("pane", 1.0 if part == "pane" else 0.0)
+	m.set_shader_parameter("relief", 0.0 if plant else float(RELIEF.get(part, 0.0)))
 	m.set_shader_parameter("thin", 0.3 if part == "leaf" else 0.0)
 	if plant:
 		m.set_shader_parameter("vary", 0.8 if part == "leaf" and tree else 0.35)

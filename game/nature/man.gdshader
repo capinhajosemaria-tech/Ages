@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 // A soldier: his own colours, his army's colour on cloth and shield, limbs moved by man.gdshaderinc.
 #include "man.gdshaderinc"
+#include "air.gdshaderinc"
 uniform vec3 army = vec3(0.2, 0.4, 0.85);
 varying vec3 tone;
 varying float struck;
@@ -13,6 +14,7 @@ void vertex() {
 	// Each man a little fairer or darker than the next.
 	float own = hash(vec2(float(INSTANCE_ID), 3.7));
 	tone = mix(mix(vec3(0.72, 0.70, 0.68), vec3(1.16, 1.12, 1.06), own), army * mix(0.88, 1.08, own), UV.y);
+	tone *= under_clouds(MODEL_MATRIX[3].xz);
 	struck = step(2.0, INSTANCE_CUSTOM.w);
 	dead = max(-INSTANCE_CUSTOM.z, 0.0);
 	move_man(VERTEX, NORMAL, UV, INSTANCE_CUSTOM);

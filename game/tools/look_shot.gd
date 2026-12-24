@@ -1,11 +1,12 @@
 extends SceneTree
-## Close looks at the village's art, without the menus (run like ui_shot.gd): -- <folder> [name ...]
+## Close looks at the village's art, without the menus (run like ui_shot.gd): -- <folder> [name[@hour] ...]
 
 const VIEWS := {
 	"hero": [Vector2(31, -51), 25.0, 0.75], "hero2": [Vector2(28, -48), 24.0, 1.2],
 	"close": [Vector2(35, -51), 27.0, 0.45], "shore": [Vector2(20, -44), 34.0, -0.5], "village": [Vector2(34, -50), 62.0, 0.2],
 	"chief": [Vector2(36, -54), 12.5, 0.75], "hut": [Vector2(24, -43), 11.0, 0.3], "gatherers": [Vector2(74, -52), 13.0, 0.4],
 	"woodcutter": [Vector2(56, -42), 13.0, 0.4], "war_camp": [Vector2(12, -62), 17.0, 0.4], "wood": [Vector2(60, -112), 40.0, 0.2], "far": [Vector2(0, 0), 190.0, 0.0],
+	"front": [Vector2(36, -53), 13.0, 3.3], "hut_front": [Vector2(44, -35), 11.0, 0.0],
 }
 
 
@@ -36,9 +37,11 @@ func _run() -> void:
 		print(b.kind["id"], " ", b.at)
 	for i in 3:
 		await process_frame
-	for v: String in VIEWS:
-		if args.size() > 1 and not args.slice(1).has(v):
-			continue
+	city.set_process(false)
+	city._view.refresh()
+	for shot: String in (args.slice(1) if args.size() > 1 else VIEWS.keys()):
+		var v := shot.get_slice("@", 0)
+		city._day.set_hour(float(shot.get_slice("@", 1)) if shot.contains("@") else 16.5)
 		var at: Vector2 = VIEWS[v][0]
 		for b in s.buildings:
 			if b.kind["id"] == v or (v == "chief" and b.id == s.buildings[0].id):
@@ -49,6 +52,6 @@ func _run() -> void:
 		for i in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(args[0].path_join(v + ".png"))
-		print(v, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		root.get_texture().get_image().save_png(args[0].path_join(shot + ".png"))
+		print(shot, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	quit()

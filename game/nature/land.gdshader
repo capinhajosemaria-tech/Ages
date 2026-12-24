@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 // The ground: José's Gemini pictures laid over the colour of the land. COLOR is that colour (as seen on
 // screen), UV2 how much of it is wood floor and sand. "worn" is painted by the game: r road, g yard.
+#include "air.gdshaderinc"
 uniform sampler2D grass : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D forest_floor : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D earth : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -42,8 +43,13 @@ void fragment() {
 	vec3 g = spread(grass, p, 5.2, swap) / vec3(0.198, 0.199, 0.05);
 	g.b = g.g;
 	vec3 c = land * mix(vec3(1.0), g, 0.72);
-	c *= mix(vec3(0.74, 0.88, 0.78), vec3(1.2, 1.05, 0.95), smoothstep(0.25, 0.75, big.r));
-	c *= 0.86 + 0.28 * mid.r;
+	c *= mix(vec3(0.62, 0.80, 0.74), vec3(1.30, 1.07, 0.86), smoothstep(0.28, 0.72, big.r * 0.65 + mid.b * 0.35));
+	c *= 0.80 + 0.40 * mid.r;
+	// Clover in dark cushions, and spots where the soil shows.
+	float clover = smoothstep(0.56, 0.66, texture(noise, p / 11.3 + 0.41).g) * smoothstep(0.35, 0.6, big.g);
+	c = mix(c, c * vec3(0.62, 0.86, 0.72), clover * 0.65);
+	float soil = smoothstep(0.64, 0.74, fine.g * 0.55 + mid.b * 0.45);
+	c = mix(c, vec3(0.24, 0.155, 0.075) * (0.75 + 0.5 * fine.r), soil * 0.55);
 
 	// Floor of the woods: moss, twigs and old leaves.
 	float wood = smoothstep(0.35, 0.65, UV2.x + (mid.r - 0.5) * 0.5);
@@ -108,6 +114,6 @@ void fragment() {
 	// Far off the steps between pixels shrink to nothing: no bumps there, or the light comes out broken.
 	if (near > 0.0 && abs(det) > 1e-9) NORMAL = normalize(abs(det) * NORMAL - grad * 0.16 * near);
 
-	ALBEDO = clamp(c, 0.0, 1.0);
+	ALBEDO = clamp(c * under_clouds(p), 0.0, 1.0);
 	ROUGHNESS = 0.95;
 }

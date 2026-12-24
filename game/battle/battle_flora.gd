@@ -80,7 +80,7 @@ func _plant_open() -> void:
 	for i in int(terrain.size * terrain.size / 9.0):
 		var p := Vector2(_rng.randf_range(-h, h), _rng.randf_range(-h, h))
 		var r := _rng.randf()
-		if terrain.in_river(p) or terrain.is_blocked(p) or _worn.at(p).g > 0.1 or _worn.at(p).r > 0.1 or BattleScenery.sand(terrain, p) > 0.3:
+		if terrain.in_river(p) or terrain.is_blocked(p) or terrain.on_walk(p) or _worn.at(p).g > 0.1 or _worn.at(p).r > 0.1 or BattleScenery.sand(terrain, p) > 0.3:
 			continue
 		var steep := terrain.slope(p)
 		if steep > 0.8:

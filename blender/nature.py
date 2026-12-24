@@ -34,7 +34,7 @@ def oak(k, h, low, high, near):
         k.pole([top - V(0, h * .14, 0), q], h * .022, h * .012, 5, 'bark', ends=False)
     for c, r in blobs:
         e = (c[1] - h * .45) / (h * .4); lo = np.array(low) * (.9 + .15 * e); hi = np.array(high) * (.9 + .15 * e)
-        if near: leaves(k, c, r, 150, h * .046, lo, hi)
+        if near: leaves(k, c, r, 215, h * .04, lo, hi)
         else:
             leaves(k, c, r, 34, h * .088, lo, hi, heart=0)
 
@@ -57,6 +57,10 @@ def pine(k, h, low, high, near):
                 # Boughs droop, with a ridge down the middle and needles hanging at the sides.
                 k.add('leaf', [p0, p1 + V(0, h * .006, 0), p2, p1 + w * g - V(0, h * .022, 0), p1 - w * g - V(0, h * .022, 0), p1 + (p2 - p1) * .55 + w * g * .75 - V(0, h * .03, 0), p1 + (p2 - p1) * .55 - w * g * .75 - V(0, h * .03, 0)],
                       np.zeros((7, 2)), [(0, 1, 3), (0, 4, 1), (1, 2, 5), (1, 5, 3), (1, 6, 2), (1, 4, 6)], np.array([.8, 1., 1.28, .78, .78, .95, .95])[:, None] * q)
+                # Sprays of needles that break its outline.
+                for e_, d_ in ((-1, .62), (1, .62), (-1, .9), (1, .9)):
+                    m0 = p0 + (p1 - p0) * min(1, d_ * 1.4) if d_ < .7 else p1 + (p2 - p1) * .5; tip = m0 + o * L * .2 + w * e_ * L * (.36 if d_ < .7 else .24) - V(0, dr * .2, 0); u = o * L * .07
+                    k.add('leaf', [m0 - u, m0 + u, tip], np.zeros((3, 2)), [(0, 1, 2)], np.array([.85, .95, 1.35])[:, None] * q)
 
 
 def birch(k, h, low, high, near):
@@ -66,7 +70,7 @@ def birch(k, h, low, high, near):
         for i in range(12): y = h * k.r(.03, .5); a = k.r(0, TAU); q = V(.1 * y / h * 2, y, .03) + V(math.cos(a), 0, math.sin(a)) * h * .021; k.stone(q, h * .008, DARK, 0, .5)
     for i in range(8):
         t = i / 7; a = i * 2.4; y = h * (.42 + .5 * t); d = h * .15 * (1 - .65 * t); c = V(math.cos(a) * d, y, math.sin(a) * d); r = h * (.13 - .03 * t)
-        if near: k.pole([V(.05, y - h * .08, .05), c], h * .008, h * .005, 4, 'plain', (.7, .66, .58), False); leaves(k, c, r, 60, h * .036, low, high, 1.0)
+        if near: k.pole([V(.05, y - h * .08, .05), c], h * .008, h * .005, 4, 'plain', (.7, .66, .58), False); leaves(k, c, r, 85, h * .031, low, high, 1.0)
         else: leaves(k, c, r, 14, h * .06, low, high, 1., 0)
 
 

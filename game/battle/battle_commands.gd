@@ -18,6 +18,8 @@ var _before_pause := "normal"
 var _acc := 0.0
 var _world: Node3D
 var _camera: BattleCamera
+var _day: DayCycle
+var _hours_per_minute := 0.0
 var _hud: BattleHud
 var _press_ground: Variant = null
 var _press_screen := Vector2.ZERO

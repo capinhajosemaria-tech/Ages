@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 // A tuft takes the colour of the ground it stands on, so it grows out of it, and is lighter at the tips.
+#include "air.gdshaderinc"
 uniform sampler2D ground_color : filter_linear, repeat_disable;
 uniform float ground_size = 540.0;
 uniform sampler2D worn : filter_linear, repeat_disable;
@@ -21,6 +22,7 @@ void vertex() {
 	float grown = smoothstep(0.35, 0.8, g.a) * (1.0 - smoothstep(0.05, 0.3, max(k.r, k.g))) * (1.0 - smoothstep(reach * 0.65, reach, away + h * 14.0));
 	tip = UV.y;
 	tone = pow(g.rgb, vec3(2.2)) * mix(vec3(0.85, 0.9, 0.9), vec3(1.18, 1.1, 0.95), h);
+	tone *= under_clouds(root.xz);
 	if (grown < 0.05) {
 		VERTEX = vec3(0.0, -2.0, 0.0);
 	} else {

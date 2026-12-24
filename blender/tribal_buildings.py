@@ -1,4 +1,4 @@
-"""The Tribal buildings, after zé's Gemini pictures (design/edificios B1, B2, B3, B4, B9).
+"""The Tribal buildings, after zé's Gemini pictures (design/edificios B1, B2, B3-alt, B4, B9).
 Run: python blender/tribal_buildings.py [name ...]  ->  game/assets/models/tribal/<name>.glb"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,14 +26,19 @@ def round_wall(k, c, r, h, door=.3, base=.8, posts=11, windows=()):
     for i in range(posts):
         a = FRONT + door + .06 + (TAU - 2 * door - .12) * i / (posts - 1)
         k.pole([P(c, a, r + .13, -.1), P(c, a + k.r(-.01, .01), r + .1, h + .15)], .12, .1, wob=.015)
+        k.lash(P(c, a, r + .11, h - .22), V(0, 1, 0), .145, 2); k.lash(P(c, a, r + .12, base + .02), V(0, 1, 0), .15, 2)
+        if i % 2: k.stone(P(c, a, r + .3, .02), .2, STONE, 1, .7)
     for y in (base + .02, h - .22): k.ring(c, r + .1, y, .06, 40, wav=.015, gap=door)
     w = math.sin(door) * r
     for g in (-1, 1): k.pole([V(c[0] + g * w, -.1, c[2] - r - .12), V(c[0] + g * w, h - .15, c[2] - r - .1)], .13)
     k.pole([V(c[0] - w - .25, h - .2, c[2] - r - .16), V(c[0] + w + .25, h - .17, c[2] - r - .16)], .12)
-    k.plank(V(c[0], (h - .2) / 2, c[2] - r + .22), (w * 2, h - .2, .05), tint=DARK, mat='plain')
+    k.pane(lambda x, y: V(c[0] + x, (h - .2) / 2 + y, c[2] - r + .2), w * 2, h - .2); k.spot('window', (c[0], 1.1, c[2] - r - .5), 1.25)
+    # A skin hung across half the doorway, and a log for a threshold.
+    k.hide(lambda a, b: V(c[0] + w * .52 + a * w * .42 + .06 * math.sin(b * 3), h * .56 + b * h * .42, c[2] - r + .02 - .07 * math.sin(a * 5 + b)), (1.1, .95, .85), 6)
+    k.pole([V(c[0] - w, .02, c[2] - r - .1), V(c[0] + w, .03, c[2] - r - .1)], .1)
     for a in windows:
         q = P(c, a, r + .0, base + .85); yaw = -(a - FRONT)
-        k.plank(q, (.6, .62, .12), yaw, tint=DARK, mat='plain')
+        t = V(-math.sin(a), 0, math.cos(a)); n = V(math.cos(a), 0, math.sin(a)); k.pane(lambda x, y: q + n * .07 + t * x + V(0, y, 0), .62, .62); k.spot('window', q + n * .5, .6)
         t = V(-math.sin(a), 0, math.cos(a)); o = V(math.cos(a), 0, math.sin(a)) * .07
         for y in (-.33, .33): k.pole([q + o - t * .4 + V(0, y, 0), q + o + t * .4 + V(0, y, 0)], .05, seg=5)
         for g in (-1, 1): k.pole([q + o + t * g * .32 - V(0, .36, 0), q + o + t * g * .32 + V(0, .36, 0)], .05, seg=5)
@@ -55,6 +60,36 @@ def thatch_cone(k, c, rows, clumps=11., rope_rows=(), top=True):
             a = TAU * i / 26 + k.r(-.1, .1); g = k.r(.5, 1)
             k.pole([P(c, a, r0 * .9, y0 - .15), P(c, a, r0 * .55, y0 + .22), P(c, a + .1, r0 * (.7 + .7 * g), y0 + .5 + .3 * g)], .035, .02, 4, 'thatch', (1.0, .93, .75), False)
         for y in (.16, .22, .28): k.ring(V(*c), r0 * .72, y0 + y, .035, 12, 'plain', .0)
+
+
+def totem(k, b, h=2.5):
+    """A post carved with two faces and painted."""
+    k.pole([b - V(0, .2, 0), b + V(0, h, 0)], .19, .16, 9, tint=(.95, .85, .75))
+    for y, t in ((h * .40, RED), (h * .74, OCHRE)):
+        # A brow, a nose, deep eyes and a mouth full of teeth, cut out of the front of the post.
+        for e in (-.33, .33): k.ring(b, .195, y + e, .03, 12, 'plain', 0)
+        k.plank(b + V(0, y + .19, -.17), (.36, .09, .12), tint=t, mat='plain'); k.plank(b + V(0, y + .04, -.2), (.075, .26, .1), tint=np.array(BARK) * 1.35, mat='plain')
+        for g in (-1, 1):
+            k.plank(b + V(g * .095, y + .09, -.165), (.09, .07, .05), tint=DARK, mat='plain'); k.stone(b + V(g * .095, y + .09, -.187), .022, BONE, 0, 1.)
+            k.plank(b + V(g * .15, y - .04, -.115), (.05, .2, .06), g * .7, tint=t, mat='plain')
+        k.plank(b + V(0, y - .17, -.165), (.23, .1, .06), tint=DARK, mat='plain')
+        for g in (-.075, -.025, .025, .075): k.plank(b + V(g, y - .15, -.195), (.032, .05, .02), tint=BONE, mat='plain')
+    k.antlers(b + V(0, h, 0), .85)
+    for g in (-1, 1): k.feather(b + V(g * .2, h - .05, 0), V(g * .3, -1, 0), .42)
+
+
+def shield(k, p, yaw, tint, r=.42):
+    """A round hide shield hung on a wall; it looks along -z turned by yaw."""
+    p = np.asarray(p, float); n, x = V(math.sin(yaw), 0, -math.cos(yaw)), V(math.cos(yaw), 0, math.sin(yaw)); m = 14
+    at = lambda q, a, o: p + x * math.cos(a) * q + V(0, math.sin(a) * q, 0) + n * o
+    v, t = [p + n * .12], [np.array(BONE)]
+    for q, o, c in ((r * .22, .1, BONE), (r * .24, .1, tint), (r * .66, .07, tint), (r * .68, .07, BONE), (r * .92, .03, BONE), (r, .0, BARK)):
+        for j in range(m): v.append(at(q, TAU * j / m, o)); t.append(np.array(c) * k.r(.92, 1.05))
+    f = [(0, 1 + j, 1 + (j + 1) % m) for j in range(m)]
+    for y in range(5):
+        for j in range(m): a, b = 1 + y * m + j, 1 + y * m + (j + 1) % m; f += [(a, a + m, b), (b, a + m, b + m)]
+    k.add('plain', v, np.zeros((len(v), 2)), f, np.array(t), p - n)
+    for g in (-.5, 0, .5): k.feather(at(r * .95, -math.pi / 2 + g, .03), V(g * .4, -1, 0), .32)
 
 
 def rafters(k, c, r, y, n=16, out=.35):
@@ -122,7 +157,7 @@ def chief_hut(k):
     for i in range(6): x = X[0] + (X[1] - X[0]) * i / 5; k.pole([V(x, 2.44, Z[0] - .3), V(x + k.r(-.1, .1), 2.44, Z[1] + .3)], .05, seg=5, wob=.02)
     garland(k, V(X[0], 2.25, Z[0]), V(X[1], 2.25, Z[0]), .1, 8, True); garland(k, V(X[0], 2.2, Z[0]), V(X[0], 2.2, Z[1]), .08, 5)
     # Yard: fire, pots, stumps, brushwood, his banner.
-    k.fire((3.3, 0, -3.3), .55)
+    k.fire((3.3, 0, -3.3), .55); k.tripod((3.3, 0, -3.3), .7, 1.45)
     k.stump((2.15, 0, -3.35), .3, .42); k.bowl((2.15, .43, -3.35), .22, None, STONE); k.pole([V(2.2, .5, -3.35), V(2.4, .82, -3.3)], .035, .05, 5, 'plain', STONE)
     k.stump((4.35, 0, -2.6), .34, .4); k.pot((4.35, .41, -2.6), .2, .32)
     k.pot((2.7, 0, -2.55), .3, .62); k.pot((4.5, 0, -3.5), .27, .46)
@@ -130,6 +165,18 @@ def chief_hut(k):
     for i in range(16): a = k.r(0, TAU); k.pole([V(4.55, 0, .2) + V(math.cos(a), 0, math.sin(a)) * .3, V(4.3, 1.75, .35) + V(math.cos(a), 0, math.sin(a)) * .22], .028, seg=4)
     k.ring(V(4.42, 0, .28), .22, .95, .035, 10, 'plain', 0)
     k.log_pile((-4.2, 0, .6), 1.3, .13, 3, 1.4)
+    k.spot('smoke', (3.3, 1.0, -3.3), .8); k.spot('smoke', (c[0], 6.3, c[2]), 1.1)
+    k.slabs((-.15, 0, -4.4), (.5, 0, -2.5), 1.0, 5); k.litter((1.2, 0, -3.3), 3.4, 1.0, 60)
+    k.torch((X[0] - .5, 0, Z[0] - .1), 1.75, 1.2, (-.1, 0, -.08)); k.torch((X[1] + .5, 0, Z[0] + .3), 1.75, 1.2, (.1, 0, -.08))
+    # Benches by the fire, a carved post of the ancestors, a painted shield and spears by the door.
+    k.pole([V(2.2, .17, -4.25), V(3.6, .17, -4.35)], .17, .15, 9, 'bark'); k.pole([V(4.5, .16, -4.2), V(5.1, .16, -3.1)], .16, .14, 9, 'bark')
+    totem(k, V(-3.0, 0, -3.9)); k.antlers((c[0], h + .3, c[2] - r - .3), .9)
+    for g in (-1, 1): spear(k, V(c[0] + g * 1.25, 0, c[2] - r - .62), V(c[0] + g * 1.1, 2.35, c[2] - r - .2))
+    shield(k, P(c, FRONT - .52, r + .28, 1.35), -(-.52), RED); shield(k, P(c, FRONT + .72, r + .28, 1.3), -.72, OCHRE)
+    # A woven fence round the back, with the kitchen garden inside it.
+    k.wattle([P(V(0, 0, 0), a, 1) * V(5.1, 0, 4.2) for a in np.linspace(.12, math.pi - .35, 11)], .72)
+    for i in range(5): k.flowers(P(V(0, 0, 0), .35 + i * .5, 1) * V(4.65, 0, 3.85), 7, .3, (OCHRE, (.62, .45, .85), (.95, .94, .9))[i % 3])
+    for i in range(9): a = angs[0] + (angs[-1] - angs[0]) * (i + .5) / 9; k.feather(P(c, a, 3.02, 3.42), P(V(0, 0, 0), a, .25, -1), .5)
     b = V(-4.6, 0, -2.6); k.pole([b, b + V(0, 5., 0)], .085, .06); k.pole([b + V(-.15, 4.6, 0), b + V(1.35, 4.62, 0)], .05, seg=5); k.lash(b + V(0, 4.6, 0), V(1, 0, 0), .1)
     v, uv, f = [], [], []
     for i in range(7):
@@ -141,9 +188,10 @@ def chief_hut(k):
     for i in range(7): a = k.r(0, TAU); k.tuft(P(c, a if abs(a - 4.71) > .8 else 1., 3.45), .5)
 
 
-def hut(k):
+def hut(k, kind=0):
+    """kind 0: skins on the roof and a fire; 1: a porch of skins and drying fish; 2: a stone foot and a garden."""
     c = V(0, 0, .35); r = 2.05
-    k.lathe(c, [(r - .12, 0), (r - .3, 1.6)], 20, 'plain', DARK)
+    k.lathe(c, [(r - .42, 0), (r - .55, 1.6)], 20, 'plain', DARK)
     k.cone_row(c, r - .1, 1.75, r + .2, .0, 40, 28, .02, 1.0, .34, 3)
     for i in range(12):
         a = FRONT + .36 + (TAU - .72) * i / 11; k.pole([P(c, a, r + .28, -.1), P(c, a, r - .1, 1.8)], .07, .055, 6, wob=.02)
@@ -163,10 +211,41 @@ def hut(k):
     k.lathe(c, [(.5, 3.84), (.34, 3.75), (0, 3.7)], 12, 'plain', DARK)
     for i in range(8): a = TAU * i / 8 + k.r(-.1, .1); k.pole([P(c, a, .5, 3.72), P(c, a + 2.9, .42, 4.55 + k.r(-.12, .15))], .05, .04, 5)
     k.ring(c, .17, 4.12, .04, 10, 'plain', 0)
-    k.fire((-1.05, 0, -2.45), .42); bench(k, (-2.35, 0, -1.9), 1.15, 2.3)
-    k.basket((1.25, 0, -2.2), .26, .3, OCHRE); k.basket((1.8, 0, -2.0), .32, .5); k.pot((2.35, 0, -1.75), .24, .55)
-    k.log_pile((2.55, 0, -.6), .9, .1, 3, 1.3)
+    k.spot('smoke', c + V(0, 4.3, 0), .9); k.spot('window', c + V(0, 1.0, -r - .55), 1.15)
+    k.pane(lambda x, y: c + V(x, .85 + y, -r + .32), 1.4, 1.7)
+    k.litter((0, 0, -2.3), 2.3, .5, 26); k.ring(c, r - .05, 1.72, .05, 30, wav=.02)
+    if kind == 0:
+        k.fire((-1.05, 0, -2.45), .42); bench(k, (-2.35, 0, -1.9), 1.15, 2.3); k.spot('smoke', (-1.05, .7, -2.45), .55)
+        k.basket((1.25, 0, -2.2), .26, .3, OCHRE); k.basket((1.8, 0, -2.0), .32, .5); k.pot((2.35, 0, -1.75), .24, .55)
+        k.log_pile((2.55, 0, -.6), .9, .1, 3, 1.3); k.roll((-2.62, .16, -.9), (-2.5, .16, .1), .15, (1.1, .95, .85))
+        hide_frame(k, (2.62, 0, 1.4), -1.35, .8, 1.1)
+    elif kind == 1:
+        # An awning of skins before the door.
+        for g in (-1, 1): k.pole([V(g * 1.15, -.1, -2.75), V(g * 1.1, 1.75, -2.75)], .06, wob=.02); k.lash(V(g * 1.1, 1.66, -2.75), V(0, 1, 0), .09, 2)
+        k.pole([V(-1.35, 1.72, -2.75), V(1.35, 1.7, -2.75)], .05, wob=.015)
+        k.hide(lambda a, b: V(a * 1.2, 1.98 + b * .24 - .06 * math.cos(a * 4.5) * (1 - b) * .5, -2.28 + b * .52), (1.15, 1., .9), 8)
+        k.meat_rack((2.45, 0, -1.6), 1.5, 1.9, 1.35, 'fish', 7); k.fire((-1.95, 0, -2.2), .36); k.spot('smoke', (-1.95, .7, -2.2), .5)
+        k.basket((-2.55, 0, -1.0), .3, .42, (.55, .62, .66)); k.pot((-2.6, 0, -.35), .23, .5, CLAY_DARK); k.stump((-1.1, 0, -2.75), .19, .34)
+        for i in range(3): k.pole([V(2.5, .05, .2 + i * .1), V(2.2, 2.1, .55 + i * .16)], .028, seg=4)   # fishing poles
+        k.bowl((1.35, 0, -2.6), .24, OCHRE)
+    else:
+        for i in range(24): a = FRONT + .42 + (TAU - .84) * i / 23; k.stone(P(c, a, r + .42, .08), k.r(.2, .27), np.array((.60, .57, .52)) * k.r(.85, 1.1), 1, .75)
+        # Rows of greens behind a low woven fence.
+        k.wattle([V(1.35, 0, -2.75), V(2.8, 0, -2.75), V(2.8, 0, -.3)], .42, .36)
+        for x in (1.75, 2.1, 2.45):
+            for z in np.arange(-2.4, -.7, .3):
+                if (x, z) > (1.8, -9) or z < -1.9: k.tuft((x, 0, z), .26, 7, (.34, .55, .2), .2)
+        bench(k, (-1.75, 0, -2.45), 1.2, .15); k.pot((-2.45, 0, -1.75), .26, .55); k.basket((-1.1, 0, -2.35), .24, .32, RED)
+        k.torch((-.98, 0, -2.75), 1.45, .8); garland(k, V(-.95, 1.5, c[2] - r - .2), V(.95, 1.5, c[2] - r - .2), .08, 6)
+        k.log_pile((-2.6, 0, .2), 1.0, .1, 3, 1.5)
     for i in range(5): k.tuft(P(c, k.r(.2, 2.9), 2.5), .42)
+    for i in range(2): k.flowers(P(c, k.r(.4, 2.7), 2.55), 5, .22, ((.95, .94, .9), OCHRE, (.62, .45, .85))[kind])
+
+
+def hut_1(k): hut(k, 1)
+
+
+def hut_2(k): hut(k, 2)
 
 
 def gatherers(k):
@@ -201,6 +280,12 @@ def gatherers(k):
         k.lash(V(x, 1.22, -2.85), V(0, 1, 0), .08)
     k.pole([V(-3.8, 1.26, -2.85), V(-1.85, 1.28, -2.85)], .045, seg=5); garland(k, V(-3.5, 1.22, -2.85), V(-2.1, 1.22, -2.85), 0, 5)
     for i in range(5): k.tuft(P(c, k.r(.8, 3.6), 2.45), .45)
+    k.meat_rack((-2.9, 0, 2.4), 1.7, .75, 1.4, 'meat', 6); k.fire((-.35, 0, -2.95), .34); k.spot('smoke', (-.35, .6, -2.95), .5); k.spot('smoke', (c[0], 5.5, c[2]), .8)
+    k.torch((3.72, 0, -2.45), 1.6, .9); k.litter((.3, 0, -2.5), 3.3, .8, 44); k.slabs((-1.0, 0, -3.3), (-1.0, 0, -1.75), .8, 4)
+    spear(k, V(-2.35, 0, -1.55), V(-2.0, 2.2, -1.15)); shield(k, P(c, FRONT + .66, r + .25, 1.25), -.66, (.30, .46, .24), .36)
+    k.antlers((c[0], h + .1, c[2] - r - .3), .8); k.roll((1.2, .15, 1.95), (2.3, .15, 2.0), .15); k.roll((1.3, .4, 1.97), (2.2, .4, 2.0), .13, (1.25, 1.1, .95))
+    k.wattle([V(-3.75, 0, .4), V(-3.7, 0, 3.1), V(-1.6, 0, 3.2)], .6)
+    for i in range(3): k.flowers(P(c, 1.0 + i * .75, 2.6), 6, .25, ((.95, .94, .9), (.62, .45, .85), OCHRE)[i])
 
 
 def gable(k, x0, x1, z0, z1, y, top, purlins=True):
@@ -259,6 +344,14 @@ def woodcutter(k):
         if up: k.ring(c, .24, .75, .035, 10, 'plain', 0)
         else:
             for g in (-.04, .04): k.rope([c + V(math.cos(TAU * j / 8) * .25, math.sin(TAU * j / 8) * .25, g) for j in range(9)], .03)
+    k.torch((-3.35, 0, -1.55), 1.7, 1.0); k.torch((1.35, 0, -1.0), 1.7, 1.0); k.litter((.2, 0, -1.6), 3.4, 1.1, 60); k.litter((1.9, 0, -1.3), 1.1, .9, 30)
+    # A saw-horse with a trunk half stripped of its bark, axes on the post, a rope coil and the woodcutter's meal.
+    k.pole([V(-3.1, .32, -2.55), V(-.9, .3, -2.7)], .24, .2, 10, 'bark'); k.pole([V(-1.75, .31, -2.64), V(-.88, .3, -2.7)], .215, .19, 10, tint=(1.3, 1.2, 1.0))
+    for x, z in ((-2.7, -2.58), (-1.3, -2.68)): k.pole([V(x, .06, z - .4), V(x, .06, z + .4)], .07, seg=6)
+    for z, y in ((-.55, 1.35), (.05, 1.3)): k.pole([V(1.16, y - .45, z), V(1.16, y + .35, z + .05)], .03, seg=5); k.plank(V(1.18, y + .28, z - .06), (.06, .16, .3), 0, tint=(.50, .52, .56), mat='plain')
+    for i in range(4): k.ring(V(1.18, 0, .75), .17, 1.1 + i * .02, .028, 12, 'plain', .02)
+    k.bowl((.55, 0, -1.25), .2, OCHRE); k.stump((3.1, 0, -2.1), .3, .28); k.stump((-3.4, 0, 2.0), .27, .36)
+    for x in (-2.2, -.9): garland(k, V(x, 2.0, -1.0), V(x + 1.0, 2.0, -1.0), .06, 3)
     for p in ((3.4, 0, -1.8), (-3.7, 0, -.9), (-3.5, 0, 2.4), (1.4, 0, 2.6), (3.5, 0, 2.3)): k.tuft(p, .45)
 
 
@@ -282,6 +375,15 @@ def war_camp(k):
     for i in range(15): x = -5.0 + i * .36; k.pole([V(x, -.2, 4.55), V(x, 1.75 + k.r(-.15, .25), 4.6)], .15, .13); k.lathe(V(x, 1.7, 4.6), [(.14, 0), (0, .5)], 6, 'plain', CUT)
     k.pole([V(-5.2, 1.1, 4.4), V(.3, 1.12, 4.4)], .06)
     for p in ((1.1, .2, -4.0), (3.9, .15, .4), (-4.6, .15, -3.9)): k.stone(p, .32)
+    # The warriors' fire with logs to sit on, torches, painted shields on the wall, a skull on a stake.
+    k.fire((.6, 0, -2.9), .6); k.tripod((.6, 0, -2.9), .75, 1.5); k.spot('smoke', (.6, 1.0, -2.9), .9)
+    for a in (2.6, 3.9, .3): q = V(.6, .17, -2.9) + V(math.cos(a), 0, math.sin(a)) * 1.55; t = V(-math.sin(a), 0, math.cos(a)) * .75; k.pole([q - t, q + t], .17, .15, 9, 'bark')
+    for x, z in ((-4.6, -.7), (.6, -.65), (3.2, -4.4), (-2.6, -4.4)): k.torch((x, 0, z), 1.95, 1.15)
+    for i, x in enumerate((-4.2, -3.1, -2.0, -.9)): shield(k, V(x, 1.35, 4.38), 0, (RED, OCHRE, CLOTH, (.30, .46, .24))[i], .4)
+    totem(k, V(4.9, 0, -4.4), 2.3); totem(k, V(-4.9, 0, -4.4), 2.3)
+    k.meat_rack((3.7, 0, 1.05), 1.4, 0, 1.4, 'meat', 6); k.litter((.6, 0, -2.6), 4.4, 1.7, 90)
+    k.wattle([V(5.15, 0, -2.8), V(5.2, 0, 1.5), V(5.0, 0, 4.3), V(1.8, 0, 4.6)], .85)
+    k.antlers((-2.0, 3.6, -.95), 1.1)
     b = V(1.0, 0, 3.9); k.pole([b, b + V(0, 5.2, 0)], .085, .06); k.pole([b + V(-.15, 4.8, 0), b + V(1.35, 4.82, 0)], .05, seg=5)
     v, uv, f = [], [], []
     for i in range(7):
@@ -293,6 +395,6 @@ def war_camp(k):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for i, fn in enumerate((chief_hut, hut, gatherers, woodcutter, war_camp)):
+    for i, fn in enumerate((chief_hut, hut, gatherers, woodcutter, war_camp, hut_1, hut_2)):
         if len(sys.argv) < 2 or fn.__name__ in sys.argv[1:]:
             k = Kit(20 + i); fn(k); k.write(os.path.join(OUT, fn.__name__ + '.glb'))

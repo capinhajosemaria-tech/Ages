@@ -1,7 +1,7 @@
 """Small mesh kit for STRATA's buildings: every piece is made from numbers, so a building can be changed
 and made again. Pieces are gathered by material and written to a .glb that Godot imports.
 Axes are the game's: x right, y up, the door looks to -z. Needs Blender (its own Python, or pip install bpy)."""
-import json, math, struct
+import fcntl, json, math, os, struct
 import numpy as np
 import bpy  # Blender as a module (pip install bpy): it brings mathutils
 from mathutils.bvhtree import BVHTree
@@ -24,6 +24,7 @@ class Kit:
     def __init__(s, seed=1):
         s.rng = np.random.default_rng(seed)
         s.parts = {}
+        s.spots = []   # [kind, x, y, z, strength]: where the game puts light and smoke (data/common/spots.json)
     def r(s, a, b): return float(s.rng.uniform(a, b))
 
     def add(s, mat, v, uv, f, tint=WHITE, out=None, nrm=None):
@@ -139,7 +140,9 @@ class Kit:
                     v.append(at(m0 + a * w * 1.12 + skew, d1 + s.r(-.13, .06), lift * s.r(.6, 1.5))); uv.append((uu + a * .13, vv + .095)); t.append(tone * 1.1)
                 f.append((0, 2, 1)); f += [(1, 2 + i, 3 + i) for i in range(tips)]
                 f += [(2 + i, 3 + tips + i, 3 + i) for i in range(tips)]
-                s.add(mat, v, uv, f, np.array(t)[:, None] * np.array([1., s.r(.95, 1.02), s.r(.82, 1.)]))
+                # Here and there a bundle gone grey-brown with age, or green with moss.
+                age = s.r(0, 1); hue = np.array((.70, .66, .62)) if age < .10 else np.array((.74, .84, .5)) if age < .14 and mat == 'thatch' else np.array([1., s.r(.93, 1.02), s.r(.78, 1.)])
+                s.add(mat, v, uv, f, np.array(t)[:, None] * hue)
 
     def cone_row(s, c, r0, y0, r1, y1, clumps=40, n=30, wav=.03, shade=1., gap=None, layers=2, mat='thatch'):
         """A ring of thatch from radius r0 at height y0 out to r1 at y1. gap: half angle left open at the door."""
@@ -209,10 +212,111 @@ class Kit:
             a = TAU * i / 10 + s.r(-.08, .08); s.stone(c + V(math.cos(a) * r, .06, math.sin(a) * r), .16, sub=0)
         for i in range(7):
             a = TAU * i / 7; s.pole([c + V(math.cos(a) * r * .72, .04, math.sin(a) * r * .72), c + V(math.cos(a + 2.6) * .06, .3, math.sin(a + 2.6) * .06)], .05, .04, 5)
-        for i in range(6):
-            a = s.r(0, TAU); q = c + V(math.cos(a), 0, math.sin(a)) * s.r(0, .16); h = s.r(.3, .72)
-            s.lathe(q + V(0, .06, 0), [(.0, 0), (.11, h * .25), (.05, h * .65), (0, h)], 5, 'glow', (1, s.r(.45, .8), .15))
-        s.stone(c + V(0, .05, 0), .26, EMBER, 0, .35, 'glow')
+        for i in range(9):
+            a = s.r(0, TAU); s.stone(c + V(math.cos(a), 0, math.sin(a)) * s.r(0, r * .5) + V(0, .05, 0), .09, (.16, .13, .12), 0, .6)
+        s.flame(c + V(0, .06, 0), r * .42, .85 * (r / .5)); s.spot('fire', c + V(0, .75, 0), r / .5)
+
+    def spot(s, kind, p, big=1.): s.spots.append([kind] + [round(float(q), 3) for q in p] + [round(float(big), 2)])
+
+    def flame(s, c, r=.2, h=.8, n=7):
+        """Tongues of fire over embers. uv: which tongue, and how high up it."""
+        c = np.asarray(c, float)
+        for i in range(n):
+            a = TAU * i / n + s.r(-.3, .3); d = 0 if i == 0 else r * s.r(.35, .95); q = c + V(math.cos(a) * d, 0, math.sin(a) * d); hh = h * (1 if i == 0 else s.r(.35, .78)); w = r * (.62 if i == 0 else s.r(.28, .45)); kind = s.r(0, 1); m = 6
+            prof = ((.55, 0), (1., .16), (.86, .34), (.5, .6), (.2, .82), (0, 1)); v, uv, f = [], [], []
+            for g, y in prof:
+                for j in range(m): b = TAU * j / m; v.append(q + V(math.cos(b) * w * g, y * hh, math.sin(b) * w * g)); uv.append((kind, y))
+            for y in range(len(prof) - 1):
+                for j in range(m): e, o = y * m + j, y * m + (j + 1) % m; f += [(e, o, e + m), (o, o + m, e + m)]
+            s.add('flame', v, uv, f)
+        for i in range(8):
+            a = s.r(0, TAU); q = c + V(math.cos(a), 0, math.sin(a)) * r * s.r(.3, 1.3); g = r * .22
+            s.add('flame', [q + V(-g, 0, -g), q + V(g, 0, -g), q + V(g, 0, g), q + V(-g, 0, g), q + V(0, g, 0)], [(.5, .62)] * 4 + [(.5, .4)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+
+    def torch(s, p, h=1.9, big=1., lean=(0, 0, 0)):
+        """A burning brand on a pole stuck in the ground."""
+        p = np.asarray(p, float); t = p + V(0, h, 0) + np.asarray(lean, float)
+        s.pole([p - V(0, .2, 0), t], .05, .045, 6, wob=.012); s.lathe(t - V(0, .1, 0), [(.05, 0), (.1, .1), (.12, .26), (.07, .3), (0, .3)], 7, 'plain', (.25, .17, .12))
+        for y in (-.04, .06, .15): s.ring(t, .1 + y * .12, y, .016, 8, 'plain', 0)
+        s.flame(t + V(0, .16, 0), .1, .46, 5); s.spot('torch', t + V(0, .5, 0) + unit(V(p[0], 0, p[2]) + 1e-6) * .12, big)
+
+    def pane(s, at, w, h):
+        """The dark inside of a doorway or window, brightest low in the middle when lamps are lit. at(x, y): -1..1."""
+        v, t, f = [], [], []; n, m = 5, 6
+        for j in range(m):
+            for i in range(n):
+                x, y = 2 * i / (n - 1) - 1, 2 * j / (m - 1) - 1; k = math.exp(-(x * x * .9 + (y + .55) ** 2 * .75)); v.append(at(x * w / 2, y * h / 2)); t.append(np.array((1., .60 + .12 * k, .25 + .12 * k)) * (.28 + .72 * k))
+        for j in range(m - 1):
+            for i in range(n - 1): q = j * n + i; f += [(q, q + 1, q + n), (q + 1, q + n + 1, q + n)]
+        s.add('pane', v, np.zeros((n * m, 2)), f, np.array(t))
+
+    def tripod(s, c, r=.62, h=1.35, pot=True):
+        """Three poles over a fire and a pot hung from them."""
+        c = np.asarray(c, float); top = c + V(0, h, 0)
+        for i in range(3): a = TAU * i / 3 + .5; o = V(math.cos(a), 0, math.sin(a)); s.pole([c + o * r, top + o * -.12 + V(0, .16, 0)], .034, .028, 5, wob=.01)
+        s.lash(top, V(0, 1, 0), .07, 3)
+        if pot: s.rope([top, top - V(0, .38, 0)], .014); s.lathe(top - V(0, .72, 0), [(0, 0), (.13, .02), (.2, .13), (.19, .24), (.14, .3), (.17, .34), (.13, .33), (0, .26)], 10, 'plain', (.24, .2, .19))
+
+    def feather(s, p, d, L=.45, tint=(.93, .9, .84)):
+        """A feather hung at p along d, dark at its tip."""
+        p, d = np.asarray(p, float), unit(np.asarray(d, float)); w = unit(np.cross(d, V(.2, .3, 1))) * L * .11
+        s.add('cloth', [p, p + d * L * .3 + w, p + d * L * .3 - w, p + d * L * .75 + w * .9, p + d * L * .75 - w * .9, p + d * L], np.zeros((6, 2)), [(0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4)], np.array([(.8, .7, .5), tint, tint, (.35, .28, .22), (.35, .28, .22), (.2, .15, .12)]))
+
+    def antlers(s, c, k=1., yaw=0.):
+        c = np.asarray(c, float); w = lambda x, y, z: c + V(math.cos(yaw) * x + math.sin(yaw) * z, y, -math.sin(yaw) * x + math.cos(yaw) * z) * k
+        for g in (-1, 1):
+            s.pole([w(g * .06, 0, 0), w(g * .3, .16, -.05), w(g * .46, .42, -.03), w(g * .42, .72, .02)], .035 * k, .012 * k, 5, 'plain', np.array(BONE) * .82, False)
+            for a, b in (((.3, .16, -.05), (.26, .42, -.16)), ((.42, .34, -.03), (.62, .52, -.1)), ((.46, .5, 0), (.6, .74, .02))): s.pole([w(g * a[0], *a[1:]), w(g * b[0], *b[1:])], .022 * k, .008 * k, 4, 'plain', np.array(BONE) * .85, False)
+
+    def roll(s, a, b, r=.16, tint=WHITE):
+        """A skin rolled up and tied."""
+        a, b = np.asarray(a, float), np.asarray(b, float); s.pole([a, b], r, r * .94, 9, 'hide', tint, True)
+        for t in (.22, .78): s.lash(a + (b - a) * t, b - a, r * 1.05, 2)
+
+    def meat_rack(s, c, L=1.6, rot=0., h=1.45, what='meat', n=6):
+        """Two crossed trestles and a bar with strips of meat or fish drying on it."""
+        c = np.asarray(c, float); d = V(math.cos(rot), 0, math.sin(rot)); w = V(-d[2], 0, d[0])
+        for g in (-1, 1):
+            for e in (-1, 1): s.pole([c + d * g * L / 2 + w * e * .34, c + d * g * L / 2 - w * e * .07 + V(0, h + .14, 0)], .042, .034, 5)
+            s.lash(c + d * g * L / 2 + V(0, h, 0), V(0, 1, 0), .08, 2)
+        s.pole([c - d * (L / 2 + .2) + V(0, h + .05, 0), c + d * (L / 2 + .2) + V(0, h + .07, 0)], .04, seg=5)
+        for i in range(n):
+            q = c + d * L * (-.42 + .84 * i / max(1, n - 1)) + V(0, h, 0); k = s.r(.75, 1.15)
+            if what == 'fish':
+                t = np.array((.55, .62, .66)) * k; b = q - V(0, .06, 0); g = d * .075
+                s.add('plain', [b, b - V(0, .12, 0) + g, b - V(0, .12, 0) - g, b - V(0, .32, 0) + w * .03, b - V(0, .34, 0) - w * .03, b - V(0, .42, 0), b - V(0, .54, 0) + g, b - V(0, .54, 0) - g, b - V(0, .2, 0) + w * .05, b - V(0, .2, 0) - w * .05], np.zeros((10, 2)), [(0, 1, 8), (0, 8, 2), (1, 5, 8), (2, 8, 5), (0, 9, 1), (0, 2, 9), (1, 9, 5), (2, 5, 9), (5, 6, 7)], t)
+            else:
+                t = np.array((.62, .2, .16)) * k; g = d * .06; y = .42 * k
+                s.add('cloth', [q + g * .6 + w * .03, q - g * .6 + w * .03, q + g - V(0, y * .6, 0) + w * .05, q - g - V(0, y * .55, 0) + w * .05, q + g * .5 - V(0, y, 0) + w * .02, q - g * .4 - V(0, y * 1.05, 0) + w * .02], np.zeros((6, 2)), [(0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4)], np.array([.8, .8, 1, 1.1, 1.25, 1.1])[:, None] * t)
+
+    def wattle(s, pts, h=.75, step=.42):
+        """A woven fence along the points."""
+        pts = [np.asarray(p, float) for p in pts]
+        for a, b in zip(pts, pts[1:]):
+            L = np.linalg.norm(b - a); n = max(1, round(L / step)); d = (b - a) / n; w = unit(np.cross(d, V(0, 1, 0)))
+            for i in range(n + 1): q = a + d * i; s.pole([q - V(0, .15, 0), q + V(0, h + s.r(.05, .22), 0)], .035, .03, 5)
+            rows = int(h / .085)
+            for y in range(rows):
+                u = V(0, .06 + y * .085, 0); s.pole([a + d * i * .5 + u + (w * (.045 if ((i // 2 + y) % 2) else -.045) if i % 2 else 0) + V(0, s.r(-.01, .01), 0) for i in range(2 * n + 1)], .034, .034, 4, 'plain', np.array((.55, .40, .25)) * s.r(.8, 1.2), False)
+
+    def litter(s, c, rx, rz, n=40):
+        """Straw, chips and small stones trodden into a yard."""
+        for i in range(n):
+            a, q = s.r(0, TAU), math.sqrt(s.r(0, 1)); p = np.asarray(c, float) + V(math.cos(a) * q * rx, .04, math.sin(a) * q * rz); e = s.r(0, TAU); d = V(math.cos(e), 0, math.sin(e)) * s.r(.08, .2); w = V(-d[2], 0, d[0]) * .09
+            if i % 5: s.add('cloth', [p - d, p + w, p + d + V(0, .015, 0), p - w], np.zeros((4, 2)), [(0, 1, 2), (0, 2, 3)], np.array((.80, .66, .38)) * s.r(.7, 1.1), nrm=[V(0, 1, 0)] * 4)
+            else: s.stone(p - V(0, .02, 0), s.r(.05, .1), np.array(STONE) * s.r(.85, 1.1), 0, .6)
+
+    def slabs(s, a, b, w=.9, n=5):
+        """Flat stones laid from a to b."""
+        a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; o = unit(np.cross(d, V(0, 1, 0)))
+        for i in range(n):
+            for g in ((-.5, .5) if i % 2 else (0,)): s.stone(a + d * (i + .5) / n + o * g * w * .55 + V(0, .0, 0), s.r(.24, .32), (.60, .59, .56), 1, .22, 'rock', .06)
+
+    def flowers(s, c, n=6, spread=.4, tint=(.96, .82, .25)):
+        c = np.asarray(c, float); s.tuft(c, .34, 9, spread=.25)
+        for i in range(n):
+            a, q = s.r(0, TAU), spread * math.sqrt(s.r(0, 1)); b = c + V(math.cos(a) * q, 0, math.sin(a) * q); t = b + V(s.r(-.04, .04), s.r(.24, .46), s.r(-.04, .04))
+            s.pole([b, t], .01, seg=3, mat='leaf', tint=(.35, .5, .18), ends=False); s.stone(t, .045, np.array(tint) * s.r(.85, 1.1), 0, .6, 'leaf')
 
     def bundle(s, p, h=.4, tint=LEAF):
         """Herbs hung by their stalks."""
@@ -295,7 +399,7 @@ class Kit:
         tris = 0
         for name, (v, u, c, f, n) in mats.items():
             ao = np.ones(len(v))
-            if name != 'glow':
+            if name not in ('flame', 'pane'):
                 cache = {}
                 for i in range(len(v)):
                     key = tuple(np.round(v[i], 2)) + tuple(np.round(n[i], 1))
@@ -314,4 +418,10 @@ class Kit:
             meshes=[dict(primitives=prims)], materials=[dict(name=n) for n in names], buffers=[dict(byteLength=len(blob))], bufferViews=views, accessors=accs)
         j = json.dumps(js).encode(); j += b' ' * (-len(j) % 4)
         with open(path, 'wb') as fh: fh.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(blob)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
+        key = '/'.join(path[:-4].split('/')[-2:]); book = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'data', 'common', 'spots.json')
+        with open(book + '.lock', 'w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX); d = json.load(open(book)) if os.path.exists(book) else {'_note': 'Where the models have fires, torches, lit windows and smoke: [kind, x, y, z, strength]. Written by blender/mesh_kit.py with each model.'}
+            if s.spots: d[key] = s.spots
+            else: d.pop(key, None)
+            with open(book, 'w') as fh: fh.write('{\n' + ',\n'.join(' %s: %s' % (json.dumps(q), json.dumps(d[q])) for q in sorted(d, key=lambda q: (q != '_note', q))) + '\n}\n')
         print(path.split('/')[-1], tris, 'triangles')

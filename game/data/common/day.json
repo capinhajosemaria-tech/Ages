@@ -1,0 +1,5 @@
+{
+ "_note": "The hours of the day. village: minutes a whole day lasts at normal speed, how much of it the night (night_from to night_to) takes, and the hour a new village starts. battle: hours that pass in a minute of battle, and the hour of a map that names none.",
+ "village": { "minutes": 9, "night_share": 0.28, "night_from": 21.0, "night_to": 5.5, "start": 8.0 },
+ "battle": { "hours_per_minute": 0.2, "hour": 16.5 }
+}

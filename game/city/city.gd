@@ -24,21 +24,17 @@ var _road_from: Variant = null
 var _before_pause := 1
 var _acc := 0.0
 var _since_save := 0.0
+var _day: DayCycle
+var _hours: Dictionary
 
 
 func _ready() -> void:
-	var light := Daylight.add_to(self)
-	Daylight.golden(light)
-	var sun: DirectionalLight3D = light["sun"]
-	sun.directional_shadow_max_distance = 130.0 if GameSettings.performance else 260.0
-	var env: Environment = light["env"]
-	# The unknown land fades into mist until there is real fog of war (0.2.3).
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(0.7, 0.77, 0.8)
-	env.fog_depth_begin = 190.0
-	env.fog_depth_end = 620.0
-	env.fog_sky_affect = 0.4
+	_day = DayCycle.new()
+	add_child(_day)
+	_day.sun.directional_shadow_max_distance = 130.0 if GameSettings.performance else 260.0
+	# The unknown land fades into mist until there is real fog of war (0.2.5).
+	_day.mist(190.0, 620.0)
+	_hours = DayCycle.rules()["village"]
 	_camera = CityCamera.new()
 	_camera.name = "CameraRig"
 	add_child(_camera)
@@ -74,6 +70,9 @@ func _open() -> void:
 	_ground.name = "Ground"
 	add_child(_ground)
 	_ground.build(sim.map)
+	var life := Wildlife.new()
+	add_child(life)
+	life.setup(sim.map.half(), _ground.height)
 	_view = CityView.new()
 	_view.name = "View"
 	add_child(_view)
@@ -121,6 +120,7 @@ func _process(delta: float) -> void:
 	_ground.refresh_roads(sim)
 	if picked != null and not sim.buildings.has(picked):
 		picked = null
+	_day.set_hour(DayCycle.village_hour(sim.time, _hours))
 	_view.refresh()
 	_show_tool()
 	_hud.refresh(sim, picked, tool, speed, _camera.camera, _view)
@@ -330,6 +330,7 @@ func _to_battle() -> void:
 	open_save = CitySave.AUTO
 	BattleScene.outcome = {}
 	BattleScene.encounter = sim.encounter()
+	BattleScene.encounter["hour"] = _day.hour
 	get_tree().change_scene_to_file(BATTLE)
 
 

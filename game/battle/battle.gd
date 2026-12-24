@@ -15,7 +15,9 @@ static var outcome: Dictionary = {}
 func _ready() -> void:
 	GameData.use_user_stats = true
 	data = GameData.load_all()
-	Daylight.golden(Daylight.add_to(self))
+	_day = DayCycle.new()
+	add_child(_day)
+	_hours_per_minute = float(DayCycle.rules()["battle"]["hours_per_minute"])
 	_camera = BattleCamera.new()
 	_camera.name = "CameraRig"
 	add_child(_camera)
@@ -187,6 +189,7 @@ func _new_battle(armies: Array, map_file: String, options: Dictionary) -> Dictio
 func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	## Puts a battle that is ready on the screen.
 	sim = battle
+	_day.set_hour(float(_options.get("hour", setup.get("hour", DayCycle.rules()["battle"]["hour"]))))
 	control = String(_options.get("control", "player"))
 	_ai_player = null
 	_aiming = false
@@ -203,6 +206,9 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	_scenery.name = "Scenery"
 	_world.add_child(_scenery)
 	_scenery.build(sim.terrain, ground)
+	var life := Wildlife.new()
+	_world.add_child(life)
+	life.setup(sim.terrain.half(), sim.terrain.ground_height)
 	_views = BattleViews.new()
 	_world.add_child(_views)
 	_views.setup(sim, _scenery)
@@ -283,6 +289,8 @@ func _process(delta: float) -> void:
 		rate = float(SPEEDS["slow"])
 	var sim_dt := 0.0 if _hud.battle_waits() else delta * rate
 	_acc += sim_dt
+	if sim.phase == "battle":
+		_day.set_hour(fposmod(_day.hour + sim_dt / 60.0 * _hours_per_minute, 24.0))
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
 		for g in sim.groups:
