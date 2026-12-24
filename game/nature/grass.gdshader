@@ -6,6 +6,8 @@ uniform float ground_size = 540.0;
 uniform sampler2D worn : filter_linear, repeat_disable;
 uniform float worn_size = 360.0;
 uniform float reach = 120.0;
+uniform sampler2D seen : filter_linear, repeat_disable;
+uniform float seen_size = 900.0;
 
 varying vec3 tone;
 varying float tip;
@@ -21,6 +23,7 @@ void vertex() {
 	float grown = smoothstep(0.35, 0.8, g.a) * (1.0 - smoothstep(0.05, 0.3, max(k.r, k.g))) * (1.0 - smoothstep(reach * 0.65, reach, away + h * 14.0));
 	tip = UV.y;
 	tone = pow(g.rgb, vec3(2.2)) * mix(vec3(0.85, 0.9, 0.9), vec3(1.18, 1.1, 0.95), h);
+	grown *= smoothstep(0.2, 0.8, texture(seen, root.xz / seen_size + 0.5).r);
 	if (grown < 0.05) {
 		VERTEX = vec3(0.0, -2.0, 0.0);
 	} else {

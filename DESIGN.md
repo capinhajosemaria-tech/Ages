@@ -370,7 +370,7 @@ Ordem revista a 2026-12-16, depois da auditoria externa (Gemini e Grok): primeir
 | 0.2.2 Aspeto da aldeia | Feita a 2026-12-23: texturas do Gemini no chão, árvores, relva, água e edifícios Tribal com muito pormenor, luz dourada, FPS no ecrã |
 | 0.2.3 Aspeto das batalhas | Feita a 2026-12-23: os 11 mapas de batalha no mesmo estilo, sem mexer nas regras |
 | 0.2.4 Desempenho | Cidade e batalha juntas no PC do zé; orçamento de cerca de 8 ms de simulação e 12 ms de desenho com 200 soldados; modo Performance nas Settings |
-| 0.2.5 Mapa e nevoeiro | Mapa inteiro do esboço em blocos (detalhe só na zona inicial), dividido em setores; nevoeiro numa textura pequena atualizada só quando algo se mexe; batedor; encontros no nevoeiro (ruínas, bandidos a guardar pedra) |
+| 0.2.5 Mapa e nevoeiro (feito 2026-12-24: 900 m, nevoeiro em células de 5 m, sem construir no nevoeiro) | Mapa inteiro do esboço em blocos (detalhe só na zona inicial), dividido em setores; nevoeiro numa textura pequena atualizada só quando algo se mexe; batedor; encontros no nevoeiro (ruínas, bandidos a guardar pedra) |
 | 0.2.6 Estradas e construção | Estradas de terra desenhadas à mão; lotes; custo, construtores, tempo de obra; os 5 edifícios iniciais |
 | 0.2.7 Economia | 4 recursos; produção; trabalhadores por prioridade; crescimento da população; depósito; ícone por cima de cada edifício parado com o motivo; velocidades; gravar completo |
 | 0.2.8 Pesquisa e tropas | Árvore Tribal na fogueira dos anciãos; pedreira, armazém, poço, paliçada, torre de vigia; as 3 tropas; cartão de objetivos |
@@ -690,6 +690,8 @@ O mapa-mundo abre na era do Bronze, com o primeiro barco, e cresce com as eras: 
 - **Eventos de preço** (substituem as estações): uma seca sobe a comida e uma guerra entre vizinhos sobe as armas.
 
 ## Estilo visual
+
+**Mapa da cidade (2026-12-24, 0.2.5):** o mapa tem 900 m de lado (decisão do José). O quadrado inicial continua com 360 m, no meio, até se fixar onde fica no esboço. Só se vê o terreno à volta do centro e de cada casa nova (70 m); o resto é névoa. Não se constrói no nevoeiro. Relva só perto da aldeia (300 m).
 
 **Aspeto dos mapas (José, 2026-12-23, aprovado com um close-up: "Top top"):** o mapa usa as texturas que o José fez no Gemini, com relva, água, árvores e edifícios de muito pormenor, luz quente e contornos finos. Vale para a aldeia (0.2.2) e para os mapas de batalha (0.2.3). Nas batalhas a leitura vem primeiro: rocha à vista só onde ninguém passa, terra nas encostas íngremes, chão de floresta até à borda exata da floresta, linhas de altura a cada metro, relva mais baixa para se verem os homens. Os modelos são feitos por scripts em blender/ a partir das imagens do Gemini.
 

@@ -278,3 +278,24 @@ func test_a_plain_opening_meets_the_raid_with_warriors() -> void:
 	print("INFO opening: ", log, todo.size(), " left")
 	check(c.warriors() >= 8, "at least two groups (%d men)" % c.warriors())
 	check(c.stock["food"] > 0.0, "nobody starves")
+
+
+func test_the_map_is_900_metres_and_the_village_sees_only_its_part() -> void:
+	var c := CitySim.load_new()
+	check_eq(c.map.size, 900.0, "the whole map")
+	check(c.fog.seen(c.map.centre), "the village's own ground is known")
+	check(not c.fog.seen(c.map.centre + Vector2(300, 0)), "300 m away is not known yet")
+
+
+func test_nothing_is_built_in_the_unknown() -> void:
+	var c := _rich()
+	var far := c.map.centre + Vector2(300, 0)
+	check(not c.fog.seen(far), "the spot is unknown")
+	check(c.place_problem("hut", far, 0.0) != "", "no house in the fog")
+
+
+func test_a_building_shows_what_is_round_it() -> void:
+	var c := _rich()
+	var b := _place(c, "hut")
+	check(c.fog.seen(b.at + Vector2(50, 0)), "50 m round a new house is known")
+	check(c.fog.version > 0, "the picture changes when the map does")

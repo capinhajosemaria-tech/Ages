@@ -133,7 +133,7 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.2 DONE 2026-12-23. The village in the painted look (zé: "o que o faz parecer fraco é tudo"): his Gemini textures on the ground, detailed trees, grass, water and Tribal buildings, golden light, FPS on screen
 - [x] 0.2.3 DONE 2026-12-23. The eleven battle maps in the same look, rules untouched
 - [ ] 0.2.4 Performance: city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
-- [ ] 0.2.5 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
+- [x] 0.2.5 DONE 2026-12-24. Map and fog: the whole map is 900 m a side (the starting square stays 360 m, in the middle until the sketch's place is traced); fog in 5 m cells, the start and each new house show what is round them, the land and grass in the unknown go to mist; no building in the fog. Left for later on purpose: scout, encounters in the fog (ruins, bandits), sectors and streaming of the far land; only the mist and the 900 m size are in this round.
 - [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
 - [ ] 0.2.7 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load
 - [ ] 0.2.8 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card

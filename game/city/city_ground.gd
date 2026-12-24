@@ -12,6 +12,8 @@ var flora: CityFlora
 var _laid := ""
 var _n := 0
 var _worn: WornMap
+## What the player has seen: 1 pixel a fog cell (CityFog), read by the land, the grass and the trees.
+var _known: ImageTexture
 var _land: ShaderMaterial
 var _mounds: MeshInstance3D
 
@@ -20,6 +22,8 @@ func build(m: CityMap) -> void:
 	map = m
 	_worn = WornMap.new(map.size)
 	_land = Painted.land(_worn.texture, map.size)
+	_land.set_shader_parameter("seen_size", map.size)
+	Painted.set_for_all("seen_size", map.size)
 	_build_land()
 	flora = CityFlora.new()
 	flora.name = "Flora"
@@ -138,6 +142,10 @@ func height(p: Vector2) -> float:
 	return map.height(p)
 
 
+static func _known_image(fog: CityFog) -> Image:
+	return Image.create_from_data(fog.n, fog.n, false, Image.FORMAT_R8, fog.picture())
+
+
 func refresh_trees() -> void:
 	flora.refresh_trees()
 
@@ -156,10 +164,13 @@ static func stand(m: CityMap, b: CityBuilding) -> float:
 func refresh_roads(sim: CitySim) -> void:
 	## Painted again when a road or a building came or went.
 	var roads := sim.roads
-	var now := str(roads.points, roads.links, sim.buildings.map(func(b: CityBuilding) -> int: return b.id))
+	var now := str(roads.points, roads.links, sim.buildings.map(func(b: CityBuilding) -> int: return b.id), sim.fog.version)
 	if now == _laid:
 		return
 	_laid = now
+	_known = ImageTexture.create_from_image(_known_image(sim.fog))
+	_land.set_shader_parameter("seen", _known)
+	Painted.set_for_all("seen", _known)
 	_worn.clear()
 	var hw := float(sim.rules["road_width"]) * 0.5
 	for l in roads.links:

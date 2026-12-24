@@ -9,6 +9,9 @@ uniform sampler2D rock : source_color, repeat_enable, filter_linear_mipmap_aniso
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D worn : filter_linear, repeat_disable;
 uniform float worn_size = 360.0;
+// What the player has seen (CityFog): unknown land is drawn as mist.
+uniform sampler2D seen : filter_linear, repeat_disable;
+uniform float seen_size = 900.0;
 uniform float water_level = 0.0;
 // Battle maps: COLOR.a is 0 on cliffs, where nobody walks; only those show bare rock. Steep but
 // walkable ground shows earth, and thin lines run along every metre of height.
@@ -107,6 +110,9 @@ void fragment() {
 	vec3 grad = sign(det) * (dFdx(lum) * r1 + dFdy(lum) * r2);
 	// Far off the steps between pixels shrink to nothing: no bumps there, or the light comes out broken.
 	if (near > 0.0 && abs(det) > 1e-9) NORMAL = normalize(abs(det) * NORMAL - grad * 0.16 * near);
+
+	float known = texture(seen, p / seen_size + 0.5).r;
+	c = mix(vec3(0.16, 0.19, 0.18), c, smoothstep(0.2, 0.8, known));
 
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = 0.95;

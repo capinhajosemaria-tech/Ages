@@ -5,6 +5,8 @@ extends Node3D
 
 const SQUARE := 45.0
 const GRASS_SQUARE := 24.0
+## Metres from the village's centre within which grass grows.
+const GRASS_FAR := 300.0
 ## Beyond this the plain model of a tree is drawn.
 const NEAR := 120.0
 const NEAR_FAST := 45.0
@@ -166,6 +168,9 @@ func _tufts(q: int, n: int, each: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 900 + q
 	var from := Vector2(q % n, int(q / float(n))) * GRASS_SQUARE - Vector2.ONE * map.half()
+	# Grass is only grown near the village; the far land is bare and in the mist.
+	if from.distance_to(map.centre) > GRASS_FAR:
+		return [PackedFloat32Array(), PackedFloat32Array()]
 	var low := PackedFloat32Array()
 	var high := PackedFloat32Array()
 	for i in each:

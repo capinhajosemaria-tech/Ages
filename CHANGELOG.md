@@ -1,5 +1,12 @@
 # Changelog
 
+## Alpha 0.2.5 — 2026-12-24
+The whole village map is now 900 m a side, and the player only sees the part around the village.
+- Fog: the start and each new house show the ground round them; the rest is mist, on the ground and on the grass. Nothing can be built in the fog ("Beyond the known land").
+- Grass grows only near the village, so the far land stays light to draw.
+- Saves: the village keeps its format (2). A save from 0.2.2 or 0.2.3 still opens, and the new map is the same village on a bigger land.
+- Not yet: scout, encounters in the fog, far sectors.
+
 ## Alpha 0.2.3 — 2026-12-23
 The eleven battle maps in the same painted look as the village. The rules of battle are untouched.
 - Painted ground: meadow, wood floor up to the exact edge of each wood, earth on steep slopes, sandy banks, bare rock only on cliffs (where nobody walks). A thin line still follows every metre of height.
