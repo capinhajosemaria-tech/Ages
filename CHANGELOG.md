@@ -1,5 +1,18 @@
 # Changelog
 
+## Alpha 0.2.4.1 — 2026-12-24
+Quality of battles (zé, 2026-12-24): lighter to compute, and rid of what a hunt with random battles found. No number of any troop changed.
+- Big battles cost about 35 to 50% less to compute, and the short stops when the enemy makes its plan went from about 75 to 19 ms on the test machine. This part changes no battle: the eight recorded ones ended the same, man by man (tools/sim_hash.gd).
+- Fix: a man struck twice in the same instant was counted dead twice, in the losses and in the morale of his group.
+- Fix: the fort had a yard behind the hall shut in by the stairs; groups set down there never came out. The stairs and two huts moved a little.
+- Fix: men standing by a field wall or a fence could walk into it for ever.
+- Fix: spears sent at men on the wall stopped at its foot, and deep groups stopped half way up the stairs. Now they go on until they meet.
+- Fix: a group sent up a cliff nobody can climb marched its banner through the rock. It goes as near as it can.
+- Fix: Encircle with a shut gate in the way breaks the gate down first, as Attack does.
+- Fix: the reserve of a fort no longer runs up behind the shut gate to be shot by slingers outside.
+- Fix: in the sandbox melee troops really stand in the front row, missile troops behind.
+- Tools: tools/bug_hunt.gd (random battles, watched for men stuck, in walls or miscounted) and tools/sim_profile.gd (where a step spends its time).
+
 ## Alpha 0.2.4 — 2026-12-24
 Siege rules for the fort (zé, 2026-12-24). The other battle maps play exactly as before.
 - The fort on the Siege map is new: its walls are thick, with a walk about four metres wide behind the parapet where men stand and fight, and four stairs up from the yard.

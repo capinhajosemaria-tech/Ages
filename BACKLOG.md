@@ -133,6 +133,7 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.2 DONE 2026-12-23. The village in the painted look (zé: "o que o faz parecer fraco é tudo"): his Gemini textures on the ground, detailed trees, grass, water and Tribal buildings, golden light, FPS on screen
 - [x] 0.2.3 DONE 2026-12-23. The eleven battle maps in the same look, rules untouched
 - [x] 0.2.4 Siege rules (zé, 2026-12-24): gate only the defenders open, men on the walls, stairs, battering ram, AI for both sides, Hold the Fort
+- [x] 0.2.4.1 Quality of battles (zé, 2026-12-24): simulation lighter, bug hunt with random battles, balance report per map (AI against AI; no number changed)
 - [ ] José plays Siege and Hold the Fort: is the gate too strong or too weak, do the walls feel worth holding?
 - [ ] Performance (next free number once José has his PC again): city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
 - [ ] 0.2.5 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
