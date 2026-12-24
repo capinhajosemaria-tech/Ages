@@ -78,7 +78,7 @@ func _open() -> void:
 	_ground.build(sim.map)
 	var life := Wildlife.new()
 	add_child(life)
-	life.setup(sim.map.half(), _ground.height)
+	life.setup(minf(sim.map.half(), 170.0), _ground.height)
 	_view = CityView.new()
 	_view.name = "View"
 	add_child(_view)

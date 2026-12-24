@@ -22,7 +22,7 @@ static func to_dict(c: CitySim) -> Dictionary:
 	return {"format": FORMAT, "version": String(ProjectSettings.get_setting("application/config/version", "")),
 		"saved": Time.get_datetime_string_from_system(false, true), "time": c.time, "people": c.people, "stock": c.stock.duplicate(),
 		"groups": c.groups.duplicate(true), "raid": c.raid, "raid_report": c.raid_report.duplicate(true), "next_id": c._next_id,
-		"grow": c._grow, "hunger": c._hunger, "buildings": b, "trees": trees,
+		"grow": c._grow, "hunger": c._hunger, "slow": c._slow, "buildings": b, "trees": trees,
 		"points": c.roads.points.map(func(p: Vector2) -> Array: return [p.x, p.y]),
 		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y])}
 
@@ -42,6 +42,7 @@ static func from_dict(d: Dictionary) -> CitySim:
 	c.raid_report = d["raid_report"]
 	c._grow = float(d["grow"])
 	c._hunger = float(d["hunger"])
+	c._slow = float(d.get("slow", 0.0))
 	c.buildings.clear()
 	for x: Dictionary in d["buildings"]:
 		if not c.kinds.has(x["kind"]):
@@ -56,6 +57,7 @@ static func from_dict(d: Dictionary) -> CitySim:
 		b.felled = float(x["felled"])
 		b.training = float(x["training"])
 		c.buildings.append(b)
+		c.fog.reveal(b.at, CitySim.BUILDING_KNOWN)
 	c.map.tree_back.fill(0.0)
 	for i: String in d["trees"]:
 		c.map.tree_back[int(i)] = INF if float(d["trees"][i]) < 0.0 else float(d["trees"][i])

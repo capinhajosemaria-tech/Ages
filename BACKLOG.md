@@ -143,7 +143,8 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [ ] Performance (next free number once José has his PC again): city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
 - [x] 0.2.4.3 Light, day and night, richer buildings (zé, 2026-12-24): DayCycle, fires and lamps, sky, three huts, fort with brands and banners, hour of every battle, small life
   - [ ] zé plays it on his PC and sends the FPS by day and by night (village, War, Hold the Fort); is a 9-minute day right (`data/common/day.json`)?
-- [ ] 0.2.5 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
+- [x] 0.2.5 DONE 2026-12-24. Map and fog: the whole map is 900 m a side (the starting square stays 360 m, in the middle until the sketch's place is traced); fog in 5 m cells, the start and each new house show what is round them, the land and grass in the unknown go to mist; no building in the fog. Left for later on purpose: scout, encounters in the fog (ruins, bandits), sectors and streaming of the far land; only the mist and the 900 m size are in this round.
+- [x] 0.2.5.1 DONE 2026-12-24. Everything together: siege, quality of battles, menus, light and day, big map and fog
 - [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
 - [ ] 0.2.7 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load
 - [ ] 0.2.8 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card

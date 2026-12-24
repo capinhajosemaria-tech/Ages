@@ -278,3 +278,45 @@ func test_a_plain_opening_meets_the_raid_with_warriors() -> void:
 	print("INFO opening: ", log, todo.size(), " left")
 	check(c.warriors() >= 8, "at least two groups (%d men)" % c.warriors())
 	check(c.stock["food"] > 0.0, "nobody starves")
+
+
+func test_the_map_is_900_metres_and_the_village_sees_only_its_part() -> void:
+	var c := CitySim.load_new()
+	check_eq(c.map.size, 900.0, "the whole map")
+	check(c.fog.seen(c.map.centre), "the village's own ground is known")
+	check(not c.fog.seen(c.map.centre + Vector2(300, 0)), "300 m away is not known yet")
+
+
+func test_nothing_is_built_in_the_unknown() -> void:
+	var c := _rich()
+	var far := c.map.centre + Vector2(300, 0)
+	check(not c.fog.seen(far), "the spot is unknown")
+	check(c.place_problem("hut", far, 0.0) != "", "no house in the fog")
+
+
+func test_a_building_shows_what_is_round_it() -> void:
+	var c := _rich()
+	var b := _place(c, "hut")
+	check(c.fog.seen(b.at + Vector2(50, 0)), "50 m round a new house is known")
+	check(c.fog.version > 0, "the picture changes when the map does")
+
+
+func test_a_loaded_village_still_knows_the_land_round_its_houses() -> void:
+	var c := _rich()
+	# On the edge of what is known at the start, so its own ring reaches further.
+	var b: CityBuilding = null
+	for k in 64:
+		var at := c.map.centre + Vector2.from_angle(k * TAU / 64.0) * 115.0
+		if b == null and c.fog.seen(at) and c.map.can_build(at):
+			b = c._raise("hut", at, 0.0)
+	check(b != null, "a house near the edge")
+	var again := CitySave.from_dict(JSON.parse_string(JSON.stringify(CitySave.to_dict(c), "", true, true)))
+	check_eq(again.fog.picture(), c.fog.picture(), "the same land is known after loading")
+
+
+func test_the_unknown_is_told_by_area() -> void:
+	var f := CityFog.new(900.0)
+	f.reveal(Vector2(100, 100), 20.0)
+	check(f.any_seen(Rect2(60, 60, 45, 45)), "a corner of it is known")
+	check(not f.any_seen(Rect2(-100, -100, 45, 45)), "nothing of it is known")
+	check(not f.any_seen(Rect2(440, 440, 45, 45)), "past the edge of the map")

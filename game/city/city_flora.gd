@@ -5,6 +5,8 @@ extends Node3D
 
 const SQUARE := 45.0
 const GRASS_SQUARE := 24.0
+## Metres from the village's centre within which grass grows.
+const GRASS_FAR := 300.0
 ## Beyond this the plain model of a tree is drawn.
 const NEAR := 120.0
 const NEAR_FAST := 45.0
@@ -17,6 +19,9 @@ var _ground: CityGround
 ## Square -> the trees standing in it when it was last drawn, and its nodes.
 var _woods: Dictionary = {}
 var _squares: Dictionary = {}
+## Square -> what grows in it besides trees.
+var _small: Dictionary = {}
+var _fog: CityFog
 
 
 func build(m: CityMap, ground: CityGround) -> void:
@@ -68,6 +73,25 @@ func refresh_trees() -> void:
 			far.visibility_range_begin = reach
 			nodes.append_array([near, far])
 		_woods[s] = {"up": up, "nodes": nodes}
+		_show_square(s, nodes)
+
+
+func show_known(fog: CityFog) -> void:
+	## What stands wholly in the unknown is not drawn: the mist lies over it.
+	_fog = fog
+	for s: Vector2i in _woods:
+		_show_square(s, _woods[s]["nodes"])
+	for s: Vector2i in _small:
+		_show_square(s, _small[s])
+
+
+func _show_square(s: Vector2i, nodes: Array) -> void:
+	if _fog == null:
+		return
+	var area := Rect2(Vector2(s) * SQUARE, Vector2.ONE * SQUARE)
+	var some := _fog.any_seen(area.grow(CityFog.CELL * 2.0))
+	for n: GeometryInstance3D in nodes:
+		n.visible = some
 
 
 func _many(path: String, spots: Array) -> MultiMeshInstance3D:
@@ -131,6 +155,7 @@ func _plant_small() -> void:
 		var kind: String = key[0]
 		var mi := _many("nature/" + kind, sets[key])
 		var large: bool = kind.begins_with("bush") or kind.begins_with("rock") or kind == "fallen_log"
+		(_small.get_or_add(key[1], []) as Array).append(mi)
 		mi.visibility_range_end = 260.0 if large else 130.0
 		if not large:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -166,6 +191,9 @@ func _tufts(q: int, n: int, each: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 900 + q
 	var from := Vector2(q % n, int(q / float(n))) * GRASS_SQUARE - Vector2.ONE * map.half()
+	# Grass is only grown near the village; the far land is bare and in the mist.
+	if from.distance_to(map.centre) > GRASS_FAR:
+		return [PackedFloat32Array(), PackedFloat32Array()]
 	var low := PackedFloat32Array()
 	var high := PackedFloat32Array()
 	for i in each:

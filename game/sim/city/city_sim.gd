@@ -5,10 +5,15 @@ extends RefCounted
 ## A raid is handed to the battle as a description (encounter) and its outcome comes back (raid_over).
 
 const GOODS := ["food", "wood"]
+## Metres known round the village at the start, and round each building as it is raised.
+const START_KNOWN := 130.0
+const BUILDING_KNOWN := 70.0
 
 var rules: Dictionary = {}
 var kinds: Dictionary = {}
 var map: CityMap
+## What the player has seen of the map.
+var fog: CityFog
 var roads := CityRoads.new()
 var buildings: Array[CityBuilding] = []
 ## Seconds of village life so far.
@@ -37,6 +42,8 @@ static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds:
 	for k: Dictionary in building_kinds:
 		c.kinds[k["id"]] = k
 	c.map = CityMap.from_dict(city_map)
+	c.fog = CityFog.new(c.map.size)
+	c.fog.reveal(c.map.centre, START_KNOWN)
 	var start: Dictionary = c.rules["start"]
 	c.people = int(start["people"])
 	for g: String in GOODS:
@@ -126,8 +133,10 @@ func place_problem(id: String, at: Vector2, angle: float) -> String:
 	b.angle = angle
 	var area := b.corners()
 	for q in area:
+		if not fog.seen(q):
+			return "Beyond the known land"
 		if not map.can_build(q):
-			return "Too close to the water" if map.to_water(q) <= CityMap.SHORE else "Beyond the known land"
+			return "Too close to the water"
 	for x in buildings:
 		if not Geometry2D.intersect_polygons(area, x.corners(_r("lot_gap") * 0.5)).is_empty():
 			return "%s is in the way" % x.kind["name"]
@@ -173,6 +182,7 @@ func _raise(id: String, at: Vector2, angle: float) -> CityBuilding:
 	b.at = at
 	b.angle = angle
 	buildings.append(b)
+	fog.reveal(at, BUILDING_KNOWN)
 	var r := b.size().length() * 0.5 + 1.0
 	for i in map.trees.size():
 		if map.trees[i].distance_to(at) < r:

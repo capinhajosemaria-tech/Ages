@@ -1,5 +1,19 @@
 # Changelog
 
+## Alpha 0.2.5.1 — 2026-12-24
+Everything of the day in one game: the siege, the lighter battles, the new menus, the light of day and night, and the big map with its fog.
+- The unknown land lies under drifting banks of mist with torn edges, pale by day, rosy at sunset and dark blue at night. It covers trees and sea too.
+- The big map costs about as much to draw as the small one did: what is under the mist or out of sight is not drawn.
+- Fix: a loaded village forgot the land round its outer houses.
+- Fix: a battle fought after the village would have had its grass hidden by the village's fog.
+
+## Alpha 0.2.5 — 2026-12-24
+The whole village map is now 900 m a side, and the player only sees the part around the village.
+- Fog: the start and each new house show the ground round them; the rest is mist, on the ground and on the grass. Nothing can be built in the fog ("Beyond the known land").
+- Grass grows only near the village, so the far land stays light to draw.
+- Saves: the village keeps its format (2). A save from 0.2.2 or 0.2.3 still opens, and the new map is the same village on a bigger land.
+- Not yet: scout, encounters in the fog, far sectors.
+
 ## Alpha 0.2.4.3 — 2026-12-24
 Light, day and night, and richer buildings (zé, 2026-12-24). No rule of battle or village changed.
 - Day and night. In the village a day lasts 9 minutes at normal speed, a bit over a quarter of it night: the sun rises in the east, shadows turn and grow long, the sky goes gold, violet and blue, then the moon and the stars come out. A sundial at the top left shows the hour. Pausing stops the sun; saves keep the hour.

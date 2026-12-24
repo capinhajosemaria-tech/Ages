@@ -114,6 +114,6 @@ void fragment() {
 	// Far off the steps between pixels shrink to nothing: no bumps there, or the light comes out broken.
 	if (near > 0.0 && abs(det) > 1e-9) NORMAL = normalize(abs(det) * NORMAL - grad * 0.16 * near);
 
-	ALBEDO = clamp(c * under_clouds(p), 0.0, 1.0);
+	ALBEDO = mix(mist_colour(), clamp(c * under_clouds(p), 0.0, 1.0), known(p));
 	ROUGHNESS = 0.95;
 }

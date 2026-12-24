@@ -6,6 +6,7 @@ const VIEWS := {
 	"close": [Vector2(35, -51), 27.0, 0.45], "shore": [Vector2(20, -44), 34.0, -0.5], "village": [Vector2(34, -50), 62.0, 0.2],
 	"chief": [Vector2(36, -54), 12.5, 0.75], "hut": [Vector2(24, -43), 11.0, 0.3], "gatherers": [Vector2(74, -52), 13.0, 0.4],
 	"woodcutter": [Vector2(56, -42), 13.0, 0.4], "war_camp": [Vector2(12, -62), 17.0, 0.4], "wood": [Vector2(60, -112), 40.0, 0.2], "far": [Vector2(0, 0), 190.0, 0.0],
+	"edge": [Vector2(140, 10), 45.0, 0.6], "mist": [Vector2(-60, 90), 110.0, 0.4],
 	"front": [Vector2(36, -53), 13.0, 3.3], "hut_front": [Vector2(44, -35), 11.0, 0.0],
 }
 

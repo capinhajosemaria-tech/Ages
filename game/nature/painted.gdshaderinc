@@ -25,12 +25,14 @@ varying vec3 stands;
 #endif
 
 varying vec3 shade;
+varying float clear_;          // 0 lost in the mist .. 1 in plain sight
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float h = hash(floor(root.xz * 10.0));
+	clear_ = known(root.xz);
 	shade = mix(vec3(1.0), vec3(0.78 + 0.5 * h, 0.86 + 0.26 * h, 0.8 + 0.3 * fract(h * 7.0)), vary);
 	shade *= under_clouds((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz);
 #ifdef RISING
@@ -93,7 +95,8 @@ void fragment() {
 		float grown = smoothstep(0.62, 0.95, up.y) * moss * made.a;
 		ALBEDO = mix(ALBEDO * max(0.3, 0.72 + 0.42 * up.y), vec3(0.10, 0.16, 0.04), grown);
 	}
-	BACKLIGHT = c * thin;
+	ALBEDO = mix(mist_colour(), ALBEDO, clear_);
+	BACKLIGHT = c * thin * clear_;
 	ALBEDO *= 1.0 - 0.93 * pane;
 	EMISSION = c * c * vec3(1.0, 0.72, 0.4) * pane * lamp * 1.5;
 }

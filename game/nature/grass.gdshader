@@ -23,6 +23,7 @@ void vertex() {
 	tip = UV.y;
 	tone = pow(g.rgb, vec3(2.2)) * mix(vec3(0.85, 0.9, 0.9), vec3(1.18, 1.1, 0.95), h);
 	tone *= under_clouds(root.xz);
+	grown *= known(root.xz);
 	if (grown < 0.05) {
 		VERTEX = vec3(0.0, -2.0, 0.0);
 	} else {
