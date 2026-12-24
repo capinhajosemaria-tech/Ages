@@ -110,3 +110,20 @@ func test_joining_round_a_corner_of_the_fort_stays_on_the_ground() -> void:
 	check(sim.terrain.on_walk((a.centroid() + b.centroid()) * 0.5), "the wall lies between them")
 	for g in sim.join_groups([a, b] as Array[BattleGroup]):
 		check(not sim.terrain.is_inside(g.anchor), "the joined group stays outside")
+
+
+func test_joining_all_round_the_fort_stays_outside() -> void:
+	## Groups on two sides of the fort: their middle is its yard, behind the shut gate (battle 2414).
+	var sim := BattleSim.create(_data(), {"map": GameData.read_json("res://data/common/maps/siege.json")["map"], "teams": []})
+	sim.ai = null
+	var a := sim.add_group(0, _data().units["spear_warrior"], Vector2(10, 4), 6)
+	var b := sim.add_group(0, _data().units["spear_warrior"], Vector2(10, -56), 6)
+	var c := sim.add_group(0, _data().units["spear_warrior"], Vector2(10, -13), 6)
+	sim.start_battle()
+	sim.step(sim.tick)
+	check(sim.terrain.is_inside(c.anchor), "one group inside")
+	check(sim.terrain.is_inside((a.centroid() + b.centroid()) * 0.5), "the yard lies between the two outside")
+	var out := sim.join_groups([a, b, c] as Array[BattleGroup])
+	check_eq(out.size(), 2, "those inside do not join those outside")
+	for g in out:
+		check_eq(sim.terrain.is_inside(g.anchor), g == c, "everybody keeps to his side of the wall")

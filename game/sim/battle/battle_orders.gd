@@ -190,6 +190,14 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 	## J (zé, 0.1.28): the chosen groups become one group per troop, in line where they stand (one
 	## group has one kind of soldier: its weapons, abilities and morale). Several kinds stand together,
 	## melee in front and missile troops behind.
+	if gs.size() > 1 and not gs.all(func(g: BattleGroup) -> bool: return terrain.joined(g.anchor, gs[0].anchor)):
+		# A shut gate between them: those inside join, and those outside.
+		var inside: Array[BattleGroup] = []
+		var outside: Array[BattleGroup] = []
+		for g in gs:
+			(inside if terrain.is_inside(g.anchor) else outside).append(g)
+		if not inside.is_empty() and not outside.is_empty():
+			return join_groups(inside) + join_groups(outside)
 	var by_unit: Dictionary = {}
 	for g in gs:
 		if g.can_fight():
@@ -286,10 +294,8 @@ func _join_spot(g: BattleGroup) -> Vector2:
 
 
 func _where_they_stand(gs: Array[BattleGroup], c: Vector2) -> Vector2:
-	## The middle of some men; the man nearest to it when that is rock, water or the wall of a fort, which
-	## men on the ground on both sides of a corner have between them.
-	if terrain.walkable(c) and not terrain.on_walk(c):
-		return c
+	## The middle of some men; the man nearest to it when that is rock, water or a fort they stand
+	## around (its walls, or its yard behind a shut gate).
 	var best := c
 	var near := INF
 	for g in gs:
@@ -297,7 +303,7 @@ func _where_they_stand(gs: Array[BattleGroup], c: Vector2) -> Vector2:
 			if s.on_field() and s.pos.distance_squared_to(c) < near and terrain.walkable(s.pos):
 				near = s.pos.distance_squared_to(c)
 				best = s.pos
-	return best
+	return c if terrain.walkable(c) and not terrain.on_walk(c) and terrain.joined(c, best) else best
 
 
 func regroup(chosen: Array[BattleSoldier]) -> Array[BattleGroup]:
