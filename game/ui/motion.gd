@@ -73,16 +73,16 @@ static func fade(node: Control, to: float, time := 0.25) -> void:
 	_new_tween(node, "_rise").tween_property(node, "modulate:a", to, time)
 
 
-static func leave(node: Control, then: Callable, shrink := true) -> void:
+static func leave(node: Control, then: Callable, shrink := true, time := LEAVE) -> void:
 	## Fades out, then does the rest (hide it, free it).
 	if still() or not node.is_inside_tree():
 		then.call()
 		return
 	_ready_to_move(node)
 	var t := _new_tween(node, "_rise")
-	t.tween_property(node, "modulate:a", 0.0, LEAVE)
+	t.tween_property(node, "modulate:a", 0.0, time)
 	if shrink:
-		t.tween_property(node, "offset_transform_scale", Vector2(0.97, 0.97), LEAVE)
+		t.tween_property(node, "offset_transform_scale", Vector2(0.97, 0.97), time)
 	t.chain().tween_callback(func() -> void:
 		node.offset_transform_scale = Vector2.ONE
 		then.call())

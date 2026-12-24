@@ -23,6 +23,8 @@ var _about: Label
 var _about_of := ""
 ## The sheet lying over the menu (with its shade), if one is open.
 var _sheet: Control
+## The long opening is for the first time only; coming back from a battle the menu is there sooner.
+static var _opened := false
 
 
 func _ready() -> void:
@@ -85,9 +87,12 @@ func _ready() -> void:
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(version)
 
-	Motion.rise(logo, 0.35, Vector2(0, -26), 0.9)
-	Motion.rise(under, 0.8, Vector2(-20, 0), 0.6)
-	Motion.rise_all(buttons.values(), 0.07, 0.9, Vector2(-46, 0))
+	var pace := 0.35 if _opened else 1.0
+	_opened = true
+	Motion.rise(logo, 0.35 * pace, Vector2(0, -26), 0.9 * pace)
+	Motion.rise(under, 0.8 * pace, Vector2(-20, 0), 0.6 * pace)
+	Motion.rise_all(buttons.values(), 0.07 * pace, 0.9 * pace, Vector2(-46, 0))
+	Motion.rise(about_pad, 1.5 * pace, Vector2.ZERO, 0.4)
 	(buttons["village"] as MenuItem).grab_focus.call_deferred(true)
 	var music := get_node_or_null("/root/Music") as MusicPlayer
 	if music != null:

@@ -104,3 +104,8 @@ func open(won: bool, title: String, where: String, killed: int, lost: int, secon
 	Motion.count(_numbers[0], killed, 1.2)
 	Motion.count(_numbers[1], lost, 1.35)
 	Motion.rise(_row, 1.6, Vector2(0, 16))
+	# A click meant for the field, as the last man falls, must not press a button that is still coming.
+	if not Motion.still():
+		_row.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		await get_tree().create_timer(1.7, true, false, true).timeout
+		_row.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED

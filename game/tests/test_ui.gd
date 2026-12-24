@@ -1,0 +1,38 @@
+extends TestCase
+## The interface's plain parts: pictures that must exist, names, and motion that never hides anything
+## when it is switched off.
+
+
+func test_every_scenario_has_its_picture() -> void:
+	for sc: Dictionary in GameData.read_json("res://data/common/scenarios.json")["scenarios"]:
+		check(ScenarioCard.photo(String(sc["id"])) != null, "picture of %s (tools/scenario_photo.gd)" % sc["id"])
+
+
+func test_motion_switched_off_leaves_things_in_place() -> void:
+	## Headless runs and "Menu animations: off" take the same way.
+	check(Motion.still(), "nothing moves in a headless run")
+	var c := Control.new()
+	c.modulate.a = 0.0
+	Motion.rise(c, 5.0)
+	check_eq(c.modulate.a, 1.0, "a panel is there at once")
+	c.modulate.a = 0.0
+	Motion.pop(c, 5.0)
+	check_eq(c.modulate.a, 1.0, "a sheet is there at once")
+	var gone := [false]
+	Motion.leave(c, func() -> void: gone[0] = true)
+	check(gone[0], "and what follows leaving happens at once")
+	var l := Label.new()
+	Motion.count(l, 34, 5.0)
+	check_eq(l.text, "34", "a number shows its value")
+	c.free()
+	l.free()
+
+
+func test_a_battle_goes_by_its_scenario_name() -> void:
+	## Hold the Fort is fought on the map called Siege.
+	var b := BattleScene.new()
+	b._options = {"scenario": "Hold the Fort"}
+	check_eq(b._title_of({"name": "Siege"}), "Hold the Fort", "the scenario's name first")
+	b._options = {}
+	check_eq(b._title_of({"name": "Siege"}), "Siege", "then the map's")
+	b.free()

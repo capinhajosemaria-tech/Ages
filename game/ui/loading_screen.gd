@@ -81,7 +81,7 @@ func close() -> void:
 	## Everything is ready behind it: the bar fills up, then the screen clears.
 	_shown = 1.0
 	_bar.queue_redraw()
-	Motion.leave(_all, queue_free, false)
+	Motion.leave(_all, queue_free, false, 0.45)
 
 
 func progress(part: float, what: String) -> void:

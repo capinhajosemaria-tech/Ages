@@ -25,7 +25,7 @@ func rebuild(sim: BattleSim) -> void:
 		n += 1
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", _card_style(false))
-		card.custom_minimum_size = Vector2(300, 0)
+		card.custom_minimum_size = Vector2(326, 0)
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var grp := g
 		card.gui_input.connect(func(e: InputEvent) -> void:

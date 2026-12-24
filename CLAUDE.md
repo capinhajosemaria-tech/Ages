@@ -26,6 +26,7 @@ Read this first in every session. Details live in the files it points to.
   - `data/` — every game number, JSON. `common/` plus one folder per age (`era1_tribal/` …). New ages add data, not engine code.
   - `battle/`, `city/`, `ui/` — scenes and nodes. The village hands a raid to the battle through `BattleScene.encounter` and reads `BattleScene.outcome` back; `tools/city_shot.gd` photographs it. `assets/models/<age>/<type>/` — `.glb` from Blender.
   - `tests/` — `test_*.gd` files; every `test_*` method runs in `tests/run_tests.gd`.
+- `game/ui/` — `HudArt` (painted parts, fonts), `HudTheme` (`make()` parchment, `night()` over a painting, `primary()` the one stone plaque), `Motion` (every movement of the interface; off in headless runs), `Flow` (autoload Screens: change scene with `Flow.go(self, path, title)`, never `change_scene_to_file`).
 - `game/nature/` — the painted look shared by village and battle: shaders, `Painted` (loads and dresses models), `WornMap` (roads and yards).
 - `blender/` — source `.blend` files, `textures.py`, and the scripts that make the game's models (`mesh_kit.py`, `tribal_buildings.py`, `nature.py`, `battle_pieces.py`; `pip install bpy` is enough). `tools/look_shot.gd` photographs the village, `tools/battle_look.gd` any battle map, `tools/siege_look.gd` a siege with the AI on both sides.
 - `tools/check_godot.sh` — import + headless tests → ALL PASS / SOME CHECKS FAILED.
@@ -43,7 +44,7 @@ Delegate routine work to the agents in `.claude/agents/`: `tester` (Haiku) for c
 **Never use Fable or Mythos models** (José, 2026-11-11). **No balance bots or audits unless José asks.**
 
 ## Godot lessons (from Ubbe's Saga)
-- Cloud renders: `apt-get install mesa-vulkan-drivers`, then run Godot with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run … --rendering-driver vulkan`: the real Forward+ look, as on José's PC (slow, 1–2 fps). Compatibility (`opengl3`) shows wrong colours. `tools/ui_shot.gd` photographs every screen.
+- Cloud renders: `apt-get install mesa-vulkan-drivers`, then run Godot with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run … --rendering-driver vulkan`: the real Forward+ look, as on José's PC (slow, 1–2 fps). Compatibility (`opengl3`) shows wrong colours. `tools/ui_shot.gd` photographs every screen (`-- <folder> menus setup` takes seconds, `battle` ten minutes); `tools/scenario_photo.gd` retakes the simulator's map pictures when a map changes.
 - Front faces are clockwise; a mesh built the other way is invisible.
 - `uniform vec2 pts[N]` from GDScript did not reach the shader; `const vec2[]` works.
 - CPUParticles3D billboard: size is set on the QuadMesh.

@@ -107,9 +107,7 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	var screen := LoadingScreen.new()
 	add_child(screen)
 	var setup := _new_battle(armies, map_file, options)
-	if options.has("name") and not encounter.is_empty():
-		setup["name"] = options["name"]
-	screen.open(String(setup.get("name", _map_name())))
+	screen.open(_title_of(setup))
 	screen.progress(0.05, "Reading the map…")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -136,6 +134,14 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	screen.close()
 	_hud.arrive()
 	_camera.glide_in()
+
+
+func _title_of(setup: Dictionary) -> String:
+	## What the battle is called: the scenario's own name, else the map's.
+	for name: Variant in [_options.get("scenario", ""), _options.get("name", ""), setup.get("name", "")]:
+		if String(name) != "":
+			return String(name)
+	return _map_name()
 
 
 func _map_name() -> String:
@@ -220,7 +226,7 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	_look_at_armies()
 	if _music() != null:
 		_music().deploy()
-	_hud.setup(sim, String(setup.get("name", _options.get("scenario", ""))) if setup.has("name") or _options.has("scenario") else _map_name())
+	_hud.setup(sim, _title_of(setup))
 
 
 func _look_at_armies() -> void:
