@@ -110,7 +110,8 @@ func _battle(n: int, only: String) -> String:
 			if log_on and int(sim.time) % 10 == 0:
 				print("  %3.0f s lost %s gate %s | %s" % [sim.time, str(sim.losses), str(sim.terrain.gates[0]["hp"]) if not sim.terrain.gates.is_empty() else "-", _who(sim)])
 	if sim.result == "":
-		if not restless:
+		# (a long battle still being fought at the time limit is no bug)
+		if not restless and quiet >= 30.0:
 			_bug("endless", name, sim, _who(sim))
 		return "time"
 	return sim.result
