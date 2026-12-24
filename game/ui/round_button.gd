@@ -11,7 +11,7 @@ const IVORY := Color(0.98, 0.91, 0.82)
 ## The tile's frame is ~19% of its side on every edge (kit 2); nothing is drawn over it.
 const FRAME := 0.19
 const BADGE := 19.0
-const LABEL_SIZE := 15
+const LABEL_SIZE := 17
 ## Room under the tile for the key badge and the name.
 const LABEL_ROW := 24.0
 
@@ -41,8 +41,16 @@ func _init() -> void:
 
 func _ready() -> void:
 	_fit_size()
-	mouse_entered.connect(func() -> void: _hover = true; queue_redraw())
-	mouse_exited.connect(func() -> void: _hover = false; _down = false; queue_redraw())
+	mouse_entered.connect(func() -> void:
+		_hover = true
+		if not disabled and not locked:
+			Motion.grow(self, 1.08)
+		queue_redraw())
+	mouse_exited.connect(func() -> void:
+		_hover = false
+		_down = false
+		Motion.grow(self, 1.0)
+		queue_redraw())
 
 
 func set_label(text: String) -> void:
@@ -64,6 +72,9 @@ func _fit_size() -> void:
 func set_state(cd: float, cd_text: String, is_active: bool, is_disabled: bool, is_locked := false) -> void:
 	if cd == cooldown and cd_text == cooldown_text and is_active == active and is_disabled == disabled and is_locked == locked:
 		return
+	# A beat when an ability is ready again, and when something is switched on.
+	if is_visible_in_tree() and ((cooldown > 0.0 and cd <= 0.0) or (is_active and not active)):
+		Motion.beat(self)
 	cooldown = cd
 	cooldown_text = cd_text
 	active = is_active

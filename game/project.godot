@@ -14,6 +14,7 @@ config/icon="res://assets/ui/strata_icon.png"
 [autoload]
 
 Music="*res://ui/music_player.gd"
+Screens="*res://ui/flow.gd"
 
 [display]
 mouse_cursor/custom_image="res://assets/ui/hud2/cursors/arrow.png"

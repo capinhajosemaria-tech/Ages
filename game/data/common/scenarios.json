@@ -1,5 +1,5 @@
 {
-  "_note": "Ready-made battles on zé's five simulator maps (Alpha 0.1.24; replace the 0.1.18 list). map: an id from battle_maps.json. attacker: enemy (you defend), player (you attack) or both. thumb: picture for the card in assets/ui/hud2/scenarios. teams: [your groups, enemy groups], each {unit, size, x, z, files (front width), face [x, z], rank, era, stance}. deploy_line moves your deployment line.",
+  "_note": "Ready-made battles on zé's five simulator maps (Alpha 0.1.24; replace the 0.1.18 list). map: an id from battle_maps.json. attacker: enemy (you defend), player (you attack) or both. The picture on the card is assets/ui/maps/<id>.jpg (tools/scenario_photo.gd). teams: [your groups, enemy groups], each {unit, size, x, z, files (front width), face [x, z], rank, era, stance}. deploy_line moves your deployment line.",
   "scenarios": [
     {
       "id": "first_blood",
@@ -7,7 +7,6 @@
       "map": "first_blood",
       "attacker": "player",
       "ai_style": "balanced",
-      "thumb": "hold_the_bridge",
       "text": "Your first fight. Raiders who burned a farm are camped across the river, and the only way over is the wooden bridge in the east. Cross with your spearmen side by side, and let your slingers shoot over the water from the bank first. Hunters fight best in the woods. Blows from the side or behind can't be blocked.",
       "teams": [
         [
@@ -130,7 +129,6 @@
       "map": "vale_defense",
       "attacker": "enemy",
       "ai_style": "aggressive",
-      "thumb": "the_throat",
       "text": "A war band comes down the valley, half as many again as you. The cliffs can't be climbed and the woods above them are out of reach for everyone, so the only way is the valley floor. Hold it where it narrows: spearmen across the whole width, slingers behind them, hunters ready to close a gap.",
       "teams": [
         [
@@ -277,7 +275,6 @@
       "map": "over_the_river",
       "attacker": "player",
       "ai_style": "balanced",
-      "thumb": "force_the_crossing",
       "text": "The enemy holds the far bank of a long river with two bridges, far apart. They can't guard both well: feint at one, cross at the other, or force both at once. A bridge is narrow, so men come off it a few at a time; clear the far end with missiles before you cross.",
       "teams": [
         [
@@ -448,7 +445,6 @@
       "map": "war",
       "attacker": "both",
       "ai_style": "aggressive",
-      "thumb": "farmstead_clash",
       "text": "Two full war bands meet on open ground with room to move. Keep your line together, use the hills and the woods on the flanks, and don't let them get round you. (In the sandbox, War lets you choose who attacks.)",
       "teams": [
         [
@@ -679,7 +675,6 @@
       "map": "siege",
       "attacker": "player",
       "ai_style": "balanced",
-      "thumb": "storm_the_fort",
       "text": "A walled fort on a rise, its gate shut and its missile troops up on the walls. Bring the battering ram up to the gate and keep its crew alive: they need about 40 seconds. Without a ram, spears can hack the gate down, but it takes three times as long. Then fight your way through the gateway and up the stairs.",
       "teams": [
         [
@@ -850,7 +845,6 @@
       "map": "siege",
       "attacker": "enemy",
       "ai_style": "balanced",
-      "thumb": "storm_the_fort",
       "text": "The same fort, and this time it is yours. Your slingers wait on the walls and your spears behind the gate. The enemy comes with a battering ram: shoot its crew, or open the gate [O] and strike it down before it breaks through. Whoever opens the gate opens it for the enemy too.",
       "turned": true,
       "teams": [

@@ -1,5 +1,16 @@
 # Changelog
 
+## Alpha 0.2.4.2 — 2026-12-24
+Menus, transitions and animations made over (zé, 2026-12-24). How battles and the village play is untouched.
+- Main menu: carved names over the painting instead of a stack of plaques, for the mouse or the arrow keys, each with a line on what it is. The painting lives: the sea ripples, clouds drift, the camp fire flickers and throws sparks, and the picture leans a little after the mouse. Credits is open.
+- Between screens, seven layers of earth, one for each age, close over the old screen and part on the new one. No more cuts.
+- Combat Simulator fills the window: a card for each battle with a picture of its real map, a briefing with both armies, and control, difficulty and To the field always at hand. The sandbox table is larger and easier to read.
+- Loading screen: the painting in its frame comes slowly closer, over the same scene out of focus.
+- In battle the interface slides in from the edges while the camera comes down behind your army, and the name of the battle crosses the field. Panels slide in and out, and an ability gives a beat when it is ready again.
+- End of a battle: the field darkens, the banner comes down and the numbers run up, with the time the battle took.
+- Settings: real switches, and Menu animations to turn all the movement off.
+- New lettering everywhere (Cinzel and Alegreya Sans), larger and with figures of one width. Every button answers the mouse. The village gets both too; its own screens are for a later round.
+
 ## Alpha 0.2.4.1 — 2026-12-24
 Quality of battles (zé, 2026-12-24): lighter to compute, and rid of what a hunt with random battles found. No number of any troop changed.
 - Big battles cost about 35 to 50% less to compute, and the short stops when the enemy makes its plan went from about 75 to 19 ms on the test machine. This part changes no battle: the eight recorded ones ended the same, man by man (tools/sim_hash.gd).
