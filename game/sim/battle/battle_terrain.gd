@@ -176,9 +176,10 @@ func _open_cell(c: Vector2i) -> Vector2i:
 
 
 func _open_cell_of(p: Vector2) -> Vector2i:
-	## The open nav cell to start or end a route in. By a wall it must be one on the point's own side.
+	## The open nav cell to start or end a route in. By a wall it must be one on the point's own side
+	## (men by a field wall were sent to a cell behind it and walked into the wall for ever).
 	var c := _nav_cell(p)
-	if ramparts.is_empty() or not _nav.is_point_solid(c):
+	if not _nav.is_point_solid(c):
 		return _open_cell(c)
 	var best := Vector2i(-1, -1)
 	var best_d := INF

@@ -238,3 +238,32 @@ func test_groups_sent_to_a_wall_stand_along_it() -> void:
 		at.append(g.centroid())
 	check(at.size() == 2 and at[0].distance_to(at[1]) > 5.0, "beside each other, not on top of each other")
 	b.free()
+
+
+func test_nobody_fights_through_a_wall() -> void:
+	## Found by the bug hunt: spears sent at men on the wall stopped at its foot, and the reserve of the
+	## fort ran up behind the shut gate to strike at men outside, where the slingers killed it.
+	var sim := _fort([_put("spear_warrior", 20, -1, 0)], [_put("slinger", 6, -1, -5, Vector2(0, 1))])
+	sim.ai = null
+	sim._swing_gate(0, true)
+	var g := sim.groups_of(BattleSim.PLAYER)[0]
+	var foe := sim.groups_of(BattleSim.ENEMY)[0]
+	for s in g.soldiers:
+		s.hp = 5000.0  # (the slingers would shoot them all down on the way)
+	sim.order_attack(g, foe)
+	sim.run(75.0)
+	check(foe.alive_count() < 6 or not foe.on_field(), "they go in by the gate, up the stairs and reach them")
+	sim = _fort([_put("spear_warrior", 8, 10, 3), _put("spear_warrior", 8, 14, 3)],
+		[_put("spear_warrior", 8, 10, -12, Vector2(0, 1)), _put("spear_warrior", 8, 10, -16, Vector2(0, 1)), _put("spear_warrior", 6, 18, -14, Vector2(0, 1))])
+	sim.ai.style = "cautious"
+	for i in 20:
+		sim.run(1.0)
+		for d in sim.groups_of(BattleSim.ENEMY):
+			check(d.order != "attack", "nobody inside goes for men behind the shut gate")
+
+
+func test_encircle_breaks_the_gate_first() -> void:
+	var sim := _fort([_put("spear_warrior", 8, 10, 12)], [_put("slinger", 6, 10, -14, Vector2(0, 1))])
+	var g := sim.groups_of(BattleSim.PLAYER)[0]
+	sim.order_encircle(g, sim.groups_of(BattleSim.ENEMY)[0])
+	check_eq(g.order, "breach", "the gate is in the way")

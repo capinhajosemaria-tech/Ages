@@ -384,8 +384,9 @@ func _think_defender(sim: BattleSim, g: BattleGroup, foes: Array[BattleGroup]) -
 		guard *= 1.6
 	elif style == "cautious":
 		guard *= 0.65
-	var near := _nearest(foes, g.ai_post, false)
-	var near_d := near.centroid().distance_to(g.ai_post)
+	# (whoever stands behind a shut gate can't be struck)
+	var near := _nearest(foes if sim.terrain.gates.is_empty() else foes.filter(func(f: BattleGroup) -> bool: return sim.terrain.joined(g.anchor, f.anchor)), g.ai_post, false)
+	var near_d := near.centroid().distance_to(g.ai_post) if near != null else INF
 	if g.is_ranged():
 		var melee := _nearest(foes, g.anchor, true)
 		if melee != null and g.anchor.distance_to(melee.anchor) < float(sim.rules.get("ai_kite_distance", 7)):

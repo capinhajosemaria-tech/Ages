@@ -71,8 +71,8 @@ func order_encircle(g: BattleGroup, target: BattleGroup) -> void:
 	## replaces the wide flank march for the player). Missile troops just attack.
 	if phase == "deploy" or not g.can_fight() or target == null or not target.on_field() or target.team == g.team:
 		return
-	if g.is_ranged():
-		order_attack(g, target)
+	if g.is_ranged() or gate_in_the_way(g, _reach_point(target)) >= 0:
+		order_attack(g, target)  # (a gate in the way must come down first)
 		return
 	g.order = "encircle"
 	g.target_group = target

@@ -34,7 +34,7 @@ static func build(base: Dictionary, units: Dictionary, armies: Array, layouts: A
 					g["era"] = entry["era"]
 				elif unit.has("_era"):
 					g["era"] = unit["_era"]
-				if float(unit.get("range", 0)) > 0.0:
+				if unit.get("role", "") == "ranged":
 					back.append(g)
 				else:
 					front.append(g)

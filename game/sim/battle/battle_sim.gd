@@ -284,8 +284,15 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 					# into the enemy's middle (zé, 2026-12-09: melee got bunched up into one heap).
 					var sp := _r("spacing", 1.4)
 					stand = _half_depth(g, sp) + _half_depth(tg, sp) + _reach(g) + _r("contact_gap", 0.3)
-				if d > stand:
-					g.waypoints = terrain.route(g.anchor, c, _r("route_clearance", 1.0))
+				if not g.is_ranged() and (_steps + g.id) % 6 == 0 and not terrain.gates.is_empty() \
+						and gate_in_the_way(g, c) >= 0 and not terrain.is_inside(g.anchor):
+					order_attack(g, tg)  # shut in our face: break it down
+					return
+				# (toe to toe with a wall between them is not there yet: on round by the way in)
+				if d > stand or (walled and not g.is_ranged() and not terrain.same_level(g.anchor, c)):
+					# (the way there is dear to work out: five times a second is soon enough)
+					if g.waypoints.is_empty() or (_steps + g.id) % 6 == 0:
+						g.waypoints = terrain.route(g.anchor, c, _r("route_clearance", 1.0))
 					_advance_anchor(g, dt)
 				if d > 0.5:
 					g.desired_facing = (c - g.anchor).normalized()

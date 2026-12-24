@@ -418,6 +418,8 @@ func _resolve_hits() -> void:
 
 
 func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base: float, missile := false) -> void:
+	if not t.on_field():
+		return  # another blow of this same step already felled him: nobody dies twice
 	var tg := t.group
 	var side := side_of_attack(tg, from, t.pos)
 	var mult: float = [1.0, _r("flank_damage", 1.25), _r("rear_damage", 1.5)][side]
