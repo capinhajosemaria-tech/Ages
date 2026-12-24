@@ -81,3 +81,32 @@ func test_a_place_nobody_can_reach_is_approached_not_walked_through() -> void:
 	check_eq(g.order, "guard", "and know they have arrived")
 	for s in g.soldiers:
 		check(s.pos.distance_to(g.slots[s]) < 2.0, "each in his place")
+
+
+func test_turning_about_at_a_wall_stays_on_the_ground() -> void:
+	## A column turning about at the foot of the fort got its new front up on the wall behind it: the
+	## men pushed against the stones for ever (battle 2316 of the hunt).
+	var sim := BattleSim.create(_data(), {"map": GameData.read_json("res://data/common/maps/siege.json")["map"], "teams": []})
+	sim.ai = null
+	var g := sim.add_group(0, _data().units["spear_warrior"], Vector2(19, 1), 12)
+	g.formation = "column"
+	g.count = 12
+	g.facing = Vector2(0, 1)
+	for k in 40:
+		g.anchor = Vector2(19, -1.0 + k * 0.2)
+		check(not sim.terrain.on_walk(sim._about_face_anchor(g)), "the front stays on the ground, from %.1f" % g.anchor.y)
+
+
+func test_joining_round_a_corner_of_the_fort_stays_on_the_ground() -> void:
+	## Two groups outside, on both sides of a tower, joined: their middle is the wall, and the new group
+	## got its place up there, out of reach (battle 2316 of the hunt).
+	var sim := BattleSim.create(_data(), {"map": GameData.read_json("res://data/common/maps/siege.json")["map"], "teams": []})
+	sim.ai = null
+	var a := sim.add_group(0, _data().units["spear_warrior"], Vector2(0, 1), 6)
+	var b := sim.add_group(0, _data().units["spear_warrior"], Vector2(-14, -12), 6)
+	sim.start_battle()
+	sim.step(sim.tick)
+	check(not sim.terrain.is_inside(a.anchor) and not sim.terrain.is_inside(b.anchor), "both stand outside")
+	check(sim.terrain.on_walk((a.centroid() + b.centroid()) * 0.5), "the wall lies between them")
+	for g in sim.join_groups([a, b] as Array[BattleGroup]):
+		check(not sim.terrain.is_inside(g.anchor), "the joined group stays outside")

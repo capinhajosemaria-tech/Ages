@@ -10,6 +10,7 @@ Quality of battles (zé, 2026-12-24): lighter to compute, and rid of what a hunt
 - Fix: a group sent up a cliff nobody can climb marched its banner through the rock. It goes as near as it can.
 - Fix: Encircle with a shut gate in the way breaks the gate down first, as Attack does.
 - Fix: the reserve of a fort no longer runs up behind the shut gate to be shot by slingers outside.
+- Fix: a column turning about at the foot of the fort, or groups joined (J) round one of its corners, could get their places up on the wall and push against the stones for ever.
 - Fix: in the sandbox melee troops really stand in the front row, missile troops behind.
 - Tools: tools/bug_hunt.gd (random battles, watched for men stuck, in walls or miscounted) and tools/sim_profile.gd (where a step spends its time).
 

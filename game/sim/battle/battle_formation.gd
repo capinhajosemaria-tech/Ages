@@ -122,7 +122,8 @@ func _about_face_anchor(g: BattleGroup) -> Vector2:
 		return g.anchor
 	var depth := _half_depth(g, _r("spacing", 1.4)) * 2.0
 	var p := g.anchor - g.facing * depth
-	return p if terrain.walkable(p) else g.anchor
+	# (not over a wall: a long column turning about at the gate got its places up on the walk)
+	return p if terrain.walkable(p) and terrain.clear_line(g.anchor, p) else g.anchor
 
 
 func _reform(g: BattleGroup) -> void:
@@ -149,7 +150,7 @@ func _reform(g: BattleGroup) -> void:
 		return
 	var front := c + face * _half_depth(g, _r("spacing", 1.4))
 	front = terrain.out_of_deep(terrain.clamp_to_map(front, 1.0), c)
-	if not terrain.walkable(front):
+	if not terrain.walkable(front) or not terrain.clear_line(c, front):
 		front = c
 	front = terrain.firm_toward(front, c)
 	if front.distance_to(g.anchor) < _r("reform_min_shift", 1.0) and absf(face.angle_to(g.facing)) < 0.3:

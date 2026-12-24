@@ -251,7 +251,7 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 	for g in out:
 		c += g.centroid()
 		look += g.facing
-	c /= maxf(1.0, out.size())
+	c = _where_they_stand(out, c / maxf(1.0, out.size()))
 	look = look.normalized() if look.length() > 0.01 else -edge_dir(out[0].team)
 	var right := Vector2(-look.y, look.x)
 	var back := 0.0
@@ -270,6 +270,8 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 		for g in row:
 			var w := _half_width(g, _r("spacing", 1.4)) * 2.0 + 2.5
 			var at := terrain.firm_toward(terrain.out_of_deep(c + right * (x + w * 0.5) - look * back, c), c)
+			if terrain.on_walk(at) != terrain.on_walk(c):
+				at = c
 			order_move(g, at, look)
 			if g.order == "move":
 				_start_forming(g)
@@ -280,8 +282,22 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 
 
 func _join_spot(g: BattleGroup) -> Vector2:
-	var c := g.centroid()
-	return c if terrain.walkable(c) else terrain.out_of_deep(c, g.anchor)
+	return _where_they_stand([g], g.centroid())
+
+
+func _where_they_stand(gs: Array[BattleGroup], c: Vector2) -> Vector2:
+	## The middle of some men; the man nearest to it when that is rock, water or the wall of a fort, which
+	## men on the ground on both sides of a corner have between them.
+	if terrain.walkable(c) and not terrain.on_walk(c):
+		return c
+	var best := c
+	var near := INF
+	for g in gs:
+		for s in g.soldiers:
+			if s.on_field() and s.pos.distance_squared_to(c) < near and terrain.walkable(s.pos):
+				near = s.pos.distance_squared_to(c)
+				best = s.pos
+	return best
 
 
 func regroup(chosen: Array[BattleSoldier]) -> Array[BattleGroup]:
