@@ -9,6 +9,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
+	(root.get_node("Screens") as CanvasLayer).visible = false
 	var b: BattleScene = (load("res://battle/battle.tscn") as PackedScene).instantiate()
 	root.add_child(b)
 	await process_frame

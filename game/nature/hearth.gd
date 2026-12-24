@@ -62,7 +62,7 @@ static func light_up(parent: Node3D, model: String, place := Transform3D.IDENTIT
 		var at := place * Vector3(s[1], s[2], s[3])
 		if s[0] == "smoke":
 			parent.add_child(smoke(at, s[4]))
-		else:
+		elif s[0] != "window" or not GameSettings.performance:
 			parent.add_child(make(s[0], at, s[4]))
 			if s[0] == "fire":
 				parent.add_child(sparks(at))

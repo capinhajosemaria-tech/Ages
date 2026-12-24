@@ -75,7 +75,12 @@ const CONTROLS := [["player", "You vs AI", "You command the blue army, the AI th
 const DIFFICULTIES := [["even", "Even", "Both armies fight as their stats say."],
 	["easier", "AI a bit weaker", "The red army's blows and shots are 20% weaker (battle_rules ai_strength_easier)."],
 	["easy", "AI weaker", "The red army's blows and shots are 35% weaker (battle_rules ai_strength_easy)."]]
+const HOURS := [["map", "Map's own", "Every map has its hour."], ["dawn", "Dawn", "The sun comes up."], ["day", "Day", "The middle of the day."],
+	["dusk", "Dusk", "Low sun and long shadows."], ["night", "Night", "Moonlight, fires and torches."]]
+const HOUR_OF := {"dawn": 6.8, "day": 12.5, "dusk": 19.0, "night": 22.5}
 var control := "player"
+var hour := "map"
+var _hour_buttons: Dictionary = {}
 var difficulty := "easier"
 var _control_buttons: Dictionary = {}
 var _difficulty_buttons: Dictionary = {}
@@ -191,6 +196,8 @@ func _build_footer() -> Control:
 	row.add_child(middle)
 	middle.add_child(SetupWidgets.choices("Control", CONTROLS, _control_buttons, func(id: String) -> void: set_control(id)))
 	middle.add_child(SetupWidgets.choices("Difficulty", DIFFICULTIES, _difficulty_buttons, func(id: String) -> void: set_difficulty(id)))
+	middle.add_child(SetupWidgets.choices("Hour", HOURS, _hour_buttons, func(id: String) -> void: set_hour(id)))
+	set_hour("map")
 	set_control("player")
 	set_difficulty("easier")
 	var go := HudTheme.primary(Button.new(), 26)
@@ -302,6 +309,10 @@ func _go() -> void:
 		return
 	var opts := {"attacker": String(sc.get("attacker", "enemy")), "ai_style": String(sc.get("ai_style", "balanced")),
 		"teams": sc["teams"], "scenario": String(sc.get("name", "")), "control": control, "difficulty": difficulty}
+	if hour != "map":
+		opts["hour"] = HOUR_OF[hour]
+	elif sc.has("hour"):
+		opts["hour"] = sc["hour"]
 	if sc.get("turned", false):
 		opts["turned"] = true
 	if sc.has("deploy_line"):
@@ -501,7 +512,10 @@ func options() -> Dictionary:
 	var layouts: Array = []
 	for p in _layout_pick:
 		layouts.append(BattleSetup.LAYOUTS[p.selected])
-	return {"attacker": attacker, "ai_style": style, "layouts": layouts, "control": control, "difficulty": difficulty}
+	var out := {"attacker": attacker, "ai_style": style, "layouts": layouts, "control": control, "difficulty": difficulty}
+	if hour != "map":
+		out["hour"] = HOUR_OF[hour]
+	return out
 
 
 func _swap_roles(id: String) -> void:
@@ -530,6 +544,12 @@ func set_difficulty(id: String) -> void:
 	difficulty = id
 	for k: String in _difficulty_buttons:
 		(_difficulty_buttons[k] as Button).set_pressed_no_signal(k == id)
+
+
+func set_hour(id: String) -> void:
+	hour = id
+	for k: String in _hour_buttons:
+		(_hour_buttons[k] as Button).set_pressed_no_signal(k == id)
 
 
 func set_style(id: String) -> void:

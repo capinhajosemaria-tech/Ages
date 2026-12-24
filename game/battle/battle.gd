@@ -16,6 +16,7 @@ func _ready() -> void:
 	GameData.use_user_stats = true
 	data = GameData.load_all()
 	_day = DayCycle.new()
+	_day.night_help = 0.35
 	add_child(_day)
 	_hours_per_minute = float(DayCycle.rules()["battle"]["hours_per_minute"])
 	_camera = BattleCamera.new()
@@ -272,6 +273,8 @@ func save_battle(title: String) -> String:
 		rec["turned"] = true
 	if _options.has("deploy_line"):
 		rec["deploy_line"] = _options["deploy_line"]
+	if _options.has("hour"):
+		rec["hour"] = _options["hour"]
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return ""

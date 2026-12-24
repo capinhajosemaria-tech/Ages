@@ -18,6 +18,7 @@ const HOURS := [
 	[21.8, Color(0.50, 0.68, 1.0), 0.62, Color(0.25, 0.38, 0.86), 0.57, Color(0.04, 0.07, 0.18), Color(0.13, 0.19, 0.33), Color(0.13, 0.19, 0.32), 1.2, 0.84, 1.0, 1.0],
 	[24.0, Color(0.50, 0.68, 1.0), 0.66, Color(0.25, 0.38, 0.86), 0.56, Color(0.035, 0.06, 0.16), Color(0.10, 0.16, 0.29), Color(0.11, 0.17, 0.30), 1.2, 0.84, 1.0, 1.0],
 ]
+const AFTERNOON := 16.5
 const DAWN := 5.6
 const DUSK := 20.6
 ## The sun never throws longer shadows than from this height (sine), or they would run off the map.
@@ -26,6 +27,8 @@ const LOWEST := 0.2
 var env: Environment
 var sun: DirectionalLight3D
 var hour := -1.0
+## How much brighter the night is than it looks best: a battle must be easy to read.
+var night_help := 0.0
 var _sky: ShaderMaterial
 
 
@@ -72,7 +75,7 @@ func _init() -> void:
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(sun)
 	mist(90.0, 520.0)
-	set_hour(16.5)
+	set_hour(AFTERNOON)
 
 
 func mist(from: float, to: float) -> void:
@@ -123,6 +126,8 @@ static func sun_at(h: float) -> Vector3:
 
 
 func set_hour(h: float) -> void:
+	if not GameSettings.day_cycle:
+		h = AFTERNOON
 	if absf(h - hour) < 0.0005:
 		return
 	hour = h
@@ -131,10 +136,10 @@ func set_hour(h: float) -> void:
 	var low := Vector3(at.x, maxf(at.y, LOWEST), at.z).normalized()
 	sun.basis = Basis.looking_at(-low, Vector3.UP)
 	sun.light_color = l[1]
-	sun.light_energy = l[2]
+	sun.light_energy = float(l[2]) * (1.0 + night_help * float(l[10]))
 	sun.visible = float(l[2]) > 0.01
 	env.ambient_light_color = l[3]
-	env.ambient_light_energy = l[4]
+	env.ambient_light_energy = float(l[4]) * (1.0 + night_help * float(l[10]))
 	env.fog_light_color = l[7]
 	env.tonemap_exposure = l[8]
 	env.adjustment_saturation = l[9]

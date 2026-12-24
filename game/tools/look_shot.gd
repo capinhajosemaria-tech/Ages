@@ -16,6 +16,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
+	(root.get_node("Screens") as CanvasLayer).visible = false
 	var city: CityScene = (load("res://city/city.tscn") as PackedScene).instantiate()
 	root.add_child(city)
 	current_scene = city

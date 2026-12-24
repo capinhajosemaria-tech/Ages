@@ -43,6 +43,8 @@ func _ready() -> void:
 		func(on: bool) -> void: GameSettings.fullscreen = on))
 	_row(box, "Performance graphics", "Simpler shadows and edges. Turn it on if battles run slowly.",
 		_switch(func() -> bool: return GameSettings.performance, func(on: bool) -> void: GameSettings.performance = on))
+	_row(box, "Day and night", "The sun goes round and fires light the dark. Off: always afternoon.",
+		_switch(func() -> bool: return GameSettings.day_cycle, func(on: bool) -> void: GameSettings.day_cycle = on))
 	_row(box, "Menu animations", "Moving menus and transitions. Off: every screen simply appears.",
 		_switch(func() -> bool: return GameSettings.motion, func(on: bool) -> void: GameSettings.motion = on))
 	var close := HudTheme.primary(Button.new(), 22)

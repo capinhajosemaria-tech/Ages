@@ -48,3 +48,51 @@ func test_the_drawn_ground_is_the_ground_of_the_rules() -> void:
 	var x := t.half() + 30.0
 	check(BattleScenery.land_height(t, Vector2(x, t.river_center(x))) < BattleTerrain.WATER_LEVEL, "the river runs on past the edge")
 	check_eq(BattleScenery.meadow(t, Vector2(0, t.river_center(0.0))), 0.0, "no grass in the river")
+
+
+# --- Day and night (0.2.4.3) ----------------------------------------------------
+
+func test_village_hours_go_round() -> void:
+	var r: Dictionary = DayCycle.rules()["village"]
+	var day := float(r["minutes"]) * 60.0
+	check(absf(DayCycle.village_hour(0.0, r) - float(r["start"])) < 0.01, "a new village starts at the hour in day.json")
+	check(absf(DayCycle.village_hour(day, r) - float(r["start"])) < 0.01, "a day later it is the same hour")
+	var before := DayCycle.village_hour(0.0, r)
+	var most := 0.0
+	var dark := 0
+	for i in range(1, int(day)):
+		var h := DayCycle.village_hour(i, r)
+		most = maxf(most, fposmod(h - before, 24.0))
+		before = h
+		if h >= float(r["night_from"]) or h < float(r["night_to"]):
+			dark += 1
+	check(most < 0.2, "time never jumps (most in a second: %.2f h)" % most)
+	check(absf(dark / day - float(r["night_share"])) < 0.01, "the night takes its share of the day")
+
+
+func test_every_hour_has_light() -> void:
+	for i in 240:
+		var h := i * 0.1
+		var l := DayCycle.look(h)
+		check(float(l[2]) + float(l[4]) > 0.5, "somebody can see at %.1f" % h)
+		check(DayCycle.sun_at(h).y > -0.001, "what lights the land at %.1f stands over it" % h)
+	check(str(DayCycle.look(0.0).slice(1)) == str(DayCycle.look(23.99999).slice(1)) or absf(float(DayCycle.look(0.0)[2]) - float(DayCycle.look(23.999)[2])) < 0.01, "midnight has no seam")
+	# The sun and the moon share one light: it must be out when one hands over to the other.
+	for h: float in [DayCycle.DAWN, DayCycle.DUSK]:
+		check(float(DayCycle.look(h)[2]) < 0.01, "the light is out when sun and moon change over")
+
+
+func test_fires_belong_to_models() -> void:
+	var spots := GameData.read_json("res://data/common/spots.json")
+	for model: String in spots:
+		if model != "_note":
+			check(ResourceLoader.exists("res://assets/models/%s.glb" % model), "spots.json: %s exists" % model)
+			for s: Array in spots[model]:
+				check(s.size() == 5 and s[0] in ["fire", "torch", "window", "smoke"], "spots.json: a good spot in " + model)
+	for which in 3:
+		check(ResourceLoader.exists("res://assets/models/%s.glb" % CityModels.model("hut", which)), "hut %d exists" % which)
+
+
+func test_a_turned_map_keeps_its_hour() -> void:
+	var siege := GameData.read_json("res://data/common/maps/siege.json")
+	check(BattleSetup.turned(siege).get("hour") == siege["hour"], "the fort turned round keeps its hour")

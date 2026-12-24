@@ -141,6 +141,8 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] The enemy storms the fort all together instead of in waves (zé, 2026-12-24)
 - [ ] After José has played a siege: defenders behind the gate step out of the way of missiles; more attackers in Hold the Fort if it is too easy
 - [ ] Performance (next free number once José has his PC again): city and battle together on José's PC; budget ~8 ms sim + ~12 ms render at 200 soldiers
+- [x] 0.2.4.3 Light, day and night, richer buildings (zé, 2026-12-24): DayCycle, fires and lamps, sky, three huts, fort with brands and banners, hour of every battle, small life
+  - [ ] zé plays it on his PC and sends the FPS by day and by night (village, War, Hold the Fort); is a 9-minute day right (`data/common/day.json`)?
 - [ ] 0.2.5 Map and fog: whole sketch map in blocks (detail only in the start area), in sectors; fog as a small texture updated only when something moves; scout; fog encounters (ruins, bandits guarding a deposit)
 - [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
 - [ ] 0.2.7 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load

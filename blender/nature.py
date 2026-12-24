@@ -41,12 +41,14 @@ def oak(k, h, low, high, near):
 
 def pine(k, h, low, high, near):
     k.pole([V(0, -.3, 0), V(0, h * .9, 0)], h * .036, h * .008, 7 if near else 5, 'bark', ends=False)
-    n = 9 if near else 5
+    n = 9 if near else 7
     for i in range(n):
-        t = i / (n - 1); y = h * (.2 + .7 * t); r = h * (.24 * (1 - t) ** .85 + .035); dr = h * (.12 if near else .2) * (1 - .4 * t)
+        t = i / (n - 1); y = h * (.2 + .7 * t); r = h * (.24 * (1 - t) ** .85 + .035); dr = h * (.12 if near else .17) * (1 - .4 * t)
         e = np.array(low) * (1 - t) + np.array(high) * t
-        s = 9; j = np.arange(s); a = TAU * j / s + i * .4; rr = r * (.8 if near else 1.)
+        s = 9 if near else 12; j = np.arange(s); a = TAU * j / s + i * .4; rr = r * (.8 if near else 1.)
         v = [V(0, y + dr * .95, 0)] + [V(math.cos(x) * rr * k.r(.88, 1.1), y - dr * .3, math.sin(x) * rr * k.r(.88, 1.1)) for x in a]
+        if not near:  # points, like the tips of boughs
+            for q in range(1, s + 1): v[q] = v[q] * (V(1.16, 1, 1.16) if q % 2 else V(.8, 1, .8)) - V(0, dr * .25 if q % 2 else 0, 0)
         k.add('leaf', v, np.zeros((s + 1, 2)), [(0, 1 + b, 1 + (b + 1) % s) for b in j], [e * 1.05] + [e * (.7 if near else .82)] * s)
         if near:
             m = 13 - i // 2

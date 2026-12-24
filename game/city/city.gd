@@ -25,6 +25,7 @@ var _before_pause := 1
 var _acc := 0.0
 var _since_save := 0.0
 var _day: DayCycle
+var _dial: SunDial
 var _hours: Dictionary
 
 
@@ -41,6 +42,11 @@ func _ready() -> void:
 	_hud = CityHud.new()
 	_hud.name = "HUD"
 	add_child(_hud)
+	_dial = SunDial.new()
+	_dial.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_dial.position = Vector2(24, 40)
+	_dial.visible = GameSettings.day_cycle
+	_hud.add_child(_dial)
 	_hud.tool_pressed.connect(take_tool)
 	_hud.speed_pressed.connect(set_speed)
 	_hud.train_pressed.connect(func() -> void: _tell(sim.train(picked)))
@@ -121,6 +127,7 @@ func _process(delta: float) -> void:
 	if picked != null and not sim.buildings.has(picked):
 		picked = null
 	_day.set_hour(DayCycle.village_hour(sim.time, _hours))
+	_dial.hour = _day.hour
 	_view.refresh()
 	_show_tool()
 	_hud.refresh(sim, picked, tool, speed, _camera.camera, _view)

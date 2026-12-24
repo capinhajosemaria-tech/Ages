@@ -33,5 +33,6 @@ void fragment() {
 	NORMAL = normalize(mix(n, f, 0.45) + VIEW * 0.01);
 	ROUGHNESS = 0.95;
 	RIM = 0.25;
-	EMISSION = c * 0.06 + vec3(1.0, 0.93, 0.8) * 0.9 * struck;
+	// In the dark he stays easy to see.
+	EMISSION = c * (0.06 + 0.13 * lamp) + vec3(1.0, 0.93, 0.8) * 0.9 * struck;
 }

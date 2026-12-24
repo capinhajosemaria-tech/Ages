@@ -718,6 +718,8 @@ As notas de era do zé estão em design/eras/. Os recursos iniciais dessas notas
 
 A câmara é alta na cidade, com zoom livre. Nas batalhas aproxima-se e pode rodar livremente. Mantêm-se a iluminação de dia e noite e o modo foto.
 
+Dia e noite (pedido do zé, 2026-12-24, Alpha 0.2.4.3; números em `data/common/day.json`): na aldeia um dia dura 9 minutos à velocidade normal, pouco mais de um quarto é noite, e a hora segue o tempo do jogo (pausa e gravação incluídas). É só aspeto: nenhuma regra depende da hora. À noite acendem-se fogueiras, tochas, portas e janelas. Cada mapa de batalha tem a sua hora, que o jogador pode trocar no simulador; um ataque à aldeia luta-se à hora a que chega. Em Settings pode desligar-se (fica sempre tarde).
+
 ## Âmbito e produção
 
 As 7 eras são o maior risco do projeto: cada era pede edifícios, unidades, capítulos e um herói. Por isso a primeira versão completa tem só as **eras 1–3 (Tribal, Bronze, Ferro)**, que é o que sai no itch.io. As eras 4–7 entram depois, uma de cada vez.

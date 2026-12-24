@@ -1,5 +1,17 @@
 # Changelog
 
+## Alpha 0.2.4.3 — 2026-12-24
+Light, day and night, and richer buildings (zé, 2026-12-24). No rule of battle or village changed.
+- Day and night. In the village a day lasts 9 minutes at normal speed, a bit over a quarter of it night: the sun rises in the east, shadows turn and grow long, the sky goes gold, violet and blue, then the moon and the stars come out. A sundial at the top left shows the hour. Pausing stops the sun; saves keep the hour.
+- Fires, torches, doorways and windows light up as the day fades, with real light on what stands round them, moving flames, sparks and smoke.
+- A painted sky with drifting clouds, whose shadows cross the land. The water mirrors the sky.
+- Every battle has its hour: First Blood in the morning, Vale Defense and Siege towards sunset, Hold the Fort at night. The Combat Simulator has a new choice, Hour (the map's own, dawn, day, dusk, night). A raid on the village is fought at the hour it comes.
+- The five buildings made again with far more in them: torches, carved posts, painted shields, cooking pots, drying racks, woven fences, gardens, skins over the doors. Huts come in three kinds. A building going up shows its posts first, then its walls and roof.
+- Battle maps: brands and banners on the fort, fires on its towers, richer huts and hall.
+- Meadows with clover, dry patches and bare soil; fuller trees; birds and butterflies by day, fireflies by night.
+- Settings: Day and night can be turned off (then it is always afternoon). Performance graphics also lights fewer lamps.
+- Fix: small trees no longer grow through the walk on the fort's walls.
+
 ## Alpha 0.2.4.2 — 2026-12-24
 Menus, transitions and animations made over (zé, 2026-12-24). How battles and the village play is untouched.
 - Main menu: carved names over the painting instead of a stack of plaques, for the mouse or the arrow keys, each with a line on what it is. The painting lives: the sea ripples, clouds drift, the camp fire flickers and throws sparks, and the picture leans a little after the mouse. Credits is open.

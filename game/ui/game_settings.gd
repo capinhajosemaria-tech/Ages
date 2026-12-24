@@ -11,6 +11,8 @@ static var performance := false
 static var fullscreen := false
 ## Transitions, sliding panels and the living background of the menu (Motion).
 static var motion := true
+## Off: it is always afternoon, in the village and in battle.
+static var day_cycle := true
 
 
 static func load_saved() -> void:
@@ -20,6 +22,7 @@ static func load_saved() -> void:
 	music_muted = bool(cfg.get_value("audio", "music_muted", music_muted))
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", music_volume)), 0.0, 1.0)
 	motion = bool(cfg.get_value("graphics", "motion", motion))
+	day_cycle = bool(cfg.get_value("graphics", "day_cycle", day_cycle))
 	performance = bool(cfg.get_value("graphics", "performance", performance))
 	fullscreen = bool(cfg.get_value("graphics", "fullscreen", fullscreen))
 
@@ -31,6 +34,7 @@ static func save() -> void:
 	cfg.set_value("audio", "music_muted", music_muted)
 	cfg.set_value("audio", "music_volume", music_volume)
 	cfg.set_value("graphics", "motion", motion)
+	cfg.set_value("graphics", "day_cycle", day_cycle)
 	cfg.set_value("graphics", "performance", performance)
 	cfg.set_value("graphics", "fullscreen", fullscreen)
 	cfg.save(FILE)
