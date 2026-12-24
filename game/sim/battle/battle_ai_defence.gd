@@ -36,19 +36,27 @@ func _better_ground(sim: BattleSim, at: Vector2, foes: Array[BattleGroup]) -> Ve
 		fc += f.centroid()
 	fc /= foes.size()
 	var dir := (fc - at).normalized()
-	var best := at
-	var best_score := -INF
+	var spots: Array = []
 	for k in range(0, 8):
 		for side in range(-3, 4):
 			var p := at + dir * (k * 5.0) + Vector2(-dir.y, dir.x) * side * 6.0
 			p = t.clamp_to_map(p, 6.0)
 			if not t.walkable(p) or not t.reachable(at, p) or p.distance_to(fc) < 25.0:
 				continue
-			var score := t.height(p) * 1.5 + minf(t.half() - absf(p.y), 40.0) * 0.4 - absf(float(side)) * 0.5
-			if score > best_score and not _too_steep(sim, at, p):
-				best_score = score
-				best = p
-	return best
+			spots.append([t.height(p) * 1.5 + minf(t.half() - absf(p.y), 40.0) * 0.4 - absf(float(side)) * 0.5, p])
+	return _best_not_steep(sim, spots, at, at)
+
+
+func _best_not_steep(sim: BattleSim, spots: Array, from: Vector2, otherwise: Vector2) -> Vector2:
+	## The spot [score, place] with the best score that is not up a steep way. The way there is dear to
+	## work out, so it is asked of the best ones first (of equals, the first in the list).
+	for i in spots.size():
+		spots[i].append(i)
+	spots.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[2] < b[2]))
+	for s: Array in spots:
+		if not _too_steep(sim, from, s[1]):
+			return s[1]
+	return otherwise
 
 
 func _entry_point(sim: BattleSim, from: Vector2) -> Vector2:
@@ -97,17 +105,6 @@ func _choke(sim: BattleSim, from: Vector2) -> Dictionary:
 			walked += 1.0
 		if walked >= limit:
 			break
-	var best := {"at": _entry_point(sim, from), "out": (from - _core).normalized(), "width": 99.0}
-	var core_safe := float(sim.rules.get("ai_choke_min", 6))
-	for i in pts.size():
-		var p := pts[i]
-		if p.distance_to(_core) < core_safe or t.in_river(p):
-			continue
-		var right := Vector2(-dirs[i].y, dirs[i].x)
-		var w := _free_width(t, p, right)
-		# Narrower wins; nearly as narrow and closer to home wins too.
-		if w < float(best["width"]) - 1.0:
-			best = {"at": p, "out": dirs[i], "width": w}
 	# A ford: hold its bank on our side, where the enemy comes out of the water.
 	if t.has_river:
 		for i in pts.size():
@@ -124,8 +121,18 @@ func _choke(sim: BattleSim, from: Vector2) -> Dictionary:
 						fx = float(f["x"])
 						fw = float(f["half_width"]) * 2.0 + 2.0
 				var bank := Vector2(fx, t.river_center(fx) + ours * (t.river_hw + float(sim.rules.get("ai_bank_back", 2.5))))
-				best = {"at": bank, "out": Vector2(0, -ours), "width": fw}
-				break
+				return {"at": bank, "out": Vector2(0, -ours), "width": fw}
+	var best := {"at": _entry_point(sim, from), "out": (from - _core).normalized(), "width": 99.0}
+	var core_safe := float(sim.rules.get("ai_choke_min", 6))
+	for i in pts.size():
+		var p := pts[i]
+		if p.distance_to(_core) < core_safe or t.in_river(p):
+			continue
+		var right := Vector2(-dirs[i].y, dirs[i].x)
+		var w := _free_width(t, p, right)
+		# Narrower wins; nearly as narrow and closer to home wins too.
+		if w < float(best["width"]) - 1.0:
+			best = {"at": p, "out": dirs[i], "width": w}
 	return best
 
 
@@ -136,8 +143,7 @@ func _shooter_spot(sim: BattleSim, g: BattleGroup, e: Dictionary, taken: Array[V
 	var out: Vector2 = e["out"]
 	var right := Vector2(-out.y, out.x)
 	var reach := float(g.unit.get("range", 20))
-	var best := at - out * 8.0
-	var best_score := -INF
+	var spots: Array = []
 	var back := 5.0
 	while back <= reach * 0.75:
 		for side in range(-16, 17, 4):
@@ -150,12 +156,9 @@ func _shooter_spot(sim: BattleSim, g: BattleGroup, e: Dictionary, taken: Array[V
 					clash = true
 			if clash:
 				continue
-			var score := t.height(p) * 1.5 - absf(back - reach * 0.45) * 0.15 - absf(float(side)) * 0.05
-			if score > best_score and not _too_steep(sim, g.anchor, p):  # (asked last: it is dear)
-				best_score = score
-				best = p
+			spots.append([t.height(p) * 1.5 - absf(back - reach * 0.45) * 0.15 - absf(float(side)) * 0.05, p])
 		back += 2.0
-	return best
+	return _best_not_steep(sim, spots, g.anchor, at - out * 8.0)
 
 
 func _plan_defence(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup]) -> void:

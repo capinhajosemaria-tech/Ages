@@ -364,10 +364,17 @@ func ford_factor(x: float) -> float:
 	return best
 
 
+func _beside_river(p: Vector2) -> bool:
+	## False only where the water is well away.
+	var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
+	var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
+	return _by_river.is_empty() or ix < 1 or iz < 1 or ix >= _cache_n - 1 or iz >= _cache_n - 1 or _by_river[iz * _cache_n + ix] == 1
+
+
 func in_river(p: Vector2) -> bool:
 	## In the water: the channel, or the drowned foot of a bank where the water stands over the
 	## ground (zé, 2026-12-09: men stood in the water beside the end of a bridge).
-	if not has_river:
+	if not has_river or not _beside_river(p):
 		return false
 	var dz := absf(p.y - river_center(p.x))
 	if dz < river_hw:

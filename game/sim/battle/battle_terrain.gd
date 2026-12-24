@@ -558,17 +558,11 @@ func free_width(p: Vector2, right: Vector2, limit: float, step := 0.5) -> float:
 	return w
 
 
-func _beside_river(p: Vector2) -> bool:
-	var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
-	var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
-	return _by_river.is_empty() or ix < 1 or iz < 1 or ix >= _cache_n - 1 or iz >= _cache_n - 1 or _by_river[iz * _cache_n + ix] == 1
-
-
 func speed_mult(p: Vector2, forest_expert := false) -> float:
 	var m := 1.0
 	if in_forest(p) and not forest_expert:
 		m *= forest_speed
-	if has_river and _beside_river(p) and is_ford(p):
+	if has_river and is_ford(p):
 		m *= ford_speed
 	return m * climb_mult(p)
 
