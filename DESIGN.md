@@ -175,7 +175,7 @@ O sistema de combate é o maior risco técnico do jogo, por isso é o primeiro p
   - Portão: só as tropas do lado que defende o forte o abrem e fecham (botão por cima do portão ou [O]), com um grupo a menos de 16 m. Aberto, deixa passar toda a gente. Não fecha com alguém no meio. Tem 1500 pontos; partido, fica aberto até ao fim.
   - Muralhas: há espaço em cima para os soldados (caminho de cerca de 4 m) e escadas pelo lado de dentro. Clicar na muralha manda o grupo subir e alinhar atrás do parapeito, que trava metade dos tiros. Corpo a corpo só entre quem está ao mesmo nível.
   - Battering Ram: grupo de 8 debaixo de um telhado de peles que trava a maior parte dos tiros. Bate de 3 em 3 segundos e parte o portão em cerca de 40 segundos com a equipa completa; com menos de 3 homens para. A infantaria também parte o portão à mão, cerca de três vezes mais devagar.
-  - IA: a defender, põe atiradores nas muralhas e o corpo a corpo atrás do portão, e sai para apanhar um aríete sozinho; a atacar, leva o aríete coberto pelos atiradores e entra quando o portão cai.
+  - IA: a defender, põe atiradores nas muralhas e o corpo a corpo atrás do portão, e sai para apanhar um aríete sozinho; a atacar, leva o aríete coberto pelos atiradores e, quando o portão cai ou se abre, entra com todo o corpo a corpo ao mesmo tempo, sem reserva nem segunda vaga (zé, 2026-12-24).
 
 **Primeiro teste do protótipo (decidido a 2026-12-08)**
 
