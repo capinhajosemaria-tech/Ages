@@ -19,8 +19,9 @@ func _open(save := "", shaman := false) -> CityScene:
 
 
 func _build(c: CityScene) -> void:
-	## One of each building, finished.
-	c.sim.stock.merge({"food": 900.0, "wood": 2000.0, "stone": 500.0, "hides": 90.0}, true)
+	## One of each building, finished, and everything known.
+	c.sim.known.assign(c.sim.techs.keys())
+	c.sim.stock.merge({"food": 900.0, "wood": 3000.0, "stone": 500.0, "hides": 90.0}, true)
 	c.sim.people = 30
 	c.sim.build_road(Vector2(62, -48.5), Vector2(80, -70))
 	c.sim.build_road(Vector2(14, -48.5), Vector2(8, -80))
@@ -70,16 +71,21 @@ func test_first_steps_played_by_the_card() -> void:
 	var c := await _open("", true)
 	check(not c._hud.sheet_open(), "no sheet of words: the Shaman speaks")
 	var hand := Apprentice.at(c)
-	Engine.time_scale = 4.0
+	Engine.time_scale = 6.0
 	await until(func() -> bool:
 		hand.act(c.get_process_delta_time())
-		return c._teacher.guide.finished(), 60.0, "the end of the lessons (%s)" % [hand.cards])
+		return c._teacher.guide.finished(), 120.0, "the end of the lessons (%s)" % [hand.cards])
 	Engine.time_scale = 1.0
-	check_eq(hand.cards, ["land", "road", "gatherers", "woodcutter", "faster", "hut", "scout", "war_camp", "train", "yours"] as Array[String], "every card, one after the other")
-	for id: String in ["gatherers", "woodcutter", "hut", "war_camp"]:
+	var tips: Array = c._teacher.guide.tips.map(func(t: Dictionary) -> String: return t["id"])
+	var steps: Array[String] = []
+	for id in hand.cards:
+		if id not in tips and id not in steps:
+			steps.append(id)
+	check_eq(steps, ["land", "road", "gatherers", "woodcutter", "faster", "hut", "scout", "elders", "stone", "stone_working", "quarry", "spears", "war_camp", "train", "yours"] as Array[String], "every card, one after the other")
+	for id: String in ["gatherers", "woodcutter", "hut", "elders_fire", "quarry", "war_camp"]:
 		check(c._teacher.witness.says("has:" + id), "a %s stands" % id)
 	check(c._teacher.witness.says("bands:1"), "warriors are in training")
-	check(c.sim.time < 270.0, "before the first sign of raiders (%d s)" % int(c.sim.time))
+	check(c.sim.time < 780.0, "before the first sign of raiders (%d s)" % int(c.sim.time))
 	check(GameSettings.village_known, "he knows it now")
 	c = await _next(c)
 	check(c._hud.sheet_open() and not c._teacher.teaches(), "the next village begins without lessons")
@@ -171,7 +177,7 @@ func test_keys_and_clicks_at_random() -> void:
 	rng.seed = 23
 	var c := await _open("", true)
 	Engine.time_scale = 3.0
-	var keys := [KEY_R, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_G, KEY_B, KEY_X, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_ESCAPE, KEY_ENTER, KEY_N, KEY_F5]
+	var keys := [KEY_R, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_7, KEY_F, KEY_V, KEY_G, KEY_B, KEY_X, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_ESCAPE, KEY_ENTER, KEY_N, KEY_F5]
 	for i in 320:
 		if tree.current_scene != c:
 			break
@@ -186,7 +192,8 @@ func test_keys_and_clicks_at_random() -> void:
 func test_every_tool_and_key() -> void:
 	var c := await _open()
 	await key(KEY_ESCAPE)
-	c.sim.stock.merge({"food": 900.0, "wood": 2000.0, "stone": 500.0, "hides": 90.0}, true)
+	c.sim.stock.merge({"food": 900.0, "wood": 3000.0, "stone": 500.0, "hides": 90.0}, true)
+	c.sim.known.assign(c.sim.techs.keys())
 	for k: Key in [KEY_R, KEY_ESCAPE, KEY_X, KEY_X, KEY_SPACE, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_N, KEY_N, KEY_F5, KEY_Q, KEY_E, KEY_W]:
 		await key(k)
 	for id: String in c.sim.kinds:
@@ -212,7 +219,7 @@ func test_every_tool_and_key() -> void:
 func test_roads_by_hand_and_turning_houses() -> void:
 	var c := await _open()
 	await key(KEY_ESCAPE)
-	c.sim.stock.merge({"food": 900.0, "wood": 2000.0, "stone": 500.0, "hides": 90.0}, true)
+	c.sim.stock.merge({"food": 900.0, "wood": 3000.0, "stone": 500.0, "hides": 90.0}, true)
 	var n := c.sim.roads.links.size()
 	await key(KEY_R)
 	await click(Vector2(1000, 640))
@@ -375,6 +382,55 @@ func test_esc_answers_at_once_over_a_button_with_a_tooltip() -> void:
 	await wait(1.2)
 	await key(KEY_ESCAPE)
 	check(not c._hud.sheet_open(), "one Esc closes the sheet")
+
+
+func test_the_elders_are_asked() -> void:
+	## The sheet of what they know: every card can be clicked, the button sets them to it, time goes on.
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await key(KEY_F)
+	check(c._hud.sheet_open(), "[F] opens it, also with no fire yet")
+	await fits("the elders without a fire")
+	await key(KEY_ESCAPE)
+	await _build(c)
+	c.sim.known.assign(["stone_working"])
+	c.sim.studied["palisade"] = 40.0
+	c.sim.refresh()
+	c._hud.show_lore(c.sim)
+	await wait(0.4)
+	await fits("the elders' sheet")
+	var sheet: TechSheet = c._hud.find_children("*", "TechSheet", true, false)[0]
+	for id: String in c.sim.techs:
+		click((sheet._cards[id] as Button).get_global_rect().get_center())
+		await frames(2)
+		check_eq(sheet._picked, id, "a click picks it")
+	check(sheet._go.disabled, "nobody can learn copper yet")
+	click((sheet._cards["palisade"] as Button).get_global_rect().get_center())
+	await frames(2)
+	click(sheet._go.get_global_rect().get_center())
+	await frames(4)
+	check_eq(c.sim.studying, "palisade", "the button sets them to it")
+	if c._hud.sheet_open():
+		await key(KEY_ESCAPE)
+	c.sim.studied["palisade"] = 79.9
+	c.sim.run(6)
+	await frames(4)
+	check("palisade" in c.sim.known, "and they learn it")
+
+
+func test_the_bands_are_looked_over() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await key(KEY_V)
+	await fits("no bands yet")
+	await key(KEY_ESCAPE)
+	await _build(c)
+	for u: String in ["spear_warrior", "slinger", "hunter"]:
+		c.sim._muster(u, 6)
+	await key(KEY_V)
+	await wait(0.4)
+	await fits("three bands")
+	check(c._hud.sheet_open(), "[V] opens them")
 
 
 func test_a_building_goes_at_the_second_press() -> void:

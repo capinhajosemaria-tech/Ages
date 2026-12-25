@@ -35,8 +35,12 @@ func raid_in() -> float:
 
 
 func warned_at() -> float:
-	## When their coming is known for certain.
-	return float(plan()["warning"])
+	## When their coming is known for certain: earlier with a Watch Tower.
+	return float(plan()["warning"]) - (_r("tower_warns") if stands("watch_tower") else 0.0)
+
+
+func stands(kind: String) -> bool:
+	return buildings.any(func(b: CityBuilding) -> bool: return b.done() and b.kind["id"] == kind)
 
 
 func _watch_for_raiders() -> void:
@@ -56,7 +60,7 @@ func _watch_for_raiders() -> void:
 func encounter() -> Dictionary:
 	## What the battle needs to know: the ground, both armies where they start, and how the AI plays.
 	var r := plan()
-	return {"name": r["name"], "map_file": rules["raids"]["map"], "teams": [_our_groups(), _foes(r["groups"])], "attacker": "enemy",
+	return {"name": r["name"], "map_file": rules["raids"]["map_palisade" if stands("palisade") else "map"], "teams": [_our_groups(), _foes(r["groups"])], "attacker": "enemy",
 		"ai_style": r["ai_style"], "difficulty": r["difficulty"]}
 
 
@@ -67,13 +71,13 @@ static func _foes(groups_there: Array) -> Array:
 	return out
 
 
-func raid_over(won: bool, survivors: int) -> Dictionary:
+func raid_over(won: bool, survivors: int, lived := {}) -> Dictionary:
 	## The outcome comes home: the dead are gone from the people, the survivors close ranks, and the
 	## stores gain the raiders' loot or lose what they carried off. Returns the report.
 	if raid != "arrived":
 		return raid_report
 	var r := plan()
-	var fell := _close_ranks(survivors)
+	var fell := _close_ranks(survivors, lived)
 	raid_report = {"id": r["id"], "won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": ""}
 	cheer = float(rules["morale"]["victory" if won else "defeat"])
 	if won:

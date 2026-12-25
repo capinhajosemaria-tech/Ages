@@ -2,8 +2,8 @@ class_name CityState
 extends RefCounted
 ## What the village is: people, stores, buildings, roads, warriors. The first layer of its rules, which
 ## build on one another, each knowing only those before it: CityState, CityBuild (roads and houses),
-## CityWork (hands and goods), CityLife (morale and families), CityArmy (warriors), CityRaids, CitySim
-## (the front door).
+## CityWork (hands and goods), CityLife (morale and families), CityArmy (warriors), CityRaids, CityLore
+## (what the elders learn), CitySim (the front door).
 
 const GOODS := ["food", "wood", "stone", "hides"]
 ## Metres known round the village at the start, and round each building as it is raised.
@@ -12,6 +12,14 @@ const BUILDING_KNOWN := 70.0
 
 var rules: Dictionary = {}
 var kinds: Dictionary = {}
+## What the elders can learn in this age, by id (tech.json), what they know, what they think about now
+## and the seconds they have given to each.
+var techs: Dictionary = {}
+var known: Array[String] = []
+var studying := ""
+var studied: Dictionary = {}
+## Building or troop -> what must be known first.
+var _keys: Dictionary = {}
 var map: CityMap
 ## What the player has seen of the map.
 var fog: CityFog
@@ -54,6 +62,11 @@ var _slow := 0.0
 
 func _r(key: String) -> float:
 	return float(rules[key])
+
+
+func opened(what: String) -> bool:
+	## The village knows how to build it, or to train it.
+	return not _keys.has(what) or String(_keys[what]) in known
 
 
 func missing(cost: Dictionary) -> String:

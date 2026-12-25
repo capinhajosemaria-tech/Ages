@@ -25,6 +25,8 @@ var woods := 1.0
 var grove := PackedInt32Array()
 ## Seconds left on the group of warriors in training; 0 = none.
 var training := 0.0
+## The troop it is training.
+var trainee := ""
 
 
 func size() -> Vector2:

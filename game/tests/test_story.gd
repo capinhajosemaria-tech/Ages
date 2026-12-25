@@ -278,8 +278,11 @@ func test_the_best_lots_are_good_ones() -> void:
 	w.sim.build_road(w.place("shore"), w.place("bend"))
 	w.sim.build_road(w.place("bend"), w.place("pines"))
 	var at := {}
+	w.sim.known.assign(w.sim.techs.keys())
 	for id: String in ["gatherers", "woodcutter", "hut", "war_camp"]:
 		var lot := w.best_lot(id)
+		for off: Vector2 in [Vector2(0.4, 0), Vector2(0, -0.4), Vector2(-0.4, 0.4)]:
+			check_eq(w.sim.lot_at(id, (lot["at"] as Vector2) + off)["why"], "", "%s: a click a little beside the ring builds it too" % id)
 		check(not lot.is_empty() and w.sim.place(id, lot["at"]) == "", "%s: a click in the ring builds it" % id)
 		check(float(lot["yield"]) >= 0.95, "%s: at its best there (%s)" % [id, lot])
 		at[id] = lot["at"]
@@ -308,7 +311,7 @@ func test_the_lessons_make_a_village() -> void:
 	var hungry := false
 	var seen: Array[String] = []
 	var wait := 8.0
-	while not g.finished() and sim.time < 540.0:
+	while not g.finished() and sim.time < 860.0:
 		g.step(0.5)
 		sim.run(0.5)
 		hungry = hungry or sim.events.any(func(e: Dictionary) -> bool: return e["type"] == "hunger")
@@ -327,13 +330,13 @@ func test_the_lessons_make_a_village() -> void:
 		if i >= 0 and i < (s["tasks"] as Array).size():
 			_do(w, String(s["tasks"][i]["when"]))
 	check(g.finished(), "all of it by %d s (%s)" % [int(sim.time), seen])
-	check(sim.time < 400.0, "well before the raid (%d s)" % int(sim.time))
+	check(sim.time < 780.0, "well before the raid (%d s)" % int(sim.time))
 	check(not hungry, "nobody went hungry")
-	for id: String in ["gatherers", "woodcutter", "hut", "war_camp"]:
+	for id: String in ["gatherers", "woodcutter", "hut", "elders_fire", "quarry", "war_camp"]:
 		check(w.says("built:" + id), "a %s stands" % id)
 	check(w.says("bands:1"), "and there are warriors")
 	check(sim.balance("food") > -6.0, "the food lasts (%d a minute)" % int(sim.balance("food")))
-	for id: String in ["land", "road", "gatherers", "woodcutter", "faster", "hut", "scout", "war_camp", "train", "yours"]:
+	for id: String in ["land", "road", "gatherers", "woodcutter", "faster", "hut", "scout", "elders", "stone", "stone_working", "quarry", "spears", "war_camp", "train", "yours"]:
 		check(id in seen, "he read \"%s\"" % id)
 	# Opened again from a save, only what is still to be done is taught.
 	var fresh := CityWitness.new(sim, w.places)
@@ -359,6 +362,10 @@ func _do(w: CityWitness, when: String) -> void:
 			w.from = w.place(stop)
 		"has":
 			check_eq(w.sim.place(id, w.best_lot(id)["at"]), "", "a place for " + id)
+		"stone":
+			w.sim.scout_to(w.place("rock"))
+		"asked":
+			check_eq(w.sim.study(id), "", "the elders turn to " + id)
 		"scouting":
 			check_eq(w.sim.scout_to(w.place("mist")), "", "the scout goes")
 		"picked":
@@ -380,5 +387,6 @@ func test_tips_of_the_village_tell_the_truth() -> void:
 	check_eq(sim.place("hut", Vector2(25, -94)), "", "a hut by a road of its own")
 	sim.run(30)
 	check(w.says("cut_off"), "no road leads there from the Chieftain")
+	sim.stock.merge({"food": 100.0, "wood": 100.0, "stone": 50.0}, true)
 	sim.raid = "warning"
 	check(w.says("raid:warning") and not w.says("bands:1") and w.says("can:train"), "the raiders come and nobody is trained")

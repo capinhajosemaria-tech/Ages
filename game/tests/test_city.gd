@@ -5,9 +5,16 @@ extends TestCase
 func _rich() -> CitySim:
 	var c := CitySim.load_new()
 	# With room for all of it: what the stores can't hold would be lost.
+	_wise(c)
 	c.buildings[0].kind = c.buildings[0].kind.duplicate()
 	c.buildings[0].kind["stores"] = {"food": 1e5, "wood": 1e5, "stone": 1e5, "hides": 1e5}
 	c.stock.merge({"food": 5000.0, "wood": 5000.0, "stone": 500.0, "hides": 500.0}, true)
+	return c
+
+
+func _wise(c: CitySim) -> CitySim:
+	## The elders know everything.
+	c.known.assign(c.techs.keys())
 	return c
 
 
@@ -117,7 +124,7 @@ func test_work_needs_road_people_and_trees() -> void:
 			c.remove_road(l)
 	check_eq(c.hint(camp), "No road: half the work", "cut off")
 	check_eq(c.problem(camp), "", "but the work goes on")
-	check(absf(c.makes(camp)["food"] - 20.0 * camp.woods * c.spirit()) < 0.1, "at half")
+	check(absf(c.makes(camp)["food"] - 20.0 * 1.25 * camp.woods * c.spirit()) < 0.1, "at half")
 
 
 func test_food_comes_before_wood() -> void:
@@ -194,15 +201,17 @@ func test_training_takes_people() -> void:
 	for i in 2:
 		check_eq(c.train(camp), "", "another")
 		c.run(31)
-	check_eq(c.groups.map(func(g: Dictionary) -> int: return g["size"]), [4, 4, 4], "three bands")
+	check_eq(c.groups.map(func(g: Dictionary) -> int: return g["size"]), [8, 4], "they fill a band before they begin another")
 	for i in 3:
 		check_eq(c.train(camp), "", "more men for them")
 		c.run(31)
 	check_eq(c.groups.map(func(g: Dictionary) -> int: return g["size"]), [8, 8, 8], "eight in each")
-	check(c.train(camp).contains("can keep 3 bands of 8"), "which is all the tribe keeps")
-	c.groups[1]["size"] = 1
-	c.people -= 7
-	check_eq(c.train(camp), "", "but gaps can be filled")
+	check(c.train(camp).contains("can keep 3 bands of 8") and c.train(camp, "slinger").contains("can keep 3"), "which is all the tribe keeps")
+	c.disband(c.groups[1]["id"])
+	check_eq([c.groups.size(), c.warriors()], [2, 16], "one laid down its weapons")
+	check_eq(c.train(camp, "slinger"), "", "so slingers can take its place")
+	c.run(31)
+	check_eq(c.groups[-1]["unit"], "slinger", "and there they are")
 
 
 func test_raid_comes_with_warning_and_goes_home() -> void:
@@ -295,7 +304,8 @@ func test_save_brings_it_all_back() -> void:
 
 func test_a_plain_opening_meets_the_raid_with_warriors() -> void:
 	## A simple way to play the slice: it must be possible to feed the village and have an army in time.
-	var c := CitySim.load_new()
+	var c := _wise(CitySim.load_new())
+	c.stock["stone"] = 60.0
 	check_eq(c.build_road(Vector2(62, -48.5), Vector2(80, -95)), "", "road to the wood")
 	check_eq(c.build_road(Vector2(14, -48.5), Vector2(14, -112)), "", "road to the other wood")
 	var todo := [["gatherers", Vector2(80, -92)], ["woodcutter", Vector2(16, -108)], ["hut", Vector2(36, -48)], ["hut", Vector2(36, -48)], ["gatherers", Vector2(80, -92)],
@@ -520,6 +530,7 @@ func test_builders_raise_houses() -> void:
 	var a := _place(c, "war_camp")
 	var b := _place(c, "hut")
 	check_eq([a.workers, b.workers], [2, 0], "two may build when so few live here; the older site first")
+	check(c.idle() > 0 and c.problem(b) == "" and c.hint(b) == "Waits for the builders", "the next only waits for its turn")
 	c.toggle_first(b)
 	check_eq([a.workers, b.workers], [0, 2], "or the one the player wants")
 	c.people = 30
@@ -618,3 +629,68 @@ func test_raids_after_the_great_one_keep_coming() -> void:
 	check_eq(c.raid_in(), 780.0, "after a rest")
 	c.raids_past = 5
 	check(c.raiders() > first, "and each is a little stronger (%d, %d)" % [first, c.raiders()])
+
+
+func test_the_elders_learn_one_thing_at_a_time() -> void:
+	var c := _rich()
+	c.known.clear()
+	check_eq(c.place("quarry", Vector2(40, -60)), "The elders must learn Stone Working first", "nobody knows how to break stone")
+	check_eq(c.study("stone_working"), "Build the Elders' Fire first", "and nobody thinks about it")
+	_place(c, "elders_fire").built = 999.0
+	check_eq(c.place("elders_fire", Vector2(40, -20)), "One is enough", "one fire")
+	check(c.study_problem("stone_working").contains("The scout has found stone"), "the elders ask for a stone to look at")
+	c.sites.get_site("stone_north")["found"] = true
+	check_eq(c.study("stone_working"), "", "they begin")
+	c.run(20)
+	var share := c.studied_share("stone_working")
+	check(share > 0.2 and share < 0.6, "a third of the way (%.2f)" % share)
+	c.people = 15
+	check_eq(c.study("storage_pits"), "", "they may turn to another")
+	c.run(5)
+	check_eq(c.studied_share("stone_working"), share, "and forget nothing")
+	c.study("stone_working")
+	c.run(60)
+	check("stone_working" in c.known and c.opened("quarry") and c.studying == "", "learned")
+	check(not c.opened("war_camp") and c.study_problem("spears").begins_with("Needs"), "spears want a quarry at work")
+
+
+func test_every_tech_can_be_reached() -> void:
+	## Nothing asks for what only comes after it, and every building and troop that is locked has a key.
+	var c := _rich()
+	c.known.clear()
+	_place(c, "elders_fire").built = 999.0
+	c.people = 200
+	for s in c.sites.list:
+		s["found"] = true
+		s["done"] = true
+	c.fog.reveal(Vector2(-45, -186), 60.0)
+	for i in 12:
+		for id: String in ["hut", "hut", "quarry", "war_camp", "palisade", "watch_tower"]:
+			if c.opened(id) and (id == "hut" or c.buildings.all(func(b: CityBuilding) -> bool: return b.kind["id"] != id)):
+				c.stock.merge({"wood": 5000.0, "stone": 500.0, "food": 5000.0}, true)
+				_place(c, id, Vector2(-45, -186) if id == "quarry" else Vector2(36, -48)).built = 999.0
+		c.refresh()
+		for id: String in c.can_study():
+			c.known.append(id)
+	check_eq(c.known.size(), c.techs.size(), "all of them (%s)" % [c.known])
+
+
+func test_a_palisade_and_a_tower_help_in_a_raid() -> void:
+	var c := _rich()
+	var plain := c.warned_at()
+	var map := String(c.encounter()["map_file"])
+	_place(c, "watch_tower").built = 999.0
+	_place(c, "palisade").built = 999.0
+	check_eq(c.warned_at(), plain - 120.0, "the tower sees them two minutes earlier")
+	check(c.encounter()["map_file"] != map, "and they fight behind the stakes")
+	var t := BattleSim.create(GameData.load_all(), GameData.read_json("res://data/" + String(c.encounter()["map_file"]))).terrain
+	check(t.route(Vector2(0, -20), Vector2(0, 30), 1.0).size() > 0, "through the gap in the middle")
+
+
+func test_who_fell_is_remembered_by_troop() -> void:
+	var c := _rich()
+	c.people = 30
+	c.groups.assign([{"id": 90, "unit": "spear_warrior", "size": 8}, {"id": 91, "unit": "slinger", "size": 8}])
+	c.raid = "arrived"
+	c.raid_over(true, 9, {"spear_warrior": 2, "slinger": 7})
+	check_eq(c.groups.map(func(g: Dictionary) -> Array: return [g["unit"], g["size"]]), [["spear_warrior", 2], ["slinger", 7]], "the spears took the blow")

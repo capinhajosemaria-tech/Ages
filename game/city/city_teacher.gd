@@ -59,6 +59,8 @@ func _place_card() -> void:
 	var panel := _hud.panel_rect()
 	if panel.intersects(_card.get_rect().grow(6)):
 		_card.position.x = panel.position.x - _card.size.x - 12
+		if _top_bar().end.x > _card.position.x - 8:
+			_card.position.y = maxf(CORNER, _top_bar().end.y + 8)
 
 
 # --- Where things are -------------------------------------------------------------

@@ -6,7 +6,11 @@ extends RefCounted
 ##  woods                          somewhere beside the roads there are trees enough for a Gatherers' Camp
 ##  has:hut  built:hut  rising:hut    one stands or is going up; one is finished; one is going up
 ##  can:hut  can:train             the stores can pay for it
+##  knows:spears  asked:spears     the elders have learned it; they have, or are at it; unasked: they could
+##                                 learn something and nobody has asked them
+##  works:quarry  won:hunting_camp    see CityLore
 ##  scouting                       the scout is out, or has been
+##  men:8                          so many warriors, those in training too
 ##  bands:1                        so many groups of warriors, those in training too
 ##  food:1.5                       at this pace the stores last less than so many minutes
 ##  cut_off  bare  crowded  idle:4    a house without a road; work without trees; every home is full while
@@ -64,7 +68,17 @@ func says(words: String) -> bool:
 		"rising":
 			return of(about).any(func(b: CityBuilding) -> bool: return not b.done())
 		"can":
-			return sim.missing(sim.rules["train_cost"] if about == "train" else sim.kinds[about]["cost"]) == ""
+			return sim.missing(sim.train_cost("spear_warrior") if about == "train" else sim.kinds[about]["cost"]) == ""
+		"knows":
+			return about in sim.known
+		"asked":
+			return about in sim.known or sim.studying == about
+		"unasked":
+			return sim.studying == "" and not sim.can_study().is_empty()
+		"works", "won":
+			return sim.meets(words)
+		"men":
+			return sim.warriors() >= int(about)
 		"scouting":
 			return sim.scout.moving or sim.scout.at.distance_to(sim.map.centre) > 1.0
 		"bands":
@@ -138,6 +152,16 @@ func best_lot(id: String) -> Dictionary:
 	var kind: Dictionary = sim.kinds[id]
 	var out := {}
 	var best := -INF
+	if kind.has("digs"):
+		# Beside the deposit, on the side of the village.
+		for s in sim.sites.deposits(kind["digs"]):
+			for i in 16:
+				var p := (s["at"] as Vector2) + Vector2.from_angle(i * TAU / 16.0) * 14.0
+				var why := String(sim.lot_at(id, p)["why"])
+				if why in ["", sim.missing(kind["cost"])] and _roomy(id, p) and -p.distance_to(sim.map.centre) > best:
+					best = -p.distance_to(sim.map.centre)
+					out = {"at": p, "yield": 1.0}
+		return out
 	var side := float(kind["size"][1]) * 0.5 + float(sim.rules["road_width"]) * 0.5 + float(sim.rules["lot_gap"])
 	for l: Vector2i in _joined:
 		var a := sim.roads.points[l.x]
@@ -157,7 +181,7 @@ func best_lot(id: String) -> Dictionary:
 					for x in sim.buildings:
 						if x.kind.has("trees"):
 							score -= SHARED * maxf(0.0, 1.0 - at.distance_to(x.at) / (float(kind["reach"]) + float(x.kind["reach"])))
-				if score > best:
+				if score > best and _roomy(id, at):
 					best = score
 					out = {"at": at, "yield": yields}
 	_lots[id] = out
@@ -171,3 +195,12 @@ func _look_again() -> void:
 	_roads = sim.layout
 	_lots.clear()
 	_joined = sim.roads.reached_from(sim.buildings[0].door(), float(sim.rules["road_reach"]))
+
+
+func _roomy(id: String, at: Vector2) -> bool:
+	## There is room for it a step to every side too: a click never falls exactly on the ring.
+	for off: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var why := String(sim.lot_at(id, at + off)["why"])
+		if why != "" and why != sim.missing(sim.kinds[id]["cost"]):
+			return false
+	return true

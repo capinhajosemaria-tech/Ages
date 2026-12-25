@@ -1,5 +1,5 @@
 {
- "_note": "Rules of the village (0.2.7; Claude's first guesses, for zé to judge). Time in seconds at speed 1x. A person eats food_per_person food a minute. A family of family people comes every grow_time s while a house is free and there is food for grow_food_minutes. Hungry for hunger_time s, one person leaves. Trees: a woodcutter fells one for every tree_wood of wood; the stump grows back after tree_regrow s. no_road: how well a house without a road works. builders_most: the share of the people who may build at once (always two). hides_per_person: worn out a minute. spoils_a_year: share of the food that goes bad in a year of `year` s (José, 2026-12-08). Below morale leaving one person goes every gloom_time s. recruits men are trained at a time; a band holds up to group_size and the tribe keeps max_groups. under_arms: the most of the people who may be warriors. dig_reach: how near its deposit a quarry must be; dig_most quarries fit at one. morale: points each thing gives (CityLife.moods), a_minute how fast it moves, forgets how fast a battle wears off, welcome what new families ask for, work_low and work_high how well people work at 0 and at 100.",
+ "_note": "Rules of the village (0.2.7; Claude's first guesses, for zé to judge). Time in seconds at speed 1x. A person eats food_per_person food a minute. A family of family people comes every grow_time s while a house is free and there is food for grow_food_minutes. Hungry for hunger_time s, one person leaves. Trees: a woodcutter fells one for every tree_wood of wood; the stump grows back after tree_regrow s. no_road: how well a house without a road works. builders_most: the share of the people who may build at once (always two). hides_per_person: worn out a minute. spoils_a_year: share of the food that goes bad in a year of `year` s (José, 2026-12-08). Below morale leaving one person goes every gloom_time s. recruits men are trained at a time; a band holds up to group_size and the tribe keeps max_groups. under_arms: the most of the people who may be warriors. dig_reach: how near its deposit a quarry must be; dig_most quarries fit at one. morale: points each thing gives (CityLife.moods), a_minute how fast it moves, forgets how fast a battle wears off, welcome what new families ask for, work_low and work_high how well people work at 0 and at 100. train_cost: for the recruits of each troop. tower_warns: s earlier with a Watch Tower. tracking: what gatherers bring once Tracking is known. water: a Well.",
  "tick": 0.1,
  "start": {
   "people": 8,
@@ -35,8 +35,20 @@
  "recruits": 4,
  "train_time": 30,
  "train_cost": {
-  "food": 24,
-  "wood": 16
+  "spear_warrior": {
+   "food": 24,
+   "wood": 16,
+   "stone": 8
+  },
+  "slinger": {
+   "food": 24,
+   "hides": 12
+  },
+  "hunter": {
+   "food": 24,
+   "wood": 16,
+   "hides": 12
+  }
  },
  "max_groups": 3,
  "under_arms": 0.55,
@@ -63,6 +75,9 @@
   "welcome": 50,
   "leaving": 25,
   "work_low": 0.6,
-  "work_high": 1.15
- }
+  "work_high": 1.15,
+  "water": 5
+ },
+ "tower_warns": 120,
+ "tracking": 1.25
 }

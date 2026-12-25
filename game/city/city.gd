@@ -58,7 +58,11 @@ func _ready() -> void:
 	_hud.tool_pressed.connect(take_tool)
 	_hud.speed_pressed.connect(set_speed)
 	_hud.stores_pressed.connect(func() -> void: _hud.show_stores(sim))
-	_hud.train_pressed.connect(func() -> void: _tell(sim.train(picked)))
+	_hud.train_pressed.connect(func(unit: String) -> void: _tell(sim.train(picked, unit)))
+	_hud.lore_pressed.connect(func() -> void: _hud.show_lore(sim))
+	_hud.study_pressed.connect(func(id: String) -> void: _tell(sim.study(id)))
+	_hud.bands_pressed.connect(func() -> void: _hud.show_bands(sim))
+	_hud.disband_pressed.connect(func(id: int) -> void: sim.disband(id))
 	_hud.work_pressed.connect(func() -> void: sim.toggle_work(picked))
 	_hud.first_pressed.connect(func() -> void: sim.toggle_first(picked))
 	_hud.turn_pressed.connect(func() -> void: _tell(sim.turn(picked)))
@@ -109,9 +113,9 @@ func _open() -> void:
 		var back := BattleScene.outcome
 		BattleScene.outcome = {}
 		if sim.attacking != "":
-			_camp_came_home(sim.site_over(bool(back["won"]), int(back["survivors"])))
+			_camp_came_home(sim.site_over(bool(back["won"]), int(back["survivors"]), back.get("lived", {})))
 		else:
-			sim.raid_over(bool(back["won"]), int(back["survivors"]))
+			sim.raid_over(bool(back["won"]), int(back["survivors"]), back.get("lived", {}))
 			_hud.show_report(sim.raid_report)
 		CitySave.write(sim, CitySave.AUTO)
 	elif sim.raid == "arrived":
@@ -168,7 +172,11 @@ func _on_event(e: Dictionary) -> void:
 			var b := e["building"] as CityBuilding
 			_hud.say("%s finished" % b.kind["name"], false, b.at)
 		"trained":
-			_hud.say("Spear Warriors are ready")
+			_hud.say("%s are ready" % CityPanel.troop(e["unit"]), false, e["at"])
+		"learned":
+			var t: Dictionary = sim.techs[e["id"]]
+			var news := (t["gives"] as Array).map(func(id: String) -> String: return String(sim.kinds[id]["name"]) if sim.kinds.has(id) else CityPanel.troop(id))
+			_hud.say("The elders have learned %s%s" % [t["name"], ". New: " + " and ".join(news) if not news.is_empty() else ""])
 		"arrived":
 			_hud.say("%d people joined the village" % e["people"], false, sim.map.centre)
 		"left":
@@ -181,7 +189,7 @@ func _on_event(e: Dictionary) -> void:
 			elif String(e["kind"]) == "deposit":
 				_hud.say("Your scout found stone! A Quarry can stand beside it", false, sim.scout.at)
 			else:
-				_hud.say("Your scout found a %s guarding a stone deposit. Click the camp to send your warriors." % String(e["name"]).to_lower(), true, sim.scout.at)
+				_hud.say(("Your scout found the raiders' hunting camp! Click it to send your warriors." if e.get("mission", false) else "Your scout found a %s guarding a stone deposit. Click the camp to send your warriors." % String(e["name"]).to_lower()), true, sim.scout.at)
 		"raid":
 			match String(e["stage"]):
 				"rumour", "warning":
@@ -416,6 +424,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				take_tool("scout")
 			KEY_T:
 				turn_it(-1 if (event as InputEventKey).shift_pressed else 1)
+			KEY_F:
+				_hud.show_lore(sim)
+			KEY_V:
+				_hud.show_bands(sim)
 			KEY_G:
 				_hud.show_stores(sim)
 			KEY_N:

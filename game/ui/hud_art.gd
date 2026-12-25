@@ -25,7 +25,7 @@ const ICONS := {
 	"armies": "hud2/icons/armies", "advance_all": "hud2/icons/advance_all", "fast": "hud2/icons/fast",
 	"music_on": "hud2/icons/music_on", "music_off": "hud2/icons/music_off",
 	"fastest": "hud2/icons/fastest", "road": "hud2/icons/road", "pull_down": "hud2/icons/pull_down", "people": "hud2/icons/people", "scout": "hud2/icons/scout",
-	"settings": "hud2/icons/settings", "menu": "hud2/icons/menu",
+	"research": "hud2/icons/research", "settings": "hud2/icons/settings", "menu": "hud2/icons/menu",
 	"gate_open": "hud2/icons/gate_open", "gate_shut": "hud2/icons/gate_shut",
 }
 ## Unit id keywords -> unit icon, first match wins.

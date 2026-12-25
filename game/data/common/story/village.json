@@ -4,7 +4,8 @@
   "shore": {"x": 62, "z": -48.5, "r": 4},
   "bend": {"x": 101, "z": -62, "r": 5},
   "pines": {"x": 96, "z": -97, "r": 6},
-  "mist": {"x": 181, "z": 30, "r": 9}
+  "mist": {"x": 181, "z": 30, "r": 9},
+  "rock": {"x": -45, "z": -178, "r": 9}
  },
  "steps": [
   {
@@ -53,8 +54,38 @@
    "hint": "He finds old ruins with their stores, and those who hide out there.", "patience": 14, "gives_up": 90
   },
   {
-   "id": "war_camp", "only": "!has:war_camp", "when": "can:war_camp|has:war_camp", "tips": true,
-   "say": "We lost one home because we were too few with spears. Not this one.",
+   "id": "elders", "only": "!has:elders_fire", "when": "can:elders_fire|has:elders_fire", "tips": true,
+   "say": "Our old ones know more than they say. Give them a **fire** to sit around, and they will think for us.",
+   "tasks": [{"when": "has:elders_fire", "text": "Build the **Elders' Fire**", "keys": ["7", "Click"], "glow": ["tool:elders_fire"], "marks": ["lot:elders_fire"]}],
+   "gives_up": 120
+  },
+  {
+   "id": "stone", "only": "!stone", "tips": true,
+   "say": "I dreamt of **grey rock**, north beyond our woods. Send your man to see if it is there.",
+   "tasks": [{"when": "stone", "text": "Send the **Scout** north", "keys": ["B", "Click"], "glow": ["tool:scout"], "marks": ["mist:rock"]}],
+   "gives_up": 180
+  },
+  {
+   "id": "stone_working", "only": "!asked:stone_working", "when": "built:elders_fire&stone|asked:stone_working", "tips": true,
+   "say": "Stone! Ask the elders how to break it. They learn one thing at a time, and it costs only time.",
+   "tasks": [{"when": "asked:stone_working", "text": "Have them learn **Stone Working**", "keys": ["F"], "glow": ["tool:lore"]}],
+   "gives_up": 120
+  },
+  {
+   "id": "quarry", "only": "!has:quarry", "when": "knows:stone_working&can:quarry|has:quarry", "tips": true,
+   "say": "Now they know. Set a **Quarry** beside the rock; a road there makes the work twice as fast.",
+   "tasks": [{"when": "has:quarry", "text": "Build a **Quarry** at the rock", "keys": ["5", "Click"], "glow": ["tool:quarry"], "marks": ["lot:quarry"]}],
+   "gives_up": 150
+  },
+  {
+   "id": "spears", "only": "!asked:spears", "when": "works:quarry|asked:spears", "tips": true,
+   "say": "We lost one home because we were too few with **spears**. Not this one.",
+   "tasks": [{"when": "asked:spears", "text": "Have the elders learn **Spears**", "keys": ["F"], "glow": ["tool:lore"]}],
+   "gives_up": 120
+  },
+  {
+   "id": "war_camp", "only": "!has:war_camp", "when": "knows:spears&can:war_camp|has:war_camp", "tips": true,
+   "say": "Stone points on long shafts! Now our people need a place to learn how to hold them.",
    "tasks": [{"when": "has:war_camp", "text": "Build a **War Camp**", "keys": ["4", "Click"], "glow": ["tool:war_camp"], "marks": ["lot:war_camp"]}],
    "gives_up": 120
   },
@@ -74,14 +105,14 @@
  ],
  "tips": [
   {
-   "id": "no_spears", "when": "raid:warning&!has:war_camp", "until": "has:war_camp|!raid:warning", "times": 1, "stay": 14, "after": 1.0,
+   "id": "no_spears", "when": "raid:warning&knows:spears&!has:war_camp", "until": "has:war_camp|!raid:warning", "times": 1, "stay": 14, "after": 1.0,
    "say": "Boats on the water, and not one spear in the village!",
    "tasks": [{"text": "A **War Camp**, quickly", "keys": ["4", "Click"], "glow": ["tool:war_camp"], "marks": ["lot:war_camp"]}]
   },
   {
-   "id": "one_band", "when": "raid:warning&built:war_camp&!bands:2&can:train", "until": "bands:2|!raid:warning", "times": 1, "stay": 14, "after": 1.0,
-   "say": "Boats on the water. One band alone won't hold them.",
-   "tasks": [{"text": "**Train** another", "keys": ["Click"], "glow": ["train"], "marks": ["house:war_camp"]}]
+   "id": "one_band", "when": "raid:warning&built:war_camp&!men:8&can:train", "until": "men:8|!raid:warning", "times": 1, "stay": 14, "after": 1.0,
+   "say": "Boats on the water. Four spears won't hold them.",
+   "tasks": [{"text": "**Train** four more", "keys": ["Click"], "glow": ["train"], "marks": ["house:war_camp"]}]
   },
   {
    "id": "hungry", "when": "food:1.5&!rising:gatherers", "until": "!food:2.5|rising:gatherers", "times": 2, "stay": 12, "after": 3.0,
@@ -107,7 +138,12 @@
    "say": "Many hands lie idle, Chieftain. One more camp would put them to work."
   },
   {
-   "id": "stone", "when": "stone&!has:quarry&can:quarry", "until": "has:quarry", "times": 1, "stay": 12, "after": 4.0,
+   "id": "unasked", "when": "unasked", "until": "!unasked", "times": 3, "stay": 10, "after": 20.0,
+   "say": "The elders sit by their fire and wait for a **question**, Chieftain.",
+   "glow": ["tool:lore"]
+  },
+  {
+   "id": "rock", "when": "knows:stone_working&!has:quarry&can:quarry", "until": "has:quarry", "times": 1, "stay": 12, "after": 4.0,
    "say": "Good grey stone, out there in the open. We will want it before long.",
    "tasks": [{"text": "A **Quarry** beside it", "keys": ["5", "Click"], "glow": ["tool:quarry"]}]
   },

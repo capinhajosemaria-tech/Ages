@@ -79,6 +79,12 @@ func _go_home() -> void:
 	for g: Dictionary in encounter["teams"][0]:
 		men += int(g["size"])
 	outcome = {"won": sim != null and sim.result == "victory", "survivors": men - (sim.losses[BattleSim.PLAYER] if sim != null else 0)}
+	if sim != null:
+		var lived := {}
+		for g in sim.groups_of(BattleSim.PLAYER):
+			var kind := String(g.unit["id"])
+			lived[kind] = int(lived.get(kind, 0)) + g.alive_count()
+		outcome["lived"] = lived
 	encounter = {}
 	Flow.go(self, VILLAGE_SCENE, "The Village")
 

@@ -45,6 +45,13 @@ func act(dt: float) -> void:
 		cards.append(id)
 		_left = maxf(_left, pace * 2.0)
 	_left -= dt
+	# A sheet that a lit button opened: he takes what it offers first.
+	if _left <= 0.0 and scene is CityScene and (scene as CityScene)._hud.sheet_open():
+		for sheet: Node in (scene as CityScene)._hud.find_children("*", "PanelContainer", true, false):
+			if sheet is TechSheet and not (sheet as TechSheet)._go.disabled:
+				_left = pace
+				_click((sheet as TechSheet)._go.get_global_rect().get_center(), "learn")
+				return
 	if id == "" or guide.praising() or _left > 0.0:
 		return
 	_left = pace
