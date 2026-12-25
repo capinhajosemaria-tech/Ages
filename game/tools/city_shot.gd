@@ -30,7 +30,7 @@ func _run() -> void:
 	await _shot("city_welcome")
 	city._hud.close_sheet()
 	var s := city.sim
-	s.stock = {"food": 400.0, "wood": 2000.0}
+	s.stock.merge({"food": 400.0, "wood": 2000.0}, true)
 	print(s.build_road(Vector2(62, -48.5), Vector2(80, -95)), s.build_road(Vector2(14, -48.5), Vector2(14, -112)), s.build_road(Vector2(36, -48.5), Vector2(44, 10)))
 	for x: Array in [["gatherers", Vector2(80, -92)], ["woodcutter", Vector2(16, -108)], ["hut", Vector2(50, -40)], ["hut", Vector2(20, -42)], ["hut", Vector2(46, -20)], ["war_camp", Vector2(8, -76)], ["hut", Vector2(36, -20)]]:
 		_put(x[0], x[1])

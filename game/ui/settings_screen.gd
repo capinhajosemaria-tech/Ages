@@ -77,6 +77,8 @@ func _column(name: String) -> VBoxContainer:
 func _left(col: VBoxContainer) -> void:
 	_row(col, "Music volume", "", _slider(0.0, 100.0, 5.0, GameSettings.music_volume * 100.0,
 		func(v: float) -> void: GameSettings.music_volume = v / 100.0))
+	_row(col, "Sound effects volume", "Swords, hits, gates and clicks", _slider(0.0, 100.0, 5.0, GameSettings.sfx_volume * 100.0,
+		func(v: float) -> void: GameSettings.sfx_volume = v / 100.0))
 	_row(col, "Music", "[N] does the same anywhere", _switch(func() -> bool: return not GameSettings.music_muted,
 		func(on: bool) -> void: GameSettings.music_muted = not on))
 	_row(col, "Camera speed", "Moving and turning it", _slider(50.0, 200.0, 10.0, GameSettings.camera_speed * 100.0,

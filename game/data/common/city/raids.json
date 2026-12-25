@@ -1,0 +1,119 @@
+{
+ "_note": "The raids on the village (José, 2026-12-25: a small group first, the great raid at half an hour). Seconds of village time: at rumour a first sign, at warning the countdown shows, at arrives they are at the edge of the village. After the first ones another comes every `every` s after the last, each a man stronger, up to `most` in a group. plunder: share of the stores a lost raid costs; burns: a hut too.",
+ "map": "common/maps/outskirts.json",
+ "first": [
+  {
+   "id": "scouts",
+   "name": "A small band",
+   "rumour": 600,
+   "warning": 780,
+   "arrives": 900,
+   "ai_style": "balanced",
+   "difficulty": "easier",
+   "rumour_words": "Strange footprints on the beach. Someone is watching us.",
+   "warning_words": "A small band of raiders is coming! They want to see how strong we are.",
+   "groups": [
+    {
+     "unit": "spear_warrior",
+     "size": 3,
+     "x": -5,
+     "z": -34
+    },
+    {
+     "unit": "slinger",
+     "size": 2,
+     "x": 3,
+     "z": -40
+    }
+   ],
+   "loot": {
+    "food": 40,
+    "hides": 20
+   },
+   "plunder": 0.2,
+   "burns": false
+  },
+  {
+   "id": "great",
+   "name": "The great raid",
+   "rumour": 1200,
+   "warning": 1620,
+   "arrives": 1800,
+   "ai_style": "balanced",
+   "difficulty": "easier",
+   "rumour_words": "Smoke rises on the islands, many fires. They are gathering.",
+   "warning_words": "They are coming! Every boat they have is on the water.",
+   "groups": [
+    {
+     "unit": "spear_warrior",
+     "size": 7,
+     "x": -12,
+     "z": -34
+    },
+    {
+     "unit": "spear_warrior",
+     "size": 6,
+     "x": 6,
+     "z": -34
+    },
+    {
+     "unit": "slinger",
+     "size": 4,
+     "x": -3,
+     "z": -42
+    },
+    {
+     "unit": "hunter",
+     "size": 3,
+     "x": 14,
+     "z": -42
+    }
+   ],
+   "loot": {
+    "food": 120,
+    "wood": 120,
+    "stone": 60,
+    "hides": 40
+   },
+   "plunder": 0.4,
+   "burns": true
+  }
+ ],
+ "later": {
+  "id": "later",
+  "name": "A raid",
+  "every": 780,
+  "warned": 150,
+  "most": 10,
+  "ai_style": "balanced",
+  "difficulty": "easier",
+  "warning_words": "Raiders again! Their boats are on the way.",
+  "groups": [
+   {
+    "unit": "spear_warrior",
+    "size": 7,
+    "x": -9,
+    "z": -34
+   },
+   {
+    "unit": "slinger",
+    "size": 4,
+    "x": -3,
+    "z": -42
+   },
+   {
+    "unit": "spear_warrior",
+    "size": 5,
+    "x": 7,
+    "z": -35
+   }
+  ],
+  "loot": {
+   "food": 70,
+   "wood": 70,
+   "hides": 20
+  },
+  "plunder": 0.3,
+  "burns": true
+ }
+}

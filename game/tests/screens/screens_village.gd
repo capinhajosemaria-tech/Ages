@@ -20,17 +20,21 @@ func _open(save := "", shaman := false) -> CityScene:
 
 func _build(c: CityScene) -> void:
 	## One of each building, finished.
-	c.sim.stock = {"food": 900.0, "wood": 2000.0}
+	c.sim.stock.merge({"food": 900.0, "wood": 2000.0, "stone": 500.0, "hides": 90.0}, true)
 	c.sim.people = 30
 	c.sim.build_road(Vector2(62, -48.5), Vector2(80, -70))
 	c.sim.build_road(Vector2(14, -48.5), Vector2(8, -80))
+	var rock := c.sim.sites.get_site("stone_north")
+	rock["found"] = true
+	c.sim.fog.reveal(rock["at"], 50.0)
 	for id: String in c.sim.kinds:
 		if not c.sim.kinds[id].has("key"):
 			continue
 		var done := false
+		var middle: Vector2 = rock["at"] if c.sim.kinds[id].has("digs") else Vector2(40, -50)
 		for r in range(0, 60, 2):
 			for k in 16:
-				if not done and c.sim.place(id, Vector2(40, -50) + Vector2.from_angle(k * TAU / 16.0) * r) == "":
+				if not done and c.sim.place(id, middle + Vector2.from_angle(k * TAU / 16.0) * r) == "":
 					done = true
 		check(done, "room for a " + id)
 	await frames(3)
@@ -58,7 +62,7 @@ func test_interface_of_the_village() -> void:
 		await fits("village, %s picked" % b.kind["id"])
 		await apart("village, %s picked" % b.kind["id"], _panels(c))
 		await press_all(func() -> Node: return c._hud._panel, ["Pull down", "✕"], Callable(), "the panel of " + String(b.kind["id"]))
-	c.sim.raid = ""
+	c.sim.raid = "quiet"
 
 
 func test_first_steps_played_by_the_card() -> void:
@@ -100,7 +104,7 @@ func test_first_steps_go_on_from_a_save() -> void:
 	c = await _open(CitySave.AUTO, true)
 	await until(func() -> bool: return c._teacher._card.shows() != "", 8.0, "her next word")
 	check_eq(c._teacher._card.shows(), "woodcutter", "she goes on where he was")
-	c.sim.raid = "over"
+	c.sim.raids_past = 1
 	CitySave.write(c.sim, CitySave.AUTO)
 	c = await _open(CitySave.AUTO, true)
 	check(not c._teacher.teaches(), "a village that has seen its raid needs no first steps")
@@ -167,7 +171,7 @@ func test_keys_and_clicks_at_random() -> void:
 	rng.seed = 23
 	var c := await _open("", true)
 	Engine.time_scale = 3.0
-	var keys := [KEY_R, KEY_1, KEY_2, KEY_3, KEY_4, KEY_B, KEY_X, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_ESCAPE, KEY_ENTER, KEY_N, KEY_F5]
+	var keys := [KEY_R, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_G, KEY_B, KEY_X, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_ESCAPE, KEY_ENTER, KEY_N, KEY_F5]
 	for i in 320:
 		if tree.current_scene != c:
 			break
@@ -182,7 +186,7 @@ func test_keys_and_clicks_at_random() -> void:
 func test_every_tool_and_key() -> void:
 	var c := await _open()
 	await key(KEY_ESCAPE)
-	c.sim.stock = {"food": 900.0, "wood": 2000.0}
+	c.sim.stock.merge({"food": 900.0, "wood": 2000.0, "stone": 500.0, "hides": 90.0}, true)
 	for k: Key in [KEY_R, KEY_ESCAPE, KEY_X, KEY_X, KEY_SPACE, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_N, KEY_N, KEY_F5, KEY_Q, KEY_E, KEY_W]:
 		await key(k)
 	for id: String in c.sim.kinds:
@@ -208,7 +212,7 @@ func test_every_tool_and_key() -> void:
 func test_roads_by_hand_and_turning_houses() -> void:
 	var c := await _open()
 	await key(KEY_ESCAPE)
-	c.sim.stock = {"food": 900.0, "wood": 2000.0}
+	c.sim.stock.merge({"food": 900.0, "wood": 2000.0, "stone": 500.0, "hides": 90.0}, true)
 	var n := c.sim.roads.links.size()
 	await key(KEY_R)
 	await click(Vector2(1000, 640))

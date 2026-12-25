@@ -27,7 +27,6 @@ const ICONS := {
 	"fastest": "hud2/icons/fastest", "road": "hud2/icons/road", "pull_down": "hud2/icons/pull_down", "people": "hud2/icons/people", "scout": "hud2/icons/scout",
 	"settings": "hud2/icons/settings", "menu": "hud2/icons/menu",
 	"gate_open": "hud2/icons/gate_open", "gate_shut": "hud2/icons/gate_shut",
-	"b_hut": "city/hut", "b_gatherers": "city/gatherers", "b_woodcutter": "city/woodcutter", "b_war_camp": "city/war_camp",
 }
 ## Unit id keywords -> unit icon, first match wins.
 const UNIT_ICONS := [
@@ -61,6 +60,8 @@ static func clear() -> void:
 
 
 static func icon(id: String) -> Texture2D:
+	if id.begins_with("b_"):  # a building of the village
+		return tex("city/" + id.substr(2))
 	if not ICONS.has(id):
 		return null
 	return tex(String(ICONS[id]))

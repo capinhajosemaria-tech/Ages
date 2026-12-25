@@ -96,6 +96,10 @@ func _exit_tree() -> void:
 		_thread.wait_to_finish()
 
 
+func _sfx() -> SfxPlayer:
+	return get_node("/root/Sfx") as SfxPlayer
+
+
 func _music() -> MusicPlayer:
 	return get_node_or_null("/root/Music") as MusicPlayer
 
@@ -252,6 +256,7 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	life.setup(sim.terrain.half(), sim.terrain.ground_height)
 	_views = BattleViews.new()
 	_world.add_child(_views)
+
 	_views.setup(sim, _scenery)
 	_overlay = BattleOverlay.new()
 	_world.add_child(_overlay)
@@ -496,14 +501,18 @@ func _on_event(e: Dictionary) -> void:
 	match String(e["type"]):
 		"hit":
 			_views.hit(e)
+			_sfx().play("hit")
 		"block", "death":
 			_views.hit(e)
+			_sfx().play(String(e["type"]))
 		"shot":
 			_views.shoot(e)
 		"gate_hit":
 			_views.siege_event(e)
+			_sfx().play("gate_ram" if e["ram"] else "gate_hit")
 		"gate_broken":
 			_views.siege_event(e)
+			_sfx().play("gate_broken")
 			_hud.flash("The gate is broken!")
 		"gate":
 			if holds_fort():

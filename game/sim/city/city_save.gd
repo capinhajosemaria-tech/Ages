@@ -3,7 +3,7 @@ extends RefCounted
 ## The village as JSON and back. The map, the rules and the kinds of building come from the game's
 ## data, so a save holds only what the player did. Another format is not read (FORMAT goes up when it changes).
 
-const FORMAT := 2
+const FORMAT := 3
 const DIR := "user://villages"
 const MANUAL := "user://villages/village.json"
 const AUTO := "user://villages/autosave.json"
@@ -21,7 +21,8 @@ static func to_dict(c: CitySim) -> Dictionary:
 			trees[str(i)] = -1.0 if is_inf(c.map.tree_back[i]) else c.map.tree_back[i]
 	return {"format": FORMAT, "version": String(ProjectSettings.get_setting("application/config/version", "")),
 		"saved": Time.get_datetime_string_from_system(false, true), "time": c.time, "people": c.people, "stock": c.stock.duplicate(),
-		"groups": c.groups.duplicate(true), "raid": c.raid, "raid_report": c.raid_report.duplicate(true), "next_id": c._next_id,
+		"groups": c.groups.duplicate(true), "raid": c.raid, "raid_report": c.raid_report.duplicate(true), "raids_past": c.raids_past, "raid_ended": c.raid_ended,
+		"morale": c.morale, "cheer": c.cheer, "gloom": c._gloom, "next_id": c._next_id,
 		"grow": c._grow, "hunger": c._hunger, "slow": c._slow, "buildings": b, "trees": trees,
 		"points": c.roads.points.map(func(p: Vector2) -> Array: return [p.x, p.y]),
 		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y]),
@@ -42,6 +43,11 @@ static func from_dict(d: Dictionary) -> CitySim:
 		c.groups.append({"id": int(g["id"]), "unit": String(g["unit"]), "size": int(g["size"])})
 	c.raid = String(d["raid"])
 	c.raid_report = d["raid_report"]
+	c.raids_past = int(d["raids_past"])
+	c.raid_ended = float(d["raid_ended"])
+	c.morale = float(d["morale"])
+	c.cheer = float(d["cheer"])
+	c._gloom = float(d["gloom"])
 	c._grow = float(d["grow"])
 	c._hunger = float(d["hunger"])
 	c._slow = float(d.get("slow", 0.0))

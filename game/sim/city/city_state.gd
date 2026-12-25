@@ -2,9 +2,10 @@ class_name CityState
 extends RefCounted
 ## What the village is: people, stores, buildings, roads, warriors. The first layer of its rules, which
 ## build on one another, each knowing only those before it: CityState, CityBuild (roads and houses),
-## CityWork (hands, goods, families), CityArmy (warriors and raids), CitySim (the front door).
+## CityWork (hands and goods), CityLife (morale and families), CityArmy (warriors), CityRaids, CitySim
+## (the front door).
 
-const GOODS := ["food", "wood"]
+const GOODS := ["food", "wood", "stone", "hides"]
 ## Metres known round the village at the start, and round each building as it is raised.
 const START_KNOWN := 130.0
 const BUILDING_KNOWN := 70.0
@@ -24,13 +25,20 @@ var buildings: Array[CityBuilding] = []
 ## Seconds of village life so far.
 var time := 0.0
 var people := 0
-var stock := {"food": 0.0, "wood": 0.0}
+var stock := {"food": 0.0, "wood": 0.0, "stone": 0.0, "hides": 0.0}
 ## Groups of warriors: {"id", "unit", "size"}. They count among the people but do no other work.
 var groups: Array[Dictionary] = []
-## "quiet", "rumour", "warning", "arrived" (waiting for the battle) or "over".
+## 0 (they want to leave) .. 100. Above half new families come; it also sets how well people work.
+var morale := 60.0
+## What battles won and lost do to it, wearing off with time.
+var cheer := 0.0
+## The next raid: "quiet", "rumour", "warning" or "arrived" (waiting for the battle).
 var raid := "quiet"
 ## What the raid's end did, for the village to show: see raid_over.
 var raid_report := {}
+## How many raids there have been, and when (village time) the last one ended.
+var raids_past := 0
+var raid_ended := 0.0
 ## Things that happened, for the scene: {type, ...}. The scene clears them.
 var events: Array[Dictionary] = []
 ## Trees felled or grown, or roads and houses changed, since the scene last looked.
@@ -40,6 +48,7 @@ var layout := 0
 var _next_id := 1
 var _grow := 0.0
 var _hunger := 0.0
+var _gloom := 0.0
 var _slow := 0.0
 
 
@@ -74,7 +83,7 @@ func warriors() -> int:
 		n += int(g["size"])
 	for b in buildings:
 		if b.training > 0.0:
-			n += int(_r("group_size"))
+			n += int(_r("recruits"))
 	return n
 
 
@@ -83,3 +92,18 @@ func idle() -> int:
 	for b in buildings:
 		n -= b.workers
 	return maxi(0, n)
+
+
+func limit(good: String) -> float:
+	## How much of it the stores hold.
+	var n := 0.0
+	for b in buildings:
+		if b.done():
+			n += float((b.kind.get("stores", {}) as Dictionary).get(good, 0.0))
+	return n
+
+
+func gain(goods: Dictionary) -> void:
+	## Goods that come in all at once (treasure, loot). What the stores can't hold is lost.
+	for g: String in goods:
+		stock[g] = clampf(stock[g] + float(goods[g]), 0.0, maxf(stock[g], limit(g)))

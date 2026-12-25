@@ -1,6 +1,6 @@
 class_name CityWork
 extends CityBuild
-## Who works where, what comes in and goes out, and families that come and leave.
+## Who works where, and what comes in and goes out.
 
 var _joined_at := -1
 
@@ -17,7 +17,11 @@ func refresh() -> void:
 			b.woods = minf(1.0, _standing(b) / float(b.kind["trees"]))
 	# First where the player wants them, then the builders, then enough gatherers to feed everyone, then
 	# the other work; whoever is left gathers too.
-	var hands := {"free": maxi(0, people - warriors()), "hungry": people * _r("food_per_person") * 1.1, "builders": maxi(2, int(people * _r("builders_most")))}
+	# With food for more than two minutes put by, part of the hands may leave it for other work: a village
+	# full of warriors would otherwise never cut another tree.
+	var eaten := used("food")
+	var spare := maxf(0.0, float(stock["food"]) - eaten * 2.0) / 4.0
+	var hands := {"free": maxi(0, people - warriors()), "hungry": maxf(0.0, eaten * 1.1 - spare), "builders": maxi(2, int(people * _r("builders_most")))}
 	for b in buildings:
 		if b.first:
 			_staff(b, hands)
@@ -77,7 +81,13 @@ func _staff(b: CityBuilding, hands: Dictionary, only_hungry := false) -> void:
 
 func pace(b: CityBuilding) -> float:
 	## 1, or less for a house without a road: everything has to be carried over the grass.
-	return 1.0 if b.linked else _r("no_road")
+	return spirit() * (1.0 if b.linked else _r("no_road"))
+
+
+func spirit() -> float:
+	## How well people work at this morale: 1 at half.
+	var r: Dictionary = rules["morale"]
+	return lerpf(float(r["work_low"]), 1.0, morale / 50.0) if morale < 50.0 else lerpf(1.0, float(r["work_high"]), morale / 50.0 - 1.0)
 
 
 func makes(b: CityBuilding) -> Dictionary:
@@ -89,12 +99,42 @@ func makes(b: CityBuilding) -> Dictionary:
 	return out
 
 
-func balance(good: String) -> float:
-	## What comes in less what is eaten, a minute.
-	var n := -people * _r("food_per_person") if good == "food" else 0.0
+func made(good: String) -> float:
+	## All that is brought in, a minute.
+	var n := 0.0
 	for b in buildings:
 		n += float(makes(b).get(good, 0.0))
 	return n
+
+
+func used(good: String) -> float:
+	## What the people eat and wear out, a minute.
+	match good:
+		"food":
+			return people * _r("food_per_person")
+		"hides":
+			return people * _r("hides_per_person") if stock["hides"] > 0.0 or made("hides") > 0.0 else 0.0
+	return 0.0
+
+
+func spoiled(good: String) -> float:
+	## Food that goes bad in the stores, a minute.
+	return stock["food"] * _r("spoils_a_year") / (_r("year") / 60.0) if good == "food" else 0.0
+
+
+func balance(good: String) -> float:
+	## What comes in less what goes out, a minute.
+	return made(good) - used(good) - spoiled(good)
+
+
+func is_full(good: String) -> bool:
+	return stock[good] >= limit(good) - 0.5
+
+
+func lost(good: String) -> float:
+	## What nobody can store: with full stores people live on what was just brought in, and the rest is
+	## lost (José, 2026-12-25).
+	return maxf(0.0, balance(good)) if is_full(good) else 0.0
 
 
 func problem(b: CityBuilding) -> String:
@@ -120,6 +160,10 @@ func hint(b: CityBuilding) -> String:
 			return "Few trees left nearby"
 		if b.workers < int(b.kind["posts"]):
 			return "Short of workers"
+		for g: String in b.kind["makes"]:
+			if not is_full(g):
+				return ""
+		return "The stores are full"
 	return ""
 
 
@@ -134,45 +178,18 @@ func _work(dt: float) -> bool:
 				events.append({"type": "built", "building": b})
 				changed = true
 			continue
-		var made := makes(b)
-		for g: String in made:
-			stock[g] += made[g] * dt / 60.0
-			if b.kind.get("fells", false):
-				b.felled += made[g] * dt / 60.0
+		if b.kind.get("fells", false):
+			b.felled += float(makes(b)["wood"]) * dt / 60.0
 		if b.felled >= _r("tree_wood"):
 			b.felled -= _r("tree_wood")
 			var i := map.nearest_tree(b.at, float(b.kind["reach"]))
 			if i >= 0:
 				map.tree_back[i] = time + _r("tree_regrow")
 				trees_changed = true
+	for g: String in GOODS:
+		# What is brought in is used first; only what is left over must find room.
+		stock[g] = clampf(stock[g] + balance(g) * dt / 60.0, 0.0, maxf(limit(g), stock[g] - 1.0 * dt))
 	return changed
-
-
-func _live(dt: float) -> bool:
-	## Eating, families coming, and people leaving when there is nothing to eat. True if someone came or went.
-	stock["food"] = float(stock["food"]) - people * _r("food_per_person") * dt / 60.0
-	if stock["food"] <= 0.0:
-		stock["food"] = 0.0
-		_grow = 0.0
-		if _hunger == 0.0:
-			events.append({"type": "hunger"})
-		_hunger += dt
-		if _hunger >= _r("hunger_time") and people > warriors() and people > 2:
-			_hunger = 0.001
-			people -= 1
-			events.append({"type": "left"})
-			return true
-		return false
-	_hunger = 0.0
-	if people < homes() and stock["food"] >= people * _r("food_per_person") * _r("grow_food_minutes"):
-		_grow += dt
-		if _grow >= _r("grow_time"):
-			_grow = 0.0
-			var n := mini(int(_r("family")), homes() - people)
-			people += n
-			events.append({"type": "arrived", "people": n})
-			return true
-	return false
 
 
 func _grow_back() -> void:

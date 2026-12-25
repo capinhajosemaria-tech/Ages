@@ -18,6 +18,8 @@ func setup(city: CitySim, ground: CityGround) -> void:
 static func model(s: Dictionary) -> String:
 	if s["kind"] == "ruins":
 		return "tribal/ruins"
+	if s["kind"] == "deposit":
+		return "tribal/stone_outcrop"
 	return "tribal/bandit_camp_empty" if s["done"] else "tribal/bandit_camp"
 
 

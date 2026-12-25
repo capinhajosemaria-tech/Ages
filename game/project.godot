@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="Strata"
-config/version="Alpha 0.2.6"
+config/version="Alpha 0.2.7"
 config/description="A city builder with small tactical 3D battles, through seven ages."
 run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
@@ -14,6 +14,7 @@ config/icon="res://assets/ui/strata_icon.png"
 [autoload]
 
 Music="*res://ui/music_player.gd"
+Sfx="*res://ui/sfx_player.gd"
 Screens="*res://ui/flow.gd"
 
 [display]
