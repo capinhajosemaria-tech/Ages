@@ -252,6 +252,8 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	life.setup(sim.terrain.half(), sim.terrain.ground_height)
 	_views = BattleViews.new()
 	_world.add_child(_views)
+	_sfx = SfxPlayer.new()
+	add_child(_sfx)
 	_views.setup(sim, _scenery)
 	_overlay = BattleOverlay.new()
 	_world.add_child(_overlay)
@@ -496,8 +498,10 @@ func _on_event(e: Dictionary) -> void:
 	match String(e["type"]):
 		"hit":
 			_views.hit(e)
+			_sfx.play("hit")
 		"block", "death":
 			_views.hit(e)
+			_sfx.play(String(e["type"]))
 		"shot":
 			_views.shoot(e)
 		"gate_hit":
