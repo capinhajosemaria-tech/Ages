@@ -19,7 +19,7 @@ Everything there is to see, made over (José: "melhorar os gráficos em tudo. TU
 
 To look at (no rule of the game changed):
 - Woods: groves of gold and rust among the green, tall pines with bare trunks, golden and red bushes, big mossy boulders. Leaves fall and lie under the trees that have turned.
-- Land: warmer, calmer meadow; gusts run over the grass in waves; the beach fades into straw and has ripples, a tide line, shells and driftwood; cliffs are beds of rock with joints and moss instead of one stretched picture.
+- Land: warmer, calmer meadow; gusts run over the grass in waves; the beach fades into straw and has ripples, a tide line, shells and driftwood; cliffs are beds of rock with joints and moss instead of one stretched picture, and they go on past the edge of a battle map.
 - Light: warmer sun, deeper and cooler shade, haze that is warm towards the sun. On High the sun shows in the air and light bounces.
 - Banners are cloths that move in the wind, with a sun painted on them: one for each group in battle, and on the village, the hall and the walls.
 - Soldiers: every man has his own skin, hair and fur, and keeps them.
