@@ -698,7 +698,7 @@ O mapa-mundo abre na era do Bronze, com o primeiro barco, e cresce com as eras: 
 
 ## Estilo visual
 
-**Batedor e encontros (2026-12-25, 0.2.5.3):** um batedor controlado pelo jogador (tecla B, clicar onde vai) que mostra o nevoeiro à passagem e não anda na água. Ao chegar a uma ruína, o tesouro vem logo para a aldeia. Um acampamento de bandidos que guarda pedra obriga a uma batalha: as tropas da aldeia atacam e, ganhando, o acampamento fica limpo e o saque vem para a aldeia. A pedra ainda não é um bem. Números e sítios: data/common/city/sites.json e rules.json (scout), primeiras sugestões do Claude.
+**Batedor e encontros (2026-12-25, 0.2.5.4):** um batedor controlado pelo jogador (tecla B, clicar onde vai) que mostra o nevoeiro à passagem e não anda na água. Ao chegar a uma ruína, o tesouro vem logo para a aldeia. Um acampamento de bandidos que guarda pedra obriga a uma batalha: as tropas da aldeia atacam e, ganhando, o acampamento fica limpo e o saque vem para a aldeia. A pedra ainda não é um bem. Números e sítios: data/common/city/sites.json e rules.json (scout), primeiras sugestões do Claude.
 
 **Mapa da cidade (2026-12-24, 0.2.5):** o mapa tem 900 m de lado (decisão do José). O quadrado inicial continua com 360 m, no meio, até se fixar onde fica no esboço. Só se vê o terreno à volta do centro e de cada casa nova (70 m); o resto é névoa. Não se constrói no nevoeiro. Relva só perto da aldeia (300 m).
 

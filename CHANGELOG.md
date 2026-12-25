@@ -1,6 +1,6 @@
 # Changelog
 
-## Alpha 0.2.5.3 — 2026-12-25
+## Alpha 0.2.5.4 — 2026-12-25
 A scout walks the unknown land and finds what is there.
 - Scout (key B, then click where he goes): one hunter who shows the fog as he walks. He can't go on the water, and he needs dry land all the way.
 - Ruins: when the scout reaches them, their treasure comes home at once (wood and food).
