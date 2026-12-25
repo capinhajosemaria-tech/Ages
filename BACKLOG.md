@@ -7,7 +7,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] Design data from the Q&A (2026-12-08): ages, 30 resources with the 4–24 curve, rosters for all 7 ages, missions
 - [ ] Tech tree as data (`data/<age>/tech.json`) from `DESIGN.md` "Árvore tecnológica"
 - [x] Windows export works on José's PC (export templates 4.7.2)
-- [ ] Skills: `blender-model`, `game-release` (`godot-test` done)
+- [x] Skills: `blender-model`, `game-release`, and six more for shaders, feel, interface, speed, bugs and playtests (2026-12-25; origins in `.claude/skills/SOURCES.md`)
 - [ ] Decide Git LFS for `.blend` and `.glb` before the first big asset lands
 
 ## M1 Combat prototype
@@ -162,6 +162,8 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.10 DONE 2026-12-25. The whole game looked over before José plays: sounds heard in the .exe, his logo everywhere, flames, small faults (CHANGELOG). The tutorial battle and story that had this number were done in 0.2.5.9
 - [ ] 0.2.11 City tutorial and raid: the guided tutorial goes on after the first steps of 0.2.5.9 (~30 min, goals from the tree: stone, quarry, 15 people), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Load Game in the menu once there is more than one save. Closes M2
 - Art: advisor = shaman woman (design/conselheiro/ESCOLHIDO-conselheira-xama.jpg), Chieftain portrait = design/conselheiro/ESCOLHIDO-chieftain.jpg (José, 2026-12-11)
+
+- [ ] Lighter models at no cost to the look: 8 to 24% of the triangles of the large buildings have no area (`python blender/check_glb.py game/assets/models`); `mesh_kit.write` could leave them out (found 2026-12-25)
 
 ## Style tests (can run alongside)
 - Style chosen 2026-12-08: detailed low-poly, painted texture, thin black outlines, no outlines on effects. Reference: tribal hut render (project files, design/estilo/).
