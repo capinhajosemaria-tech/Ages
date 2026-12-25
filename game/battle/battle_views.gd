@@ -3,8 +3,6 @@ extends Node3D
 ## The men, their group's banner and range circle, and the missiles in flight, drawn from the battle's
 ## rules (BattleSim) every frame.
 
-## How long (s) a blow is seen.
-const BLOW := 0.42
 const TEAM_COLORS := [Color(0.22, 0.4, 0.85), Color(0.78, 0.2, 0.14)]
 
 var sim: BattleSim
@@ -13,9 +11,13 @@ var soldiers: Dictionary = {}
 var groups: Dictionary = {}
 ## The men whose troop has its own model (the others are nodes, TroopModels), and the rings of the chosen.
 var _men: Men
+## Those who lie on the field, drawn by themselves (see _draw_fallen).
+var _fallen: Men
+var _lying: Array[BattleSoldier] = []
+var _look_again := 0.0
 var _rings: MultiMesh
 var _engines: BattleEngines
-var _missiles: Array[Dictionary] = []
+var _missiles: Missiles
 var _scenery: BattleScenery
 var _sel: TorusMesh
 var _clock := 0.0
@@ -26,6 +28,10 @@ func setup(battle: BattleSim, scenery: BattleScenery) -> void:
 	_scenery = scenery
 	_men = Men.new()
 	add_child(_men)
+	_missiles = Missiles.new()
+	add_child(_missiles)
+	_fallen = Men.new()
+	add_child(_fallen)
 	_rings = MultiMesh.new()
 	_rings.transform_format = MultiMesh.TRANSFORM_3D
 	_rings.mesh = _sel_mesh()
@@ -45,46 +51,25 @@ func pos3(p: Vector2, lift := 0.0) -> Vector3:
 	return Vector3(p.x, sim.terrain.height(p) + lift, p.y)
 
 
-func hit(s: BattleSoldier) -> void:
-	## The white blink of a man who is struck.
-	if soldiers.has(s):
-		soldiers[s]["flash"] = 0.12
+func hit(e: Dictionary) -> void:
+	## A man struck, saved by his shield, or killed ("hit", "block" and "death" events).
+	var s: BattleSoldier = e["soldier"]
+	if not soldiers.has(s):
+		return
+	var body: ManMotion = soldiers[s].get("motion")
+	if body == null:
+		soldiers[s]["flash"] = 0.12 if e["type"] == "hit" else 0.0
+	elif e["type"] == "hit":
+		body.struck(s, e["from"])
+	elif e["type"] == "block":
+		body.guard()
+	else:
+		body.killed(s, e["from"])
 
 
 func shoot(e: Dictionary) -> void:
 	## A stone, arrow or javelin on its way (a "shot" event).
-	var mi := MeshInstance3D.new()
-	# Missiles easy to follow (0.1.26, zé, Bad North): bigger, light and unshaded, with a pale streak behind.
-	if e["unit"] == "slinger":
-		var sm := SphereMesh.new()
-		sm.radius = 0.13
-		sm.height = 0.26
-		sm.radial_segments = 6
-		sm.rings = 3
-		mi.mesh = sm
-		mi.material_override = _scenery.mat_of("stone2", Color(0.85, 0.82, 0.74), true)
-	else:
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.06, 0.06, 1.0)
-		mi.mesh = bm
-		mi.material_override = _scenery.mat_of("arrow2", Color(0.95, 0.82, 0.55), true)
-		var fl := MeshInstance3D.new()
-		var fm := BoxMesh.new()
-		fm.size = Vector3(0.2, 0.02, 0.22)
-		fl.mesh = fm
-		fl.material_override = _scenery.mat_of("fletch", Color(1, 1, 1), true)
-		fl.position = Vector3(0, 0, 0.42)
-		mi.add_child(fl)
-	var trail := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.05, 0.05, 1.8)
-	trail.mesh = tm
-	trail.material_override = _scenery.mat_of("trail", Color(1, 1, 0.92), true, 0.35)
-	trail.position = Vector3(0, 0, 1.4)
-	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.add_child(trail)
-	add_child(mi)
-	_missiles.append({"node": mi, "from": e["from"], "to": e["to"], "flight": maxf(float(e["flight"]), 0.05), "t": 0.0})
+	_missiles.shoot(e)
 
 
 func siege_event(e: Dictionary) -> void:
@@ -102,8 +87,7 @@ func add_group(g: BattleGroup) -> void:
 		if soldiers.has(s):
 			continue
 		if Men.has(kind):
-			soldiers[s] = {"men": kind, "big": randf_range(0.96, 1.07), "turn": atan2(-s.facing.x, -s.facing.y), "step": randf(),
-				"walk": 0.0, "wall": 0.0, "ready": 0.0, "flash": 0.0, "fall": 0.0}
+			soldiers[s] = {"motion": ManMotion.new(kind, s.facing)}
 			continue
 		var root := Node3D.new()
 		var m: Dictionary = TroopModels.build(g.unit, team_col)
@@ -177,8 +161,8 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 	_draw_rings(chosen, between)
 	for s: BattleSoldier in soldiers:
 		var v: Dictionary = soldiers[s]
-		if v.has("men"):
-			_draw_man(s, v, delta, sim_dt, between)
+		if v.has("motion"):
+			_draw_man(s, v["motion"], delta, sim_dt, between)
 			continue
 		var root: Node3D = v["root"]
 		var pivot: Node3D = v["pivot"]
@@ -225,6 +209,7 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 			v["flash"] = float(v["flash"]) - sim_dt
 			(v["body"] as MeshInstance3D).material_override = flash_mat if float(v["flash"]) > 0.0 else v["body_mat"]
 	_men.show_all()
+	_draw_fallen(delta)
 	for g: BattleGroup in groups:
 		var gv: Dictionary = groups[g]
 		var c := g.centroid()
@@ -244,7 +229,7 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		if dest.visible:
 			dest.position = pos3(g.anchor if g.order == "form" else g.waypoints[-1], 0.15)
 	_engines.refresh(sim_dt)
-	_fly_missiles(sim_dt)
+	_missiles.fly(sim_dt)
 
 
 static func between_steps(s: BattleSoldier, part: float) -> Vector2:
@@ -252,26 +237,33 @@ static func between_steps(s: BattleSoldier, part: float) -> Vector2:
 	return s.pos if s.prev_pos == Vector2.INF or s.prev_pos.distance_squared_to(s.pos) > 4.0 else s.prev_pos.lerp(s.pos, part)
 
 
-func _draw_man(s: BattleSoldier, v: Dictionary, delta: float, sim_dt: float, between: float) -> void:
-	if s.left:
+func _draw_man(s: BattleSoldier, body: ManMotion, delta: float, sim_dt: float, between: float) -> void:
+	if s.left or body.lies():
 		return
-	var at := between_steps(s, between)
-	v["flash"] = maxf(0.0, float(v["flash"]) - sim_dt)
-	var blow := 0.0
-	if s.alive:
-		var speed := 0.0 if s.prev_pos == Vector2.INF else minf(s.prev_pos.distance_to(s.pos) / sim.tick, 8.0)
-		v["turn"] = lerp_angle(float(v["turn"]), atan2(-s.facing.x, -s.facing.y), clampf(delta * 10.0, 0.0, 1.0))
-		v["walk"] = move_toward(float(v["walk"]), clampf((speed - 0.15) / 1.0, 0.0, 1.0), sim_dt * 4.0)
-		v["wall"] = move_toward(float(v["wall"]), 1.0 if s.group.shield_wall else 0.0, sim_dt * 4.0)
-		var fights := s.swing < 2.5 or s.planted or s.foe() != null
-		v["ready"] = move_toward(float(v["ready"]), 1.0 if fights else 0.0, sim_dt * 3.5)
-		# A pace is about 1.5 m; standing men breathe and look about, slingers whirl.
-		v["step"] = fposmod(float(v["step"]) + sim_dt * (maxf(speed / 1.5, 0.0) if float(v["walk"]) > 0.05 else (0.9 if v["men"] == "slinger" and fights else 0.12)), 1.0)
-		blow = clampf(s.swing / BLOW, 0.0, 1.0) if s.swing < BLOW else 0.0
-	else:
-		v["fall"] = minf(1.0, float(v["fall"]) + sim_dt * 3.0)
-	_men.place(v["men"], TEAM_COLORS[s.team], pos3(at), v["turn"], v["big"],
-		Men.doing(v["step"], v["walk"], v["wall"], blow, ease(float(v["fall"]), 0.4) if not s.alive else 0.0, v["ready"], float(v["flash"]) > 0.0))
+	var won := s.team == _winner()
+	_men.place(body.kind, TEAM_COLORS[s.team], pos3(between_steps(s, between)), body.turn, body.big, body.update(s, sim.tick, delta, sim_dt, won))
+	if body.lies():
+		_lying.append(s)
+		_look_again = 0.0
+
+
+func _winner() -> int:
+	## The army that has won, or -1 while they fight.
+	return -1 if sim.result == "" else 0 if sim.result == "victory" else 1
+
+
+func _draw_fallen(delta: float) -> void:
+	## The fallen never move, so they are only gone through again when one more falls, and now and then
+	## because the camera comes nearer.
+	_look_again -= delta
+	if _look_again > 0.0 or _lying.is_empty():
+		return
+	_look_again = 0.4
+	_fallen.begin()
+	for s in _lying:
+		var body: ManMotion = soldiers[s]["motion"]
+		_fallen.place(body.kind, TEAM_COLORS[s.team], pos3(s.pos), body.turn, body.big, body.rest())
+	_fallen.show_all()
 
 
 func _draw_rings(chosen: Dictionary, between: float) -> void:
@@ -294,24 +286,3 @@ func _sel_mesh() -> TorusMesh:
 		t.ring_segments = 3
 		_sel = t
 	return _sel
-
-
-func _fly_missiles(dt: float) -> void:
-	var keep: Array[Dictionary] = []
-	for p in _missiles:
-		p["t"] = float(p["t"]) + dt
-		var k := float(p["t"]) / float(p["flight"])
-		var node: MeshInstance3D = p["node"]
-		if k >= 1.0:
-			node.queue_free()
-			continue
-		var a: Vector3 = p["from"]
-		var b: Vector3 = p["to"]
-		var arc := a.distance_to(b) * 0.12
-		var pos := a.lerp(b, k) + Vector3(0, 4.0 * arc * k * (1.0 - k), 0)
-		var next := a.lerp(b, minf(k + 0.05, 1.0)) + Vector3(0, 4.0 * arc * (k + 0.05) * (0.95 - k), 0)
-		node.position = pos
-		if next.distance_to(pos) > 0.001:
-			node.look_at_from_position(pos, next, Vector3.UP)
-		keep.append(p)
-	_missiles = keep

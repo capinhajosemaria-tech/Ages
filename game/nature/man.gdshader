@@ -15,9 +15,11 @@ void vertex() {
 	float own = hash(vec2(float(INSTANCE_ID), 3.7));
 	tone = mix(mix(vec3(0.72, 0.70, 0.68), vec3(1.16, 1.12, 1.06), own), army * mix(0.88, 1.08, own), UV.y);
 	tone *= under_clouds(MODEL_MATRIX[3].xz);
-	struck = step(2.0, INSTANCE_CUSTOM.w);
+	struck = smoothstep(0.55, 1.0, abs(struck_by(INSTANCE_CUSTOM)));
 	dead = max(-INSTANCE_CUSTOM.z, 0.0);
+	vec3 made = VERTEX, made_n = NORMAL;
 	move_man(VERTEX, NORMAL, UV, INSTANCE_CUSTOM);
+	drop_arms(VERTEX, NORMAL, made, made_n, UV, INSTANCE_CUSTOM);
 }
 
 void fragment() {
@@ -34,5 +36,5 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	RIM = 0.25;
 	// In the dark he stays easy to see.
-	EMISSION = c * (0.06 + 0.13 * lamp) + vec3(1.0, 0.93, 0.8) * 0.9 * struck;
+	EMISSION = c * (0.06 + 0.13 * lamp) + vec3(1.0, 0.7, 0.4) * 0.1 * struck;
 }
