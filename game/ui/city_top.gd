@@ -6,6 +6,7 @@ extends PanelContainer
 signal speed_pressed(s: int)
 signal menu_pressed
 signal stores_pressed
+signal bands_pressed
 
 const SOFT := Color(0.62, 0.36, 0.06)
 
@@ -26,7 +27,11 @@ func _init() -> void:
 				stores_pressed.emit())
 	_cell(row, "people", "hud2/icons/people", 118)
 	_cell(row, "morale", "city/morale", 100)
-	_cell(row, "warriors", "", 108)
+	var men := _cell(row, "warriors", "", 108)
+	men.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	men.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			bands_pressed.emit())
 	for i in 4:
 		var b := _round(["pause", "normal", "fast", "fastest"][i], ["Spc", "F1", "F2", "F3"][i], ["Pause  [Space]", "Normal speed  [F1]", "Twice as fast  [F2]", "Four times as fast  [F3]"][i], ["", "1×", "2×", "4×"][i])
 		b.pressed.connect(func() -> void: speed_pressed.emit(i))
@@ -100,8 +105,8 @@ func refresh(sim: CitySim, speed: int) -> void:
 	for g in sim.groups:
 		ready += int(g["size"])
 	var learning := sim.warriors() - ready
-	_say("warriors", str(sim.warriors()), "none yet" if sim.warriors() == 0 else ("%d training" % learning if learning > 0 else "%d group%s" % [sim.groups.size(), "" if sim.groups.size() == 1 else "s"]),
-		"Warriors\nA War Camp trains them. They eat like everybody, but do no other work.")
+	_say("warriors", str(sim.warriors()), "none yet" if sim.warriors() == 0 else ("%d training" % learning if learning > 0 else "%d band%s" % [sim.groups.size(), "" if sim.groups.size() == 1 else "s"]),
+		"Warriors\nA War Camp trains them. They eat like everybody, but do no other work.\n[V] or click: all your bands")
 	for i in speeds.size():
 		light(speeds[i], i == speed, false)
 

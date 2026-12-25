@@ -15,6 +15,8 @@ func moods() -> Array:
 		if stock["food"] >= used("food") * float(r["plenty_minutes"]):
 			out.append(["Food put by", float(r["plenty"])])
 	out.append(["Warm hides to wear", float(r["warm"])] if stock["hides"] > 0.0 else ["No hides to wear", float(r["cold"])])
+	if buildings.any(func(b: CityBuilding) -> bool: return b.done() and b.kind["id"] == "well"):
+		out.append(["Clean water", float(r["water"])])
 	var houses := buildings.filter(func(b: CityBuilding) -> bool: return b.done() and b.kind.has("houses"))
 	var far := houses.filter(func(b: CityBuilding) -> bool: return not b.linked).size()
 	if far > 0:

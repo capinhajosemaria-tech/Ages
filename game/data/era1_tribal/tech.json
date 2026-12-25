@@ -1,0 +1,24 @@
+{
+ "_note": "What the elders can work out at their fire in the Tribal age (tree decided with zé, 2026-12-08; design/arvore-tecnologica.md). It costs only time: seconds with both elders at the fire. asks: what the village must have first, as [words, what the player reads]; the words are explained in sim/city/city_lore.gd. gives: buildings and troops it opens. at: column and row on the sheet; after: the ones a line comes from.",
+ "age": "The Tribal Age",
+ "techs": [
+  {"id": "stone_working", "name": "Stone Working", "time": 60, "at": [0, 0], "after": [], "gives": ["quarry"],
+   "asks": [["stone", "The scout has found stone"]], "text": "How to break good stone from the rock. Opens the Quarry."},
+  {"id": "storage_pits", "name": "Storage Pits", "time": 60, "at": [0, 1], "after": [], "gives": ["provision_shelter"],
+   "asks": [["people:15", "15 people"]], "text": "Dry pits and floors above the damp. Opens the Provision Shelter."},
+  {"id": "wells", "name": "Wells", "time": 60, "at": [0, 2], "after": [], "gives": ["well"],
+   "asks": [["built:hut:6", "6 Huts"]], "text": "Clean water inside the village. Opens the Well."},
+  {"id": "spears", "name": "Spears", "time": 70, "at": [1, 0], "after": ["stone_working"], "gives": ["war_camp", "spear_warrior"],
+   "asks": [["works:quarry", "A Quarry at work"]], "text": "Stone points on long shafts. Opens the War Camp and the Spear Warriors."},
+  {"id": "palisade", "name": "Palisade", "time": 80, "at": [1, 1], "after": ["stone_working"], "gives": ["palisade"],
+   "asks": [["works:quarry", "A Quarry at work"]], "text": "Sharpened trunks set in a row. Opens the Palisade: raiders must come through its one gap."},
+  {"id": "slings", "name": "Slings", "time": 70, "at": [2, 0], "after": ["spears"], "gives": ["slinger"],
+   "asks": [["built:war_camp:1", "A War Camp"]], "text": "Stones that fly further than a spear. The War Camp can train Slingers."},
+  {"id": "tracking", "name": "Tracking", "time": 80, "at": [2, 1], "after": ["spears"], "gives": ["hunter"],
+   "asks": [["won:hunting_camp", "The raiders' hunting camp beaten"]], "text": "What their hunters know of the woods. Gatherers' Camps bring a quarter more, and the War Camp can train Hunters."},
+  {"id": "lookouts", "name": "Lookouts", "time": 70, "at": [2, 2], "after": ["palisade"], "gives": ["watch_tower"],
+   "asks": [["built:palisade:1", "A Palisade"]], "text": "Eyes high over the roofs. Opens the Watch Tower."},
+  {"id": "copper_lore", "name": "Copper Lore", "time": 150, "at": [3, 1], "after": ["slings", "tracking", "lookouts", "storage_pits", "wells"], "gives": [], "key": true,
+   "asks": [["all", "Everything else the elders can learn"]], "text": "Red stones that run like water in a hot fire. The end of one age, and the beginning of another."}
+ ]
+}

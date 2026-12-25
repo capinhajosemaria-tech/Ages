@@ -2,7 +2,9 @@ class_name CityPanel
 extends PanelContainer
 ## The picked building: what it is, how its work goes, and what can be done with it.
 
-signal train
+signal train(unit: String)
+## The elders are to be asked.
+signal lore
 signal work
 signal pull
 signal first
@@ -19,8 +21,9 @@ var _state: Label
 var _text: Label
 var _bar: ColorRect
 var _posts: HBoxContainer
-var _cost: HBoxContainer
-var _train: Button
+## One row for each troop that can be trained here.
+var _drills: VBoxContainer
+var _lore: Button
 var _work: Button
 var _pull: Button
 var _first: Button
@@ -79,18 +82,11 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = WIDE
 	box.add_child(_text)
-	_cost = HBoxContainer.new()
-	_cost.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cost.add_theme_constant_override("separation", 6)
-	box.add_child(_cost)
-	for part: Array in [["food", "city/food"], ["wood", "city/wood"], ["people", "hud2/icons/people"], ["time", ""]]:
-		if part[1] != "":
-			_cost.add_child(HudArt.icon_rect(HudArt.tex(part[1]), 24))
-		var l := HudArt.ink(Label.new(), 19)
-		l.name = part[0]
-		l.custom_minimum_size.x = 40
-		_cost.add_child(l)
-	_train = _button(box, train.emit)
+	_drills = VBoxContainer.new()
+	_drills.add_theme_constant_override("separation", 4)
+	box.add_child(_drills)
+	_lore = _button(box, lore.emit)
+	_lore.text = "Ask the elders  [F]"
 	_first = _button(box, first.emit)
 	var pair := HBoxContainer.new()
 	pair.add_theme_constant_override("separation", 8)
@@ -114,7 +110,12 @@ func _button(box: Control, what: Callable) -> Button:
 
 func train_button() -> Button:
 	## Null while there is nobody to train here.
-	return _train if visible and _train.visible and not _train.disabled else null
+	if not visible or not _drills.visible:
+		return null
+	for row: Node in _drills.get_children():
+		if not (row.get_node("Train") as Button).disabled:
+			return row.get_node("Train")
+	return null
 
 
 func _ask_pull() -> void:
@@ -151,7 +152,7 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 	else:
 		if b.kind.has("houses"):
 			s.append("Homes for %d" % int(b.kind["houses"]))
-		if b.kind.has("posts"):
+		if b.kind.has("makes"):
 			var made := sim.makes(b)
 			for g: String in made:
 				s.append("+%d %s a minute" % [roundi(made[g]), g])
@@ -160,29 +161,31 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 			if b.woods < 1.0:
 				s.append("Woods at %d%% of a full yield" % int(b.woods * 100.0))
 		if b.training > 0.0:
-			s.append("Training: %d s" % int(ceil(b.training)))
+			s.append("Training %s: %d s" % [troop(b.trainee), int(ceil(b.training / sim.pace(b)))])
 			share = 1.0 - b.training / float(sim.rules["train_time"])
 	_bar.visible = share >= 0.0
 	if _bar.visible:
 		(_bar.get_child(0) as Control).size = Vector2(maxf(WIDE, _bar.size.x) * clampf(share, 0.0, 1.0), 11)
 	_show_posts(b)
-	_cost.visible = b.kind.has("trains") and b.done()
-	_train.visible = _cost.visible
-	if _train.visible:
-		var why := sim.train_problem(b)
-		_train.disabled = why != ""
-		_train.text = "Train %d Spear Warriors" % int(sim.rules["recruits"])
-		_train.tooltip_text = why if why != "" else "They leave their work for good, but still eat"
-		if why != "" and trouble == "" and b.training == 0.0:
-			s.append(why)
-		_show_cost(sim)
+	_drills.visible = b.kind.has("trains") and b.done()
+	if _drills.visible:
+		_show_drills(sim, b)
+		if trouble == "" and b.training == 0.0 and sim.trainable().is_empty():
+			s.append("The elders must learn Spears first")
+	_lore.visible = b.kind.has("lore") and b.done()
+	if _lore.visible:
+		s.append("Thinking about %s: %d%%" % [sim.techs[sim.studying]["name"], int(sim.studied_share(sim.studying) * 100.0)] if sim.studying != "" else "They wait for a question")
+		if sim.studying != "":
+			share = sim.studied_share(sim.studying)
+			_bar.visible = true
+			(_bar.get_child(0) as Control).size = Vector2(maxf(WIDE, _bar.size.x) * clampf(share, 0.0, 1.0), 11)
 	_state.text = "\n".join(s)
 	_state.visible = not s.is_empty()
 	_state.add_theme_color_override("font_color", CityHud.RED if trouble != "" else HudArt.INK)
-	_work.visible = b.kind.has("posts") and b.done()
+	_work.visible = b.kind.has("makes") and b.done()
 	_work.text = "Stop the work" if b.open else "Start the work again"
 	_work.tooltip_text = "The people here look for other work" if b.open else ""
-	_first.visible = b.kind.has("posts") or not b.done()
+	_first.visible = b.kind.has("makes") or not b.done()
 	_first.text = "First in line for hands" if b.first else ("Build this first" if not b.done() else "Work here first")
 	_first.tooltip_text = "Press again to let it wait its turn" if b.first else "Free people go here before anywhere else"
 	_turn.visible = b.kind["id"] != "chief_hut"
@@ -204,12 +207,45 @@ func _show_posts(b: CityBuilding) -> void:
 		pic.modulate.a = 1.0 if i < b.workers else 0.25
 
 
-func _show_cost(sim: CitySim) -> void:
-	var cost: Dictionary = sim.rules["train_cost"]
-	var men := int(sim.rules["recruits"])
-	var free := sim.people - sim.warriors()
-	for part: Array in [["food", int(cost["food"]), int(sim.stock["food"])], ["wood", int(cost["wood"]), int(sim.stock["wood"])], ["people", men, free]]:
-		var l := _cost.get_node(String(part[0])) as Label
-		l.text = str(part[1])
-		l.add_theme_color_override("font_color", HudArt.INK if part[2] >= part[1] else CityHud.RED)
-	(_cost.get_node("time") as Label).text = "%d s" % int(sim.rules["train_time"])
+func _show_drills(sim: CitySim, b: CityBuilding) -> void:
+	## One button for each troop the village can train, with what it costs under it (red: not enough).
+	for unit: String in sim.trainable():
+		if _drills.has_node(unit):
+			continue
+		var row := VBoxContainer.new()
+		row.name = unit
+		row.add_theme_constant_override("separation", 1)
+		_drills.add_child(row)
+		var press := _button(row, func() -> void: train.emit(unit))
+		press.name = "Train"
+		press.text = "Train %d %s" % [int(sim.rules["recruits"]), troop(unit)]
+		press.icon = HudArt.unit_icon(unit)
+		press.add_theme_constant_override("icon_max_width", 26)
+		var cost := HBoxContainer.new()
+		cost.name = "Cost"
+		cost.alignment = BoxContainer.ALIGNMENT_CENTER
+		cost.add_theme_constant_override("separation", 5)
+		row.add_child(cost)
+		var asks := sim.train_cost(unit).duplicate()
+		asks["people"] = int(sim.rules["recruits"])
+		for good: String in asks:
+			cost.add_child(HudArt.icon_rect(HudArt.tex("hud2/icons/people" if good == "people" else "city/" + good), 22))
+			var l := HudArt.ink(Label.new(), 18)
+			l.name = good
+			l.text = str(int(asks[good]))
+			l.custom_minimum_size.x = 34
+			cost.add_child(l)
+	for row: Node in _drills.get_children():
+		var unit := String(row.name)
+		var why := sim.train_problem(b, unit)
+		var press := row.get_node("Train") as Button
+		press.disabled = why != ""
+		press.tooltip_text = why if why != "" else "They leave their work for good, but still eat"
+		for l: Node in row.get_node("Cost").get_children():
+			if l is Label:
+				var have := float(sim.people - sim.warriors()) if l.name == &"people" else float(sim.stock[String(l.name)])
+				(l as Label).add_theme_color_override("font_color", HudArt.INK if have >= float((l as Label).text) else CityHud.RED)
+
+
+static func troop(unit: String) -> String:
+	return {"spear_warrior": "Spear Warriors", "slinger": "Slingers", "hunter": "Hunters"}.get(unit, unit.capitalize())

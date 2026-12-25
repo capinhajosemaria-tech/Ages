@@ -44,7 +44,7 @@ static func camp(sim: CitySim, site: Dictionary, march: Callable) -> CitySheet:
 	for g in sim.groups:
 		men += int(g["size"])
 	var why := sim.attack_problem(site)
-	var s := CitySheet.make(site["name"], "They guard a deposit of stone. The village waits while your warriors are away.")
+	var s := CitySheet.make(site["name"], String(site.get("words", "They guard a deposit of stone.")) + " The village waits while your warriors are away.")
 	s.figures([[str(men), "Your warriors", CityHud.BLUE if men > 0 else CityHud.RED], [str(foes), "Bandits", CityHud.RED]])
 	s.words("In the camp: %s." % goods(site["loot"]), 19, HudArt.INK_SOFT)
 	if why != "":
@@ -60,7 +60,7 @@ static func camp_report(r: Dictionary) -> CitySheet:
 	var won := bool(r["won"])
 	var s := CitySheet.make("The camp is cleared" if won else "Beaten back", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
 	s.figures(_figures(r))
-	s.words("The stone it guarded is yours: a Quarry can stand there now." if won else "The bandits keep their camp. Train more warriors and try again.", 19, HudArt.INK_SOFT)
+	s.words(String(r.get("after", "The stone it guarded is yours: a Quarry can stand there now.")) if won else "The bandits keep their camp. Train more warriors and try again.", 19, HudArt.INK_SOFT)
 	s.button("Back to work", "", func() -> void: pass)
 	return s
 
@@ -104,11 +104,25 @@ static func stores(sim: CitySim) -> CitySheet:
 	var wanting := 0
 	for b in sim.buildings:
 		if b.done() and b.open and b.woods > 0.0:
+			if b.kind.has("lore"):
+				continue
 			wanting += int(b.kind.get("posts", 0)) - b.workers
 	if wanting > 0:
 		s.words("%d places of work stand empty: more people would bring home more." % wanting, 19)
 	elif sim.idle() > 0:
 		s.words("%d people have nothing to do: there is no work left for them." % sim.idle(), 19)
+	s.button("Back to work", "", func() -> void: pass)
+	return s
+
+
+static func bands(sim: CitySim, disband: Callable) -> CitySheet:
+	## The warriors, band by band.
+	var s := CitySheet.make("The warriors", "The tribe can keep %d bands of %d." % [sim.band_limit(), sim.band_size()] if not sim.groups.is_empty() else "Nobody bears arms yet. The elders must learn Spears; then a War Camp trains warriors.")
+	for g: Dictionary in sim.groups:
+		s.line(HudArt.unit_icon(g["unit"]), "%d %s" % [int(g["size"]), CityPanel.troop(g["unit"])], "Send them home", "They lay down their weapons and go back to work", disband.bind(int(g["id"])))
+	for b in sim.buildings:
+		if b.training > 0.0:
+			s.line(HudArt.unit_icon(b.trainee), "%d %s in training" % [int(sim.rules["recruits"]), CityPanel.troop(b.trainee)])
 	s.button("Back to work", "", func() -> void: pass)
 	return s
 

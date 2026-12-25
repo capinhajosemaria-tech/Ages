@@ -117,6 +117,30 @@ func _field(grid: Control, text: String, col: Color, size: int, first: bool) -> 
 	grid.add_child(l)
 
 
+func line(pic: Texture2D, text: String, act := "", tip := "", what := Callable()) -> void:
+	## A picture, words, and perhaps something to do about it.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.custom_minimum_size.x = 560
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_box.add_child(row)
+	row.add_child(HudArt.icon_rect(pic, 40))
+	var l := HudArt.ink(Label.new(), 22)
+	l.text = text
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	if act != "":
+		var b := Button.new()
+		b.text = act
+		b.tooltip_text = tip
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(190, 44)
+		b.pressed.connect(func() -> void:
+			closed.emit()
+			what.call())
+		row.add_child(b)
+
+
 func button(text: String, tip: String, what: Callable) -> void:
 	## Each closes the sheet, then does its own. The first is the one the sheet is there for.
 	var b := Button.new()

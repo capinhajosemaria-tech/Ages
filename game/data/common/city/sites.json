@@ -15,6 +15,17 @@
 				{"unit": "hunter", "size": 2, "x": 4, "z": -40}
 			],
 			"loot": {"wood": 40, "food": 40, "stone": 60}, "deposit": "stone"
+		},
+		{
+			"id": "hunting_camp", "name": "Raiders' hunting camp", "x": 255, "z": -95, "mission": true,
+			"map": "common/maps/outskirts.json", "ai_style": "cautious", "difficulty": "easier",
+			"words": "The raiders who burned your home hunt from here. Beat them, and what they know of the woods is yours.",
+			"after": "Their hunters are gone, and some of them left more than spears behind. The elders can now learn Tracking.",
+			"groups": [
+				{"unit": "spear_warrior", "size": 6, "x": -7, "z": -34},
+				{"unit": "hunter", "size": 4, "x": 5, "z": -40}
+			],
+			"loot": {"food": 80, "hides": 50}
 		}
 	]
 }

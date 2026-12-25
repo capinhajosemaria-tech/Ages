@@ -70,6 +70,8 @@ func _staff(b: CityBuilding, hands: Dictionary, only_hungry := false) -> void:
 	var most := b.crew()
 	if b.done():
 		most = int(b.kind.get("posts", 0)) if b.open and b.woods > 0.0 else 0
+		if b.kind.has("lore") and studying == "":
+			most = 0
 	while hands["free"] > 0 and b.workers < most and (b.done() or hands["builders"] > 0) and not (only_hungry and hands["hungry"] <= 0.0):
 		b.workers += 1
 		hands["free"] -= 1
@@ -95,7 +97,7 @@ func makes(b: CityBuilding) -> Dictionary:
 	var out := {}
 	if b.done() and b.kind.has("makes"):
 		for g: String in b.kind["makes"]:
-			out[g] = float(b.kind["makes"][g]) * b.workers / float(b.kind["posts"]) * b.woods * pace(b)
+			out[g] = float(b.kind["makes"][g]) * b.workers / float(b.kind["posts"]) * b.woods * pace(b) * (_r("tracking") if _feeds(b) and "tracking" in known else 1.0)
 	return out
 
 
@@ -143,6 +145,8 @@ func problem(b: CityBuilding) -> String:
 		return "" if b.workers > 0 else "Nobody free to build it"
 	if not b.open:
 		return "Work stopped"
+	if b.kind.has("lore") and studying == "":
+		return ""
 	if b.kind.has("posts"):
 		if b.woods <= 0.0:
 			return "No trees left nearby"
@@ -155,7 +159,9 @@ func hint(b: CityBuilding) -> String:
 	## A smaller trouble: it works, but not at its best.
 	if problem(b) == "" and b.done() and (b.kind.has("posts") or b.kind.has("trains")) and not b.linked:
 		return "No road: half the work"
-	if problem(b) == "" and b.done() and b.kind.has("posts"):
+	if problem(b) == "" and b.done() and b.kind.has("lore"):
+		return "The elders wait for a question" if studying == "" and known.size() < techs.size() else ""
+	if problem(b) == "" and b.done() and b.kind.has("makes"):
 		if b.woods < 0.6:
 			return "Few trees left nearby"
 		if b.workers < int(b.kind["posts"]):
@@ -175,6 +181,7 @@ func _work(dt: float) -> bool:
 			b.built += dt * b.workers / b.crew() * pace(b)
 			if b.done():
 				layout += 1
+				fog.reveal(b.at, float(b.kind.get("sees", BUILDING_KNOWN)))
 				events.append({"type": "built", "building": b})
 				changed = true
 			continue

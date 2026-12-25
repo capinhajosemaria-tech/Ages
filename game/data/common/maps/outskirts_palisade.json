@@ -1,0 +1,159 @@
+{
+ "_note": "The fields outside the village behind its palisade (0.2.8): outskirts.json with a row of stakes across the field and one gap in it, which the warriors hold.",
+ "seed": 21,
+ "era": "tribal",
+ "enemy_posture": "attack",
+ "deploy_line": 6.0,
+ "midline": 0.0,
+ "spawn": {
+  "player": {
+   "x": 0,
+   "z": 26,
+   "width": 30
+  },
+  "enemy": {
+   "x": 0,
+   "z": -34,
+   "width": 30
+  }
+ },
+ "map": {
+  "size": 100,
+  "max_slope": 1.1,
+  "noise": {
+   "amp": 0.9,
+   "scale": 18,
+   "octaves": 4,
+   "warp": 8,
+   "ridged": 0.2,
+   "seed": 21
+  },
+  "hills": [
+   {
+    "x": -32,
+    "z": -6,
+    "r": 14,
+    "h": 4
+   },
+   {
+    "x": 36,
+    "z": -34,
+    "r": 14,
+    "h": 4.5
+   }
+  ],
+  "forests": [
+   {
+    "x": -30,
+    "z": -24,
+    "r": 10
+   },
+   {
+    "x": 27,
+    "z": -12,
+    "r": 8
+   },
+   {
+    "x": -38,
+    "z": 22,
+    "r": 9
+   },
+   {
+    "x": 40,
+    "z": 30,
+    "r": 8
+   }
+  ],
+  "obstacles": [
+   {
+    "type": "hut",
+    "x": -14,
+    "z": 40,
+    "w": 4.5,
+    "d": 4,
+    "angle": 10
+   },
+   {
+    "type": "hut",
+    "x": 2,
+    "z": 43,
+    "w": 5,
+    "d": 4,
+    "angle": 0
+   },
+   {
+    "type": "hut",
+    "x": 16,
+    "z": 39,
+    "w": 4.5,
+    "d": 3.6,
+    "angle": -18
+   },
+   {
+    "type": "rock",
+    "x": -12,
+    "z": 4,
+    "r": 1.6
+   },
+   {
+    "type": "rock",
+    "x": 10,
+    "z": -10,
+    "r": 1.9
+   },
+   {
+    "type": "palisade",
+    "points": [
+     [
+      -3.2,
+      14
+     ],
+     [
+      -12,
+      14.6
+     ],
+     [
+      -22,
+      16.5
+     ],
+     [
+      -32,
+      20
+     ],
+     [
+      -41,
+      25
+     ]
+    ],
+    "thick": 0.7
+   },
+   {
+    "type": "palisade",
+    "points": [
+     [
+      3.2,
+      14
+     ],
+     [
+      12,
+      14.6
+     ],
+     [
+      22,
+      16.5
+     ],
+     [
+      32,
+      20
+     ],
+     [
+      41,
+      25
+     ]
+    ],
+    "thick": 0.7
+   }
+  ]
+ },
+ "teams": []
+}

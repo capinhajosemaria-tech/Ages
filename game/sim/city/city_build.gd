@@ -127,6 +127,12 @@ func place_problem(id: String, at: Vector2, angle: float) -> String:
 
 func _room_problem(id: String, at: Vector2, angle: float, but: CityBuilding = null) -> String:
 	## Whether there is room for it there; but: a building that does not count.
+	if but == null:
+		if not opened(id):
+			return "The elders must learn %s first" % techs[_keys[id]]["name"]
+		var most := int(kinds[id].get("most", 99))
+		if buildings.filter(func(x: CityBuilding) -> bool: return x.kind["id"] == id).size() >= most:
+			return "One is enough" if most == 1 else "%d are enough" % most
 	var b := CityBuilding.new()
 	b.kind = kinds[id]
 	b.at = at
@@ -140,6 +146,9 @@ func _room_problem(id: String, at: Vector2, angle: float, but: CityBuilding = nu
 	for x in buildings:
 		if x != but and not Geometry2D.intersect_polygons(area, x.corners(_r("lot_gap") * 0.5)).is_empty():
 			return "%s is in the way" % x.kind["name"]
+	for s in sites.list:
+		if s["found"] and Geometry2D.is_point_in_polygon(s["at"], _grown(area, s["at"], 5.0)):
+			return "%s is in the way" % s["name"]
 	if kinds[id].has("digs"):
 		var place_of := deposit_at(at, String(kinds[id]["digs"]))
 		if place_of.is_empty():
@@ -155,6 +164,13 @@ func _room_problem(id: String, at: Vector2, angle: float, but: CityBuilding = nu
 		if not Geometry2D.intersect_polygons(area, PackedVector2Array([a - n, a + n, e + n, e - n])).is_empty():
 			return "A road is in the way"
 	return ""
+
+
+static func _grown(area: PackedVector2Array, near: Vector2, by: float) -> PackedVector2Array:
+	## The lot with a margin on every side; only when near is close, as the many lots looked at mostly aren't.
+	if area[0].distance_squared_to(near) > 900.0:
+		return area
+	return Geometry2D.offset_polygon(area, by)[0]
 
 
 func deposit_at(p: Vector2, what: String) -> Dictionary:

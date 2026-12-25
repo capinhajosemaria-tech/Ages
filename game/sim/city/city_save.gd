@@ -3,7 +3,7 @@ extends RefCounted
 ## The village as JSON and back. The map, the rules and the kinds of building come from the game's
 ## data, so a save holds only what the player did. Another format is not read (FORMAT goes up when it changes).
 
-const FORMAT := 3
+const FORMAT := 4
 const DIR := "user://villages"
 const MANUAL := "user://villages/village.json"
 const AUTO := "user://villages/autosave.json"
@@ -13,7 +13,7 @@ static func to_dict(c: CitySim) -> Dictionary:
 	var b: Array = []
 	for x in c.buildings:
 		b.append({"id": x.id, "kind": x.kind["id"], "x": x.at.x, "z": x.at.y, "angle": x.angle, "built": x.built, "open": x.open, "first": x.first,
-			"felled": x.felled, "training": x.training})
+			"felled": x.felled, "training": x.training, "trainee": x.trainee})
 	# Trees not standing: index -> when it is back (-1: never, something was built there).
 	var trees := {}
 	for i in c.map.trees.size():
@@ -27,7 +27,7 @@ static func to_dict(c: CitySim) -> Dictionary:
 		"points": c.roads.points.map(func(p: Vector2) -> Array: return [p.x, p.y]),
 		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y]),
 		"scout": {"at": [c.scout.at.x, c.scout.at.y], "to": [c.scout.to.x, c.scout.to.y], "moving": c.scout.moving},
-		"sites": c.sites.to_dict(), "attacking": c.attacking, "fog": c.fog.to_text()}
+		"sites": c.sites.to_dict(), "attacking": c.attacking, "known": c.known.duplicate(), "studying": c.studying, "studied": c.studied.duplicate(), "fog": c.fog.to_text()}
 
 
 static func from_dict(d: Dictionary) -> CitySim:
@@ -65,8 +65,9 @@ static func from_dict(d: Dictionary) -> CitySim:
 		b.first = bool(x.get("first", false))
 		b.felled = float(x["felled"])
 		b.training = float(x["training"])
+		b.trainee = String(x["trainee"])
 		c.buildings.append(b)
-		c.fog.reveal(b.at, CitySim.BUILDING_KNOWN)
+		c.fog.reveal(b.at, float(b.kind.get("sees", CitySim.BUILDING_KNOWN)) if b.done() else CitySim.BUILDING_KNOWN)
 	c.map.tree_back.fill(0.0)
 	for i: String in d["trees"]:
 		c.map.tree_back[int(i)] = INF if float(d["trees"][i]) < 0.0 else float(d["trees"][i])
@@ -76,6 +77,9 @@ static func from_dict(d: Dictionary) -> CitySim:
 	for l: Array in d["links"]:
 		c.roads.links.append(Vector2i(int(l[0]), int(l[1])))
 	c._next_id = int(d["next_id"])
+	c.known.assign(d["known"])
+	c.studying = String(d["studying"])
+	c.studied = d["studied"]
 	# Saves before the scout (0.2.5.4) have none of this: he starts at the village, and nothing is found yet.
 	var sc: Dictionary = d.get("scout", {})
 	if not sc.is_empty():

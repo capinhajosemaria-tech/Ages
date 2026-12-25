@@ -3,24 +3,53 @@ extends CityLife
 ## The warriors of the village: training, how they stand in a battle and who comes home.
 
 
-func train_problem(b: CityBuilding) -> String:
+func trainable() -> Array:
+	## The troops of the War Camp the village knows how to train.
+	return (kinds["war_camp"]["trains"] as Array).filter(func(u: String) -> bool: return opened(u))
+
+
+func train_problem(b: CityBuilding, unit := "spear_warrior") -> String:
 	if not b.done():
 		return "Still being built"
 	if problem(b) != "":
 		return problem(b)
 	if b.training > 0.0:
 		return "Already training"
-	if warriors() + _recruits() > _army_limit() * band_size():
-		return "The tribe can keep %d bands of %d" % [_army_limit(), band_size()]
+	if not opened(unit):
+		return "The elders must learn %s first" % techs[_keys[unit]]["name"]
+	if _bands_with(unit) > band_limit():
+		return "The tribe can keep %d bands of %d" % [band_limit(), band_size()]
 	if people - warriors() < _recruits():
 		return "Needs %d people" % _recruits()
 	if warriors() + _recruits() > people * _r("under_arms"):
 		return "Too few would be left to work"
-	return missing(rules["train_cost"])
+	return missing(train_cost(unit))
 
 
-func _army_limit() -> int:
-	return int(rules.get("max_groups", 3))
+func train_cost(unit: String) -> Dictionary:
+	return rules["train_cost"][unit]
+
+
+func men_of(unit: String) -> int:
+	## Of this troop, those in training too.
+	var n := 0
+	for g in groups:
+		n += int(g["size"]) if g["unit"] == unit else 0
+	for b in buildings:
+		n += _recruits() if b.training > 0.0 and b.trainee == unit else 0
+	return n
+
+
+func _bands_with(unit: String) -> int:
+	## How many bands there would be with more of this troop: men of one kind fill a band before the next begins.
+	var n := 0
+	for u: String in kinds["war_camp"]["trains"]:
+		n += ceili((men_of(u) + (_recruits() if u == unit else 0)) / float(band_size()))
+	return n
+
+
+func band_limit() -> int:
+	return int(_r("max_groups"))
 
 
 func band_size() -> int:
@@ -33,13 +62,14 @@ func _recruits() -> int:
 	return int(_r("recruits"))
 
 
-func train(b: CityBuilding) -> String:
-	## A new band; once the tribe has as many as it may keep, new men join the smallest.
-	var why := train_problem(b)
+func train(b: CityBuilding, unit := "spear_warrior") -> String:
+	## Four more of a troop: they fill its band first, then begin another.
+	var why := train_problem(b, unit)
 	if why != "":
 		return why
-	_pay(rules["train_cost"])
+	_pay(train_cost(unit))
 	b.training = _r("train_time")
+	b.trainee = unit
 	refresh()
 	return ""
 
@@ -51,25 +81,29 @@ func _drill(dt: float) -> bool:
 		if b.training > 0.0:
 			b.training = maxf(0.0, b.training - dt * pace(b))
 			if b.training == 0.0:
-				_trained(b)
+				_muster(b.trainee, _recruits())
+				events.append({"type": "trained", "unit": b.trainee, "at": b.at})
 				changed = true
 	return changed
 
 
-func _trained(b: CityBuilding) -> void:
-	var men := _recruits()
-	if groups.size() < _army_limit():
-		groups.append({"id": _next_id, "unit": String(b.kind["trains"]), "size": men})
-		_next_id += 1
-		men = 0
+func _muster(unit: String, men: int) -> void:
+	for g in groups:
+		if g["unit"] == unit and men > 0:
+			var more := mini(men, band_size() - int(g["size"]))
+			g["size"] = int(g["size"]) + more
+			men -= more
 	while men > 0:
-		var least := groups[0]
-		for g in groups:
-			if int(g["size"]) < int(least["size"]):
-				least = g
-		least["size"] = int(least["size"]) + 1
-		men -= 1
-	events.append({"type": "trained"})
+		groups.append({"id": _next_id, "unit": unit, "size": mini(men, band_size())})
+		_next_id += 1
+		men -= band_size()
+
+
+func disband(id: int) -> void:
+	## A band lays down its weapons: its men go back to work.
+	if raid != "arrived":
+		groups.assign(groups.filter(func(g: Dictionary) -> bool: return int(g["id"]) != id))
+		refresh()
 
 
 func _our_groups() -> Array:
@@ -81,16 +115,20 @@ func _our_groups() -> Array:
 	return mine
 
 
-func _close_ranks(survivors: int) -> Dictionary:
-	## The survivors of a battle close ranks in new groups, and the dead leave the people. Returns {dead, survivors}.
-	var before := 0
+func _close_ranks(survivors: int, lived := {}) -> Dictionary:
+	## The survivors of a battle close ranks, and the dead leave the people. lived: how many of each troop,
+	## when the battle tells. Returns {dead, survivors}.
+	var before := {}
+	var all := 0
 	for g in groups:
-		before += int(g["size"])
-	survivors = clampi(survivors, 0, before)
+		before[g["unit"]] = int(before.get(g["unit"], 0)) + int(g["size"])
+		all += int(g["size"])
+	survivors = clampi(survivors, 0, all)
 	var left := survivors
-	for g in groups:
-		g["size"] = mini(left, band_size())
-		left -= int(g["size"])
-	groups.assign(groups.filter(func(g: Dictionary) -> bool: return int(g["size"]) > 0))
-	people -= before - survivors
-	return {"dead": before - survivors, "survivors": survivors}
+	groups.clear()
+	for unit: String in before:
+		var n := mini(left, mini(before[unit], int(lived.get(unit, before[unit]))))
+		_muster(unit, n)
+		left -= n
+	people -= all - survivors
+	return {"dead": all - survivors, "survivors": survivors}

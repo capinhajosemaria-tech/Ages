@@ -1,5 +1,5 @@
 {
- "_note": "Tribal buildings. size [front width, depth] in m; build: seconds of work for a full crew of builders; posts: workers; makes: what a full crew makes a minute; near: needs trees within reach m, and at full strength from trees of them; clears: fells them. icon: assets/ui/city/. stores: how much it holds. digs: must stand beside such a deposit. crew: builders.",
+ "_note": "Tribal buildings. size [front width, depth] in m; build: seconds of work for a full crew of builders; posts: workers; makes: what a full crew makes a minute; near: needs trees within reach m, and at full strength from trees of them; clears: fells them. icon: assets/ui/city/. stores: how much it holds. digs: must stand beside such a deposit. crew: builders. most: how many the village may have. lore: the elders think here. sees: metres of land it shows.",
  "buildings": [
   {
    "id": "chief_hut",
@@ -112,8 +112,105 @@
    },
    "build": 25,
    "crew": 4,
-   "trains": "spear_warrior",
+   "trains": [
+    "spear_warrior",
+    "slinger",
+    "hunter"
+   ],
    "text": "Turns 4 people at a time into warriors. They leave their work for good, but still eat."
+  },
+  {
+   "id": "provision_shelter",
+   "name": "Provision Shelter",
+   "key": "6",
+   "size": [
+    7,
+    7
+   ],
+   "cost": {
+    "wood": 60,
+    "stone": 20
+   },
+   "build": 24,
+   "crew": 3,
+   "most": 3,
+   "stores": {
+    "food": 300,
+    "wood": 300,
+    "stone": 150,
+    "hides": 100
+   },
+   "text": "Room for 300 food, 300 wood, 150 stone and 100 hides more."
+  },
+  {
+   "id": "elders_fire",
+   "name": "Elders' Fire",
+   "key": "7",
+   "size": [
+    11,
+    11
+   ],
+   "cost": {
+    "wood": 40
+   },
+   "build": 18,
+   "crew": 3,
+   "posts": 2,
+   "most": 1,
+   "lore": true,
+   "text": "Two elders sit here and think of better ways. Ask them with [F]: it costs only time."
+  },
+  {
+   "id": "well",
+   "name": "Well",
+   "key": "8",
+   "size": [
+    4,
+    4
+   ],
+   "cost": {
+    "wood": 20,
+    "stone": 30
+   },
+   "build": 18,
+   "crew": 2,
+   "most": 4,
+   "text": "Clean water close to the homes: morale +5."
+  },
+  {
+   "id": "watch_tower",
+   "name": "Watch Tower",
+   "key": "9",
+   "size": [
+    5,
+    5
+   ],
+   "cost": {
+    "wood": 60,
+    "stone": 30
+   },
+   "build": 26,
+   "crew": 3,
+   "most": 3,
+   "sees": 160,
+   "text": "Shows the land far around it, and tells of raiders two minutes earlier."
+  },
+  {
+   "id": "palisade",
+   "name": "Palisade",
+   "key": "0",
+   "size": [
+    15,
+    4
+   ],
+   "cost": {
+    "wood": 120,
+    "stone": 40
+   },
+   "build": 40,
+   "crew": 5,
+   "most": 1,
+   "text": "A wall of stakes at the edge of the village. In a raid the enemy must come through its one gap."
   }
  ]
 }

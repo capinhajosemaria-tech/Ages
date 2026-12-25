@@ -7,7 +7,12 @@ signal tool_pressed(id: String)
 signal speed_pressed(s: int)
 ## The player wants to see how the stores are doing.
 signal stores_pressed
-signal train_pressed
+signal train_pressed(unit: String)
+## The elders are to turn to this.
+signal study_pressed(id: String)
+signal lore_pressed
+signal bands_pressed
+signal disband_pressed(id: int)
 signal work_pressed
 ## Hands are wanted at the picked building before the others.
 signal first_pressed
@@ -58,7 +63,8 @@ func _ready() -> void:
 	_root.add_child(_tags)
 	_build_top()
 	_panel = CityPanel.new()
-	_panel.train.connect(func() -> void: train_pressed.emit())
+	_panel.train.connect(train_pressed.emit)
+	_panel.lore.connect(lore_pressed.emit)
 	_panel.work.connect(func() -> void: work_pressed.emit())
 	_panel.first.connect(func() -> void: first_pressed.emit())
 	_panel.turn.connect(func() -> void: turn_pressed.emit())
@@ -112,6 +118,7 @@ func _build_top() -> void:
 	_top.speed_pressed.connect(speed_pressed.emit)
 	_top.menu_pressed.connect(show_menu)
 	_top.stores_pressed.connect(stores_pressed.emit)
+	_top.bands_pressed.connect(bands_pressed.emit)
 	_root.add_child(_top)
 	_raid_plate = PanelContainer.new()
 	_raid_plate.add_theme_stylebox_override("panel", HudArt.plate("red"))
@@ -133,7 +140,7 @@ func _build_top() -> void:
 func setup(sim: CitySim) -> void:
 	_bottom = _bar()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 12)
 	_bottom.add_child(row)
 	var list: Array = [["road", "road", "R", "Road", "Dirt road, free  [R]\nHold and draw it, or click from point to point. Right click ends it. It joins the roads it touches."]]
 	var built := sim.kinds.keys().filter(func(id: String) -> bool: return sim.kinds[id].has("key"))
@@ -141,20 +148,33 @@ func setup(sim: CitySim) -> void:
 	for id: String in built:
 		var k: Dictionary = sim.kinds[id]
 		list.append([id, "b_" + id, k["key"], k["name"], "%s  [%s]\n%s\n%s" % [k["name"], k["key"], _cost(k["cost"]), k["text"]]])
+	list.append(["lore", "research", "F", "Elders", "What the elders know, and what they could learn  [F]"])
 	list.append(["scout", "scout", "B", "Scout", "Send the scout  [B]\nClick where he goes. He finds what lies in the unknown land."])
 	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of what it cost comes back."])
 	for t: Array in list:
-		var b := _round(t[1], t[2], t[4], 84, t[3])
+		var b := _round(t[1], t[2], t[4], 78, t[3])
 		if sim.kinds.has(t[0]):
 			# What it costs, always in sight.
 			b.set_price(prices(sim.kinds[t[0]]["cost"]))
 		else:
-			b.set_price([["", {"road": "Free", "pull": "Half back"}.get(t[0], "Waiting")]])
-		b.pressed.connect(func() -> void: tool_pressed.emit(t[0]))
+			b.set_price([["", {"road": "Free", "pull": "Half back", "lore": ""}.get(t[0], "Waiting")]])
+		b.pressed.connect(func() -> void:
+			if t[0] == "lore":
+				lore_pressed.emit()
+			else:
+				tool_pressed.emit(t[0]))
 		row.add_child(b)
 		_tools[t[0]] = b
 	Motion.rise(_top, 0.25, Vector2(0, -110), 0.55)
 	Motion.rise(_bottom, 0.35, Vector2(0, 130), 0.55)
+
+
+static func _elders(sim: CitySim) -> String:
+	if not sim.stands("elders_fire"):
+		return "No fire yet"
+	if sim.studying != "":
+		return "%d%%" % int(sim.studied_share(sim.studying) * 100.0)
+	return "Ask them!" if not sim.can_study().is_empty() else "Resting"
 
 
 static func prices(cost: Dictionary) -> Array:
@@ -177,7 +197,15 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 	_top.refresh(sim, speed)
 	for id: String in _tools:
 		var short := sim.kinds.has(id) and sim.missing(sim.kinds[id]["cost"]) != ""
-		if id == "scout":
+		# Only what the village knows how to build is on the bar.
+		if sim.kinds.has(id) and _tools[id].visible != sim.opened(id):
+			_tools[id].visible = sim.opened(id)
+			if sim.time > 1.0:
+				Motion.beat(_tools[id])
+		if id == "lore":
+			(_tools[id] as RoundButton).set_price([["", _elders(sim)]])
+			(_tools[id] as RoundButton).accent = CityTop.SOFT
+		elif id == "scout":
 			(_tools[id] as RoundButton).set_price([["", "On his way" if sim.scout.moving else "Waiting"]])
 		CityTop.light(_tools[id], id == tool, short)
 		(_tools[id] as RoundButton).set_short(short)
@@ -339,6 +367,20 @@ func show_settings() -> void:
 func _leave_settings() -> void:
 	_music_icon()
 	show_menu()
+
+
+func show_lore(sim: CitySim) -> void:
+	var tree := TechSheet.new()
+	tree.setup(sim)
+	tree.asked.connect(func(id: String) -> void:
+		study_pressed.emit(id)
+		_drop())
+	tree.closed.connect(_drop)
+	_show(CitySheet.holding(tree))
+
+
+func show_bands(sim: CitySim) -> void:
+	_show(CitySheets.bands(sim, disband_pressed.emit))
 
 
 func show_stores(sim: CitySim) -> void:

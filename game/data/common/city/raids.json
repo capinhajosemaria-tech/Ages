@@ -1,6 +1,7 @@
 {
  "_note": "The raids on the village (José, 2026-12-25: a small group first, the great raid at half an hour). Seconds of village time: at rumour a first sign, at warning the countdown shows, at arrives they are at the edge of the village. After the first ones another comes every `every` s after the last, each a man stronger, up to `most` in a group. plunder: share of the stores a lost raid costs; burns: a hut too.",
  "map": "common/maps/outskirts.json",
+ "map_palisade": "common/maps/outskirts_palisade.json",
  "first": [
   {
    "id": "scouts",
