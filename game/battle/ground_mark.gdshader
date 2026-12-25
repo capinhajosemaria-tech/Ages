@@ -11,7 +11,7 @@ void fragment() {
 	float a;
 	if (COLOR.r > 0.5) {
 		float up = UV.y;
-		a = pow(1.0 - up, 2.2) * (0.26 + 0.10 * breath);
+		a = pow(1.0 - up, 2.2) * (0.17 + 0.07 * breath);
 	} else {
 		float r = UV.y;
 		float dash = smoothstep(0.10, 0.16, abs(fract(UV.x * 18.0 + TIME * 0.12) - 0.5));

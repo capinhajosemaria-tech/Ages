@@ -82,6 +82,8 @@ func close() -> void:
 	## Everything is ready behind it: the bar fills up, then the screen clears.
 	_shown = 1.0
 	_bar.queue_redraw()
+	# While it clears, the mouse already reaches what is behind it.
+	_all.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	Motion.leave(_all, queue_free, false, 0.45)
 
 

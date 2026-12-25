@@ -20,6 +20,10 @@ var height_at := Callable()
 var _rotating := false
 var _glide: Tween
 var _going: Tween
+## Where the opening sweep ends; empty when there is none.
+var _sweep_to: Dictionary = {}
+## The view the battle opened with.
+var _opening: Dictionary = {}
 
 
 func _ready() -> void:
@@ -50,6 +54,7 @@ func _process(delta: float) -> void:
 		move.x += 1
 	if move != Vector2.ZERO:
 		# The player's own hand on the camera comes first.
+		end_sweep()
 		stop_glide()
 		var v := move.normalized().rotated(-yaw) * pan_speed * GameSettings.camera_speed * distance * real
 		position.x = clampf(position.x + v.x, -bounds, bounds)
@@ -62,6 +67,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		end_sweep()
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_MIDDLE]:
@@ -105,6 +112,7 @@ func frame(centre: Vector2, toward: Vector2, points: Array[Vector2]) -> void:
 	distance = clampf(wide * 1.45 / tan(deg_to_rad(FOV * 0.5) * 1.6) + deep + 8.0, 26.0, max_distance)
 	var spot := centre + ahead * distance * 0.15
 	position = Vector3(spot.x, float(height_at.call(spot)) if height_at.is_valid() else 0.0, spot.y)
+	_opening = {"position": position, "distance": distance, "pitch": pitch, "yaw": yaw}
 	_apply()
 
 
@@ -125,18 +133,48 @@ func glide_in() -> void:
 
 func sweep(from: Vector2, near: float, aside: float, time: float) -> void:
 	## A longer opening: from a spot the player should see first, low and close, round and over to the place
-	## behind the army. Any key or the wheel ends it.
+	## behind the army. Any key or click cuts to the end of it.
 	if Motion.still():
 		return
-	var goals := {"position": position, "distance": distance, "pitch": pitch, "yaw": yaw}
+	_sweep_to = _opening.duplicate()
 	position = Vector3(from.x, float(height_at.call(from)) if height_at.is_valid() else 0.0, from.y)
 	distance = near
 	pitch = deg_to_rad(-14.0)
 	yaw += aside
 	var t := create_tween().set_parallel().set_ignore_time_scale(true)
 	_glide = t
-	for what: String in goals:
-		t.tween_property(self, what, goals[what], time).set_delay(1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.finished.connect(func() -> void: _sweep_to = {})
+	for what: String in _sweep_to:
+		t.tween_property(self, what, _sweep_to[what], time).set_delay(1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func end_sweep() -> void:
+	if _sweep_to.is_empty():
+		return
+	stop_glide()
+	for what: String in _sweep_to:
+		set(what, _sweep_to[what])
+	_sweep_to = {}
+
+
+func go_back() -> void:
+	## Glides back to the view the battle opened with.
+	if _opening.is_empty():
+		return
+	stop_glide()
+	yaw = wrapf(yaw, float(_opening["yaw"]) - PI, float(_opening["yaw"]) + PI)
+	if Motion.still():
+		for what: String in _opening:
+			set(what, _opening[what])
+		return
+	_going = create_tween().set_parallel().set_ignore_time_scale(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	for what: String in _opening:
+		_going.tween_property(self, what, _opening[what], 1.0)
+
+
+func hand_on() -> bool:
+	## The player is moving the view at this moment.
+	return _rotating or [KEY_W, KEY_A, KEY_S, KEY_D, KEY_Q, KEY_E, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT].any(Input.is_key_pressed)
 
 
 func gliding() -> bool:

@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## A step (all but id and say may be left out):
 ##  id, say       its name, and what the advisor says
-##  tasks         [{"when": condition, "text", "keys"}]: what to do; each is ticked off once
+##  tasks         [{"when": condition, "text", "keys"}]: what to do; each is ticked off once. With its own
+##                "glow" and "marks" if they are not the same for all of the step
 ##  until         condition that ends a step without tasks (else it ends by its time)
 ##  only          shown only if this is true when its turn comes
 ##  when          waits, unseen, until this is true
@@ -17,7 +18,7 @@ extends RefCounted
 ##  hint, patience   more help after so many s without getting anywhere
 ##  gives_up      s until it lets go by itself, so nobody is ever stuck
 ##  tips          the tips may speak while it is on
-##  glow, slow    for whoever shows it: what lights up, and whether time slows
+##  glow, marks, slow   for whoever shows it: what lights up, places on the ground, and whether time slows
 ## A tip: {"id", "when", "say", "glow", "slow", "stay": s on the screen, "times": how often at most,
 ##  "after": s it must be true first}. The first in the list matter most: they take the place of the others.
 ## A condition: words for the witness, joined by & and | (& first), with ! for not.
@@ -88,6 +89,20 @@ func now() -> Dictionary:
 func ticked() -> Array[bool]:
 	## Which tasks of the step on the screen are done.
 	return _ticked if _tip.is_empty() else ([] as Array[bool])
+
+
+func pointer() -> Dictionary:
+	## Where to look for what is to be done now: {"glow", "marks"} of the first open task, else of the step.
+	var s := now()
+	if s.is_empty() or praising():
+		return {}
+	var done := ticked()
+	var tasks: Array = s.get("tasks", [])
+	for i in tasks.size():
+		var t: Dictionary = tasks[i]
+		if (i >= done.size() or not done[i]) and (t.has("glow") or t.has("marks")):
+			return t
+	return s
 
 
 func praising() -> bool:

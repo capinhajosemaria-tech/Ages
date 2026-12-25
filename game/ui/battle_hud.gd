@@ -318,6 +318,17 @@ func spot(what: String) -> Control:
 	return null
 
 
+func top_bar() -> Rect2:
+	return _top.get_global_rect()
+
+
+func lies_over(r: Rect2) -> bool:
+	for c: Control in [_top, _bar, _roster, _minimap, _deploy]:
+		if c.is_visible_in_tree() and c.get_global_rect().intersects(r):
+			return true
+	return false
+
+
 func card_of(g: BattleGroup) -> Control:
 	return _roster.card_of(g)
 
@@ -622,7 +633,8 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 	_top.refresh(sim, speed_mode)
 	_title.visible = GameSettings.show_fps
 	_title.text = "%s  ·  %d fps" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second()]
-	_present(_help, deploying, Vector2.ZERO)
+	# In the story the Shaman says it.
+	_present(_help, deploying and _encounter != "story", Vector2.ZERO)
 	_backdrop.visible = _setup.visible or _unit_stats.visible
 	if camera != null:
 		var rig := camera.get_parent() as Node3D

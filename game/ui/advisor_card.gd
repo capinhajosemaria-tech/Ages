@@ -7,7 +7,7 @@ extends PanelContainer
 ## He has read it and wants it gone.
 signal waved
 
-const WIDTH := 470.0
+const WIDTH := 484.0
 const TEXT := 21
 const SPEAKER := "The Shaman"
 
@@ -27,10 +27,11 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size.x = WIDTH
 	var paper := HudArt.tooltip()
-	paper.content_margin_left = 20
-	paper.content_margin_right = 20
-	paper.content_margin_top = 18
-	paper.content_margin_bottom = 14
+	# Clear of the painted line and its corners.
+	paper.content_margin_left = 28
+	paper.content_margin_right = 26
+	paper.content_margin_top = 26
+	paper.content_margin_bottom = 27
 	add_theme_stylebox_override("panel", paper)
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 8)
@@ -79,8 +80,8 @@ func _init() -> void:
 	_pass.size_flags_vertical = Control.SIZE_SHRINK_END
 	_pass.add_theme_font_size_override("font_size", 17)
 	_pass.add_theme_color_override("font_color", HudArt.INK_SOFT)
-	_pass.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-	_pass.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	for st: String in ["normal", "hover", "pressed"]:
+		_pass.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	_pass.pressed.connect(func() -> void: waved.emit())
 	foot.add_child(_pass)
 

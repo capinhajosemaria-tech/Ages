@@ -17,6 +17,7 @@ var _tree: SceneTree
 var _left := 1.0
 var _held: Key = KEY_NONE
 var _held_for := 0.0
+var _waited := 0.0
 
 
 static func at(where: Node) -> Apprentice:
@@ -68,10 +69,15 @@ func _do(teacher: Node, task: Dictionary) -> void:
 		if not cam.is_position_behind(spot) and scene.get_viewport().get_visible_rect().grow(-20).has_point(cam.unproject_position(spot)):
 			_click(cam.unproject_position(spot), "ring")
 			return
+	if guide_points(teacher) and _waited < 5.0:
+		# Something is to be clicked, but it is not in reach yet: he waits for the light.
+		_waited += pace
+		return
+	_waited = 0.0
 	for k: String in task.get("keys", []):
 		if k == "Wheel":
 			for i in 8:
-				_mouse(Vector2(960, 540), MOUSE_BUTTON_WHEEL_UP)
+				_mouse(Vector2(960, 540), MOUSE_BUTTON_WHEEL_UP if i < 5 else MOUSE_BUTTON_WHEEL_DOWN)
 			_note("wheel")
 		elif k == "Click":
 			continue
@@ -84,7 +90,13 @@ func _do(teacher: Node, task: Dictionary) -> void:
 		return
 
 
+static func guide_points(teacher: Node) -> bool:
+	var p: Dictionary = (teacher.get("guide") as Guide).pointer()
+	return p.has("glow") or p.has("marks")
+
+
 func _click(at: Vector2, what: String) -> void:
+	_waited = 0.0
 	_note("%s %s" % [what, at.round()])
 	_mouse(at, MOUSE_BUTTON_LEFT)
 

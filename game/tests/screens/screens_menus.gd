@@ -12,12 +12,12 @@ func test_main_menu_fits() -> void:
 
 func test_every_sheet_of_the_menu() -> void:
 	var menu: MainMenu = await open(MENU)
-	for id: String in ["settings", "credits", "village", "stats"]:
+	for id: String in ["story", "settings", "credits", "village", "stats"]:
 		menu._on_pressed(id)
 		await wait(0.5)
 		check(menu._sheet != null, id + " opens")
 		await fits(id)
-		var pressed := await press_all(func() -> Node: return menu._sheet, ["Continue", "New village", "Export"], menu._on_pressed.bind(id), id)
+		var pressed := await press_all(func() -> Node: return menu._sheet, ["Begin", "Continue", "New village", "Export"], menu._on_pressed.bind(id), id)
 		check(pressed > 0, id + " has something to press")
 		if menu._sheet == null:
 			menu._on_pressed(id)
@@ -34,7 +34,7 @@ func test_menu_with_a_large_interface() -> void:
 		GameSettings.apply_graphics(tree.root)
 		await wait(1.5)
 		await fits("main menu at %.1f" % k)
-		for id: String in ["settings", "credits", "village", "stats"]:
+		for id: String in ["story", "settings", "credits", "village", "stats"]:
 			menu._on_pressed(id)
 			await wait(0.4)
 			await fits("%s at %.1f" % [id, k])

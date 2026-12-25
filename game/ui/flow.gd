@@ -55,6 +55,8 @@ func _ready() -> void:
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_icon.custom_minimum_size = Vector2(150, 150)
 	_icon.modulate.a = 0.0
+	# Unseen it still lies over the middle of every screen: it must not take the clicks of what is there.
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.add_child(_icon)
 	_name = HudArt.title(Label.new(), 40, HudArt.CREAM)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

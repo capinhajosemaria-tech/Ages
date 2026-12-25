@@ -120,7 +120,8 @@ func press_all(under: Callable, skip: Array, reopen := Callable(), where := "") 
 
 
 func fits(where: String) -> void:
-	## In each shape of window: nothing with words or a button on it hangs over the edge.
+	## In each shape of window: nothing with words or a button on it hangs over the edge, and the mouse
+	## gets to every button.
 	for shape: Vector2i in SHAPES:
 		tree.root.size = shape
 		# The panels slide in from outside; a second is enough for all of them.
@@ -135,8 +136,42 @@ func fits(where: String) -> void:
 			if says and not view.encloses(c.get_global_rect()):
 				check(false, "%s, %d×%d: %s \"%s\" hangs over the edge at %s" % [where, shape.x, shape.y, c.get_class(),
 					(c as Label).text.left(30) if c is Label else name_of(c) if not c is PanelContainer else String(c.name), c.get_global_rect()])
+		within_reach("%s, %d×%d" % [where, shape.x, shape.y])
 	tree.root.size = SHAPES[0]
 	await frames(2)
+
+
+func within_reach(where: String) -> void:
+	## The mouse over a button finds the button, or something the player sees lying over it (a sheet and its
+	## shade). From 0.2.4.2 to 0.2.5.8 an unseen picture of the transitions took the clicks in the middle of
+	## every screen; the tests pressed the buttons without the mouse and never knew.
+	for b in buttons(tree.root):
+		if _hidden(b) or not tree.root.get_visible_rect().encloses(b.get_global_rect()):
+			continue
+		var at := b.get_global_rect().get_center()
+		if b is RoundButton:
+			at.y = b.get_global_rect().position.y + (b as RoundButton).diameter * 0.5
+		var e := InputEventMouseMotion.new()
+		e.position = at
+		e.global_position = at
+		tree.root.push_input(e, true)
+		var over := tree.root.gui_get_hovered_control()
+		if over == null:
+			check(false, "%s: the mouse does not find the button \"%s\"" % [where, name_of(b)])
+		elif over != b and not b.is_ancestor_of(over) and _unseen(over):
+			check(false, "%s: %s, which nobody sees, lies over the button \"%s\"" % [where, over.get_path(), name_of(b)])
+
+
+static func _unseen(c: Control) -> bool:
+	## Faded out, or a bare container that is not part of a sheet.
+	var a := c.self_modulate.a
+	var bare := true
+	var p: Node = c
+	while p is CanvasItem:
+		a *= (p as CanvasItem).modulate.a
+		bare = bare and p.get_script() == null and p.get_class() in ["Control", "MarginContainer", "CenterContainer", "VBoxContainer", "HBoxContainer", "GridContainer"]
+		p = p.get_parent()
+	return a < 0.02 or bare
 
 
 static func _hidden(c: Control) -> bool:

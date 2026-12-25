@@ -15,8 +15,8 @@ static func make(key: String) -> KeyCap:
 	sb.set_texture_margin_all(14)
 	sb.content_margin_left = 9
 	sb.content_margin_right = 9
-	sb.content_margin_top = 1
-	sb.content_margin_bottom = 3
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 1
 	c.add_theme_stylebox_override("panel", sb)
 	var l := HudArt.ink(Label.new(), 17, HudArt.CREAM)
 	l.text = key

@@ -38,6 +38,8 @@ static func tell(from: Node, part: String, ford_held := true) -> void:
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# A click anywhere turns the page: it has to get through to _unhandled_input.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = HudTheme.night()
 	var tale: Dictionary = GameData.read_json(GameData.DATA_DIR + "/common/story/tale.json")["chapters"][chapter]
 	_panels = tale["panels"]

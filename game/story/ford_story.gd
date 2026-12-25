@@ -100,7 +100,7 @@ func _live(v: Dictionary, r: Dictionary, dt: float) -> void:
 		v["step"] = fposmod(float(v["step"]) + dt * 0.12, 1.0)
 		# They look back at the land they leave, but for the one at the bow.
 		var look := float(r["turn"]) + (0.0 if spot.y < 0.0 else PI + spot.x * 0.25)
-		_men.place(v["look"], CLOTH, model.transform * Vector3(spot.x, 0.33, spot.y), look, v["big"], Men.doing(v["step"], 0.0, 0.0, 0.0, 0.0, 0.0, false))
+		_men.place(v["look"], CLOTH, model.transform * Vector3(spot.x, 0.33, spot.y), look, v["big"], Men.doing(v["step"], 0.0, 0.0, 0.0, 0.0, 0.0))
 		return
 	var leaving := float(r["since"]) >= 0.0
 	var at: Vector2 = v["at"]
@@ -121,8 +121,8 @@ func _live(v: Dictionary, r: Dictionary, dt: float) -> void:
 		v["turn"] = lerp_angle(v["turn"], atan2(-d.x, -d.y), clampf(dt * 7.0, 0.0, 1.0))
 	v["at"] = at
 	v["walk"] = move_toward(v["walk"], 0.0 if resting else 1.0, dt * 5.0)
-	v["step"] = fposmod(float(v["step"]) + dt * ((RUN if leaving else WALK) / 1.5 if not resting else 0.12), 1.0)
+	v["step"] = fposmod(float(v["step"]) + dt * (0.12 if resting else RUN / ManMotion.RUNNING_PACES if leaving else WALK / ManMotion.PACES), 1.0)
 	var look := "villager_load" if v["to_raft"] and v["look"] == "villager_man" and not leaving else String(v["look"])
 	var bend := 0.6 * sin(clampf(float(v["rest"]) / 1.6, 0.0, 1.0) * PI) if resting else 0.0
 	_men.place(look, CLOTH, Vector3(at.x, BattleScenery.land_height(_battle.sim.terrain, at), at.y), v["turn"], v["big"],
-		Men.doing(v["step"], v["walk"], 0.0, bend, 0.0, 0.0, false))
+		Men.doing(v["step"], v["walk"], 0.0, bend, 0.0, 0.0, 0, 1.0 if leaving else 0.0))
