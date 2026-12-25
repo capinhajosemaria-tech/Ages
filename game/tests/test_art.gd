@@ -151,3 +151,11 @@ func test_showers_come_and_go() -> void:
 	check(most < 0.1, "rain never starts all at once (%.2f)" % most)
 	check(wet > 36000 * 0.05 and wet < 36000 * 0.3, "a shower now and then (%d s in ten hours)" % wet)
 	check_eq(Weather.rain_at(200.0, r), 0.0, "a new village starts dry")
+
+
+func test_what_is_set_for_all_plants_leaves_the_banners_alone() -> void:
+	## The reach of the grass once stretched every banner across the village when the quality changed.
+	var code := (preload("res://nature/banner.gdshader") as Shader).code + FileAccess.get_file_as_string("res://nature/painted.gdshaderinc")
+	check(code.contains("float swing"), "the banner has a swing of its own")
+	for shared: String in ["reach", "ground_color", "ground_size"]:
+		check(RegEx.create_from_string("uniform[^;]*\\b%s\\b" % shared).search(code) == null, "only the grass has a setting called " + shared)
