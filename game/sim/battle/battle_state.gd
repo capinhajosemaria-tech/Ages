@@ -2,18 +2,25 @@ class_name BattleState
 extends RefCounted
 ## The battle as it stands: rules, groups, who is where, and the questions the other parts ask about it
 ## (who is near, flanked, surrounded, how fast, what may be used). Changes nothing by itself.
-## The battle is built in layers, each knowing only those under it: BattleState, BattleFormation
-## (places in the ranks), BattleCombat (soldiers: moving, striking, shooting), BattleOrders (what a
+## The battle is built in layers, each knowing only those under it: BattleState, BattleSiege (gates and
+## walls), BattleFormation (places in the ranks), BattleCombat (soldiers: moving, striking, shooting), BattleOrders (what a
 ## player or the AI can ask for) and BattleSim (setting up and stepping), which is the one to use.
 
 const PLAYER := 0
 const ENEMY := 1
+## More than two men can move toward each other within one step (m): what was read at its start and
+## leaves this much room still holds at its end.
+const STEP_SLACK := 3.0
 
 var rules: Dictionary = {}
 var terrain: BattleTerrain
+## The map has walls men stand on: who can reach whom must be asked there.
+var walled := false
 var groups: Array[BattleGroup] = []
 var team_names: Array[String] = ["Player", "Enemy"]
 var ai: BattleAI
+## Men who come to the field while the battle is on; null in battles where everyone is there from the start.
+var waves: BattleWaves
 var time := 0.0
 var tick := 1.0 / 30.0
 var rng := RandomNumberGenerator.new()
@@ -38,6 +45,11 @@ var abilities: Dictionary = {}
 ## Spatial grid of soldiers on the field, rebuilt every step: cell -> Array[BattleSoldier].
 var _grid: Dictionary = {}
 var _cell := 4.0
+## The same per side ([player's, enemy's]), and the men round a cell, gathered once a step when first
+## asked for: cell -> men of a side / of both.
+var _side_grid: Array[Dictionary] = [{}, {}]
+var _side_round: Array[Dictionary] = [{}, {}]
+var _all_round: Dictionary = {}
 ## Melee attackers on each enemy soldier this step (instance id -> count): limits how many can gang up.
 var _engaged: Dictionary = {}
 ## Last step's count, read while groups are updated (how many foes are striking each man).
@@ -227,24 +239,23 @@ func is_surrounded(g: BattleGroup) -> bool:
 	return n >= 2
 
 
-func _anchored_ends(g: BattleGroup, friends := true) -> int:
-	## How many ends of the line are covered (deep water, map edge, a friendly group): nobody can go round there.
-	## friends false: only ground nobody can walk counts (a narrow place).
+func _read_ends(g: BattleGroup) -> void:
+	## How many ends of the line are covered (deep water, map edge, a friendly group): nobody can go
+	## round there. walled: only those against ground nobody can walk (a narrow place).
 	var right := Vector2(-g.facing.y, g.facing.x)
 	var hw := _half_width(g, _r("spacing", 1.4)) + _r("anchor_gap", 2.5)
-	var n := 0
+	g.anchored = 0
+	g.walled = 0
 	for side in [-1.0, 1.0]:
 		var end: Vector2 = g.anchor + right * hw * side
 		if not terrain.walkable(end):
-			n += 1
-			continue
-		if not friends:
+			g.anchored += 1
+			g.walled += 1
 			continue
 		for o in groups:
 			if o != g and o.team == g.team and o.can_fight() and o.center.distance_to(end) < _half_width(o, 1.4) + 2.0:
-				n += 1
+				g.anchored += 1
 				break
-	return n
 
 
 func _half_width(g: BattleGroup, spacing: float) -> float:
@@ -387,7 +398,7 @@ func outnumbered(g: BattleGroup) -> float:
 	for s in g.soldiers:
 		if s.on_field():
 			mine += 1
-			striking += int(_engaged_last.get(s.get_instance_id(), 0))
+			striking += int(_engaged_last.get(s.iid, 0))
 	return float(striking) / maxf(1.0, mine)
 
 
@@ -432,6 +443,21 @@ func _nearest_group(g: BattleGroup, radius: float) -> BattleGroup:
 	return best
 
 
+func _reach_point(g: BattleGroup) -> Vector2:
+	## Where to go to get at a group: the middle of its men; by a fort, the man nearest to it, as the
+	## middle of men round a corner of the wall is no place to stand.
+	var c := g.centroid()
+	if terrain.ramparts.is_empty():
+		return c
+	var best := g.anchor
+	var best_d := INF
+	for s in g.soldiers:
+		if s.on_field() and s.pos.distance_squared_to(c) < best_d:
+			best_d = s.pos.distance_squared_to(c)
+			best = s.pos
+	return best
+
+
 func _foe_within(g: BattleGroup, d: float) -> BattleGroup:
 	## The enemy group of the nearest enemy man within d m of any of our men, or null.
 	var best: BattleSoldier = null
@@ -454,11 +480,17 @@ func _reach(g: BattleGroup) -> float:
 
 func _build_grid() -> void:
 	_grid.clear()
+	_all_round.clear()
+	for side in 2:
+		_side_grid[side].clear()
+		_side_round[side].clear()
 	for g in groups:
 		if not g.on_field():
 			continue
 		g.center = g.centroid()
 		g.count = g.alive_count()
+		var far := 0.0
+		var side := _side_grid[g.team]
 		for x in g.soldiers:
 			x.crowd = 0
 			if x.on_field():
@@ -466,51 +498,69 @@ func _build_grid() -> void:
 				if not _grid.has(key):
 					_grid[key] = []
 				_grid[key].append(x)
+				if not side.has(key):
+					side[key] = []
+				side[key].append(x)
+				far = maxf(far, x.pos.distance_squared_to(g.center))
+		g.spread = sqrt(far)
+		g.foe_gap = INF
+	for i in groups.size():
+		var a := groups[i]
+		if not a.on_field():
+			continue
+		for j in range(i + 1, groups.size()):
+			var b := groups[j]
+			if b.team != a.team and b.on_field():
+				var gap := a.center.distance_to(b.center) - a.spread - b.spread - STEP_SLACK
+				a.foe_gap = minf(a.foe_gap, gap)
+				b.foe_gap = minf(b.foe_gap, gap)
 
 
 func _cell_of(p: Vector2) -> Vector2i:
 	return Vector2i(floori(p.x / _cell), floori(p.y / _cell))
 
 
-func _cells_round(p: Vector2) -> Array:
-	## The men in the grid cell of a point and the eight round it, cell by cell.
+func _friends_round(p: Vector2, team: int) -> Array:
+	## The men of one side in the grid cell of a point and the eight round it. Shared: don't change it.
+	return _gather(_side_round[team], _side_grid[team], _cell_of(p))
+
+
+func _men_round(p: Vector2) -> Array:
+	## The same with both sides.
+	return _gather(_all_round, _grid, _cell_of(p))
+
+
+static func _gather(known: Dictionary, grid: Dictionary, c: Vector2i) -> Array:
+	var have: Variant = known.get(c)
+	if have != null:
+		return have
 	var out: Array = []
-	var c := _cell_of(p)
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
-			var cell: Variant = _grid.get(c + Vector2i(dx, dz))
-			if cell != null:
-				out.append(cell)
-	return out
-
-
-func _near(p: Vector2, radius: float) -> Array:
-	## Soldiers in the grid cells that touch a circle (may include some a bit farther).
-	var out: Array = []
-	var c := _cell_of(p)
-	var r := ceili(radius / _cell)
-	for dz in range(-r, r + 1):
-		for dx in range(-r, r + 1):
-			var cell: Variant = _grid.get(c + Vector2i(dx, dz))
+			var cell: Variant = grid.get(c + Vector2i(dx, dz))
 			if cell != null:
 				out.append_array(cell)
+	known[c] = out
 	return out
 
 
 func _nearest_enemy(s: BattleSoldier, radius: float) -> BattleSoldier:
+	if groups[s.gid].foe_gap > radius:
+		return null
 	var best: BattleSoldier = null
 	var best_d := radius * radius
+	var grid := _side_grid[1 - s.team]
 	var c := _cell_of(s.pos)
 	var r := ceili(radius / _cell)
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
-			var cell: Variant = _grid.get(c + Vector2i(dx, dz))
+			var cell: Variant = grid.get(c + Vector2i(dx, dz))
 			if cell == null:
 				continue
 			for e: BattleSoldier in cell:
-				if e.team != s.team and e.on_field():
+				if e.alive and not e.left:
 					var d := e.pos.distance_squared_to(s.pos)
-					if d < best_d:
+					if d < best_d and (not walled or terrain.same_level(s.pos, e.pos)):
 						best_d = d
 						best = e
 	return best

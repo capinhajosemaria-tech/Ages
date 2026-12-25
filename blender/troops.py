@@ -11,7 +11,19 @@ TORSO, HEAD, THIGH_L, THIGH_R, SHIN_L, SHIN_R, ARM_L, ARM_R, OFF, WEAPON = range
 SKIN, HAIR, BROWN_HAIR = (.86, .62, .46), (.20, .14, .11), (.42, .26, .15)
 FUR, FUR_DARK, HIDE_, LEATHER = (.66, .54, .40), (.42, .32, .23), (.62, .44, .27), (.38, .24, .15)
 FLINT, WOOD_, WOLF, WOLF_PALE = (.62, .64, .66), (.46, .31, .19), (.50, .50, .50), (.80, .78, .73)
-TEAM = 'team'
+TEAM, DYED = 'team', 'dyed'
+
+
+def kind_of(limb, mat, c):
+    """1 his army's colour, 2 skin, 3 hair, 4 fur, 5 plain cloth, 0 the rest: the game gives every man his own skin, hair and fur."""
+    if mat == TEAM: return 1.
+    if mat == DYED: return 5.
+    c = np.asarray(c, float); c = c.reshape(-1, 3).mean(0); c = np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055); top = c.max(); h = c / max(top, 1e-6)
+    near = lambda t, e: np.abs(h - np.array(t) / max(t)).max() < e
+    if top > .6 and near(SKIN, .06): return 2.
+    if limb == HEAD and .1 < top < .55 and (near(HAIR, .06) or near(BROWN_HAIR, .06)): return 3.
+    if limb in (TORSO, HEAD) and (near(FUR, .035) or near(FUR_DARK, .035)): return 4.
+    return 0.
 
 
 class Man:
@@ -25,7 +37,7 @@ class Man:
         out = Kit(1)
         for limb, k in s.k.items():
             for mat, ps in k.parts.items():
-                for v, uv, c, f, n in ps: out.parts.setdefault('man', []).append((v, np.tile([limb, 1. if mat == TEAM else 0.], (len(v), 1)), c, f, n))
+                for v, uv, c, f, n in ps: out.parts.setdefault('man', []).append((v, np.tile([limb, kind_of(limb, mat, c)], (len(v), 1)), c, f, n))
         return out
 
 
@@ -195,8 +207,36 @@ def hunter(m):
     w = m[WEAPON]; w.pole([V(.27, .985, -.16), V(.27, .985, -.86)], .009, seg=4, mat='plain', tint=WOOD_, ends=False); w.stone((.27, .985, -.88), .028, FLINT, 0, .6)
 
 
+LOOSE = dict(left=((-.26, 1.27, 0), (-.34, 1.05, .02), (-.33, .86, -.07)), right=((.26, 1.27, 0), (.34, 1.05, .02), (.33, .86, -.07)))
+
+
+def villager_man(m):
+    n = m.near; body(m, DYED, (.62, .60, .56), .95); arms(m, **LOOSE); head(m, BROWN_HAIR, BROWN_HAIR, BROWN_HAIR); t = m[TORSO]
+    if n: t.pole([V(-.17, 1.02, -.13), V(-.2, .70, -.17)], .018, seg=5, mat='plain', tint=WOOD_); t.stone((-.205, .70, -.18), .045, FLINT, 0, .8)
+
+
+def villager_load(m):
+    """Bent under a bundle of firewood."""
+    n = m.near; body(m, DYED, (.62, .60, .56), 1.); arms(m, left=((-.26, 1.27, 0), (-.36, 1.12, -.12), (-.20, 1.30, -.16)), right=((.26, 1.27, 0), (.36, 1.12, -.12), (.20, 1.30, -.16))); head(m, HAIR, HAIR); t = m[TORSO]
+    for i in range(9 if n else 4): a = i * 2.4; r = .05 * math.sqrt(i); c = V(0, 1.27 + math.sin(a) * r, .29 + math.cos(a) * r); t.pole([c + V(-.52 - .04 * (i % 3), .03 * (i % 2), 0), c + V(.5 + .05 * (i % 2), 0, .02)], .036, seg=6 if n else 4, mat='plain', tint=np.array(WOOD_) * (.85 + .1 * (i % 4)))
+    for g in (-1, 1): t.pole([V(.20 * g, 1.30, -.17), V(.17 * g, 1.44, .02), V(.2 * g, 1.33, .22)], .014, seg=4, mat='plain', tint=ROPE, ends=False)
+
+
+def villager_woman(m):
+    n = m.near; body(m, DYED, (.62, .60, .56), .88); arms(m, **LOOSE); head(m, BROWN_HAIR, None, BROWN_HAIR, np.array(SKIN) * 1.05); t = m[TORSO]; h = m[HEAD]
+    tube(t, [(0, .30, 0), (0, .55, 0), (0, .80, 0)], [.31, .255, .185], (.62, .60, .56), 12 if n else 7, DYED, .9)
+    if n:
+        shag(t, round_at((0, 0, 0), .30, .33, rz=.27, splay=.08), 18, .09, .05, (.62, .60, .56), DYED, .1); t.ring(V(0, 0, 0), .285, .42, .012, 14, 'plain', 0)
+        for g in (-1, 1): h.pole([V(.12 * g, 1.6, .0), V(.135 * g, 1.45, -.06), V(.12 * g, 1.24, -.13)], .034, .016, 6, 'plain', BROWN_HAIR, False)
+        for i in range(7): a = -math.pi / 2 + (i / 6 - .5) * 1.8; t.stone((math.cos(a) * .105, 1.335 - .03 * math.cos((i / 6 - .5) * 3), math.sin(a) * .12), .019, (.80, .28, .18) if i % 2 else BONE, 0)
+    # A basket of roots and berries on the back.
+    t.lathe((0, .92, .30), [(0, 0), (.13, 0), (.165, .18), (.18, .36), (.155, .36), (.12, .28), (0, .28)], 10 if n else 6, 'plain', (.60, .43, .25))
+    for i in range(8 if n else 3): a = i * 2.4; t.stone((math.cos(a) * .035 * math.sqrt(i), 1.24, .30 + math.sin(a) * .035 * math.sqrt(i)), .055, ((.72, .30, .14), (.50, .56, .22), (.80, .60, .25))[i % 3], 0)
+    for g in (-1, 1): t.pole([V(.10 * g, .98, .18), V(.13 * g, 1.40, .03), V(.12 * g, 1.2, -.18)], .013, seg=4, mat='plain', tint=LEATHER, ends=False)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for i, fn in enumerate((spear_warrior, slinger, hunter)):
+    for i, fn in enumerate((spear_warrior, slinger, hunter, villager_man, villager_woman, villager_load)):
         if len(sys.argv) < 2 or fn.__name__ in sys.argv[1:]:
             for near in (True, False): m = Man(60 + i, near); fn(m); m.join().write(os.path.join(OUT, fn.__name__ + ('' if near else '_far') + '.glb'), 24, .6)

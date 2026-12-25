@@ -1,0 +1,43 @@
+{
+  "_note": "The battle that opens the story and teaches the game (Alpha 0.2.5.9): a small map, one ford, the beach with the rafts behind you. The families need time; three waves come (sim/battle/battle_waves.gd) and what the Shaman says is in common/story/ford.json. The slingers of wave 3 are yours.",
+  "seed": 12,
+  "era": "tribal",
+  "group_size": 10,
+  "enemy_posture": "attack",
+  "ai_style": "aggressive",
+  "deploy_line": 6.0,
+  "midline": 0.0,
+  "hour": 6.6,
+  "spawn": {"player": {"x": 0, "z": 24, "width": 24}, "enemy": {"x": 0, "z": -36, "width": 24}},
+  "teams": [
+    {"name": "Our people", "groups": [
+      {"unit": "spear_warrior", "size": 12, "x": -8, "z": 21},
+      {"unit": "spear_warrior", "size": 12, "x": 8, "z": 22}]},
+    {"name": "Red Shields", "groups": [
+      {"unit": "spear_warrior", "size": 8, "x": 0, "z": -34, "reckless": true}]}
+  ],
+  "waves": [
+    {"after": 6, "style": "aggressive", "groups": [{"unit": "slinger", "size": 8, "x": 0, "z": -40}]},
+    {"after": 6, "team": 0, "groups": [{"unit": "slinger", "size": 8, "x": 4, "z": 40}]},
+    {"after": 25, "style": "balanced", "groups": [
+      {"unit": "spear_warrior", "size": 10, "x": -7, "z": -36},
+      {"unit": "spear_warrior", "size": 10, "x": 7, "z": -36},
+      {"unit": "slinger", "size": 6, "x": 0, "z": -42}]}
+  ],
+  "zones": {
+    "ford": {"x": 0, "z": 8, "w": 23, "d": 9},
+    "ford_left": {"x": -5, "z": 7.5, "r": 4},
+    "ford_right": {"x": 5, "z": 7.5, "r": 4},
+    "rise": {"x": 1, "z": 18, "r": 6.5}
+  },
+  "map": {
+    "size": 96,
+    "max_slope": 1.1,
+    "sea": 50,
+    "noise": {"amp": 0.8, "scale": 18, "octaves": 4, "warp": 7, "ridged": 0.2, "seed": 12},
+    "river": {"z": 0, "half_width": 4.5, "points": [[-48, -9], [-30, -5], [-12, -0.5], [0, 0], [14, -0.5], [32, 4], [48, 7]], "fords": [{"x": 0, "half_width": 6}]},
+    "hills": [{"x": 1, "z": 19, "r": 11, "h": 2.6}, {"x": -36, "z": 16, "r": 12, "h": 3.5}, {"x": 38, "z": 30, "r": 12, "h": 3}, {"x": -26, "z": -34, "r": 13, "h": 3.5}],
+    "forests": [{"x": -19, "z": -33, "r": 10}, {"x": 19, "z": -35, "r": 10}, {"x": 0, "z": -46, "r": 7}, {"x": 38, "z": -20, "r": 8}, {"x": -38, "z": 30, "r": 8}, {"x": 40, "z": 22, "r": 7}],
+    "obstacles": [{"type": "rock", "x": -11, "z": 7.5, "r": 1.5}, {"type": "rock", "x": 11.5, "z": 7.5, "r": 1.7}, {"type": "rock", "x": -14, "z": -13, "r": 1.6}, {"type": "rock", "x": 17, "z": -10, "r": 1.9}]
+  }
+}

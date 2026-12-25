@@ -100,6 +100,8 @@ func test_every_id_leads_somewhere() -> void:
 		for team: Array in sc.get("teams", []):
 			for g: Dictionary in team:
 				n += 1
+				if d.engines.any(func(u: Dictionary) -> bool: return u["id"] == g.get("unit", "")):
+					continue  # (engines belong to no age)
 				var where := "scenario %s: %s" % [sc.get("id", "?"), g.get("unit", "?")]
 				check(d.rosters.has(g.get("era", "tribal")), where + " is of a known age")
 				check(d.rosters.get(g.get("era", "tribal"), []).any(func(u: Dictionary) -> bool: return u["id"] == g.get("unit", "")), where + " is a troop of that age")

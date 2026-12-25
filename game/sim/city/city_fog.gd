@@ -42,6 +42,17 @@ func seen(p: Vector2) -> bool:
 	return _known[i.y * n + i.x] == 1
 
 
+func any_seen(area: Rect2) -> bool:
+	## True when some part of the area is known.
+	var lo := cell_of(area.position).max(Vector2i.ZERO)
+	var hi := cell_of(area.end).min(Vector2i.ONE * (n - 1))
+	for iz in range(lo.y, hi.y + 1):
+		for ix in range(lo.x, hi.x + 1):
+			if _known[iz * n + ix] == 1:
+				return true
+	return false
+
+
 func cell_of(p: Vector2) -> Vector2i:
 	return Vector2i(((p + Vector2.ONE * size * 0.5) / CELL).floor())
 

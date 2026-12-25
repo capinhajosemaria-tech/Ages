@@ -3,6 +3,9 @@ extends BattleAIDefence
 ## Attacking: the march as one body, the halt, the charge, targets, flanks and the reserve.
 ## See BattleAIMoves.
 
+## Storming through a gateway (BattleAISiege): nobody is kept back, no second wave, nobody sent round.
+var _storming := false
+
 
 func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleGroup], ratio: float) -> void:
 	## A battle the way armies fought (zé, 2026-12-09: "it should attack realistically"):
@@ -50,7 +53,9 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 		if sim.time - g.last_contact < 2.0 or sim.time - g.last_hit < 2.0:
 			contact = true
 	# The reserve: one melee group held back, chosen once.
-	if melee.size() >= int(sim.rules.get("ai_reserve_from", 4)) and _reserve_id < 0:
+	if _storming:
+		_reserve_id = -1
+	elif melee.size() >= int(sim.rules.get("ai_reserve_from", 4)) and _reserve_id < 0:
 		var smallest := melee[0]
 		for g in melee:
 			if g.alive_count() < smallest.alive_count():
@@ -87,7 +92,7 @@ func _think_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[BattleG
 	if contact and plan != "engage":
 		plan = "engage"
 		plan_since = sim.time
-	if plan != "march" and dist < float(sim.rules.get("ai_detach_range", 45)):
+	if not _storming and plan != "march" and dist < float(sim.rules.get("ai_detach_range", 45)):
 		_send_detachments(sim, mine, foes)
 	var exposed := _exposed(sim, foes)
 	for g in mine:
@@ -175,7 +180,7 @@ func _second_wave(sim: BattleSim, melee: Array[BattleGroup], since: float) -> Di
 	## hold until ai_second_wave_time s have passed, the first wave is badly hurt, or none is left.
 	## Returns the groups still held back.
 	var held := {}
-	if style == "aggressive" or _wave_released or melee.size() <= int(sim.rules.get("ai_wave_all_upto", 2)):
+	if style == "aggressive" or _storming or _wave_released or melee.size() <= int(sim.rules.get("ai_wave_all_upto", 2)):
 		return held
 	if _wave_since != since:
 		_wave_since = since

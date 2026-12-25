@@ -39,7 +39,7 @@
       "mode": "attack",
       "size": "L",
       "file": "common/maps/siege.json",
-      "text": "Large. A walled fort with five towers on a broad rise, ringed by woods. The gate is shut: siege rules (rams, breaking the gate, fighting on the walls) come later, so for now nobody gets in."
+      "text": "Large. A walled fort with five towers on a broad rise. Its defenders stand on the walls, up the stairs, and only they can open the gate; the attackers bring a battering ram. Let the enemy attack and the fort is yours to hold."
     }
   ]
 }

@@ -23,30 +23,14 @@ static func create(data: GameData, setup: Dictionary, battle_rules: Dictionary =
 			if unit.is_empty():
 				push_error("BattleSim: unknown unit %s" % g["unit"])
 				continue
-			var at := Vector2(g["x"], g["z"])
-			at = sim.terrain.out_of_deep(sim.terrain.clamp_to_map(at, 4.0), at)
-			var grp := sim.add_group(team, unit, at, int(g.get("size", size)))
-			grp.hold_until = float(g.get("hold_until", 0))
-			grp.formation = String(g.get("formation", "line"))
-			grp.era = String(g.get("era", ""))
-			sim.set_rank(grp, String(g.get("rank", "recruit")))
-			# Scenarios lay the groups out in real formations: front width and facing (0.1.18).
-			if g.has("files") or g.has("face"):
-				grp.files = int(g.get("files", 0))
-				if g.has("face"):
-					var face := Vector2(float(g["face"][0]), float(g["face"][1]))
-					if face.length() > 0.01:
-						grp.facing = face.normalized()
-						grp.desired_facing = grp.facing
-				sim._compute_slots(grp)
-				for s in grp.soldiers:
-					s.pos = sim.terrain.reachable_toward(grp.slots[s], grp.anchor)
-					s.facing = grp.facing
-			if String(g.get("stance", "")) == "defensive":
-				sim.order_defend(grp)
+			sim.muster(team, unit, g, size)
+	if String(setup.get("enemy_posture", "attack")) != "defend":
+		sim.fort_team = PLAYER
+	sim._set_up_gates()
 	sim.ai = BattleAI.new(ENEMY)
 	sim.ai.posture = String(setup.get("enemy_posture", "attack"))
 	sim.ai.style = String(setup.get("ai_style", "balanced"))
+	sim.waves = BattleWaves.of(sim, data, setup)
 	sim.midline = float(setup.get("midline", 0))
 	sim.rim_deploy = bool(setup.get("rim_deploy", true))
 	var level := String(setup.get("difficulty", "even"))
@@ -66,6 +50,33 @@ func start_battle() -> void:
 	for g in groups:
 		g.ready_at.clear()
 	events.append({"type": "start"})
+
+
+func muster(team: int, unit: Dictionary, g: Dictionary, size: int) -> BattleGroup:
+	## Sets a group down as a map, a scenario or a wave describes it.
+	var at := Vector2(g["x"], g["z"])
+	at = terrain.out_of_deep(terrain.clamp_to_map(at, 4.0), at)
+	var grp := add_group(team, unit, at, int(g.get("size", size)))
+	grp.hold_until = float(g.get("hold_until", 0))
+	grp.formation = String(g.get("formation", "line"))
+	grp.era = String(g.get("era", ""))
+	grp.reckless = bool(g.get("reckless", false))
+	set_rank(grp, String(g.get("rank", "recruit")))
+	# Scenarios lay the groups out in real formations: front width and facing (0.1.18).
+	if g.has("files") or g.has("face"):
+		grp.files = int(g.get("files", 0))
+		if g.has("face"):
+			var face := Vector2(float(g["face"][0]), float(g["face"][1]))
+			if face.length() > 0.01:
+				grp.facing = face.normalized()
+				grp.desired_facing = grp.facing
+		_compute_slots(grp)
+		for s in grp.soldiers:
+			s.pos = terrain.reachable_toward(grp.slots[s], grp.anchor)
+			s.facing = grp.facing
+	if String(g.get("stance", "")) == "defensive":
+		order_defend(grp)
+	return grp
 
 
 func add_group(team: int, unit: Dictionary, at: Vector2, count: int) -> BattleGroup:
@@ -99,6 +110,8 @@ func step(dt: float) -> void:
 		return
 	time += dt
 	_read_rules()
+	if waves != null and phase == "battle":
+		waves.step(self, dt)
 	if ai != null and phase == "battle":
 		ai.update(self)
 	_resolve_hits()
@@ -125,6 +138,7 @@ func step(dt: float) -> void:
 				_update_soldier(s, g, dt)
 	_separate()
 	if phase == "battle":
+		_strike_gates(dt)
 		_check_result()
 
 
@@ -141,6 +155,10 @@ func _check_result() -> void:
 		present[g.team] = true
 		if g.can_fight():
 			active[g.team] = true
+	if waves != null and waves.to_come(ENEMY):
+		# More of them are on the way: only a defeat can end it now.
+		present[ENEMY] = true
+		active[ENEMY] = true
 	if not (present[PLAYER] and present[ENEMY]):
 		return
 	if active[PLAYER] and active[ENEMY]:
@@ -176,7 +194,7 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 	g.was_flanked = flanked
 	# A shield wall holds for its 8 s while the men stand; told to walk anywhere, they break it (zé).
 	if g.shield_wall and phase == "battle" and (time >= g.wall_until or not g.waypoints.is_empty() or g.charging \
-			or g.order in ["move", "form", "attack", "flank", "advance", "retreat", "encircle"]):
+			or g.order in ["move", "form", "attack", "flank", "advance", "retreat", "encircle", "breach"]):
 		_lower_wall(g)
 		events.append({"type": "ability", "group": g, "id": "shield_wall"})
 	var was_wavering := is_wavering(g)
@@ -245,7 +263,9 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 			if not (g.order == "move" and time - g.last_contact < 0.5):
 				_advance_anchor(g, dt)
 			if g.waypoints.is_empty():
-				if g.order == "retreat":
+				if g.order == "retreat" and not terrain.joined(g.anchor, Vector2(g.anchor.x, edge_dir(g.team).y * (terrain.half() - 2.0))):
+					order_guard(g)  # shut in: nowhere to run to
+				elif g.order == "retreat":
 					g.state = "gone"
 					for s in g.soldiers:
 						if s.alive:
@@ -255,12 +275,22 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 				g.order = "guard"
 				if g.end_facing != Vector2.ZERO:
 					g.desired_facing = g.end_facing
+		"breach":
+			if not gate_shut(g.gate):
+				var after := g.target_group
+				order_guard(g)
+				if after != null and after.on_field() and not is_ram(g):
+					order_attack(g, after)
+			else:
+				_advance_anchor(g, dt)
+				if g.anchor.distance_to(breach_spot(g, g.gate)) < 8.0:
+					g.desired_facing = (terrain.gates[g.gate]["mid"] - g.anchor).normalized()
 		"attack":
 			var tg := g.target_group
 			if tg == null or not tg.on_field():
 				order_guard(g)
 			else:
-				var c := tg.centroid()
+				var c := _reach_point(tg)
 				var d := g.anchor.distance_to(c)
 				var stand := float(g.unit.get("range", 2)) * 0.85 if g.is_ranged() else 1.0
 				if not g.is_ranged():
@@ -268,8 +298,18 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 					# into the enemy's middle (zé, 2026-12-09: melee got bunched up into one heap).
 					var sp := _r("spacing", 1.4)
 					stand = _half_depth(g, sp) + _half_depth(tg, sp) + _reach(g) + _r("contact_gap", 0.3)
+				if not g.is_ranged() and (_steps + g.id) % 6 == 0 and not terrain.gates.is_empty() \
+						and gate_in_the_way(g, c) >= 0 and not terrain.is_inside(g.anchor):
+					order_attack(g, tg)  # shut in our face: break it down
+					return
 				if d > stand:
-					g.waypoints = terrain.route(g.anchor, c, _r("route_clearance", 1.0))
+					g.near_since = time
+				# Near enough, but for a while nobody has crossed spears: a wall lies between, or the ranks
+				# are so deep (on stairs, on a bridge) that the front stopped short. On, until they meet.
+				if d > stand or (not g.is_ranged() and time - maxf(g.near_since, g.last_contact) > 2.0):
+					# (the way there is dear to work out: five times a second is soon enough)
+					if g.waypoints.is_empty() or (_steps + g.id) % 6 == 0:
+						g.waypoints = terrain.route(g.anchor, c, _r("route_clearance", 1.0))
 					_advance_anchor(g, dt)
 				if d > 0.5:
 					g.desired_facing = (c - g.anchor).normalized()
@@ -281,5 +321,8 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 	var planted := is_planted(g)
 	for s in g.soldiers:
 		s.planted = planted
-	g.anchored = _anchored_ends(g) if planted else 0
-	g.walled = _anchored_ends(g, false) if planted else 0
+	if planted:
+		_read_ends(g)
+	else:
+		g.anchored = 0
+		g.walled = 0

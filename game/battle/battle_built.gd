@@ -5,7 +5,7 @@ extends Node3D
 
 const DIR := "battle/"
 ## Length (m) of a model that is set side by side along a line, and how thick it was made.
-const PIECES := {"wall": ["field_wall", 2.0, 0.9], "palisade": ["palisade", 2.0, 0.0], "stone_wall": ["fort_wall", 3.0, 1.2], "gate": ["gate", 5.0, 1.2]}
+const PIECES := {"wall": ["field_wall", 2.0, 0.9], "palisade": ["palisade", 2.0, 0.0]}
 
 var terrain: BattleTerrain
 ## model -> places.
@@ -23,11 +23,20 @@ func build(t: BattleTerrain, worn: WornMap) -> void:
 		else:
 			_boulder(r)
 	for w: Dictionary in t.walls:
-		_wall(w)
+		if PIECES.has(String(w.get("type", "wall"))):
+			_wall(w)  # (gates move: BattleEngines)
+	for r in t.ramparts:
+		_rampart(r)
+	for s in t.stairs:
+		_stairs(s, worn)
+	for g in t.gates:
+		worn.road((g["mid"] as Vector2) - (g["out"] as Vector2) * 14.0, (g["mid"] as Vector2) + (g["out"] as Vector2) * 16.0, 2.4)
 	for h: Dictionary in t.huts:
 		_hut(h, worn)
 	for path: String in _sets:
 		add_child(Painted.many(path, _sets[path]))
+		for at: Transform3D in _sets[path]:
+			Hearth.light_up(self, path, at)
 
 
 func _put(path: String, at: Transform3D) -> void:
@@ -81,22 +90,68 @@ func _tower(r: Dictionary, worn: WornMap) -> void:
 func _wall(w: Dictionary) -> void:
 	var kind := String(w.get("type", "wall"))
 	var piece: Array = PIECES[kind]
-	var level := kind in ["stone_wall", "gate"]
 	var thick: float = float(w.get("thick", 0.9)) / piece[2] if piece[2] > 0.0 else 1.0
 	var pts: Array = w["points"]
 	for i in pts.size() - 1:
 		var a := Vector2(pts[i][0], pts[i][1])
 		var b := Vector2(pts[i + 1][0], pts[i + 1][1])
-		var ground := minf(terrain.ground_height(a), terrain.ground_height(b))
-		var n := 1 if kind == "gate" else maxi(1, roundi(a.distance_to(b) / float(piece[1])))
+		var n := maxi(1, roundi(a.distance_to(b) / float(piece[1])))
 		var side := (b - a).normalized().orthogonal() * thick
 		for k in n:
 			var p := a.lerp(b, float(k) / n)
 			var q := a.lerp(b, float(k + 1) / n)
-			var hp := ground if level else terrain.ground_height(p)
-			var hq := ground if level else terrain.ground_height(q)
+			var hp := terrain.ground_height(p)
+			var hq := terrain.ground_height(q)
 			var along := Vector3(q.x - p.x, hq - hp, q.y - p.y) / float(piece[1])
 			_put(DIR + String(piece[0]), Transform3D(_slanted(Vector3(side.x, 0, side.y), along), Vector3((p.x + q.x) * 0.5, (hp + hq) * 0.5, (p.y + q.y) * 0.5)))
+
+
+func _rampart(r: Dictionary) -> void:
+	## The thick wall, a low edge along the walk except where stairs come up, and its two ends.
+	var pts: Array[Vector2] = r["points"]
+	for i in pts.size() - 1:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var dir := (b - a).normalized()
+		var inward := dir.orthogonal()
+		var n := maxi(1, roundi(a.distance_to(b) / 3.0))
+		var long := a.distance_to(b) / n
+		# Neighbouring stretches overlap in the corners: a hair's difference in height keeps them from flickering.
+		var lift := 0.02 * (i % 2) + terrain.ground_height((a + b) * 0.5)
+		for k in n:
+			var p := a + dir * long * (k + 0.5)
+			_put(DIR + "rampart", Transform3D(_slanted(Vector3(inward.x, 0, inward.y), Vector3(dir.x, 0, dir.y) * long / 3.0), Vector3(p.x, lift, p.y)))
+		# A banner outside and a brand on the yard side, every four stretches.
+		for k in range(1, n, 4):
+			var p := a + dir * long * (k + 0.5)
+			var turn := _slanted(Vector3(inward.x, 0, inward.y), Vector3(dir.x, 0, dir.y))
+			_put(DIR + "wall_banner", Transform3D(turn, Vector3(p.x - inward.x * 0.66, lift + 3.75, p.y - inward.y * 0.66)))
+			var q := p + inward * 5.05
+			if not terrain.on_walk(q + inward * 0.4) and not terrain.is_blocked(q + inward * 0.8):
+				_put(DIR + "wall_torch", Transform3D(turn, Vector3(q.x, lift + 2.3, q.y)))
+		for k in int(a.distance_to(b)):
+			var p := a + dir * (k + 0.5) + inward * 4.85
+			var open := false
+			for s in terrain.stairs:
+				var q := p - (s["top"] as Vector2)
+				open = open or (absf(q.dot((s["down"] as Vector2).orthogonal())) < float(s["half"]) + 0.5 and absf(q.dot(s["down"])) < 1.0)
+			# In a corner the edge ends where the next stretch begins.
+			if not open and absf(float(BattleWalls.on_wall(r, p)[0]) - 4.85) < 0.3:
+				_put(DIR + "rampart_kerb", Transform3D(_slanted(Vector3(inward.x, 0, inward.y), Vector3(dir.x, 0, dir.y)), Vector3(p.x, lift + 3.4, p.y)))
+	for last: bool in [false, true]:
+		var at := BattleWalls.along_wall(r, float(r["length"]) - 0.25 if last else 0.25)
+		var inward: Vector2 = at[1]
+		var p: Vector2 = (at[0] as Vector2) + inward * 2.2
+		_put(DIR + "rampart_end", Transform3D(_slanted(Vector3(inward.y, 0, -inward.x), Vector3(inward.x, 0, inward.y)), Vector3(p.x, terrain.ground_height(p), p.y)))
+
+
+func _stairs(s: Dictionary, worn: WornMap) -> void:
+	var top: Vector2 = s["top"]
+	var down: Vector2 = s["down"]
+	var side := Vector3(down.x, 0, down.y).cross(Vector3.UP)
+	_put(DIR + "stairs", Transform3D(Basis(Vector3(down.x, 0, down.y) * float(s["length"]) / 7.0, Vector3.UP * float(s["height"]) / 3.4, side * float(s["half"]) / 1.4),
+		Vector3(top.x, terrain.ground_height(top), top.y)))
+	worn.yard(top + down * (float(s["length"]) + 1.0), Vector2.ONE * 3.0, 0.0)
 
 
 func _hut(h: Dictionary, worn: WornMap) -> void:

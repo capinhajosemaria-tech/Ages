@@ -21,6 +21,7 @@ func _put(id: String, near: Vector2) -> void:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
 	var t := Time.get_ticks_msec()
 	city = (load("res://city/city.tscn") as PackedScene).instantiate()
 	root.add_child(city)

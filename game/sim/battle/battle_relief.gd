@@ -25,6 +25,12 @@ var walls: Array[Dictionary] = []
 var huts: Array[Dictionary] = []
 var _blocked := PackedByteArray()
 var _open := PackedByteArray()
+## Cells by the water (1): only there can a man be wading.
+var _by_river := PackedByteArray()
+## Cells to the nearest one that is not plain (open and gentle): 0 = not plain itself (see _build_room).
+var _room := PackedByteArray()
+## Cells a wood may reach into; elsewhere in_forest() needs no measuring.
+var _wooded := PackedByteArray()
 const DECK := 0.45
 var forest_speed := 0.7
 var ford_speed := 0.5
@@ -41,6 +47,9 @@ var plateaus: Array[Dictionary] = []
 var ridges: Array[Dictionary] = []
 ## Valleys: polylines [[x, z, floor_half_width], ...]; ground outside the floor rises by depth over "wall" m.
 var valleys: Array[Dictionary] = []
+## The sea lies south of this z, past the edge of the map (only to look at); the last metres before it are beach.
+var sea := INF
+const BEACH := 12.0
 var max_slope := 1.1
 ## Routes take a straight shortcut only over ground gentler than this.
 var route_steep := 0.5
@@ -57,6 +66,8 @@ var climb_from := 0.3
 var climb_to := 2.2
 var climb_min := 0.15
 const NAV_STEP := 2.0
+const FINE_NAV_STEP := 1.0
+var nav_step := NAV_STEP
 ## Extra cost of a nav cell next to water, a cliff, a wall or the map edge.
 const EDGE_WEIGHT := 1.6
 var _nav: AStarGrid2D
@@ -66,6 +77,25 @@ var _route_cache: Dictionary = {}
 const CACHE_STEP := 0.5
 var _cache := PackedFloat32Array()
 var _cache_n := 0
+
+
+func read_land(map: Dictionary) -> void:
+	## Rolling ground and everything raised over it, from a map's JSON.
+	var noise: Dictionary = map.get("noise", {})
+	noise_amp = float(noise.get("amp", 0.0))
+	noise_scale = float(noise.get("scale", 20.0))
+	noise_seed = int(noise.get("seed", 1))
+	noise_octaves = int(noise.get("octaves", 3))
+	noise_warp = float(noise.get("warp", 0.0))
+	noise_ridged = float(noise.get("ridged", 0.0))
+	for x: Dictionary in map.get("plateaus", []):
+		plateaus.append(x)
+	for x: Dictionary in map.get("ridges", []):
+		ridges.append(x)
+		_ridge_box(x)
+	for x: Dictionary in map.get("valleys", []):
+		valleys.append(x)
+	sea = float(map.get("sea", INF))
 
 
 func _build_cache() -> void:
@@ -201,6 +231,11 @@ func half() -> float:
 	return size * 0.5
 
 
+func _level_ground() -> Array[Dictionary]:
+	## Places where the rolling ground is made even (BattleWalls: under a fort).
+	return []
+
+
 func raw_height(p: Vector2) -> float:
 	var h := 0.0
 	if noise_amp > 0.0:
@@ -219,6 +254,8 @@ func raw_height(p: Vector2) -> float:
 			amp *= 0.5
 			freq *= 2.07
 		h += noise_amp * sum
+	for f in _level_ground():
+		h = lerpf(float(f.get("h", 1.0)), h, smoothstep(float(f["r"]), float(f["r"]) + float(f.get("edge", 10)), p.distance_to(Vector2(f["x"], f["z"]))))
 	for hill in hills:
 		var r: float = hill["r"]
 		var d := p.distance_to(Vector2(hill["x"], hill["z"]))
@@ -249,6 +286,8 @@ func raw_height(p: Vector2) -> float:
 			var n := 1.0 - absf(2.0 * _value_noise(q) - 1.0)
 			n += 0.5 * _value_noise(q * 2.3)
 			h += rough * up * smoothstep(0.0, 1.0, (float(near[0]) - floor_hw) / 30.0) * n
+	if p.y > sea - BEACH:
+		h = lerpf(h, 0.05, smoothstep(sea - BEACH, sea, p.y))
 	if has_river:
 		var dz := absf(p.y - river_center(p.x))
 		if dz < river_hw + BANK:
@@ -326,7 +365,8 @@ func slope_at(p: Vector2) -> float:
 
 func climb_mult(p: Vector2) -> float:
 	## Steep ground is slow to go up or down.
-	return lerpf(1.0, climb_min, smoothstep(climb_from, climb_to, slope_at(p)))
+	var steep := slope_at(p)
+	return 1.0 if steep <= climb_from else lerpf(1.0, climb_min, smoothstep(climb_from, climb_to, steep))
 
 
 func is_cliff(p: Vector2) -> bool:
@@ -348,10 +388,17 @@ func ford_factor(x: float) -> float:
 	return best
 
 
+func _beside_river(p: Vector2) -> bool:
+	## False only where the water is well away.
+	var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
+	var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
+	return _by_river.is_empty() or ix < 1 or iz < 1 or ix >= _cache_n - 1 or iz >= _cache_n - 1 or _by_river[iz * _cache_n + ix] == 1
+
+
 func in_river(p: Vector2) -> bool:
 	## In the water: the channel, or the drowned foot of a bank where the water stands over the
 	## ground (zé, 2026-12-09: men stood in the water beside the end of a bridge).
-	if not has_river:
+	if not has_river or not _beside_river(p):
 		return false
 	var dz := absf(p.y - river_center(p.x))
 	if dz < river_hw:
@@ -389,7 +436,24 @@ func in_bounds(p: Vector2) -> bool:
 	return absf(p.x) <= half() and absf(p.y) <= half()
 
 
+func _build_wooded() -> void:
+	_wooded.resize(_cache_n * _cache_n)
+	_wooded.fill(0)
+	for f in forests:
+		var c := (Vector2(f["x"], f["z"]) + Vector2.ONE * half()) / CACHE_STEP
+		var r := float(f["r"]) / CACHE_STEP + 1.0
+		for iz in range(maxi(0, floori(c.y - r)), mini(_cache_n - 1, ceili(c.y + r)) + 1):
+			for ix in range(maxi(0, floori(c.x - r)), mini(_cache_n - 1, ceili(c.x + r)) + 1):
+				if Vector2(ix, iz).distance_squared_to(c) <= r * r:
+					_wooded[iz * _cache_n + ix] = 1
+
+
 func in_forest(p: Vector2) -> bool:
+	if not _wooded.is_empty() and in_bounds(p):
+		var ix := int((p.x + size * 0.5) / CACHE_STEP + 0.5)
+		var iz := int((p.y + size * 0.5) / CACHE_STEP + 0.5)
+		if _wooded[iz * _cache_n + ix] == 0:
+			return false
 	for f in forests:
 		if p.distance_to(Vector2(f["x"], f["z"])) < float(f["r"]):
 			return true
