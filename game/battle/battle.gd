@@ -360,7 +360,7 @@ func _process(delta: float) -> void:
 	var chosen := {}
 	for s in selected_soldiers:
 		chosen[s] = true
-	_views.refresh(delta, sim_dt, clampf(_acc / sim.tick, 0.0, 1.0), chosen, selected_groups(), control == "both")
+	_views.refresh(delta, sim_dt, clampf(_acc / sim.tick, 0.0, 1.0), chosen, selected_groups())
 	_overlay.refresh()
 	if before == "" and sim.result != "" and _music() != null:
 		_music().finish("defeat" if sim.result == "defeat" else "victory")

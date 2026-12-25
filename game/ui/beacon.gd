@@ -10,6 +10,8 @@ const PACE := 0.75
 
 var _rects: Array[Rect2] = []
 var _far: Array[Vector2] = []
+## The buttons beside what is lit: the arrow doesn't lie on them.
+var _near: Array[Rect2] = []
 var _time := 0.0
 var _seen := 0.0
 var _frame: StyleBoxFlat
@@ -30,13 +32,15 @@ func _init() -> void:
 	_frame.set_border_width_all(3)
 
 
-func light(rects: Array[Rect2], far: Array[Vector2] = []) -> void:
-	## rects: what to frame. far: places out of sight; an arrow at the edge points to each.
+func light(rects: Array[Rect2], far: Array[Vector2] = [], near: Array[Rect2] = []) -> void:
+	## rects: what to frame. far: places out of sight; an arrow at the edge points to each. near: what stands
+	## beside it, which the arrow leaves free.
 	if rects.is_empty() and far.is_empty():
 		_seen = 0.0
 	var changed := rects.size() != _rects.size()
 	_rects = rects
 	_far = far
+	_near = near
 	visible = not (rects.is_empty() and far.is_empty())
 	if changed:
 		_seen = 0.0
@@ -68,7 +72,7 @@ func _draw() -> void:
 		draw_style_box(_frame, box.grow(1))
 		_frame.border_color = Color(GOLD.lerp(Color.WHITE, 0.35 * breath), (0.8 + 0.2 * breath) * _seen)
 		draw_style_box(_frame, box)
-		_arrow_at(box, view, breath)
+		_arrow_beside(box, side(r.grow(6.5), size, _near), breath)
 	for p in _far:
 		var c := view * 0.5
 		var d := (p - c).normalized()
@@ -76,19 +80,29 @@ func _draw() -> void:
 		_arrow(c + d * (reach - 10.0 * breath), d, 1.5)
 
 
-func _arrow_at(box: Rect2, view: Vector2, breath: float) -> void:
-	## Beside the thing, on the side with more room, pointing at it.
+func _arrow_beside(box: Rect2, to: Vector2, breath: float) -> void:
+	_arrow(box.get_center() - to * ((box.size * 0.5).dot(to.abs()) + 12.0 + 9.0 * breath), to)
+
+
+static func side(box: Rect2, view: Vector2, near: Array[Rect2]) -> Vector2:
+	## Which way the arrow beside the thing points: it stands on the side with more room (over a round button,
+	## at the end of a long one) if nothing else is there, on the next one if there is.
 	var c := box.get_center()
-	var off := 12.0 + 9.0 * breath
-	if box.size.x > box.size.y * 1.8:
-		if c.x < view.x * 0.5:
-			_arrow(Vector2(box.end.x + off, c.y), Vector2.LEFT)
-		else:
-			_arrow(Vector2(box.position.x - off, c.y), Vector2.RIGHT)
-	elif c.y > view.y * 0.3:
-		_arrow(Vector2(c.x, box.position.y - off), Vector2.DOWN)
-	else:
-		_arrow(Vector2(c.x, box.end.y + off), Vector2.UP)
+	var level := [Vector2.LEFT, Vector2.RIGHT] if c.x < view.x * 0.5 else [Vector2.RIGHT, Vector2.LEFT]
+	var upright := [Vector2.DOWN, Vector2.UP] if c.y > view.y * 0.3 else [Vector2.UP, Vector2.DOWN]
+	var ways := level + upright if box.size.x > box.size.y * 1.8 else upright + level
+	for to: Vector2 in ways:
+		var room := place(box, to)
+		if Rect2(Vector2.ZERO, view).encloses(room) and not near.any(func(r: Rect2) -> bool: return r.intersects(room)):
+			return to
+	return ways[0]
+
+
+static func place(box: Rect2, to: Vector2) -> Rect2:
+	## All the ground the arrow covers there while it breathes.
+	var from := box.get_center() - to * ((box.size * 0.5).dot(to.abs()) + 26.0)
+	var half := Vector2(16, 16)
+	return Rect2(from - half, half * 2.0)
 
 
 func _arrow(tip: Vector2, to: Vector2, k := 1.0) -> void:

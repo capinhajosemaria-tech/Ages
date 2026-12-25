@@ -15,7 +15,10 @@ ERR='SCRIPT ERROR|Parse Error|Compile Error|^ERROR:'
 fail=0
 
 # The very first import of a fresh copy complains about pictures it has not made yet: that one doesn't count.
-[ -d game/.godot/imported ] || "$GODOT" --headless --path game --import >/dev/null 2>&1
+# Now and then it even stops halfway; then it is done again.
+if [ ! -d game/.godot/imported ]; then
+  for try in 1 2 3; do "$GODOT" --headless --path game --import >/dev/null 2>&1 && break; done
+fi
 "$GODOT" --headless --path game --import >"$LOG" 2>&1
 if grep -qE "$ERR" "$LOG"; then
   echo "FAIL import:"; grep -E -A2 "$ERR" "$LOG" | head -20; fail=1

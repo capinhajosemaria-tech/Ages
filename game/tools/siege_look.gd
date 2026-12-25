@@ -35,7 +35,7 @@ func _run() -> void:
 				for e in b.sim.events:
 					b._on_event(e)
 				b.sim.events.clear()
-				b._views.refresh(0.2, 0.2, 1.0, {}, [], false)
+				b._views.refresh(0.2, 0.2, 1.0, {}, [])
 		b._hud.visible = a.size() > 5
 		if a.size() > 5:
 			b.control = "both"

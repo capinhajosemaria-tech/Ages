@@ -151,6 +151,42 @@ func test_battle_interface() -> void:
 	check(b.sim.result == "", "the battle still goes on")
 
 
+func test_start_battle_leaves_the_field_free() -> void:
+	## Until 0.2.6 Start battle came in a big sheet, over the ground where the men were to be placed.
+	var b := await _open()
+	b._hud._setup._go()
+	if not await _field(b):
+		return
+	await wait(1.5)
+	var strip := b._hud._deploy
+	var g := b._player_groups()[0]
+	b._select_group(g, false)
+	await wait(0.5)
+	check(strip.size.y < 100.0, "no higher than its button and a line of words (%d)" % int(strip.size.y))
+	var go := strip.start_button.get_global_rect()
+	await click(Vector2(go.position.x - 30.0, go.get_center().y))
+	check_eq(g.order, "move", "a click beside the button sends the men there")
+	check(b._overlay._rings.any(func(r: Node3D) -> bool: return r.visible and Vector2(r.position.x, r.position.z).distance_to(g.goal) < 1.0), "and a ring shows where")
+	# Naming a battle: the keys write the name, and give no orders.
+	await click(strip._keep.get_global_rect().get_center())
+	check(strip._name.has_focus(), "Save battle asks for a name")
+	var stance := g.stance
+	await write("hill")
+	check_eq(strip._name.text, "hill", "the keys write the name")
+	check_eq(g.stance, stance, "and H is not an order")
+	await key(KEY_ENTER)
+	var path := SetupScreen.USER_DIR + "/hill.json"
+	check(FileAccess.file_exists(path), "Enter keeps the battle")
+	check_eq(b.sim.phase, "deploy", "and does not start it")
+	check(not strip._name.is_visible_in_tree(), "the name has gone")
+	DirAccess.remove_absolute(path)
+	await click(strip._keep.get_global_rect().get_center())
+	await click(Vector2(go.position.x - 60.0, go.get_center().y))
+	check(not strip._name.has_focus(), "a click on the ground gives the keys back to the troops")
+	await key(KEY_H)
+	check(g.stance != stance, "H is an order again")
+
+
 func test_large_interface() -> void:
 	## Every size of the interface, in the simulator and with eight groups on the field.
 	var b := await _open()

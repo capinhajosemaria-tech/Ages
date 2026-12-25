@@ -44,14 +44,20 @@ func scene_is(path: String, seconds := 30.0) -> bool:
 	return await until(func() -> bool: return tree.current_scene != null and tree.current_scene.scene_file_path == path, seconds, "to come to " + path)
 
 
-func key(code: Key) -> void:
+func key(code: Key, letter := 0) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventKey.new()
 		e.keycode = code
+		e.unicode = letter
 		e.physical_keycode = code
 		e.pressed = down
 		tree.root.push_input(e)
 	await frames()
+
+
+func write(words: String) -> void:
+	for c in words:
+		await key(OS.find_keycode_from_string(c), c.unicode_at(0))
 
 
 func point_at(at: Vector2) -> void:
@@ -236,6 +242,19 @@ func apart(where: String, parts: Dictionary) -> void:
 					check(both.size.x < 3.0 or both.size.y < 3.0, "%s, %d×%d: %s lies over %s by %s" % [where, shape.x, shape.y, names[i], names[k], both.size])
 	tree.root.size = SHAPES[0]
 	await frames(2)
+
+
+func arrow_free(where: String, light: Beacon) -> void:
+	## The arrow of the Shaman's light lies on no other button (in 0.2.5.9 it did, on "Skip the battle").
+	for shape: Vector2i in SHAPES:
+		tree.root.size = shape
+		await frames(3)
+		for r in light._rects:
+			var box := r.grow(6.5)
+			var arrow := Beacon.place(box, Beacon.side(box, light.size, light._near))
+			for b in buttons(tree.root):
+				var at := b.get_global_rect()
+				check(at.intersects(r) or not at.intersects(arrow), "%s (%dx%d): the arrow lies on %s" % [where, shape.x, shape.y, name_of(b)])
 
 
 func each_quality(check_it: Callable) -> void:
