@@ -131,7 +131,7 @@ func update(s: BattleSoldier, tick: float, delta: float, sim_dt: float, won: boo
 	if s.swing < _swing:
 		_back = 0.0
 	elif s.swing > BLOW:
-		if s.cooldown < before and (foe != null or s.swing < 6.0 and troop.is_ranged()):
+		if s.cooldown < before and (foe != null or s.swing < 6.0 and (troop.is_ranged() or troop.order == "breach")):
 			if _back <= 0.0:
 				_blow = [0, 0, 1, 1, 2][randi() % 5]
 			_back = minf(1.0, _back + sim_dt / before)
