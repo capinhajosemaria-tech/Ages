@@ -27,11 +27,14 @@ var _since_save := 0.0
 var _day: DayCycle
 var _dial: SunDial
 var _hours: Dictionary
+var _weather := Weather.new()
+var _showers := Weather.rules()
 
 
 func _ready() -> void:
 	_day = DayCycle.new("village")
 	add_child(_day)
+	add_child(_weather)
 	# The unknown land fades into mist until there is real fog of war (0.2.5).
 	_day.mist(190.0, 620.0)
 	_hours = DayCycle.rules()["village"]
@@ -92,8 +95,11 @@ func _open() -> void:
 	if not BattleScene.outcome.is_empty():
 		var back := BattleScene.outcome
 		BattleScene.outcome = {}
-		sim.raid_over(bool(back["won"]), int(back["survivors"]))
-		_hud.show_report(sim.raid_report)
+		if sim.attacking != "":
+			_camp_came_home(sim.site_over(bool(back["won"]), int(back["survivors"])))
+		else:
+			sim.raid_over(bool(back["won"]), int(back["survivors"]))
+			_hud.show_report(sim.raid_report)
 		CitySave.write(sim, CitySave.AUTO)
 	elif sim.raid == "arrived":
 		_hud.show_raid(sim)
@@ -126,6 +132,7 @@ func _process(delta: float) -> void:
 	_ground.refresh_roads(sim)
 	if picked != null and not sim.buildings.has(picked):
 		picked = null
+	_weather.show_rain(Weather.rain_at(sim.time, _showers) if GameSettings.day_cycle else 0.0, _camera.position, _camera.distance, _day)
 	_day.set_hour(DayCycle.village_hour(sim.time, _hours))
 	_dial.visible = GameSettings.day_cycle
 	_dial.hour = _day.hour
@@ -150,6 +157,11 @@ func _on_event(e: Dictionary) -> void:
 			_hud.say("Someone left: there is nothing to eat", true)
 		"hunger":
 			_hud.say("The food has run out! Build a Gatherers' Camp among trees", true)
+		"found":
+			if String(e["kind"]) == "ruins":
+				_hud.say("Your scout found %s: %s" % [e["name"], _goods(e["loot"])])
+			else:
+				_hud.say("Your scout found a %s guarding a stone deposit. Click it to send your warriors." % e["name"], true)
 		"raid":
 			match String(e["stage"]):
 				"rumour":
@@ -214,6 +226,9 @@ func _show_tool() -> void:
 			else:
 				_view.way(null)
 				note = "Pull down: half the wood comes back" if b != null else ""
+		elif tool == "scout":
+			_view.way(sim.scout.at, p, true)
+			note = "Click where the scout goes" if p != null else ""
 		elif p == null:
 			_view.ghost(tool)
 			_view.ring(null)
@@ -239,6 +254,12 @@ func click(p: Vector2, keep := false) -> void:
 	match tool:
 		"":
 			picked = sim.at_point(p)
+			if picked == null:
+				var camp := sim.camp_at(p)
+				if not camp.is_empty():
+					_attack(camp)
+		"scout":
+			_tell(sim.scout_to(p), "The scout is on his way")
 		"road":
 			var at := snap(p)
 			if _road_from == null:
@@ -299,6 +320,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				take_tool("road")
 			KEY_X:
 				take_tool("pull")
+			KEY_B:
+				take_tool("scout")
 			KEY_N:
 				_hud.toggle_music()
 			KEY_F1, KEY_F2, KEY_F3:
@@ -333,6 +356,37 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # --- The raid and leaving -----------------------------------------------------
+
+func _attack(camp: Dictionary) -> void:
+	## Our warriors march on a bandit camp: a battle at the camp, then back to the village.
+	var why := sim.attack_problem(camp)
+	if why != "":
+		_tell(why)
+		return
+	BattleScene.outcome = {}
+	BattleScene.encounter = sim.site_encounter(camp)
+	BattleScene.encounter["hour"] = _day.hour
+	CitySave.write(sim, CitySave.AUTO)
+	open_save = CitySave.AUTO
+	get_tree().change_scene_to_file(BATTLE)
+
+
+func _camp_came_home(r: Dictionary) -> void:
+	if r.is_empty():
+		return
+	var text := "The camp is cleared. %s" % _goods(r["goods"]) if bool(r["won"]) else "Your warriors were beaten back at the camp."
+	if int(r["dead"]) > 0:
+		text += " %d fell." % int(r["dead"])
+	_hud.say(text, not bool(r["won"]))
+
+
+static func _goods(loot: Dictionary) -> String:
+	var parts: Array = []
+	for g: String in loot:
+		if int(loot[g]) != 0:
+			parts.append("%+d %s" % [int(loot[g]), g])
+	return ", ".join(parts) if not parts.is_empty() else "nothing"
+
 
 func _to_battle() -> void:
 	if sim.groups.is_empty():

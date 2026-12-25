@@ -7,12 +7,12 @@ const SQUARE := 24.0
 ## Beyond this the plain model of a tree is drawn.
 const NEAR := 45.0
 const GRASS_REACH := 75.0
-const LEAFY := ["oak_0", "oak_1", "birch"]
-const PINES := ["pine_0", "pine_1"]
 ## Trees past the edge of the map vanish this close in front of the camera, or they would stand in the way.
 const CLEAR := 34.0
 
 var terrain: BattleTerrain
+## The trees that shed their leaves: [place, how many, radius].
+var litter: Array = []
 var _worn: WornMap
 ## [kind, square] -> places.
 var _sets: Dictionary = {}
@@ -23,6 +23,7 @@ var _trees: Array = []
 var _small: Array[MultiMeshInstance3D] = []
 var _grown: Array[MultiMeshInstance3D] = []
 var _grass_made := 1.0
+var _falling: MultiMeshInstance3D
 
 
 func build(t: BattleTerrain, grass: Array, worn: WornMap) -> void:
@@ -34,6 +35,8 @@ func build(t: BattleTerrain, grass: Array, worn: WornMap) -> void:
 	_plant_banks()
 	_plant_beyond()
 	_stand()
+	_falling = Plants.falling(litter, func(p: Vector2) -> float: return BattleScenery.land_height(terrain, p))
+	add_child(_falling)
 	for k in 2:
 		for spots: PackedFloat32Array in grass[k]:
 			_grass(["grass", "grass_tall"][k], spots)
@@ -42,6 +45,7 @@ func build(t: BattleTerrain, grass: Array, worn: WornMap) -> void:
 
 
 func apply_quality() -> void:
+	_falling.visible = Graphics.of("falling_leaves")
 	var near := NEAR * float(Graphics.of("trees_near"))
 	for pair: Array in _trees:
 		(pair[0] as GeometryInstance3D).visibility_range_end = near
@@ -60,15 +64,22 @@ func apply_quality() -> void:
 func _put(kind: String, p: Vector2, lo: float, hi: float, sink := 0.0) -> void:
 	var big := _rng.randf_range(lo, hi)
 	var at := Vector3(p.x, BattleScenery.land_height(terrain, p) - sink, p.y)
-	var wide := SQUARE if LEAFY.has(kind) or PINES.has(kind) else SQUARE * 2.0
+	var wide := SQUARE if Plants.is_tree(kind) else SQUARE * 2.0
 	var key := [kind, Vector2i((p / wide).floor())]
 	(_sets.get_or_add(key, []) as Array).append(Transform3D(
 		Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(big, big * _rng.randf_range(0.88, 1.12), big)), at))
 
 
 func _tree(p: Vector2, leafy: bool) -> void:
-	var kinds: Array = LEAFY if leafy else PINES
-	_put(kinds[_rng.randi() % kinds.size()], p, 0.55, 0.82, 0.12)
+	var kind := Plants.tree(leafy, _autumn(p), _rng.randf())
+	_put(kind, p, 0.55, 0.82, 0.12)
+	if Plants.sheds(kind) > 0.0:
+		litter.append([p, Plants.sheds(kind), 3.9])
+
+
+func _autumn(p: Vector2) -> float:
+	## How far the season is on in this part of the map, 0..1.
+	return terrain._value_noise(p / 27.0 + Vector2(12, 90))
 
 
 func _free(p: Vector2) -> bool:
@@ -92,7 +103,7 @@ func _plant_woods() -> void:
 				if _rng.randf() < 0.7:
 					_put("fern", p + Vector2.from_angle(_rng.randf() * TAU) * 1.5, 0.7, 1.2)
 				if _rng.randf() < 0.08:
-					_put("bush", p + Vector2.from_angle(_rng.randf() * TAU) * 1.6, 0.5, 0.9)
+					_put(Plants.bush(_autumn(p), _rng.randf()), p + Vector2.from_angle(_rng.randf() * TAU) * 1.6, 0.5, 0.9)
 			x += 3.2
 
 
@@ -111,7 +122,7 @@ func _plant_open() -> void:
 			if r < 0.12:
 				_put(["rock_0", "rock_1", "rock_1"][_rng.randi() % 3], p, 0.5, 1.1, 0.25)
 			elif r < 0.2:
-				_put("bush", p, 0.5, 0.9)
+				_put(Plants.bush(_autumn(p), _rng.randf()), p, 0.5, 0.9)
 		elif terrain.in_forest(p):
 			continue
 		elif r < 0.010 and steep < 0.4:
@@ -119,7 +130,7 @@ func _plant_open() -> void:
 		elif r < 0.018:
 			_put("rock_1", p, 0.5, 1.0, 0.1)
 		elif r < 0.03:
-			_put("bush" if _rng.randf() < 0.7 else "bush_berries", p, 0.5, 0.85)
+			_put(Plants.bush(_autumn(p), _rng.randf()), p, 0.5, 0.85)
 		elif r < 0.05:
 			_put("fern", p, 0.5, 0.8)
 		elif r < 0.45 and terrain._value_noise(p / 8.0 + Vector2(200, 60)) > 0.66:
@@ -153,9 +164,8 @@ func _plant_beyond() -> void:
 		var p := Vector2(_rng.randf_range(-ring, ring), _rng.randf_range(-ring, ring))
 		if maxf(absf(p.x), absf(p.y)) < h + 5.0 or BattleScenery.sand(terrain, p) > 0.1 or terrain._value_noise(p / 21.0 + Vector2(77, 5)) < 0.42:
 			continue
-		var kinds: Array = LEAFY if terrain._value_noise(p / 17.0) > 0.55 else PINES
 		var big := _rng.randf_range(0.7, 1.1)
-		var key := [kinds[_rng.randi() % kinds.size()], Vector2i((p / (SQUARE * 1.5)).floor())]
+		var key := [Plants.tree(terrain._value_noise(p / 17.0) > 0.55, _autumn(p), _rng.randf()), Vector2i((p / (SQUARE * 1.5)).floor())]
 		(sets.get_or_add(key, []) as Array).append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * big),
 			Vector3(p.x, BattleScenery.land_height(terrain, p) - 0.15, p.y)))
 	for key: Array in sets:
@@ -179,7 +189,7 @@ func _stand() -> void:
 		var kind: String = key[0]
 		var mi := Painted.many("nature/" + kind, _sets[key], true)
 		add_child(mi)
-		if LEAFY.has(kind) or PINES.has(kind):
+		if Plants.is_tree(kind):
 			var far := Painted.many("nature/" + kind + "_far", _sets[key], true)
 			add_child(far)
 			_trees.append([mi, far])

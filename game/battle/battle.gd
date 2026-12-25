@@ -441,6 +441,8 @@ func _on_event(e: Dictionary) -> void:
 	match String(e["type"]):
 		"hit":
 			_views.hit(e["soldier"])
+		"block":
+			_views.block(e["soldier"])
 		"shot":
 			_views.shoot(e)
 		"gate_hit":

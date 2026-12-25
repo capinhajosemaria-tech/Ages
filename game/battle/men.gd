@@ -9,6 +9,9 @@ const DIR := "troops/"
 const KINDS := {
 	"spear_warrior": [Vector3(0.34, 0.99, -0.22), Vector3(-0.29, 0.97, -0.27), 0],
 	"slinger": [Vector3(0.40, 0.93, -0.12), Vector3(-0.30, 0.92, -0.2), 1],
+	"villager_man": [Vector3(0.33, 0.86, -0.07), Vector3(-0.33, 0.86, -0.07), 3],
+	"villager_woman": [Vector3(0.33, 0.86, -0.07), Vector3(-0.33, 0.86, -0.07), 3],
+	"villager_load": [Vector3(0.20, 1.30, -0.16), Vector3(-0.20, 1.30, -0.16), 3],
 	"hunter": [Vector3(0.27, 0.97, -0.2), Vector3(-0.31, 0.98, -0.3), 2],
 }
 ## Numbers for one man: 12 of his place, 4 of what he is doing.

@@ -62,3 +62,10 @@ static func apply(window: Window) -> void:
 static func thin(mm: MultiMesh, built: float) -> void:
 	## Of the tufts made at the share built, shows as many as the quality wants (never more than there are).
 	mm.visible_instance_count = int(mm.instance_count * minf(1.0, float(of("grass")) / built))
+
+
+static func for_photo(window: Window) -> void:
+	## The tools that photograph the game: at the full look, or at that of QUALITY=low|medium.
+	var q := OS.get_environment("QUALITY")
+	GameSettings.quality = q if q in LEVELS else "high"
+	apply(window)

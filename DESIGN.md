@@ -698,6 +698,10 @@ O mapa-mundo abre na era do Bronze, com o primeiro barco, e cresce com as eras: 
 
 ## Estilo visual
 
+**Gráficos de tudo (José, 2026-12-25, 0.2.5.5):** o José pediu o máximo em tudo. Bosques com árvores de outono entre as verdes (pela imagem de referência dele; é só aspeto, não há estações nas regras), falésias em camadas, luz mais quente, bandeiras ao vento, soldados todos diferentes, pó e setas cravadas nas batalhas, aldeões que andam pelas estradas e dormem à noite, e aguaceiros na aldeia (só aspeto). Tudo o que pesa obedece à qualidade Low, Medium ou High. Nada disto muda regras.
+
+**Batedor e encontros (2026-12-25, 0.2.5.4):** um batedor controlado pelo jogador (tecla B, clicar onde vai) que mostra o nevoeiro à passagem e não anda na água. Ao chegar a uma ruína, o tesouro vem logo para a aldeia. Um acampamento de bandidos que guarda pedra obriga a uma batalha: as tropas da aldeia atacam e, ganhando, o acampamento fica limpo e o saque vem para a aldeia. A pedra ainda não é um bem. Números e sítios: data/common/city/sites.json e rules.json (scout), primeiras sugestões do Claude.
+
 **Mapa da cidade (2026-12-24, 0.2.5):** o mapa tem 900 m de lado (decisão do José). O quadrado inicial continua com 360 m, no meio, até se fixar onde fica no esboço. Só se vê o terreno à volta do centro e de cada casa nova (70 m); o resto é névoa. Não se constrói no nevoeiro. Relva só perto da aldeia (300 m).
 
 **Aspeto dos mapas (José, 2026-12-23, aprovado com um close-up: "Top top"):** o mapa usa as texturas que o José fez no Gemini, com relva, água, árvores e edifícios de muito pormenor, luz quente e contornos finos. Vale para a aldeia (0.2.2) e para os mapas de batalha (0.2.3). Nas batalhas a leitura vem primeiro: rocha à vista só onde ninguém passa, terra nas encostas íngremes, chão de floresta até à borda exata da floresta, linhas de altura a cada metro, relva mais baixa para se verem os homens. Os modelos são feitos por scripts em blender/ a partir das imagens do Gemini.

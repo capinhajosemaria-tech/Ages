@@ -61,5 +61,12 @@
   "plunder": 0.4,
   "burns": 1
  },
- "max_groups": 3
+ "max_groups": 3,
+ "scout": {
+  "_note": "The scout: one man the player walks over the land. Metres a second; see = the fog he shows round him; reach = how near a site must be for him to find it.",
+  "speed": 7.0,
+  "see": 35.0,
+  "reach": 22.0,
+  "camp_reach": 16.0
+ }
 }

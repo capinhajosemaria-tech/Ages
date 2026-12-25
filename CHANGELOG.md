@@ -1,5 +1,29 @@
 # Changelog
 
+## Alpha 0.2.5.5 — 2026-12-25
+Everything there is to see, made over (José: "melhorar os gráficos em tudo. TUDO").
+
+To look at (no rule of the game changed):
+- Woods: groves of gold and rust among the green, tall pines with bare trunks, golden and red bushes, big mossy boulders. Leaves fall and lie under the trees that have turned.
+- Land: warmer, calmer meadow; gusts run over the grass in waves; the beach fades into straw and has ripples, a tide line, shells and driftwood; cliffs are beds of rock with joints and moss instead of one stretched picture.
+- Light: warmer sun, deeper and cooler shade, haze that is warm towards the sun. On High the sun shows in the air and light bounces.
+- Banners are cloths that move in the wind, with a sun painted on them: one for each group in battle, and on the village, the hall and the walls.
+- Soldiers: every man has his own skin, hair and fur, and keeps them.
+- Battles: dust under running feet, splashes in the ford, a flash for a blow, sparks when a shield stops it, clods where missiles land, and arrows that stay in the ground.
+- Village: its people walk the roads between huts, camps and trees, carry wood home and sleep at night. The warriors at the war camp are the ones from the battles.
+- Showers now and then in the village: grey light, rain, puddles on the roads (data/common/day.json, "weather"; off with Day and night off).
+- The unknown land lies under soft billows, and no tree sticks out of it.
+- All that is heavy follows Low, Medium and High (data/common/graphics.json).
+- The scout runs like a man, ruins are a ring of old stones, and a bandit camp has tents behind stakes; its fire goes out once it is cleared.
+
+## Alpha 0.2.5.4 — 2026-12-25
+A scout walks the unknown land and finds what is there.
+- Scout (key B, then click where he goes): one hunter who shows the fog as he walks. He can't go on the water, and he needs dry land all the way.
+- Ruins: when the scout reaches them, their treasure comes home at once (wood and food).
+- Bandit camps: the scout finds a camp that guards a stone deposit. Click it to send the warriors you have: a battle at the camp, then the camp is cleared and its loot comes home. Stone is not a good yet: the deposit is only marked as cleared.
+- Saves: the village keeps its format (2). Old saves open, with the scout at the village and no sites found.
+- Not yet: more sites, sectors of the far land, Stone as a good.
+
 ## Alpha 0.2.5.2 — 2026-12-25
 A round for José's PC: how much is drawn can be chosen, and every screen is tested by itself.
 - Settings: Graphics has three qualities, Low, Medium and High, in place of the switch Performance graphics. High is the look of 0.2.5.1. Medium looks nearly the same for clearly less work. Low is for a slow PC: the land is drawn at three quarters of the size and sharpened (menus and letters stay sharp), simpler shadows, no lit windows, less grass, one bank of mist.

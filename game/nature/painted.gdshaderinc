@@ -51,6 +51,8 @@ void vertex() {
 		vec2 k = texture(worn, root.xz / worn_size + 0.5).rg;
 		if (max(k.r, k.g) > 0.12) VERTEX = vec3(0.0, -3.0, 0.0);
 	}
+	// What grows deep in the mist does not stick out of it, nor does its shadow.
+	if (vary > 0.0 && clear_ < 0.3) VERTEX = vec3(0.0, -3.0, 0.0);
 }
 
 void fragment() {
