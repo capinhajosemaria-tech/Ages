@@ -50,17 +50,19 @@ func _ready() -> void:
 	_hud.train_pressed.connect(func() -> void: _tell(sim.train(picked)))
 	_hud.work_pressed.connect(func() -> void: sim.toggle_work(picked))
 	_hud.pull_pressed.connect(func() -> void: _pull_down(picked))
+	_hud.unpicked.connect(func() -> void: picked = null)
 	_hud.battle_pressed.connect(_to_battle)
 	_hud.save_pressed.connect(func() -> void: _tell(CitySave.write(sim), "Village saved"))
 	_hud.load_pressed.connect(func() -> void: reopen(CitySave.newest()))
 	_hud.new_pressed.connect(func() -> void: reopen(""))
 	_hud.leave_pressed.connect(_leave)
+	_hud.place_pressed.connect(func(at: Vector2) -> void: _camera.go_to(at))
 	_open()
 
 
 func reopen(save: String) -> void:
 	open_save = save
-	get_tree().reload_current_scene()
+	Flow.go(self, scene_file_path, "The Village")
 
 
 func _open() -> void:
@@ -138,11 +140,12 @@ func _process(delta: float) -> void:
 func _on_event(e: Dictionary) -> void:
 	match String(e["type"]):
 		"built":
-			_hud.say("%s finished" % (e["building"] as CityBuilding).kind["name"])
+			var b := e["building"] as CityBuilding
+			_hud.say("%s finished" % b.kind["name"], false, b.at)
 		"trained":
 			_hud.say("Spear Warriors are ready")
 		"arrived":
-			_hud.say("%d people joined the village" % e["people"])
+			_hud.say("%d people joined the village" % e["people"], false, sim.map.centre)
 		"left":
 			_hud.say("Someone left: there is nothing to eat", true)
 		"hunger":
@@ -182,6 +185,7 @@ func _mouse() -> Variant:
 func _show_tool() -> void:
 	## Ghosts under the mouse for the tool in hand, and why it can't go there.
 	var note := ""
+	var bad := false
 	if tool == "":
 		_view.ring(picked, float(picked.kind.get("reach", 0)) if picked != null else 0.0)
 	else:
@@ -196,6 +200,7 @@ func _show_tool() -> void:
 			else:
 				note = sim.road_problem(_road_from, at)
 				_view.way(_road_from, at, note == "")
+				bad = note != ""
 				if note == "":
 					note = "%d m" % (_road_from as Vector2).distance_to(at)
 		elif tool == "pull":
@@ -218,10 +223,11 @@ func _show_tool() -> void:
 			var kind: Dictionary = sim.kinds[tool]
 			_view.ring(null, float(kind.get("reach", 0)), lot["at"])
 			note = lot["why"]
+			bad = note != ""
 			if note == "" and kind.has("trees"):
 				var woods := minf(1.0, sim.map.trees_near(lot["at"], float(kind["reach"])) / float(kind["trees"]))
 				note = "Trees around: %d%% of a full yield" % int(woods * 100.0)
-	_hud.note(note)
+	_hud.note(note, bad)
 
 
 func snap(p: Vector2) -> Vector2:
@@ -283,6 +289,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _hud.sheet_open():
 			if event.is_action_pressed("ui_cancel"):
 				_hud.close_sheet()
+			elif event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+				_hud.accept_sheet()
 			return
 		match (event as InputEventKey).keycode:
 			KEY_SPACE:
@@ -337,9 +345,9 @@ func _to_battle() -> void:
 	BattleScene.outcome = {}
 	BattleScene.encounter = sim.encounter()
 	BattleScene.encounter["hour"] = _day.hour
-	get_tree().change_scene_to_file(BATTLE)
+	Flow.go(self, BATTLE, "The raid")
 
 
 func _leave() -> void:
 	CitySave.write(sim, CitySave.AUTO)
-	get_tree().change_scene_to_file(MENU)
+	Flow.go(self, MENU, "Strata")

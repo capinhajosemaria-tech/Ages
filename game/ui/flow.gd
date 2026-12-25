@@ -14,6 +14,7 @@ var _plain: ColorRect
 var _name: Label
 var _icon: TextureRect
 var _busy := false
+var _next := ""
 
 
 static func go(from: Node, path: String, title := "") -> void:
@@ -90,8 +91,14 @@ func _fade_in(time: float) -> void:
 
 
 func _travel(path: String, title: String) -> void:
-	if _busy:
+	# Asked while the last screen is still opening: after it, never forgotten (the village would wait for
+	# a battle that does not come).
+	if _next != "":
 		return
+	_next = path
+	while _busy:
+		await get_tree().process_frame
+	_next = ""
 	_busy = true
 	var mat := _wipe.material as ShaderMaterial
 	var view := get_viewport().get_visible_rect().size

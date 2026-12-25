@@ -14,6 +14,7 @@ const BADGE := 19.0
 const LABEL_SIZE := 17
 ## Room under the tile for the key badge and the name.
 const LABEL_ROW := 24.0
+const PRICE_ROW := 21.0
 
 @export var icon := "defend"
 @export var key := ""
@@ -30,6 +31,10 @@ var active := false
 var disabled := false
 ## Not yet unlocked at this rank: drawn faded with a small lock.
 var locked := false
+## What it costs, in a line of its own under the name: a small icon and a number (red when short of it).
+var price_icon := ""
+var price := ""
+var _short := false
 var _hover := false
 var _down := false
 
@@ -61,12 +66,25 @@ func set_label(text: String) -> void:
 	queue_redraw()
 
 
+func set_price(icon_name: String, text: String) -> void:
+	price_icon = icon_name
+	price = text
+	_fit_size()
+	queue_redraw()
+
+
+func set_short(on: bool) -> void:
+	if on != _short:
+		_short = on
+		queue_redraw()
+
+
 func _fit_size() -> void:
 	var w := diameter
 	if label != "":
 		var font := HudArt.font()
 		w = maxf(w, font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x + (BADGE + 4.0 if key != "" else 0.0) + 2.0)
-	custom_minimum_size = Vector2(w, diameter + (LABEL_ROW if label != "" or key != "" else 4.0))
+	custom_minimum_size = Vector2(w, diameter + (LABEL_ROW if label != "" or key != "" else 4.0) + (PRICE_ROW if price != "" else 0.0))
 
 
 func set_state(cd: float, cd_text: String, is_active: bool, is_disabled: bool, is_locked := false) -> void:
@@ -172,6 +190,13 @@ func _draw() -> void:
 		x += kw + 4.0
 	if label != "":
 		draw_string(font, Vector2(x, ty + 15.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, HudArt.INK if not faded else Color(0.45, 0.38, 0.32))
+	if price != "":
+		var pw := font.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+		var iw := 24.0 if price_icon != "" else 0.0
+		var px := (size.x - pw - iw) * 0.5
+		if price_icon != "":
+			HudArt.draw_fitted(self, HudArt.tex(price_icon), Rect2(px, ty + LABEL_ROW - 3.0, 20, 20))
+		draw_string(font, Vector2(px + iw, ty + LABEL_ROW + 13.0), price, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, Color(0.72, 0.13, 0.07) if _short else HudArt.INK_SOFT)
 
 
 func _draw_lock(p: Vector2) -> void:

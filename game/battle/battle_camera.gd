@@ -48,13 +48,13 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		move.x += 1
 	if move != Vector2.ZERO:
-		var v := move.normalized().rotated(-yaw) * pan_speed * distance * real
+		var v := move.normalized().rotated(-yaw) * pan_speed * GameSettings.camera_speed * distance * real
 		position.x = clampf(position.x + v.x, -bounds, bounds)
 		position.z = clampf(position.z + v.y, -bounds, bounds)
 	if Input.is_key_pressed(KEY_Q):
-		yaw -= rotate_speed * real
+		yaw -= rotate_speed * GameSettings.camera_speed * real
 	if Input.is_key_pressed(KEY_E):
-		yaw += rotate_speed * real
+		yaw += rotate_speed * GameSettings.camera_speed * real
 	_apply()
 
 
