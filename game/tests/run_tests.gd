@@ -90,7 +90,8 @@ func _process(_delta: float) -> bool:
 			_failed += 1
 		var ran: CitySim = _city.get("sim")
 		var city_ok := ran != null and _city.get_node_or_null("Ground/Land") != null and _city.get_node_or_null("CameraRig/Camera") != null
-		city_ok = city_ok and ran.buildings.size() == 1 and _city.get("_hud").call("sheet_open")
+		# A word of welcome: the Shaman's first steps, or the sheet for who knows them.
+		city_ok = city_ok and ran.buildings.size() == 1 and _city.get("_hud").call("sheet_open") != _city.get("_teacher").call("teaches")
 		print("PASS village_scene: opens with land, camera and the chief's hut" if city_ok else "FAIL village_scene: something is missing")
 		if not city_ok:
 			_failed += 1

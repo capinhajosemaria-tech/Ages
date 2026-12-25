@@ -5,7 +5,11 @@ const SCENE := "res://city/city.tscn"
 const BATTLE := "res://battle/battle.tscn"
 
 
-func _open(save := "") -> CityScene:
+func _open(save := "", shaman := false) -> CityScene:
+	## Without the Shaman a new village opens with a sheet that tells the same in words.
+	tree.root.size = SHAPES[0]
+	GameSettings.tips = shaman
+	GameSettings.village_known = false
 	CityScene.open_save = save
 	BattleScene.outcome = {}
 	var c := await open(SCENE) as CityScene
@@ -53,6 +57,125 @@ func test_interface_of_the_village() -> void:
 		await apart("village, %s picked" % b.kind["id"], _panels(c))
 		await press_all(func() -> Node: return c._hud._panel, ["Pull down", "✕"], Callable(), "the panel of " + String(b.kind["id"]))
 	c.sim.raid = ""
+
+
+func test_first_steps_played_by_the_card() -> void:
+	## Whoever only clicks what is lit has a village with everything in it, and is not taught twice.
+	GameSettings.edge_scroll = false
+	var c := await _open("", true)
+	check(not c._hud.sheet_open(), "no sheet of words: the Shaman speaks")
+	var hand := Apprentice.at(c)
+	Engine.time_scale = 4.0
+	await until(func() -> bool:
+		hand.act(c.get_process_delta_time())
+		return c._teacher.guide.finished(), 60.0, "the end of the lessons (%s)" % [hand.cards])
+	Engine.time_scale = 1.0
+	check_eq(hand.cards, ["land", "road", "gatherers", "woodcutter", "faster", "hut", "scout", "war_camp", "train", "yours"] as Array[String], "every card, one after the other")
+	for id: String in ["gatherers", "woodcutter", "hut", "war_camp"]:
+		check(c._teacher.witness.says("has:" + id), "a %s stands" % id)
+	check(c._teacher.witness.says("bands:1"), "warriors are in training")
+	check(c.sim.time < 270.0, "before the first sign of raiders (%d s)" % int(c.sim.time))
+	check(GameSettings.village_known, "he knows it now")
+	c = await _next(c)
+	check(c._hud.sheet_open() and not c._teacher.teaches(), "the next village begins without lessons")
+	GameSettings.edge_scroll = true
+
+
+func _next(c: CityScene) -> CityScene:
+	## Another new village, as the player's settings are.
+	var id := c.get_instance_id()
+	c.reopen("")
+	await until(func() -> bool: return tree.current_scene != null and tree.current_scene.get_instance_id() != id, 30.0, "a new village")
+	await frames(3)
+	return tree.current_scene as CityScene
+
+
+func test_first_steps_go_on_from_a_save() -> void:
+	var c := await _open("", true)
+	c.sim.build_road(Vector2(62, -48.5), c._teacher.witness.place("bend"))
+	c.sim.build_road(c._teacher.witness.place("bend"), c._teacher.witness.place("pines"))
+	c.sim.place("gatherers", c._teacher.witness.best_lot("gatherers")["at"])
+	c.sim.run(10)
+	CitySave.write(c.sim, CitySave.AUTO)
+	c = await _open(CitySave.AUTO, true)
+	await until(func() -> bool: return c._teacher._card.shows() != "", 8.0, "her next word")
+	check_eq(c._teacher._card.shows(), "woodcutter", "she goes on where he was")
+	c.sim.raid = "over"
+	CitySave.write(c.sim, CitySave.AUTO)
+	c = await _open(CitySave.AUTO, true)
+	check(not c._teacher.teaches(), "a village that has seen its raid needs no first steps")
+
+
+func test_the_shaman_steps_aside() -> void:
+	## Not while a sheet is open, not when she is turned off; back when she is turned on.
+	var c := await _open("", true)
+	var card := c._teacher._card
+	await until(func() -> bool: return card.shows() == "land", 8.0, "her first word")
+	await key(KEY_ESCAPE)
+	check(c._hud.sheet_open(), "the menu opens with her there")
+	await wait(0.6)
+	check(not card.visible, "and she waits")
+	await key(KEY_ESCAPE)
+	await frames(3)
+	check_eq(card.shows(), "land", "she goes on")
+	GameSettings.tips = false
+	await wait(0.6)
+	check(not card.visible and not c._teacher._beacon.visible, "turned off she is silent")
+	GameSettings.tips = true
+	await frames(3)
+	check_eq(card.shows(), "land", "turned on again she speaks")
+	c.sim.raid = "arrived"
+	c._hud.show_raid(c.sim)
+	await wait(0.6)
+	check(not card.visible, "the raid comes first")
+
+
+func test_cards_of_the_village_cover_nothing() -> void:
+	## Every card in every shape of window, with a building picked, also with the largest interface.
+	var c := await _open("", true)
+	await _build(c)
+	c.picked = c.sim.buildings.filter(func(b: CityBuilding) -> bool: return b.kind["id"] == "war_camp")[0]
+	var lessons: Dictionary = GameData.read_json("res://data/common/story/village.json")
+	for k: float in [1.0, 1.2]:
+		GameSettings.ui_size = k
+		GameSettings.apply_graphics(tree.root)
+		for s: Dictionary in lessons["steps"] + lessons["tips"]:
+			var alone := s.duplicate(true)
+			for word: String in ["only", "when", "drop"]:
+				alone.erase(word)
+			for t: Dictionary in alone.get("tasks", []):
+				t["when"] = "never"
+			alone["id"] = "%s at %.1f" % [s["id"], k]
+			alone["patience"] = 0.0
+			alone["time"] = 99.0
+			c._teacher.guide = Guide.new({"steps": [alone]}, func(_w: String) -> bool: return false)
+			c._teacher.guide.step(0.1)
+			await frames(3)
+			var parts := _panels(c)
+			parts["the card"] = c._teacher._card
+			if k == 1.0:
+				await fits("card " + String(s["id"]))
+			await apart("card %s at %.1f" % [s["id"], k], parts)
+	GameSettings.ui_size = 1.0
+	GameSettings.apply_graphics(tree.root)
+
+
+func test_keys_and_clicks_at_random() -> void:
+	## A child at the keyboard while the Shaman teaches.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var c := await _open("", true)
+	Engine.time_scale = 3.0
+	var keys := [KEY_R, KEY_1, KEY_2, KEY_3, KEY_4, KEY_B, KEY_X, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_ESCAPE, KEY_ENTER, KEY_N, KEY_F5]
+	for i in 320:
+		if tree.current_scene != c:
+			break
+		if rng.randf() < 0.4:
+			await key(keys[rng.randi() % keys.size()])
+		else:
+			await click(Vector2(rng.randf_range(20, 1900), rng.randf_range(110, 900)), MOUSE_BUTTON_LEFT if rng.randf() < 0.85 else MOUSE_BUTTON_RIGHT)
+	Engine.time_scale = 1.0
+	check(true, "still standing")
 
 
 func test_every_tool_and_key() -> void:

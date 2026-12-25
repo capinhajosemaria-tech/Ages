@@ -32,7 +32,9 @@ func think(sim: BattleSim) -> void:
 			continue
 		if g.team == team:
 			my_n += g.alive_count()
-			if g.can_fight():
+			# One that has been pulled out stays out of every plan. It used to be called back at the next
+			# thought and walked to and fro until it was dead (0.1.15 to 0.2.5.8).
+			if g.can_fight() and g.order != "retreat":
 				mine.append(g)
 		else:
 			foe_n += g.alive_count()
@@ -43,7 +45,7 @@ func think(sim: BattleSim) -> void:
 	# A group that is nearly gone and fighting badly is pulled out to save the survivors, like the
 	# player can (no more breaking and running, zé 2026-12-08). Not when surrounded: no way out.
 	for g in mine.duplicate():
-		if g.order != "retreat" and sim.terrain.joined(g.anchor, _way_home(sim, g)) and g.alive_count() <= float(sim.rules.get("ai_retreat_left", 0.3)) * g.start_size \
+		if sim.terrain.joined(g.anchor, _way_home(sim, g)) and g.alive_count() <= float(sim.rules.get("ai_retreat_left", 0.3)) * g.start_size \
 				and g.morale <= float(sim.rules.get("ai_retreat_morale", 0.25)) * g.max_morale and not sim.is_surrounded(g):
 			sim.order_retreat(g)
 			g.ai_state = "pull_out"
@@ -68,9 +70,8 @@ func think(sim: BattleSim) -> void:
 	if fleeing or (beaten and my_n < float(sim.rules.get("ai_flee_ratio", 0.35)) * foe_n):
 		fleeing = true
 		for g in mine:
-			if g.order != "retreat":
-				sim.order_retreat(g)
-				g.ai_state = "flee"
+			sim.order_retreat(g)
+			g.ai_state = "flee"
 		return
 	if posture == "defend":
 		# Counter-attack once the attacker is badly weakened.

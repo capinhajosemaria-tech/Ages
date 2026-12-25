@@ -53,13 +53,13 @@
    "hint": "He finds old ruins with their stores, and those who hide out there.", "patience": 14, "gives_up": 90
   },
   {
-   "id": "war_camp", "when": "can:war_camp|has:war_camp", "tips": true,
+   "id": "war_camp", "only": "!has:war_camp", "when": "can:war_camp|has:war_camp", "tips": true,
    "say": "We lost one home because we were too few with spears. Not this one.",
    "tasks": [{"when": "has:war_camp", "text": "Build a **War Camp**", "keys": ["4", "Click"], "glow": ["tool:war_camp"], "marks": ["lot:war_camp"]}],
    "gives_up": 120
   },
   {
-   "id": "train", "when": "built:war_camp&can:train|bands:1", "tips": true,
+   "id": "train", "only": "!bands:1", "when": "built:war_camp&can:train|bands:1", "tips": true,
    "say": "Four of us will put down their baskets and take up the **spear**. They still eat, so mind the stores.",
    "tasks": [
     {"when": "picked:war_camp|bands:1", "text": "Click the **War Camp**", "keys": ["Click"], "marks": ["house:war_camp"]},
