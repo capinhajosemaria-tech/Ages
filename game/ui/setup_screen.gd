@@ -8,6 +8,7 @@ signal fight(armies: Array, map_file: String, options: Dictionary)
 signal closed
 signal main_menu
 signal stats_pressed
+signal settings_pressed
 
 const RANKS := ["recruit", "veteran", "elite"]
 const USER_DIR := "user://battles"
@@ -159,6 +160,14 @@ func _build_header() -> Control:
 	stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stats.pressed.connect(func() -> void: stats_pressed.emit())
 	row.add_child(stats)
+	var tune := Button.new()
+	tune.text = "Settings"
+	tune.tooltip_text = "Music, screen and graphics"
+	tune.focus_mode = Control.FOCUS_NONE
+	tune.custom_minimum_size = Vector2(130, 46)
+	tune.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tune.pressed.connect(func() -> void: settings_pressed.emit())
+	row.add_child(tune)
 	# The music button of the battle screen sits in the corner beyond.
 	var corner := Control.new()
 	corner.custom_minimum_size.x = 10
@@ -174,25 +183,28 @@ func _build_footer() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	strip.add_child(row)
+	# One over the other: side by side they pushed "To the field" off the screen.
+	var ways := VBoxContainer.new()
+	ways.alignment = BoxContainer.ALIGNMENT_CENTER
+	ways.add_theme_constant_override("separation", 6)
+	row.add_child(ways)
 	var menu := Button.new()
 	menu.text = "Main menu"
 	menu.focus_mode = Control.FOCUS_NONE
-	menu.custom_minimum_size = Vector2(140, 50)
-	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu.custom_minimum_size = Vector2(140, 42)
 	menu.pressed.connect(func() -> void: main_menu.emit())
-	row.add_child(menu)
+	ways.add_child(menu)
 	_back = Button.new()
 	_back.text = "Back to the battle"
 	_back.focus_mode = Control.FOCUS_NONE
-	_back.custom_minimum_size = Vector2(180, 50)
-	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back.custom_minimum_size = Vector2(150, 42)
 	_back.visible = false
 	_back.pressed.connect(func() -> void: closed.emit())
-	row.add_child(_back)
+	ways.add_child(_back)
 	var middle := HBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.alignment = BoxContainer.ALIGNMENT_CENTER
-	middle.add_theme_constant_override("separation", 40)
+	middle.add_theme_constant_override("separation", 30)
 	row.add_child(middle)
 	middle.add_child(SetupWidgets.choices("Control", CONTROLS, _control_buttons, func(id: String) -> void: set_control(id)))
 	middle.add_child(SetupWidgets.choices("Difficulty", DIFFICULTIES, _difficulty_buttons, func(id: String) -> void: set_difficulty(id)))

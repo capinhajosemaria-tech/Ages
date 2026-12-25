@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 
 func _run(parts: PackedStringArray) -> void:
+	Graphics.for_photo(root)
 	if parts.is_empty() or "menus" in parts:
 		await _menus()
 	if parts.is_empty() or "setup" in parts:

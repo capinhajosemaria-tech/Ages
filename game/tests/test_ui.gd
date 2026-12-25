@@ -28,6 +28,33 @@ func test_motion_switched_off_leaves_things_in_place() -> void:
 	l.free()
 
 
+func test_every_choice_of_the_settings_is_kept() -> void:
+	var path := "user://test_settings_%d.cfg" % Time.get_ticks_usec()
+	var was := [GameSettings.ui_size, GameSettings.camera_speed, GameSettings.edge_scroll, GameSettings.show_fps]
+	GameSettings.ui_size = 1.2
+	GameSettings.camera_speed = 1.5
+	GameSettings.edge_scroll = false
+	GameSettings.show_fps = false
+	GameSettings.save(path)
+	GameSettings.ui_size = 1.0
+	GameSettings.camera_speed = 1.0
+	GameSettings.edge_scroll = true
+	GameSettings.show_fps = true
+	GameSettings.load_saved(path)
+	check(is_equal_approx(GameSettings.ui_size, 1.2) and is_equal_approx(GameSettings.camera_speed, 1.5), "size and camera")
+	check(not GameSettings.edge_scroll and not GameSettings.show_fps, "and the switches")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	GameSettings.ui_size = was[0]
+	GameSettings.camera_speed = was[1]
+	GameSettings.edge_scroll = was[2]
+	GameSettings.show_fps = was[3]
+
+
+func test_every_button_of_the_bars_has_its_picture() -> void:
+	for id in ["road", "scout", "pull_down", "fastest", "people", "menu", "stats", "advance_all"]:
+		check(HudArt.icon(id) != null, "icon " + id)
+
+
 func test_a_battle_goes_by_its_scenario_name() -> void:
 	## Hold the Fort is fought on the map called Siege.
 	var b := BattleScene.new()
@@ -36,3 +63,12 @@ func test_a_battle_goes_by_its_scenario_name() -> void:
 	b._options = {}
 	check_eq(b._title_of({"name": "Siege"}), "Siege", "then the map's")
 	b.free()
+
+
+func test_a_screen_never_shown_leaves_nothing_behind() -> void:
+	## When one change of screen overtakes another, the first is let go without ever having been in the tree.
+	## Until 0.2.5.8 the village left its rain behind.
+	for path: String in ["res://ui/main_menu.tscn", "res://story/story.tscn", "res://battle/battle.tscn", "res://city/city.tscn"]:
+		var before := Node.get_orphan_node_ids().size()
+		(load(path) as PackedScene).instantiate().free()
+		check_eq(Node.get_orphan_node_ids().size(), before, path)

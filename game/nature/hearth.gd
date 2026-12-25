@@ -11,6 +11,8 @@ var power := 1.0
 var by_day := 0.25
 var unrest := 0.16
 var _seed := 0.0
+var _kind := ""
+var _lit := true
 
 static var _smoke_mat: StandardMaterial3D
 static var _soft: GradientTexture2D
@@ -24,13 +26,13 @@ static func make(kind: String, at: Vector3, big := 1.0) -> Hearth:
 	## kind: "fire", "torch" or "window".
 	var h := Hearth.new()
 	h.position = at
+	h._kind = kind
 	h._seed = at.x * 3.7 + at.z * 5.1
 	h.light_color = WINDOW if kind == "window" else FIRE
 	h.light_specular = 0.3
 	h.light_size = 0.12
 	h.omni_attenuation = 1.25
 	h.distance_fade_enabled = true
-	h.distance_fade_begin = 110.0
 	h.distance_fade_length = 40.0
 	match kind:
 		"fire":
@@ -47,11 +49,20 @@ static func make(kind: String, at: Vector3, big := 1.0) -> Hearth:
 	return h
 
 
+func _ready() -> void:
+	Graphics.follow(self)
+
+
+func apply_quality() -> void:
+	distance_fade_begin = float(Graphics.of("light_far"))
+	_lit = _kind != "window" or Graphics.of("window_lights")
+
+
 func _process(_delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001 + _seed
 	var flick := 1.0 + unrest * (sin(t * 7.3) * 0.5 + sin(t * 12.7 + 1.3) * 0.3 + sin(t * 23.1) * 0.2)
 	light_energy = power * lerpf(by_day, 1.0, lamp) * flick
-	visible = light_energy > 0.03
+	visible = _lit and light_energy > 0.03
 
 
 static func light_up(parent: Node3D, model: String, place := Transform3D.IDENTITY) -> void:
@@ -62,7 +73,7 @@ static func light_up(parent: Node3D, model: String, place := Transform3D.IDENTIT
 		var at := place * Vector3(s[1], s[2], s[3])
 		if s[0] == "smoke":
 			parent.add_child(smoke(at, s[4]))
-		elif s[0] != "window" or not GameSettings.performance:
+		else:
 			parent.add_child(make(s[0], at, s[4]))
 			if s[0] == "fire":
 				parent.add_child(sparks(at))
@@ -147,5 +158,6 @@ static func _particles(at: Vector3, amount: int, life: float) -> CPUParticles3D:
 	s.lifetime = life
 	s.preprocess = life
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	s.visibility_range_end = 170.0
+	s.add_to_group(Graphics.SMOKE)
+	s.visibility_range_end = float(Graphics.of("smoke_far"))
 	return s

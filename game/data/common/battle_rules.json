@@ -192,6 +192,8 @@
   "ai_strength_even": 1.0,
   "ai_strength_easier": 0.8,
   "ai_strength_easy": 0.65,
+  "ai_strength_story": 0.5,
+  "ai_strength_story_again": 0.4,
   "brawl": 1,
   "brawl_radius": 9,
   "brawl_leash": 12,

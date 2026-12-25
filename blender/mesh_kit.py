@@ -27,9 +27,10 @@ class Kit:
         s.spots = []   # [kind, x, y, z, strength]: where the game puts light and smoke (data/common/spots.json)
     def r(s, a, b): return float(s.rng.uniform(a, b))
 
-    def add(s, mat, v, uv, f, tint=WHITE, out=None, nrm=None):
+    def add(s, mat, v, uv, f, tint=WHITE, out=None, nrm=None, ao=None):
         """out: a point inside (or one per face) the faces must look away from.
-        nrm: normals to use instead of the ones worked out from the faces."""
+        nrm: normals to use instead of the ones worked out from the faces. ao: the shade of each corner, 0 dark .. 1
+        (or worked out in write)."""
         v, uv, f = np.asarray(v, float), np.asarray(uv, float), np.asarray(f, int)
         if out is not None:
             a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
@@ -37,7 +38,7 @@ class Kit:
             f = f.copy(); f[bad] = f[bad][:, [0, 2, 1]]
         t = np.asarray(tint, float)
         if t.ndim == 1: t = np.tile(t, (len(v), 1))
-        s.parts.setdefault(mat, []).append((v, uv, lin(t), f, np.full((len(v), 3), np.nan) if nrm is None else np.asarray(nrm, float)))
+        s.parts.setdefault(mat, []).append((v, uv, lin(t), f, np.full((len(v), 3), np.nan) if nrm is None else np.asarray(nrm, float), np.full(len(v), np.nan) if ao is None else np.asarray(ao, float)))
 
     # --- wood -------------------------------------------------------------
     def pole(s, pts, r0, r1=None, seg=7, mat='wood', tint=None, ends=True, wob=0.):
@@ -373,8 +374,8 @@ class Kit:
         """Joins the pieces, smooths normals, works out how shaded each corner is and writes the .glb."""
         mats = {}
         for m, ps in s.parts.items():
-            n = 0; vs, us, cs, fs, ns = [], [], [], [], []
-            for v, u, c, f, o in ps: ns.append(o); vs.append(v); us.append(u); cs.append(c); fs.append(f + n); n += len(v)
+            n = 0; vs, us, cs, fs, ns, sh = [], [], [], [], [], []
+            for v, u, c, f, o, a in ps: ns.append(o); sh.append(a); vs.append(v); us.append(u); cs.append(c); fs.append(f + n); n += len(v)
             v, f = np.concatenate(vs), np.concatenate(fs)
             fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
             _, idx = np.unique(np.round(v, 4), axis=0, return_inverse=True); idx = idx.ravel()
@@ -383,7 +384,7 @@ class Kit:
             nrm = acc[idx]; nrm /= np.maximum(np.linalg.norm(nrm, axis=1), 1e-9)[:, None]
             if m in ('thatch', 'leaf', 'hide'): nrm[nrm[:, 1] < -.2] *= -1
             own = np.concatenate(ns); given = ~np.isnan(own[:, 0]); nrm[given] = own[given]
-            mats[m] = [v, np.concatenate(us), np.concatenate(cs), f, nrm]
+            mats[m] = [v, np.concatenate(us), np.concatenate(cs), f, nrm, np.concatenate(sh)]
         allv = [m[0] for m in mats.values()]; off = np.cumsum([0] + [len(v) for v in allv])
         g = 40.; vv = np.concatenate(allv + [np.array([(-g, 0, -g), (g, 0, -g), (g, 0, g), (-g, 0, g)])])
         ff = np.concatenate([m[3] + o for m, o in zip(mats.values(), off)] + [np.array([(0, 1, 2), (0, 2, 3)]) + off[-1]])
@@ -397,11 +398,11 @@ class Kit:
             if kind == 'VEC3': d.update(min=a.min(0).tolist(), max=a.max(0).tolist())
             accs.append(d); return len(accs) - 1
         tris = 0
-        for name, (v, u, c, f, n) in mats.items():
-            ao = np.ones(len(v))
+        for name, (v, u, c, f, n, told) in mats.items():
+            ao = np.where(np.isnan(told), 1., told)
             if name not in ('flame', 'pane'):
                 cache = {}
-                for i in range(len(v)):
+                for i in np.flatnonzero(np.isnan(told)):
                     key = tuple(np.round(v[i], 2)) + tuple(np.round(n[i], 1))
                     if key not in cache:
                         d = unit(n[i] + V(0, .35, 0)); o = v[i] + d * .05; hit = 0

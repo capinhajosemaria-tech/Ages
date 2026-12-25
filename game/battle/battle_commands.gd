@@ -55,6 +55,15 @@ const CURSOR_HOT := {"arrow": Vector2(3, 2), "select": Vector2(3, 2), "attack": 
 	"move": Vector2(10, 36), "draw": Vector2(3, 3), "no": Vector2(20, 20)}
 
 
+func view() -> BattleCamera:
+	return _camera
+
+
+func on_the_field(n: Node3D) -> void:
+	## Something the battle shows beside its own things; it goes when the battle does.
+	_world.add_child(n)
+
+
 func _left_release(mb: InputEventMouseButton) -> void:
 	var from: Variant = _press_ground
 	_press_ground = null
