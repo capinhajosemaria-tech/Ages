@@ -39,7 +39,8 @@ static func holding(what: Control) -> CitySheet:
 	return s
 
 
-static func make(title: String, text := "", banner := "") -> CitySheet:
+static func make(title: String, text := "", banner := "", painting := "") -> CitySheet:
+	## painting: a file of assets/ui/story shown at the top.
 	var s := CitySheet.new()
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", HudArt.sheet(14))
@@ -51,6 +52,14 @@ static func make(title: String, text := "", banner := "") -> CitySheet:
 		var b := HudArt.icon_rect(HudArt.tex(banner), 120)
 		b.custom_minimum_size = Vector2(500, 165)
 		s._box.add_child(b)
+	if painting != "":
+		var pic := TextureRect.new()
+		pic.texture = load("res://assets/ui/story/%s.jpg" % painting)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.custom_minimum_size = Vector2(660, 250)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s._box.add_child(pic)
 	var t := HudArt.title(Label.new(), 38)
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -1,12 +1,12 @@
 class_name CitySim
-extends CityLore
+extends CityFire
 ## The village as pure rules, like BattleSim: step(dt) moves time on and the scene shows what is there.
 ## Whatever the player asks for is a function that returns "" when done, or the reason why not.
 ## A raid is handed to the battle as a description (encounter) and its outcome comes back (raid_over).
 ## This is the front door of the layers (see CityState); here are also the scout and the places he finds.
 
 
-static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds: Array, site_data := {}, lore := {}) -> CitySim:
+static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds: Array, site_data := {}, lore := {}, words := {}) -> CitySim:
 	var c := CitySim.new()
 	c.rules = city_rules
 	for k: Dictionary in building_kinds:
@@ -15,6 +15,7 @@ static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds:
 		c.techs[t["id"]] = t
 		for what: String in t["gives"]:
 			c._keys[what] = t["id"]
+	c.edicts = words.get("edicts", {})
 	c.map = CityMap.from_dict(city_map)
 	c.fog = CityFog.new(c.map.size)
 	c.fog.reveal(c.map.centre, START_KNOWN)
@@ -41,7 +42,8 @@ static func load_new() -> CitySim:
 	var its_rules: Dictionary = GameData.read_json("res://data/common/city/rules.json").duplicate()
 	its_rules["raids"] = GameData.read_json("res://data/common/city/raids.json")
 	return create(GameData.read_json("res://data/common/city/landing.json"), its_rules,
-		GameData.read_json("res://data/era1_tribal/buildings.json")["buildings"], GameData.read_json("res://data/common/city/sites.json"), GameData.read_json("res://data/era1_tribal/tech.json"))
+		GameData.read_json("res://data/era1_tribal/buildings.json")["buildings"], GameData.read_json("res://data/common/city/sites.json"), GameData.read_json("res://data/era1_tribal/tech.json"),
+		GameData.read_json("res://data/era1_tribal/edicts.json"))
 
 
 func step(dt: float) -> void:
@@ -53,6 +55,8 @@ func step(dt: float) -> void:
 	changed = _drill(dt) or changed
 	changed = _live(dt) or changed
 	changed = _think(dt) or changed
+	changed = _rule(dt) or changed
+	changed = _burn(dt) or changed
 	_slow += dt
 	if _slow >= 1.0:
 		_slow = 0.0
@@ -90,6 +94,8 @@ func attack_problem(site: Dictionary) -> String:
 		return "The raiders are at the gate"
 	if attacking != "":
 		return "Your warriors are already out"
+	if site.has("needs") and not String(site["needs"]) in known:
+		return "The elders must learn %s first" % techs[site["needs"]]["name"]
 	if groups.is_empty():
 		return "Train warriors first: they must go with you"
 	return ""
@@ -102,17 +108,17 @@ func site_encounter(site: Dictionary) -> Dictionary:
 		"ai_style": site["ai_style"], "difficulty": site["difficulty"]}
 
 
-func site_over(won: bool, survivors: int, lived := {}) -> Dictionary:
+func site_over(won: bool, survivors: int, lived := {}, chief_fell := false) -> Dictionary:
 	## The camp's battle comes home: the warriors close ranks; a won camp gives its loot and is cleared.
 	var site := sites.get_site(attacking)
 	attacking = ""
 	if site.is_empty():
 		return {}
-	var fell := _close_ranks(survivors, lived)
-	var report := {"won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": "", "id": site["id"]}
+	var fell := _close_ranks(survivors, lived, chief_fell)
+	var report := {"won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": "", "id": site["id"], "chief_fell": chief_fell, "ends_age": won and site.get("ends_age", false)}
 	if site.has("after"):
 		report["after"] = site["after"]
-	cheer = float(rules["morale"]["victory" if won else "defeat"])
+	cheer = float(rules["morale"]["victory" if won else "defeat"]) + (float(rules["morale"]["chief_fell"]) if chief_fell else 0.0)
 	if won:
 		site["done"] = true
 		var had := stock.duplicate()

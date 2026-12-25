@@ -69,6 +69,17 @@ func refresh() -> void:
 				Hearth.light_up(v["body"], CityModels.model(b.kind["id"], b.id))
 				(v["poles"] as Node3D).queue_free()
 				v["poles"] = null
+		var blaze: Blaze = v.get("blaze")
+		if b.fire > 0.0 and blaze == null:
+			blaze = Blaze.new()
+			blaze.spread(b.size(), (v["body"].get_node("Model") as MeshInstance3D).mesh.get_aabb().end.y)
+			(v["node"] as Node3D).add_child(blaze)
+			v["blaze"] = blaze
+		if blaze != null:
+			blaze.set_share(b.fire)
+			if b.fire <= 0.0:
+				blaze.die()
+				v["blaze"] = null
 	for id: int in _shown.keys():
 		if not here.has(id):
 			(_shown[id]["node"] as Node3D).queue_free()

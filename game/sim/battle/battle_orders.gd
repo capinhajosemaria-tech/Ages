@@ -481,8 +481,9 @@ func use_ability(g: BattleGroup, id: String, target: BattleGroup = null) -> bool
 	if id != "shield_wall":  # its rest starts when the wall comes down
 		g.ready_at[id] = time + float(a.get("cooldown", 10))
 	match id:
-		"charge":
+		"charge", "chiefs_charge":
 			order_attack(g, target)
+			g.charge_as = id
 			g.charging = true
 			g.charge_until = time + float(a.get("max_time", 12))
 			for s in g.soldiers:
@@ -519,6 +520,11 @@ func use_ability(g: BattleGroup, id: String, target: BattleGroup = null) -> bool
 			g.rapid_until = time + float(a.get("duration", 6))
 		"hide":
 			g.hidden_until = time + float(a.get("duration", 12))
+		"war_cry":
+			for x in groups_of(g.team):
+				if x.on_field() and x.centroid().distance_to(chief.pos) <= float(a.get("reach", 25)):
+					x.morale = minf(x.max_morale, x.morale + float(a.get("morale", 25)))
+					x.cry_until = time + float(a.get("duration", 10))
 		"fury":
 			g.fury_until = time + float(a.get("duration", 8))
 	events.append({"type": "ability", "group": g, "id": id})

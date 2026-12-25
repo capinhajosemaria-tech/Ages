@@ -21,7 +21,7 @@ func refresh() -> void:
 	# full of warriors would otherwise never cut another tree.
 	var eaten := used("food")
 	var spare := maxf(0.0, float(stock["food"]) - eaten * 2.0) / 4.0
-	var hands := {"free": maxi(0, people - warriors()), "hungry": maxf(0.0, eaten * 1.1 - spare), "builders": maxi(2, int(people * _r("builders_most")))}
+	var hands := {"free": maxi(0, people - warriors() - bucket_men()), "hungry": maxf(0.0, eaten * 1.1 - spare), "builders": maxi(2, int(people * _r("builders_most")))}
 	for b in buildings:
 		if b.first:
 			_staff(b, hands)
@@ -95,9 +95,9 @@ func spirit() -> float:
 func makes(b: CityBuilding) -> Dictionary:
 	## Goods a minute as things stand.
 	var out := {}
-	if b.done() and b.kind.has("makes"):
+	if b.done() and b.kind.has("makes") and b.fire <= 0.0:
 		for g: String in b.kind["makes"]:
-			out[g] = float(b.kind["makes"][g]) * b.workers / float(b.kind["posts"]) * b.woods * pace(b) * (_r("tracking") if _feeds(b) and "tracking" in known else 1.0)
+			out[g] = float(b.kind["makes"][g]) * b.workers / float(b.kind["posts"]) * b.woods * pace(b) * (_r("tracking") if _feeds(b) and "tracking" in known else 1.0) * ruled("gathers" if _feeds(b) else "works")
 	return out
 
 
@@ -141,6 +141,8 @@ func lost(good: String) -> float:
 
 func problem(b: CityBuilding) -> String:
 	## Why it is not working as it should, "" when all is well.
+	if b.fire > 0.0:
+		return "On fire!"
 	if not b.done():
 		return "" if b.workers > 0 or idle() > 0 else "Nobody free to build it"
 	if not b.open:
@@ -179,8 +181,10 @@ func _work(dt: float) -> bool:
 	## Every building goes up or brings in its goods. True when one of them has finished something.
 	var changed := false
 	for b in buildings:
+		if b.fire > 0.0:
+			continue
 		if not b.done():
-			b.built += dt * b.workers / b.crew() * pace(b)
+			b.built += dt * b.workers / b.crew() * pace(b) * ruled("builds")
 			if b.done():
 				layout += 1
 				fog.reveal(b.at, float(b.kind.get("sees", BUILDING_KNOWN)))

@@ -23,6 +23,8 @@ func moods() -> Array:
 		out.append(["Homes without a road", float(r["no_road"]) * far / houses.size()])
 	if people > homes():
 		out.append(["Some have no home", float(r["homeless"])])
+	if edict != "" and edicts[edict].has("morale"):
+		out.append([edicts[edict]["name"], float(edicts[edict]["morale"])])
 	if absf(cheer) >= 0.5:
 		out.append(["Proud of a victory" if cheer > 0.0 else "Mourning a defeat", cheer])
 	return out

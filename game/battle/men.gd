@@ -8,6 +8,7 @@ const DIR := "troops/"
 ## Troops with a model of their own: [weapon hand, other hand, trade in the shader].
 const KINDS := {
 	"spear_warrior": [Vector3(0.34, 0.99, -0.22), Vector3(-0.29, 0.97, -0.27), 0],
+	"chieftain": [Vector3(0.34, 0.99, -0.22), Vector3(-0.29, 0.97, -0.27), 0],
 	"slinger": [Vector3(0.40, 0.93, -0.12), Vector3(-0.30, 0.92, -0.2), 1],
 	"villager_man": [Vector3(0.33, 0.86, -0.07), Vector3(-0.33, 0.86, -0.07), 3],
 	"villager_woman": [Vector3(0.33, 0.86, -0.07), Vector3(-0.33, 0.86, -0.07), 3],

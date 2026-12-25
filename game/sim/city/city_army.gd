@@ -21,13 +21,18 @@ func train_problem(b: CityBuilding, unit := "spear_warrior") -> String:
 		return "The tribe can keep %d bands of %d" % [band_limit(), band_size()]
 	if people - warriors() < _recruits():
 		return "Needs %d people" % _recruits()
-	if warriors() + _recruits() > people * _r("under_arms"):
+	if warriors() + _recruits() > people * _r("under_arms") * ruled("bear_arms"):
 		return "Too few would be left to work"
 	return missing(train_cost(unit))
 
 
 func train_cost(unit: String) -> Dictionary:
-	return rules["train_cost"][unit]
+	var out: Dictionary = rules["train_cost"][unit]
+	if ruled("arms") != 1.0:
+		out = out.duplicate()
+		for g: String in out:
+			out[g] = ceilf(float(out[g]) * ruled("arms"))
+	return out
 
 
 func men_of(unit: String) -> int:
@@ -68,7 +73,7 @@ func train(b: CityBuilding, unit := "spear_warrior") -> String:
 	if why != "":
 		return why
 	_pay(train_cost(unit))
-	b.training = _r("train_time")
+	b.training = _r("train_time") / ruled("drills")
 	b.trainee = unit
 	refresh()
 	return ""
@@ -109,13 +114,26 @@ func disband(id: int) -> void:
 func _our_groups() -> Array:
 	## Our warriors as a battle team, standing in a line on the village's side.
 	var mine: Array = []
+	var his := _chiefs_band()
 	for i in groups.size():
 		mine.append({"unit": groups[i]["unit"], "size": int(groups[i]["size"]), "x": (i - (groups.size() - 1) * 0.5) * 9.0, "z": 24.0,
 			"files": 4, "face": [0, -1], "rank": "recruit", "era": "tribal"})
+		if i == his:
+			mine[-1]["chief"] = chief["ability"]
 	return mine
 
 
-func _close_ranks(survivors: int, lived := {}) -> Dictionary:
+func _chiefs_band() -> int:
+	## The band he walks with: the first of spears, else the first there is; -1 when he stays at home.
+	if not chief["alive"] or not chief["goes"]:
+		return -1
+	for i in groups.size():
+		if groups[i]["unit"] == "spear_warrior":
+			return i
+	return -1 if groups.is_empty() else 0
+
+
+func _close_ranks(survivors: int, lived := {}, chief_fell := false) -> Dictionary:
 	## The survivors of a battle close ranks, and the dead leave the people. lived: how many of each troop,
 	## when the battle tells. Returns {dead, survivors}.
 	var before := {}
@@ -131,4 +149,6 @@ func _close_ranks(survivors: int, lived := {}) -> Dictionary:
 		_muster(unit, n)
 		left -= n
 	people -= all - survivors
+	if chief_fell:
+		chief["alive"] = false
 	return {"dead": all - survivors, "survivors": survivors}

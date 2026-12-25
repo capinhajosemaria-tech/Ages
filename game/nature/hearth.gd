@@ -151,6 +151,32 @@ static func sparks(at: Vector3) -> CPUParticles3D:
 	return s
 
 
+static func flames(at: Vector3, room: Vector3, amount: int) -> CPUParticles3D:
+	## Tongues of fire that rise from a whole roof.
+	var s := _particles(at, amount, 0.9)
+	s.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	s.emission_box_extents = room
+	s.direction = Vector3(0.12, 1, 0.05)
+	s.spread = 12.0
+	s.gravity = Vector3(0.5, 2.2, 0.1)
+	s.initial_velocity_min = 0.9
+	s.initial_velocity_max = 2.0
+	var shape := Curve.new()
+	shape.add_point(Vector2(0, 0.45))
+	shape.add_point(Vector2(0.25, 1.0))
+	shape.add_point(Vector2(1, 0.12))
+	s.scale_amount_curve = shape
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(2.6, 1.7, 0.5, 0.0), Color(2.6, 1.35, 0.32, 0.8), Color(1.9, 0.5, 0.08, 0.65), Color(0.45, 0.08, 0.03, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.15, 0.55, 1.0])
+	s.color_ramp = fade
+	var tongue := QuadMesh.new()
+	tongue.size = Vector2(0.9, 1.5)
+	tongue.material = _puff_material()
+	s.mesh = tongue
+	return s
+
+
 static func _particles(at: Vector3, amount: int, life: float) -> CPUParticles3D:
 	var s := CPUParticles3D.new()
 	s.position = at

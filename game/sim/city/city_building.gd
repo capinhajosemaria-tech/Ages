@@ -15,6 +15,8 @@ var open := true
 var first := false
 ## Who works here now: builders while it goes up, then those at its posts.
 var workers := 0
+## How far a fire has come, 0 (none) .. 1 (burned down).
+var fire := 0.0
 ## Work done on the next good to come out, and wood cut from the tree being felled.
 var felled := 0.0
 ## Joined to the Chieftain's hut by road.

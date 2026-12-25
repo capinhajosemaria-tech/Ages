@@ -37,7 +37,7 @@ class Man:
         out = Kit(1)
         for limb, k in s.k.items():
             for mat, ps in k.parts.items():
-                for v, uv, c, f, n in ps: out.parts.setdefault('man', []).append((v, np.tile([limb, kind_of(limb, mat, c)], (len(v), 1)), c, f, n))
+                for v, uv, *rest in ps: out.parts.setdefault('man', []).append((v, np.tile([limb, kind_of(limb, mat, rest[0])], (len(v), 1)), *rest))
         return out
 
 
@@ -145,7 +145,12 @@ def spear_warrior(m):
     if n:
         for i in range(5): t.pole([V(-.1 + .05 * i, 1.245 - .022 * (2 - abs(i - 2)), -.20), V(-.1 + .05 * i, 1.175 - .022 * (2 - abs(i - 2)), -.215)], .012, .003, 4, 'plain', BONE, False)
         t.pole([V(-.17, .93, -.15), V(-.23, .74, -.17)], .026, .012, 5, 'plain', FLINT, False); t.pole([V(-.16, .95, -.15), V(-.13, 1.04, -.14)], .02, seg=5, mat='plain', tint=LEATHER)
-    # Spear: flint head bound on with hide.
+    spear_and_shield(m)
+
+
+def spear_and_shield(m):
+    """A flint head bound on with hide; hide stretched over a hoop."""
+    n = m.near
     w = m[WEAPON]; x, z = .345, -.255; w.pole([V(x, .06, z), V(x + .008, .9, z), V(x - .004, 2.02, z)], .021, .018, 6 if n else 4, 'plain', WOOD_, True)
     e = 2.36; w.add('plain', [(x - .006, 1.95, z), (x - .062, 2.07, z), (x + .05, 2.07, z), (x - .006, 2.08, z - .024), (x - .006, 2.08, z + .024), (x - .006, e, z)], np.zeros((6, 2)), [(0, 1, 3), (0, 3, 2), (0, 2, 4), (0, 4, 1), (5, 3, 1), (5, 2, 3), (5, 4, 2), (5, 1, 4)], np.array([.7, .85, 1.15, 1, 1, 1.25])[:, None] * np.array(FLINT), V(x, 2.1, z))
     if n:
@@ -163,6 +168,33 @@ def spear_warrior(m):
             a = TAU * i / 4 + .2 + math.pi / 8
             for d, wd in ((.17, .42), (.225, .5)):
                 p = [c + V(math.cos(a + wd * g) * d, math.sin(a + wd * g) * d, -.062 * (1 - (d / R) ** 2) - .006) for g in (-1, -.33, .33, 1)]; s.pole(p, .0095, seg=3, mat='plain', tint=(.95, .90, .76), ends=False)
+
+
+def hoop(k, c, r, thick, q, tint, upright=False):
+    """A ring of metal, lying or upright."""
+    k.pole([c + (V(math.cos(TAU * i / q) * r, math.sin(TAU * i / q) * r, 0) if upright else V(math.cos(TAU * i / q) * r, 0, math.sin(TAU * i / q) * r)) for i in range(q + 1)], thick, seg=4, mat='plain', tint=tint, ends=False)
+
+
+def chieftain(m):
+    """After his portrait: grey braids, a gold circlet, riveted plates, a great dark fur and a cloak in his army's colour."""
+    n = m.near; GREY, GOLD_, PLATE = (.50, .49, .47), (.80, .60, .24), (.60, .54, .42)
+    body(m, tunic='plain', tunic_tint=(.34, .24, .16), stocky=1.14); arms(m, sleeve=(.44, .36, .25), band=(.30, .19, .12)); head(m, GREY, GREY, (.30, .29, .28)); cloak(m, WHITE, TEAM, .37, .34); mantle(m, (.27, .18, .12), .33, 1.40, .17, 3)
+    t = m[TORSO]; h = m[HEAD]; hoop(h, V(0, 1.655, -.003), .15, .02, 14 if n else 8, GOLD_)
+    # Skirt and chest of plates sewn on leather.
+    for r_, y in ((.24, .98), (.255, 1.09)):
+        for i in range(-2, 3):
+            a = -math.pi / 2 + i * .36; t.plank(V(math.cos(a) * r_, y, math.sin(a) * r_ * .84), (.074, .10, .022), a + math.pi / 2, tint=np.array(PLATE) * (.9 + .1 * (i % 2)), mat='plain')
+    for i in range(10 if n else 6): a = TAU * i / (10 if n else 6); t.plank(V(math.cos(a) * .265, .70, math.sin(a) * .23), (.10, .20, .02), a + math.pi / 2, tint=LEATHER, mat='plain')
+    for g in (-1, 1): t.stone((.275 * g, 1.34, -.02), .12, (.27, .18, .12), 0, .8)
+    if n:
+        for i in range(7): a = -math.pi / 2 + (i / 6 - .5) * 1.7; t.pole([V(math.cos(a) * .17, 1.30 - .05 * math.cos((i / 6 - .5) * 3), math.sin(a) * .21), V(math.cos(a) * .18, 1.21 - .05 * math.cos((i / 6 - .5) * 3), math.sin(a) * .235)], .016, .004, 4, 'plain', BONE, False)
+        t.stone((0, 1.17, -.235), .042, GOLD_, 1, 1.); hoop(t, V(.19, 1.31, -.225), .045, .011, 9, GOLD_, True)
+        for g in (-1, 1):
+            h.pole([V(.125 * g, 1.62, -.03), V(.145 * g, 1.45, -.07), V(.13 * g, 1.27, -.15)], .03, .016, 6, 'plain', GREY, False); h.stone((.132 * g, 1.30, -.14), .024, GOLD_, 0)
+            h.stone((.05 * g, 1.655, -.15), .026, GOLD_, 0); h.pole([V(.10 * g, 1.65, -.125), V(.105 * g, 1.57, -.15)], .013, .003, 4, 'plain', BONE, False)
+        h.pole([V(0, 1.42, -.17), V(0, 1.27, -.20)], .034, .014, 6, 'plain', GREY, False)
+    spear_and_shield(m)
+    hoop(m[OFF], V(-.30, .96, -.38), .335, .018, 14, GOLD_, True)
 
 
 def slinger(m):
@@ -237,6 +269,6 @@ def villager_woman(m):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for i, fn in enumerate((spear_warrior, slinger, hunter, villager_man, villager_woman, villager_load)):
+    for i, fn in enumerate((spear_warrior, slinger, hunter, villager_man, villager_woman, villager_load, chieftain)):
         if len(sys.argv) < 2 or fn.__name__ in sys.argv[1:]:
             for near in (True, False): m = Man(60 + i, near); fn(m); m.join().write(os.path.join(OUT, fn.__name__ + ('' if near else '_far') + '.glb'), 24, .6)

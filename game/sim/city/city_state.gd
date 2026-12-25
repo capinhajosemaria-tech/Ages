@@ -3,7 +3,7 @@ extends RefCounted
 ## What the village is: people, stores, buildings, roads, warriors. The first layer of its rules, which
 ## build on one another, each knowing only those before it: CityState, CityBuild (roads and houses),
 ## CityWork (hands and goods), CityLife (morale and families), CityArmy (warriors), CityRaids, CityLore
-## (what the elders learn), CitySim (the front door).
+## (what the elders learn), CityChief (the Chieftain and his edicts), CityFire, CitySim (the front door).
 
 const GOODS := ["food", "wood", "stone", "hides"]
 ## Metres known round the village at the start, and round each building as it is raised.
@@ -20,6 +20,13 @@ var studying := ""
 var studied: Dictionary = {}
 ## Building or troop -> what must be known first.
 var _keys: Dictionary = {}
+## The Chieftain: he lives, he goes along to battles, and the ability he brings (abilities.json).
+var chief := {"alive": true, "goes": true, "ability": "war_cry"}
+## The edict in force (edicts.json; "" none), the seconds it still holds, and those until he may give another.
+var edicts: Dictionary = {}
+var edict := ""
+var edict_left := 0.0
+var edict_rest := 0.0
 var map: CityMap
 ## What the player has seen of the map.
 var fog: CityFog
@@ -53,6 +60,10 @@ var events: Array[Dictionary] = []
 var trees_changed := false
 ## Goes up when a road or a house comes, goes, turns or is finished: whoever draws them looks again.
 var layout := 0
+## Everybody is called to the water while something burns.
+var all_hands := false
+## Village time of the next fire that breaks out by itself.
+var fire_due := 0.0
 var _next_id := 1
 var _grow := 0.0
 var _hunger := 0.0
@@ -62,6 +73,11 @@ var _slow := 0.0
 
 func _r(key: String) -> float:
 	return float(rules[key])
+
+
+func ruled(what: String) -> float:
+	## How many times as much the edict in force makes of something; 1 without one.
+	return 1.0 if edict == "" else float(edicts[edict].get(what, 1.0))
 
 
 func opened(what: String) -> bool:
@@ -100,8 +116,13 @@ func warriors() -> int:
 	return n
 
 
+func bucket_men() -> int:
+	## Those who carry water: everybody who bears no arms, once they are called to a fire.
+	return people - warriors() if all_hands and buildings.any(func(b: CityBuilding) -> bool: return b.fire > 0.0) else 0
+
+
 func idle() -> int:
-	var n := people - warriors()
+	var n := people - warriors() - bucket_men()
 	for b in buildings:
 		n -= b.workers
 	return maxi(0, n)

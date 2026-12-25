@@ -92,6 +92,10 @@ func says(words: String) -> bool:
 			return sim.buildings.any(func(b: CityBuilding) -> bool: return b.done() and b.kind.has("trees") and b.woods < 0.25)
 		"crowded":
 			return sim.people >= sim.homes() and float(sim.stock["food"]) >= sim.people * float(sim.rules["food_per_person"]) * float(sim.rules["grow_food_minutes"])
+		"burning":
+			return sim.burning().any(func(b: CityBuilding) -> bool: return not sim.has_water(b)) and not sim.all_hands
+		"orders":
+			return sim.edict == "" and sim.edict_rest <= 0.0
 		"idle":
 			return sim.idle() >= int(about)
 		"full":

@@ -690,6 +690,6 @@ func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 	_unit_morale.size = Vector2(140.0 * f, 11)
 	var g0 := selected[0]
 	var uid := String(g0.unit.get("id", ""))
-	var pic := HudArt.portrait(uid)
+	var pic: Texture2D = HudArt.tex("story/chieftain") if sim.chief_leads(g0) else HudArt.portrait(uid)
 	_portrait.texture = pic if pic != null else HudArt.unit_icon(uid)
 	_unit_rank.texture = HudArt.fit(HudArt.rank_icon(String(g0.rank)))

@@ -5,6 +5,9 @@ extends Node3D
 
 const TEAM_COLORS := [Color(0.22, 0.4, 0.85), Color(0.78, 0.2, 0.14)]
 
+## The Chieftain's own body.
+const CHIEF := "chieftain"
+
 var sim: BattleSim
 ## Soldier -> the nodes that draw him; group -> its banner, range circle and destination ring.
 var soldiers: Dictionary = {}
@@ -94,7 +97,9 @@ func add_group(g: BattleGroup) -> void:
 		if soldiers.has(s):
 			continue
 		if Men.has(kind):
-			soldiers[s] = {"motion": ManMotion.new(kind, s.facing)}
+			soldiers[s] = {"motion": ManMotion.new(CHIEF if s == sim.chief else kind, s.facing)}
+			if s == sim.chief:
+				(soldiers[s]["motion"] as ManMotion).big = 1.14
 			continue
 		var root := Node3D.new()
 		var m: Dictionary = TroopModels.build(g.unit, team_col)

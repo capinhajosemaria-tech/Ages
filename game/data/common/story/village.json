@@ -104,6 +104,7 @@
   }
  ],
  "tips": [
+  {"id": "fire", "when": "burning", "until": "!burning", "times": 3, "stay": 16, "after": 0.5, "say": "Fire! Call the people to the water, before it leaps to the next roof. A **Well** close by would stop it.", "glow": ["fire"]},
   {
    "id": "no_spears", "when": "raid:warning&knows:spears&!has:war_camp", "until": "has:war_camp|!raid:warning", "times": 1, "stay": 14, "after": 1.0,
    "say": "Boats on the water, and not one spear in the village!",
@@ -137,6 +138,7 @@
    "id": "idle", "when": "idle:4", "until": "!idle:4", "times": 1, "stay": 9, "after": 25.0,
    "say": "Many hands lie idle, Chieftain. One more camp would put them to work."
   },
+  {"id": "orders", "when": "men:4&orders", "until": "!orders", "times": 1, "stay": 12, "after": 12.0, "say": "They look to you, Chieftain. Give the village an **order**, and choose how you will lead them in battle.", "glow": ["tool:chief"]},
   {
    "id": "unasked", "when": "unasked", "until": "!unasked", "times": 3, "stay": 10, "after": 20.0,
    "say": "The elders sit by their fire and wait for a **question**, Chieftain.",

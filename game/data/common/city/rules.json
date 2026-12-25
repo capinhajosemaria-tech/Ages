@@ -70,6 +70,7 @@
   "homeless": -10,
   "victory": 15,
   "defeat": -20,
+  "chief_fell": -20,
   "a_minute": 8.0,
   "forgets": 2.5,
   "welcome": 50,
@@ -77,6 +78,20 @@
   "work_low": 0.6,
   "work_high": 1.15,
   "water": 5
+ },
+ "edict_time": 240,
+ "edict_rest": 120,
+ "fire": {
+  "_note": "first: village time of the first fire, every: seconds between them; never in a village of fewer than `houses` buildings or with raiders on the way. burns_down: seconds until a house is gone; at half of it whatever stands within `spreads` metres catches fire. A Well within well_reach metres puts it out in well_time s; everybody carrying water in hands_time s (`men` of them for full pace).",
+  "first": 1000,
+  "every": 700,
+  "houses": 7,
+  "burns_down": 75,
+  "spreads": 3.0,
+  "well_reach": 45.0,
+  "well_time": 12,
+  "hands_time": 25,
+  "men": 12
  },
  "tower_warns": 120,
  "tracking": 1.25

@@ -124,6 +124,10 @@ func _update_soldier(s: BattleSoldier, g: BattleGroup, dt: float) -> void:
 				dmg *= _v_anti_cavalry_damage
 			if time < g.fury_until:
 				dmg *= float(_ability("fury").get("damage_mult", 1.4))
+			if time < g.cry_until:
+				dmg *= float(_ability("war_cry").get("damage_mult", 1.25))
+			if s == chief:
+				dmg *= _r("chief_damage", 1.5)
 			s.swing = 0.0
 			if g.charging and s.charge_ready:
 				dmg = _charge_blow(s, g, enemy, dmg)
@@ -160,7 +164,7 @@ func _claim_foes() -> void:
 func _charge_blow(s: BattleSoldier, g: BattleGroup, enemy: BattleSoldier, dmg: float) -> float:
 	## First blow of a charge: harder hit and a morale shock, then fall back a little.
 	## Into a braced line: no bonus, and the charger takes a counter blow.
-	var charge := _ability("charge")
+	var charge := _ability(g.charge_as)
 	s.charge_ready = false
 	s.fallback = _r("fallback_time", 0.7)
 	s.fallback_to = s.pos - s.facing * float(charge.get("fallback", 2.5))
@@ -487,7 +491,16 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 		attacker.kills += 1
 		if tg.state == "ready":
 			tg.morale -= _r("morale_per_death", 8)
+		if t == chief:
+			_chief_fell(tg)
 		events.append({"type": "death", "group": tg, "soldier": t, "side": side, "from": from})
+
+
+func _chief_fell(his: BattleGroup) -> void:
+	## Everybody sees it, his own men first.
+	for g in groups_of(his.team):
+		g.morale = maxf(0.0, g.morale - _r("chief_fell_morale", 25) * (1.0 if g == his else 0.5))
+	events.append({"type": "chief_fell", "group": his})
 
 
 func _separate() -> void:

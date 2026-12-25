@@ -218,7 +218,7 @@ func _compute_slots(g: BattleGroup) -> void:
 	if g.shield_wall:
 		spacing = float(_ability("shield_wall").get("spacing", 1.0))
 	elif g.charging:
-		spacing *= float(_ability("charge").get("spacing", 0.8))
+		spacing *= float(_ability(g.charge_as).get("spacing", 0.8))
 	if g.order == "encircle" and g.target_group != null and g.target_group.on_field():
 		g.slot_pose.clear()
 		_ring_slots(g, alive)

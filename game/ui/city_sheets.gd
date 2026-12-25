@@ -44,25 +44,36 @@ static func camp(sim: CitySim, site: Dictionary, march: Callable) -> CitySheet:
 	for g in sim.groups:
 		men += int(g["size"])
 	var why := sim.attack_problem(site)
-	var s := CitySheet.make(site["name"], String(site.get("words", "They guard a deposit of stone.")) + " The village waits while your warriors are away.")
-	s.figures([[str(men), "Your warriors", CityHud.BLUE if men > 0 else CityHud.RED], [str(foes), "Bandits", CityHud.RED]])
+	var s := CitySheet.make(site["name"], String(site.get("words", "They guard a deposit of stone.")) + " The village waits while your warriors are away.", "", String(site.get("picture", "")))
+	s.figures([[str(men), "Your warriors", CityHud.BLUE if men > 0 else CityHud.RED], [str(foes), String(site.get("foes", "Bandits")), CityHud.RED]])
 	s.words("In the camp: %s." % goods(site["loot"]), 19, HudArt.INK_SOFT)
 	if why != "":
 		s.words(why + ".", 20, CityHud.RED)
 		s.button("Not now", "", func() -> void: pass)
 	else:
-		s.button("March on the camp", "To the battle", march)
+		s.button("March on them" if site.has("foes") else "March on the camp", "To the battle", march)
 		s.button("Not now", "", func() -> void: pass)
 	return s
 
 
-static func camp_report(r: Dictionary) -> CitySheet:
+static func camp_report(r: Dictionary, then := Callable()) -> CitySheet:
+	## then: what the button leads to, the village when empty.
 	var won := bool(r["won"])
-	var s := CitySheet.make("The camp is cleared" if won else "Beaten back", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
+	var s := CitySheet.make(("The camp is cleared" if not r.get("ends_age", false) else "The shore is ours") if won else "Beaten back", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
 	s.figures(_figures(r))
-	s.words(String(r.get("after", "The stone it guarded is yours: a Quarry can stand there now.")) if won else "The bandits keep their camp. Train more warriors and try again.", 19, HudArt.INK_SOFT)
+	s.words(String(r.get("after", "The stone it guarded is yours: a Quarry can stand there now.")) if won else "They still hold their ground. Train more warriors and try again.", 19, HudArt.INK_SOFT)
+	_mourn(s, r)
+	if then.is_valid():
+		s.button("The Shaman speaks", "", then)
+		s.can_close = false
+		return s
 	s.button("Back to work", "", func() -> void: pass)
 	return s
+
+
+static func _mourn(s: CitySheet, r: Dictionary) -> void:
+	if r.get("chief_fell", false):
+		s.words("The Chieftain fell among his men. There will never be another like him.", 20, CityHud.RED)
 
 
 static func raid_report(r: Dictionary) -> CitySheet:
@@ -74,6 +85,7 @@ static func raid_report(r: Dictionary) -> CitySheet:
 	if r["burned"] != "":
 		s.words("The raiders burned down a hut.")
 	s.words(_after(String(r.get("id", "")), won), 19, HudArt.INK_SOFT)
+	_mourn(s, r)
 	s.button("Back to work", "", func() -> void: pass)
 	return s
 

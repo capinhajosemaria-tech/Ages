@@ -81,5 +81,11 @@ func _think(dt: float) -> bool:
 		return false
 	known.append(studying)
 	events.append({"type": "learned", "id": studying})
+	for s: Dictionary in sites.list:
+		# Some places only matter once the elders know enough: then everybody knows where they are.
+		if s.get("needs", "") == studying and not s["found"]:
+			s["found"] = true
+			fog.reveal(s["at"], 40.0)
+			events.append({"type": "found", "kind": s["kind"], "name": s["name"], "id": s["id"], "loot": {}, "mission": true, "at": s["at"]})
 	studying = ""
 	return true
