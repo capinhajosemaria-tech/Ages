@@ -286,7 +286,10 @@ func test_save_brings_it_all_back() -> void:
 	# Both go on alike: nothing the rules use was left out.
 	c.run(120)
 	back.run(120)
-	check_eq(JSON.stringify(CitySave.to_dict(back)), JSON.stringify(CitySave.to_dict(c)).replace(CitySave.to_dict(c)["saved"], CitySave.to_dict(back)["saved"]), "the same village two minutes later")
+	# The save time is read once per dict: reading it again could cross a second and break the match.
+	var before := CitySave.to_dict(c)
+	var after := CitySave.to_dict(back)
+	check_eq(JSON.stringify(after), JSON.stringify(before).replace(String(before["saved"]), String(after["saved"])), "the same village two minutes later")
 	check(CitySave.from_dict({"format": 99}) == null, "another format is refused")
 
 
