@@ -63,3 +63,12 @@ func test_a_battle_goes_by_its_scenario_name() -> void:
 	b._options = {}
 	check_eq(b._title_of({"name": "Siege"}), "Siege", "then the map's")
 	b.free()
+
+
+func test_a_screen_never_shown_leaves_nothing_behind() -> void:
+	## When one change of screen overtakes another, the first is let go without ever having been in the tree.
+	## Until 0.2.5.8 the village left its rain behind.
+	for path: String in ["res://ui/main_menu.tscn", "res://story/story.tscn", "res://battle/battle.tscn", "res://city/city.tscn"]:
+		var before := Node.get_orphan_node_ids().size()
+		(load(path) as PackedScene).instantiate().free()
+		check_eq(Node.get_orphan_node_ids().size(), before, path)

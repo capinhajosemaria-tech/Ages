@@ -7,13 +7,13 @@ extends Control
 
 const BATTLE_SCENE := "res://battle/battle.tscn"
 const VILLAGE_SCENE := "res://city/city.tscn"
-## [label, id, what it is]
+## [label, id, what it is]. Two short lines at most: a long one would run over the ship in the painting.
 const ITEMS := [
-	["Story Mode", "story", "A tribe driven from its land, a ford to hold, and a new shore."],
-	["The Village", "village", "Build, feed and defend the first village of your people."],
-	["Combat Simulator", "simulator", "Ready-made battles, or your own armies on any map."],
-	["Troop Stats", "stats", "Every troop side by side, and every number to tune."],
-	["Settings", "settings", "Sound, picture, camera and the list of keys."],
+	["Story Mode", "story", "A tribe driven from its land,\na ford to hold, and a new shore."],
+	["The Village", "village", "Build, feed and defend\nthe first village of your people."],
+	["Combat Simulator", "simulator", "Ready-made battles,\nor your own armies on any map."],
+	["Troop Stats", "stats", "Every troop side by side,\nand every number to tune."],
+	["Settings", "settings", "Sound, picture, camera\nand the list of keys."],
 	["Credits", "credits", "Who and what the game is made with."],
 	["Quit", "quit", "Back to the desktop."],
 ]
@@ -66,7 +66,7 @@ func _ready() -> void:
 	var save := CitySave.newest()
 	if save != "":
 		var d := CitySave.read(save)
-		items.push_front(["Continue", "continue", "Back to your village: %d people, saved %s." % [int(d["people"]), String(d["saved"]).left(16)]])
+		items.push_front(["Continue", "continue", "Back to your village: %d people,\nsaved %s." % [int(d["people"]), String(d["saved"]).left(16)]])
 	for item: Array in items:
 		var b := MenuItem.make(item[0])
 		b.pressed.connect(_on_pressed.bind(item[1]))
@@ -75,9 +75,9 @@ func _ready() -> void:
 		_column.add_child(b)
 	_about = HudArt.on_stone(Label.new(), 21)
 	_about.custom_minimum_size.y = 60
-	_about.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var about_pad := MarginContainer.new()
 	about_pad.add_theme_constant_override("margin_left", 30)
+	about_pad.add_theme_constant_override("margin_top", 20)
 	about_pad.add_child(_about)
 	_column.add_child(about_pad)
 

@@ -4,7 +4,7 @@
 The story begins, and the Shaman teaches (José: "melhoria de tutorial"). This version also holds everything else made on this day: 0.2.5.5, 0.2.5.7, 0.2.5.8 and new trees.
 
 Story Mode is open:
-- Three paintings in which the Shaman tells how the tribe lost its home, a battle at a ford, three paintings of the crossing and the new shore, and then the village begins. All of it can be skipped. Who loses the ford may try again or go on: the story then tells it differently.
+- Three paintings in which the Shaman tells how the tribe lost its home, a battle at a ford, three paintings of the crossing and the new shore, and then the village begins. All of it can be skipped, and Esc in the battle leads back to the main menu. Who loses the ford may try again or go on: the story then tells it differently.
 - The battle: two bands of spears hold the only ford while the families leave on three rafts. The enemy comes in small waves, one thing to learn in each: a line on Hold, slingers who keep out of reach, and last the whole war band.
 - Continue in the main menu opens the village saved last.
 

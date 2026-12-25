@@ -76,6 +76,13 @@ static func fade(node: Control, to: float, time := 0.25) -> void:
 	_new_tween(node, "_rise").tween_property(node, "modulate:a", to, time)
 
 
+static func present(node: Control, on: bool, from: Vector2) -> void:
+	## For a panel that comes and goes: slides in when it comes.
+	if on and not node.visible:
+		rise(node, 0.0, from, 0.22)
+	node.visible = on
+
+
 static func leave(node: Control, then: Callable, shrink := true, time := LEAVE) -> void:
 	## Fades out, then does the rest (hide it, free it).
 	if still() or not node.is_inside_tree():
