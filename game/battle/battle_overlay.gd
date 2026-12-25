@@ -11,10 +11,15 @@ const ARROW_ATTACK := Color(1.0, 0.12, 0.06, 0.74)
 const ARROW_WIDTH := 0.95
 const ARROW_LENGTH := 1.45
 const WARN_TIME := 2.5
+## A mark whose corners differ more in height (m) than this lies across a wall.
+const MAX_TILT := 1.6
 
 ## The battle scene (its selection, what is being aimed or drawn) and what draws its men.
 var battle: BattleScene
-var _im: ImmediateMesh
+var _marks: ArrayMesh
+## The corners and colours of this frame's marks, handed over in one go.
+var _corners := PackedVector3Array()
+var _colours := PackedColorArray()
 var _ball: MeshInstance3D
 var _rings: Array[Sprite3D] = []
 ## Group -> [time to look again, way round obstacles] for groups with no waypoints of their own.
@@ -26,15 +31,19 @@ var _warn: Dictionary = {}
 func setup(scene: BattleScene, scenery: BattleScenery) -> void:
 	battle = scene
 	var lines := MeshInstance3D.new()
-	_im = ImmediateMesh.new()
-	lines.mesh = _im
+	_marks = ArrayMesh.new()
+	lines.mesh = _marks
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
-	m.no_depth_test = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# On the ground, under the men; what stands in the way lets them through faintly.
+	var through: StandardMaterial3D = m.duplicate()
+	through.no_depth_test = true
+	through.albedo_color = Color(1, 1, 1, 0.3)
+	m.next_pass = through
 	lines.material_override = m
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lines)
@@ -93,8 +102,8 @@ func way_of(g: BattleGroup) -> Array[Vector2]:
 
 
 func refresh() -> void:
-	_im.clear_surfaces()
-	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_corners.clear()
+	_colours.clear()
 	var sim := _sim()
 	var flow := fmod(_now() * 1.6, ARROW_STEP)
 	var pulse := 0.8 + 0.2 * sin(_now() * 4.0)
@@ -114,36 +123,38 @@ func refresh() -> void:
 			short = maxf(g.ring_radius, 3.5) + 0.6
 		elif g.order == "attack":
 			short = 2.6
-		_arrow_trail(_im, way, col, flow, short)
+		_arrow_trail(way, col, flow, short)
 		if g.order == "encircle" and g.target_group != null:
-			_ring_arrows(_im, way[0], g.target_group.centroid(), maxf(g.ring_radius, 3.5) + 0.6, col, flow)
-	_draw_targets(_im)
-	_draw_warnings(_im)
+			_ring_arrows(way[0], g.target_group.centroid(), maxf(g.ring_radius, 3.5) + 0.6, col, flow)
+	_draw_targets()
+	_draw_warnings()
 	if sim.phase == "deploy":
 		var h := sim.terrain.half()
 		var x := -h
 		while x < h:
-			_ground_strip(_im, Vector2(x, sim.deploy_line), Vector2(minf(x + 2.0, h), sim.deploy_line), 0.18, Color(0.4, 0.65, 1.0, 0.8))
+			_ground_strip(Vector2(x, sim.deploy_line), Vector2(minf(x + 2.0, h), sim.deploy_line), 0.18, Color(0.4, 0.65, 1.0, 0.8))
 			var ez := sim.enemy_deploy_line()
-			_ground_strip(_im, Vector2(x, ez), Vector2(minf(x + 2.0, h), ez), 0.18, Color(1.0, 0.4, 0.3, 0.7))
+			_ground_strip(Vector2(x, ez), Vector2(minf(x + 2.0, h), ez), 0.18, Color(1.0, 0.4, 0.3, 0.7))
 			x += 3.5
 	_ball.visible = battle.draw_from != null
 	if battle.draw_from != null:
 		_ball.position = _pos3(battle.draw_from, 0.4)
 		if battle.mouse_ground != null:
-			_ground_strip(_im, battle.draw_from, battle.mouse_ground, 0.12, Color(1, 0.9, 0.3, 0.95))
+			_ground_strip(battle.draw_from, battle.mouse_ground, 0.12, Color(1, 0.9, 0.3, 0.95))
 			for p in _draw_preview():
-				_ground_strip(_im, p + Vector2(-0.3, -0.3), p + Vector2(0.3, 0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
-				_ground_strip(_im, p + Vector2(-0.3, 0.3), p + Vector2(0.3, -0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
-	# An ImmediateMesh surface needs at least one triangle.
-	_im.surface_set_color(Color(0, 0, 0, 0))
-	for i in 3:
-		_im.surface_add_vertex(Vector3.ZERO)
-	_im.surface_end()
+				_ground_strip(p + Vector2(-0.3, -0.3), p + Vector2(0.3, 0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
+				_ground_strip(p + Vector2(-0.3, 0.3), p + Vector2(0.3, -0.3), 0.1, Color(1, 0.9, 0.3, 0.9))
+	_marks.clear_surfaces()
+	if not _corners.is_empty():
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _corners
+		arrays[Mesh.ARRAY_COLOR] = _colours
+		_marks.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_draw_rings()
 
 
-func _draw_warnings(im: ImmediateMesh) -> void:
+func _draw_warnings() -> void:
 	## A flank just opened: a red ring closes in on the group for a moment.
 	for g: BattleGroup in _warn.keys():
 		var left: float = float(_warn[g]) - _now()
@@ -152,17 +163,17 @@ func _draw_warnings(im: ImmediateMesh) -> void:
 			continue
 		var beat := fmod((WARN_TIME - left) * 1.6, 1.0)
 		var r := _group_radius(g) + 1.0 + 2.5 * (1.0 - beat)
-		_ground_circle(im, g.centroid(), r, 0.35, Color(1.0, 0.16, 0.08, 0.85 * minf(1.0, left)))
+		_ground_circle(g.centroid(), r, 0.35, Color(1.0, 0.16, 0.08, 0.85 * minf(1.0, left)))
 
 
-func _ring_arrows(im: ImmediateMesh, from: Vector2, centre: Vector2, r: float, col: Color, flow: float) -> void:
+func _ring_arrows(from: Vector2, centre: Vector2, r: float, col: Color, flow: float) -> void:
 	## Encircle: two arms of arrows round the enemy, from our side to its back.
 	var a0 := (from - centre).angle()
 	for side: float in [-1.0, 1.0]:
 		var arm: Array[Vector2] = []
 		for i in 15:
 			arm.append(centre + Vector2.from_angle(a0 + side * PI * 0.95 * i / 14.0) * r)
-		_arrow_trail(im, arm, col, flow, 0.0)
+		_arrow_trail(arm, col, flow, 0.0)
 
 
 func _draw_preview() -> Array[Vector2]:
@@ -233,7 +244,7 @@ func _draw_rings() -> void:
 		sp.position = _pos3(p, 0.15)
 
 
-func _draw_targets(im: ImmediateMesh) -> void:
+func _draw_targets() -> void:
 	## Aiming an ability (0.1.26, zé): the enemy groups it can reach are ringed in gold, the others
 	## faintly; a dashed circle shows its reach round the group, and Volley shows where it lands
 	## under the cursor.
@@ -251,7 +262,7 @@ func _draw_targets(im: ImmediateMesh) -> void:
 		if String(a.get("id", "")) == "volley":
 			volley = true
 		if not a.is_empty():
-			_ground_circle(im, g.centroid(), r, 0.16, Color(1.0, 0.85, 0.25, 0.55), true)
+			_ground_circle(g.centroid(), r, 0.16, Color(1.0, 0.85, 0.25, 0.55), true)
 	var team := battle.selected_soldiers[0].team
 	var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * 5.0)
 	for e in _sim().groups:
@@ -264,14 +275,14 @@ func _draw_targets(im: ImmediateMesh) -> void:
 				in_reach = true
 		var rad := maxf(2.5, _group_radius(e) + 1.0)
 		if in_reach:
-			_ground_circle(im, c, rad, 0.3, Color(1.0, 0.82, 0.15, 0.8 * pulse))
+			_ground_circle(c, rad, 0.3, Color(1.0, 0.82, 0.15, 0.8 * pulse))
 		else:
-			_ground_circle(im, c, rad, 0.14, Color(0.6, 0.6, 0.6, 0.35))
+			_ground_circle(c, rad, 0.14, Color(0.6, 0.6, 0.6, 0.35))
 	if volley and battle.mouse_ground != null:
 		var target := battle.group_at(battle.mouse_ground)
 		var at: Vector2 = target.centroid() if target != null and target.team != team else battle.mouse_ground
 		# Where the volley lands: a thin, quiet circle (zé, 0.1.28: it shouted over the battle).
-		_ground_circle(im, at, 4.0, 0.12, Color(1.0, 0.8, 0.5, 0.4))
+		_ground_circle(at, 4.0, 0.12, Color(1.0, 0.8, 0.5, 0.4))
 
 
 func _group_radius(g: BattleGroup) -> float:
@@ -283,17 +294,17 @@ func _group_radius(g: BattleGroup) -> float:
 	return r
 
 
-func _ground_circle(im: ImmediateMesh, c: Vector2, r: float, width: float, col: Color, dashed := false) -> void:
+func _ground_circle(c: Vector2, r: float, width: float, col: Color, dashed := false) -> void:
 	var n := clampi(int(r * 2.0), 24, 96)
 	for i in n:
 		if dashed and i % 2 == 1:
 			continue
 		var a := Vector2.from_angle(TAU * i / n) * r + c
 		var b := Vector2.from_angle(TAU * (i + 1) / n) * r + c
-		_ground_strip(im, a, b, width, col)
+		_ground_strip(a, b, width, col)
 
 
-func _arrow_trail(im: ImmediateMesh, pts: Array[Vector2], col: Color, flow: float, stop_short: float) -> void:
+func _arrow_trail(pts: Array[Vector2], col: Color, flow: float, stop_short: float) -> void:
 	## Chevrons every ARROW_STEP metres along the path, sliding forward with time.
 	var total := 0.0
 	for i in pts.size() - 1:
@@ -312,32 +323,48 @@ func _arrow_trail(im: ImmediateMesh, pts: Array[Vector2], col: Color, flow: floa
 		# Fade in at the start and out at the end of the trail.
 		var c := col
 		c.a *= clampf((d - 1.2) / 2.0, 0.0, 1.0) * clampf((total - stop_short - d) / 2.0, 0.15, 1.0)
-		_chevron(im, p, dir, c)
+		_chevron(p, dir, c)
 		d += ARROW_STEP
 
 
-func _chevron(im: ImmediateMesh, p: Vector2, dir: Vector2, col: Color) -> void:
+func _chevron(p: Vector2, dir: Vector2, col: Color) -> void:
 	## A fat arrowhead with a notched back.
 	var n := dir.orthogonal() * ARROW_WIDTH
 	var tip := p + dir * ARROW_LENGTH * 0.5
 	var notch := p - dir * ARROW_LENGTH * 0.08
 	var back := p - dir * ARROW_LENGTH * 0.5
-	for tri: Array in [[tip, back + n, notch], [tip, notch, back - n]]:
-		for v: Vector2 in tri:
-			im.surface_set_color(col)
-			im.surface_add_vertex(_pos3(v, 0.3))
+	var a := _pos3(tip, 0.3)
+	var b := _pos3(notch, 0.3)
+	var l := _pos3(back + n, 0.3)
+	var r := _pos3(back - n, 0.3)
+	# Over a wall or a step it lies flat, or a corner left below would draw it out into a spike.
+	if maxf(maxf(a.y, b.y), maxf(l.y, r.y)) - minf(minf(a.y, b.y), minf(l.y, r.y)) > MAX_TILT:
+		var level := _pos3(p, 0.3).y
+		a.y = level
+		b.y = level
+		l.y = level
+		r.y = level
+	for v: Vector3 in [a, l, b, a, b, r]:
+		_corners.append(v)
+		_colours.append(col)
 
 
-func _ground_strip(im: ImmediateMesh, a: Vector2, b: Vector2, width: float, col: Color) -> void:
+func _ground_strip(a: Vector2, b: Vector2, width: float, col: Color) -> void:
 	## A thin flat band that follows the ground, in steps of about a metre.
 	var dir := (b - a).normalized()
 	if dir == Vector2.ZERO:
 		return
 	var n := Vector2(-dir.y, dir.x) * width * 0.5
 	var steps := maxi(1, int(a.distance_to(b)))
+	var left := _pos3(a - n, 0.25)
+	var right := _pos3(a + n, 0.25)
 	for i in steps:
-		var p := a.lerp(b, float(i) / steps)
 		var q := a.lerp(b, float(i + 1) / steps)
-		for v: Vector2 in [p - n, p + n, q + n, p - n, q + n, q - n]:
-			im.surface_set_color(col)
-			im.surface_add_vertex(_pos3(v, 0.25))
+		var next_left := _pos3(q - n, 0.25)
+		var next_right := _pos3(q + n, 0.25)
+		if absf(next_left.y - left.y) < MAX_TILT:
+			for v: Vector3 in [left, right, next_right, left, next_right, next_left]:
+				_corners.append(v)
+				_colours.append(col)
+		left = next_left
+		right = next_right

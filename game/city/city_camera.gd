@@ -9,6 +9,7 @@ const HIGH := -60.0
 
 ## False while a sheet is open over the village.
 var free := true
+var _pushed := false
 
 
 func _init() -> void:
@@ -23,13 +24,19 @@ func _process(delta: float) -> void:
 		return
 	var view := get_viewport().get_visible_rect().size
 	var m := get_viewport().get_mouse_position()
-	if get_window().has_focus() and Rect2(Vector2.ZERO, view).has_point(m):
+	_pushed = false
+	if GameSettings.edge_scroll and get_window().has_focus() and Rect2(Vector2.ZERO, view).has_point(m):
 		var push := Vector2(float(m.x > view.x - EDGE) - float(m.x < EDGE), float(m.y > view.y - EDGE) - float(m.y < EDGE))
 		if push != Vector2.ZERO:
-			var v := push.normalized().rotated(-yaw) * pan_speed * distance * delta
+			_pushed = true
+			var v := push.normalized().rotated(-yaw) * pan_speed * GameSettings.camera_speed * distance * delta
 			position.x = clampf(position.x + v.x, -bounds, bounds)
 			position.z = clampf(position.z + v.y, -bounds, bounds)
 	super(delta)
+
+
+func hand_on() -> bool:
+	return _pushed or super()
 
 
 func _apply() -> void:

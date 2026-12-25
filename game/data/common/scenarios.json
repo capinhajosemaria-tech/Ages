@@ -841,6 +841,7 @@
     },
     {
       "id": "hold_the_fort",
+      "hour": 21.8,
       "name": "Hold the Fort",
       "map": "siege",
       "attacker": "enemy",

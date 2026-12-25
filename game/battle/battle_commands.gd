@@ -18,6 +18,8 @@ var _before_pause := "normal"
 var _acc := 0.0
 var _world: Node3D
 var _camera: BattleCamera
+var _day: DayCycle
+var _hours_per_minute := 0.0
 var _hud: BattleHud
 var _press_ground: Variant = null
 var _press_screen := Vector2.ZERO
@@ -51,6 +53,15 @@ var _load_step := 0
 var _cursor := ""
 const CURSOR_HOT := {"arrow": Vector2(3, 2), "select": Vector2(3, 2), "attack": Vector2(4, 3),
 	"move": Vector2(10, 36), "draw": Vector2(3, 3), "no": Vector2(20, 20)}
+
+
+func view() -> BattleCamera:
+	return _camera
+
+
+func on_the_field(n: Node3D) -> void:
+	## Something the battle shows beside its own things; it goes when the battle does.
+	_world.add_child(n)
 
 
 func _left_release(mb: InputEventMouseButton) -> void:

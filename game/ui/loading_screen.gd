@@ -32,9 +32,10 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func open(title: String) -> void:
+func open(title: String, painting := "") -> void:
+	## painting: a file under assets/ui/ to show; else one of ART.
 	_last_art = _other(_last_art, ART.size())
-	var pic: Texture2D = load("res://assets/ui/loading/%s.jpg" % ART[_last_art])
+	var pic: Texture2D = load("res://assets/ui/%s.jpg" % (painting if painting != "" else "loading/" + ART[_last_art]))
 	_all = Control.new()
 	_all.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_all.theme = HudTheme.make()
@@ -81,6 +82,8 @@ func close() -> void:
 	## Everything is ready behind it: the bar fills up, then the screen clears.
 	_shown = 1.0
 	_bar.queue_redraw()
+	# While it clears, the mouse already reaches what is behind it.
+	_all.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	Motion.leave(_all, queue_free, false, 0.45)
 
 

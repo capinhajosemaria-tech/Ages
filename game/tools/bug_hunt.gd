@@ -178,7 +178,7 @@ func _check(sim: BattleSim, men: Array[BattleSoldier], watch: Dictionary, name: 
 		var shooting := g.is_ranged() and g.target_group != null and at.distance_to(g.target_group.centroid()) < float(g.unit.get("range", 20)) + 6.0
 		var barred := g.target_group != null and (not t.reachable(g.anchor, g.target_group.centroid()) and (t.gates.is_empty() or t.is_inside(g.anchor)))
 		if not going or shooting or barred or at.distance_to(w.get("at", Vector2.INF)) > 1.5 or sim.time - g.last_contact < 6.0 \
-				or (g.order == "breach" and at.distance_to(sim.breach_spot(g, g.gate)) < 8.0) or w.get("order", "") != g.order:
+				or (g.order == "breach" and at.distance_to(sim.breach_spot(g, g.gate)) < 8.0 + sqrt(g.alive_count())) or w.get("order", "") != g.order:
 			w["at"] = at
 			w["order"] = g.order
 			w["still"] = 0

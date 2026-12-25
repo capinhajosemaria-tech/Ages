@@ -35,6 +35,8 @@ func build(t: BattleTerrain, worn: WornMap) -> void:
 		_hut(h, worn)
 	for path: String in _sets:
 		add_child(Painted.many(path, _sets[path]))
+		for at: Transform3D in _sets[path]:
+			Hearth.light_up(self, path, at)
 
 
 func _put(path: String, at: Transform3D) -> void:
@@ -119,6 +121,14 @@ func _rampart(r: Dictionary) -> void:
 		for k in n:
 			var p := a + dir * long * (k + 0.5)
 			_put(DIR + "rampart", Transform3D(_slanted(Vector3(inward.x, 0, inward.y), Vector3(dir.x, 0, dir.y) * long / 3.0), Vector3(p.x, lift, p.y)))
+		# A banner outside and a brand on the yard side, every four stretches.
+		for k in range(1, n, 4):
+			var p := a + dir * long * (k + 0.5)
+			var turn := _slanted(Vector3(inward.x, 0, inward.y), Vector3(dir.x, 0, dir.y))
+			_put(DIR + "wall_banner", Transform3D(turn, Vector3(p.x - inward.x * 0.66, lift + 3.75, p.y - inward.y * 0.66)))
+			var q := p + inward * 5.05
+			if not terrain.on_walk(q + inward * 0.4) and not terrain.is_blocked(q + inward * 0.8):
+				_put(DIR + "wall_torch", Transform3D(turn, Vector3(q.x, lift + 2.3, q.y)))
 		for k in int(a.distance_to(b)):
 			var p := a + dir * (k + 0.5) + inward * 4.85
 			var open := false

@@ -75,7 +75,7 @@ func _ready() -> void:
 	for k in ["units", "abilities", "rules"]:
 		if not stats.has(k):
 			stats[k] = {}
-	add_theme_stylebox_override("panel", HudArt.sheet(0))
+	add_theme_stylebox_override("panel", HudArt.sheet(6))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
@@ -158,7 +158,14 @@ func _ready() -> void:
 	set_tab("compare")
 
 
+func _height() -> float:
+	## What is left for the table when the window, or a large interface, leaves less.
+	return clampf(get_viewport_rect().size.y - 420.0, 260.0, 560.0)
+
+
 func open() -> void:
+	for table: Control in [_scroll, _compare]:
+		table.custom_minimum_size.y = _height()
 	stats = GameData.user_stats()
 	for k in ["units", "abilities", "rules"]:
 		if not stats.has(k):
@@ -215,7 +222,7 @@ func _fill_compare() -> void:
 			rec.merge(stats["units"].get(u["id"], {}), true)
 			rows.append([rec, "Missile" if UnitTable.shoots(u) else "Melee"])
 		_compare.add_child(UnitTable.make(rows, rules, "Kind"))
-	_compare.add_child(_label("DPS is damage per second when every blow lands. The best number of each column is in red.", 18, HudArt.INK_SOFT))
+	_compare.add_child(_label("DPS is damage per second when every blow lands. The best number of each column is in green.", 18, HudArt.INK_SOFT))
 
 
 func _fill() -> void:

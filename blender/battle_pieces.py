@@ -36,11 +36,11 @@ def house(k, w, d, h, rise, stone=False):
         for i in range(n + 1): x = -w / 2 + w * i / n; k.pole([V(x, -.4, z), V(x + k.r(-.03, .03), h, z)], .1, .085, wob=.012)
         k.pole([V(-w / 2 - .25, h, z), V(w / 2 + .25, h + .02, z)], .1); k.pole([V(-w / 2, foot + .02, z), V(w / 2, foot, z)], .06)
     z = d / 2 + .06
-    k.plank(V(.1, .85, z), (.95, 1.75, .1), tint=DARK, mat='plain'); k.plank(V(.1 - .3, .85, z + .06), (.33, 1.7, .06)); k.plank(V(.1 + .05, .84, z + .06), (.33, 1.68, .06))
+    k.pane(lambda x, y: V(.1 - x, .85 + y, z + .06), .95, 1.75); k.spot('window', (.1, 1.0, z + .6), 1.2); k.plank(V(.1 - .3, .85, z + .06), (.33, 1.7, .06)); k.plank(V(.1 - .52, .84, z + .34), (.05, 1.66, .5))
     for x in (-.45, .65): k.pole([V(x, -.2, z + .06), V(x, 1.82, z + .06)], .09)
     k.pole([V(-.65, 1.8, z + .1), V(.85, 1.82, z + .1)], .09)
     for x in (-w * .33, w * .36):
-        k.plank(V(x, h * .62, z), (.55, .5, .12), tint=DARK, mat='plain')
+        k.pane(lambda a, b: V(x - a, h * .62 + b, z + .06), .55, .5); k.spot('window', (x, h * .62, z + .5), .5)
         for g in (-1, 1): k.pole([V(x + g * .28, h * .62 - .34, z + .05), V(x + g * .28, h * .62 + .34, z + .05)], .045, seg=5); k.pole([V(x - .4, h * .62 + g * .27, z + .05), V(x + .4, h * .62 + g * .27, z + .05)], .045, seg=5)
     # Roof.
     top = h + rise + .12; o = .38
@@ -54,6 +54,21 @@ def house(k, w, d, h, rise, stone=False):
     # Life round it.
     k.log_pile((-w / 2 + .55, 0, z + .45), 1.0, .1, 2, 0); k.basket((w / 2 - .5, 0, z + .4), .28, .42, (.8, .55, .22)); k.pot((w / 2 - 1.05, 0, z + .35), .22, .5)
     for i in range(6): k.tuft((k.r(-w / 2, w / 2), 0, -d / 2 - .25), .4)
+    # Weathered lashings, a skull over the door, a brand burning beside it, herbs under the eaves, stones at the foot.
+    k.skull(V(.1, 2.02, z + .2), .55 if not stone else .9, math.pi); k.torch((1.05 if not stone else 1.35, 0, z + .5), 1.5 if not stone else 2.1, 1.0 if not stone else 1.35)
+    for i in range(4): k.bundle(V(-w / 2 + .35 + i * .3, h - .12, z + .16), .34, (LEAF, (.66, .34, .16), (.42, .30, .58))[i % 3])
+    for i in range(int(w * 2.2)): k.stone((-w / 2 + w * (i + .5) / int(w * 2.2), .04, -z - .12), k.r(.14, .22), np.array(DRY) * k.r(.85, 1.1), 0, .7, 'rock')
+    for g in (-1, 1):
+        for j in range(int(d * 1.6)): k.stone((g * (w / 2 + .16), .04, -d / 2 + d * (j + .5) / int(d * 1.6)), k.r(.14, .22), np.array(DRY) * k.r(.85, 1.1), 0, .7, 'rock')
+    k.litter((0, 0, z + .8), w * .45, .5, int(w * 5)); k.spot('smoke', (w * .2, h + rise + .5, 0), .9 if not stone else 1.3)
+    if stone:
+        # The hall of a chief: banners either side of the door, a second brand, carved gable beams, benches.
+        k.torch((-1.15, 0, z + .5), 2.1, 1.35)
+        for x in (-2.35, 2.55):
+            v = [V(x + (j / 3 - .5) * .8, h - .1 - i * .36 - (.22 if i == 5 and j in (1, 2) else 0), z + .2 + .03 * math.sin(i + j)) for i in range(6) for j in range(4)]
+            k.add('banner', v, [(j / 3, i / 5) for i in range(6) for j in range(4)], [t for i in range(5) for j in range(3) for t in ((i * 4 + j, i * 4 + j + 4, i * 4 + j + 1), (i * 4 + j + 1, i * 4 + j + 4, i * 4 + j + 5))], (.62, .15, .12)); k.pole([V(x - .5, h - .08, z + .2), V(x + .5, h - .08, z + .2)], .04, seg=5)
+        for g in (-1, 1): k.antlers(V(g * (w / 2 + .3), h + rise + .35, 0), 1.1, math.pi / 2)
+        for x in (-3.4, 3.6): k.pole([V(x - .7, .2, z + .75), V(x + .7, .2, z + .8)], .17, .15, 9, 'bark')
 
 
 def field_wall(k):
@@ -105,6 +120,38 @@ def rampart(k):
     for z in (-1.05, .45): k.plank(V(-.12, 4.76, z), (.72, .6, .85), tint=np.array(FORT) * k.r(.9, 1.1), mat='rock'); k.plank(V(-.12, 5.09, z), (.82, .11, .94), tint=np.array(FORT) * .85, mat='rock')
 
 
+def wall_torch(k):
+    """A brand in an iron ring, for the yard side of a wall (it stands out towards +x)."""
+    k.plank(V(.04, -.25, 0), (.08, .5, .16), tint=(.2, .19, .19), mat='plain'); k.pole([V(.05, -.35, 0), V(.32, .05, 0)], .045, seg=6); k.lathe((.32, 0, 0), [(.05, 0), (.11, .1), (.12, .24), (0, .26)], 7, 'plain', (.2, .19, .19))
+    k.flame((.32, .16, 0), .1, .46, 5); k.spot('torch', (.6, .5, 0), 1.2)
+
+
+def wall_banner(k):
+    """A long red banner with a pale sun, hung down the outside of a wall (towards -x)."""
+    n, m = 9, 5; at = lambda a, b: V(-.1 - .05 * math.sin(b * 5 + a * 2) * b, -2.35 * b - (.28 * (1 - abs(2 * a - 1)) if b == 1 else 0), (a - .5) * 1.15); v, t, f = [], [], []
+    for i in range(n):
+        for j in range(m): v.append(at(j / (m - 1), i / (n - 1))); t.append(np.array((.60, .14, .11)) * (1.0 if 0 < j < m - 1 else .72))
+    for i in range(n - 1):
+        for j in range(m - 1): q = i * m + j; f += [(q, q + m, q + 1), (q + 1, q + m, q + m + 1)]
+    k.add('banner', v, [(j / (m - 1), i / (n - 1)) for i in range(n) for j in range(m)], f, np.array(t)); k.pole([V(-.1, .02, -.7), V(-.1, .02, .7)], .05, seg=6)
+
+
+def standard(k):
+    """What a group carries: a cloth in its army's colour (the game dyes it) under a skull and feathers."""
+    k.pole([V(0, -.3, 0), V(0, 3.62, 0)], .045, .036, 7, wob=.008); k.pole([V(-.56, 3.3, -.05), V(.56, 3.32, -.05)], .032, seg=6); k.lash(V(0, 3.3, 0), V(0, 1, 0), .055, 3); k.lash(V(0, 1.25, 0), V(0, 1, 0), .05, 5)
+    n, m = 9, 7; v, uv, f, t = [], [], [], []
+    for i in range(n):
+        y = i / (n - 1)
+        for j in range(m):
+            x = j / (m - 1); v.append(V(-.47 + .94 * x * (1 - .06 * y) + .03 * y, 3.29 - y * 1.12 - (.24 * abs(2 * x - 1) if i == n - 1 else 0), -.09)); uv.append((x, y)); t.append(WHITE)
+    for i in range(n - 1):
+        for j in range(m - 1): q = i * m + j; f += [(q, q + m, q + 1), (q + 1, q + m, q + m + 1)]
+    k.add('banner', v, uv, f, np.array(t)); k.skull(V(0, 3.66, -.03), .42, 0)
+    for g in (-1, 1):
+        for i in range(3): k.feather(V(g * (.56 - .05 * i), 3.28, -.05), V(g * (.25 - .16 * i), -1, 0), .4)
+    for i in range(3): k.ring(V(0, 0, 0), .05, 2.0 + i * .5, .014, 8, 'plain', 0)
+
+
 def rampart_kerb(k):
     """A metre of the low edge that keeps men from stepping off the walk."""
     k.plank(V(0, .1, 0), (.34, .32, .97), tint=np.array(FORT) * k.r(.9, 1.05), mat='rock')
@@ -135,6 +182,9 @@ def gate_frame(k):
     for g in (-1, 1): k.plank(V(0, 1.8, g * 2.62), (1.7, 4.2, .5), tint=np.array(FORT) * .95, mat='rock')
     k.plank(V(0, 4.15, 0), (1.8, .7, 5.7), tint=np.array(FORT) * .9, mat='rock')
     for i in range(4): k.plank(V(0, 4.8, -2.1 + i * 1.4), (1.5, .62, .8), tint=np.array(FORT) * k.r(.9, 1.1), mat='rock')
+    for x in (-1, 1):
+        # Brands in iron rings on both faces of the gate.
+        for g in (-1, 1): q = V(x * 1.12, 2.75, g * 2.62); k.pole([q - V(x * .2, .3, 0), q], .045, seg=6); k.lathe(q - V(0, .06, 0), [(.05, 0), (.12, .12), (.13, .28), (0, .3)], 7, 'plain', (.2, .19, .19)); k.flame(q + V(0, .2, 0), .11, .5, 5); k.spot('torch', q + V(x * .35, .5, 0), 1.3)
     k.skull(V(-1.05, 4.15, 0), 1.3, math.pi / 2); k.skull(V(1.05, 4.15, 0), 1.3, -math.pi / 2)
 
 
@@ -201,9 +251,13 @@ def tower(k):
     for i in range(12): a = TAU * i / 12; k.plank(V(math.cos(a) * 3.05, 7.45, math.sin(a) * 3.05), (.42, .85, .9), a, tint=np.array(FORT) * k.r(.92, 1.1), mat='rock')
     for i in range(7): k.plank(V(-2.4 + i * .8, 6.9, 0), (.76, .1, 2 * math.sqrt(max(.2, 8.0 - (-2.4 + i * .8) ** 2))))
     for i in range(4): a = TAU * i / 4 + .4; k.plank(V(math.cos(a) * 3.12, 3.9, math.sin(a) * 3.12), (.3, 1.1, .22), a, tint=DARK, mat='plain')
+    for i in range(4): a = TAU * i / 4 + .4; o = V(math.cos(a), 0, math.sin(a)); t = V(-o[2], 0, o[0]); k.pane(lambda x, y: o * 3.3 + t * x + V(0, 3.9 + y, 0), .2, 1.05)
+    # A basket of fire on the roof, and a ring of beams under the edge.
+    k.lathe((1.3, 6.95, 0), [(.12, 0), (.08, .5), (.34, .75), (.4, 1.0), (.3, .95), (0, .85)], 9, 'plain', (.2, .19, .19)); k.flame((1.3, 7.85, 0), .28, .9, 7); k.spot('fire', (1.3, 8.6, 0), 1.3); k.spot('smoke', (1.3, 8.9, 0), .8)
+    for i in range(16): a = TAU * (i + .5) / 16; k.pole([V(math.cos(a) * 2.7, 6.62, math.sin(a) * 2.7), V(math.cos(a) * 3.42, 6.72, math.sin(a) * 3.42)], .09, seg=6)
     b = V(0, 6.9, 0); k.pole([b, b + V(0, 3.6, 0)], .09, .06)
     v = [b + V(j * .4, 3.4 - i * .3 - .05 * j, .1 * math.sin(j + i * .5)) for i in range(5) for j in range(5)]
-    k.add('cloth', v, np.zeros((25, 2)), [t for i in range(4) for j in range(4) for t in ((i * 5 + j, i * 5 + j + 5, i * 5 + j + 1), (i * 5 + j + 1, i * 5 + j + 5, i * 5 + j + 6))], (.62, .15, .12))
+    k.add('banner', v, [(i / 4, j / 4) for i in range(5) for j in range(5)], [t for i in range(4) for j in range(4) for t in ((i * 5 + j, i * 5 + j + 5, i * 5 + j + 1), (i * 5 + j + 1, i * 5 + j + 5, i * 5 + j + 6))], (.62, .15, .12))
 
 
 def bridge_deck(k):
@@ -225,7 +279,7 @@ def bridge_rail(k):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     made = dict(hut=lambda k: house(k, 4.5, 3.2, 1.95, 1.75), hall=lambda k: house(k, 9, 6, 2.9, 3.0, True), field_wall=field_wall, palisade=palisade,
-        rampart=rampart, rampart_kerb=rampart_kerb, rampart_end=rampart_end, stairs=stairs,
-        gate_frame=gate_frame, gate_leaf=gate_leaf, ram=ram, ram_beam=ram_beam, tower=tower, bridge_deck=bridge_deck, bridge_post=bridge_post, bridge_rail=bridge_rail)
+        rampart=rampart, rampart_kerb=rampart_kerb, wall_torch=wall_torch, wall_banner=wall_banner, rampart_end=rampart_end, stairs=stairs,
+        gate_frame=gate_frame, gate_leaf=gate_leaf, ram=ram, ram_beam=ram_beam, tower=tower, standard=standard, bridge_deck=bridge_deck, bridge_post=bridge_post, bridge_rail=bridge_rail)
     for i, (n, fn) in enumerate(made.items()):
         if len(sys.argv) < 2 or n in sys.argv[1:]: k = Kit(40 + i); fn(k); k.write(os.path.join(OUT, n + '.glb'))

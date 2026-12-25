@@ -24,43 +24,51 @@ var _road_from: Variant = null
 var _before_pause := 1
 var _acc := 0.0
 var _since_save := 0.0
+var _day: DayCycle
+var _dial: SunDial
+var _hours: Dictionary
+var _teacher: CityTeacher
+var _weather: Weather
+var _showers := Weather.rules()
 
 
 func _ready() -> void:
-	var light := Daylight.add_to(self)
-	Daylight.golden(light)
-	var sun: DirectionalLight3D = light["sun"]
-	sun.directional_shadow_max_distance = 130.0 if GameSettings.performance else 260.0
-	var env: Environment = light["env"]
-	# The unknown land fades into mist until there is real fog of war (0.2.3).
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(0.7, 0.77, 0.8)
-	env.fog_depth_begin = 190.0
-	env.fog_depth_end = 620.0
-	env.fog_sky_affect = 0.4
+	_day = DayCycle.new("village")
+	add_child(_day)
+	_weather = Weather.new()
+	add_child(_weather)
+	# The unknown land fades into mist until there is real fog of war (0.2.5).
+	_day.mist(190.0, 620.0)
+	_hours = DayCycle.rules()["village"]
 	_camera = CityCamera.new()
 	_camera.name = "CameraRig"
 	add_child(_camera)
 	_hud = CityHud.new()
 	_hud.name = "HUD"
 	add_child(_hud)
+	_dial = SunDial.new()
+	_dial.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_dial.position = Vector2(24, 40)
+	_hud.add_child(_dial)
 	_hud.tool_pressed.connect(take_tool)
 	_hud.speed_pressed.connect(set_speed)
 	_hud.train_pressed.connect(func() -> void: _tell(sim.train(picked)))
 	_hud.work_pressed.connect(func() -> void: sim.toggle_work(picked))
 	_hud.pull_pressed.connect(func() -> void: _pull_down(picked))
+	_hud.unpicked.connect(func() -> void: picked = null)
 	_hud.battle_pressed.connect(_to_battle)
 	_hud.save_pressed.connect(func() -> void: _tell(CitySave.write(sim), "Village saved"))
 	_hud.load_pressed.connect(func() -> void: reopen(CitySave.newest()))
 	_hud.new_pressed.connect(func() -> void: reopen(""))
 	_hud.leave_pressed.connect(_leave)
+	_hud.camp_pressed.connect(_attack)
+	_hud.place_pressed.connect(func(at: Vector2) -> void: _camera.go_to(at))
 	_open()
 
 
 func reopen(save: String) -> void:
 	open_save = save
-	get_tree().reload_current_scene()
+	Flow.go(self, scene_file_path, "The Village")
 
 
 func _open() -> void:
@@ -74,6 +82,9 @@ func _open() -> void:
 	_ground.name = "Ground"
 	add_child(_ground)
 	_ground.build(sim.map)
+	var life := Wildlife.new()
+	add_child(life)
+	life.setup(minf(sim.map.half(), 170.0), _ground.height)
 	_view = CityView.new()
 	_view.name = "View"
 	add_child(_view)
@@ -82,17 +93,27 @@ func _open() -> void:
 	_camera.bounds = sim.map.half() - 10.0
 	_camera.position = _view.pos3(sim.map.centre + Vector2(0, 14))
 	_hud.setup(sim)
+	_teacher = CityTeacher.of(self, _hud)
+	add_child(_teacher)
 	if lost:
 		_hud.say("That village was saved by another version and can't be opened. This is a new one.")
 	if not BattleScene.outcome.is_empty():
 		var back := BattleScene.outcome
 		BattleScene.outcome = {}
-		sim.raid_over(bool(back["won"]), int(back["survivors"]))
-		_hud.show_report(sim.raid_report)
+		if sim.attacking != "":
+			_camp_came_home(sim.site_over(bool(back["won"]), int(back["survivors"])))
+		else:
+			sim.raid_over(bool(back["won"]), int(back["survivors"]))
+			_hud.show_report(sim.raid_report)
 		CitySave.write(sim, CitySave.AUTO)
 	elif sim.raid == "arrived":
 		_hud.show_raid(sim)
-	elif sim.time == 0.0:
+	elif sim.attacking != "":
+		# The game was closed in the middle of the battle at the camp: they are home, nothing decided.
+		# (Without this they counted as out for ever.)
+		sim.attacking = ""
+		_hud.say("Your warriors are back from the camp. The bandits are still there.")
+	elif sim.time == 0.0 and not _teacher.teaches():
 		_hud.show_welcome()
 	var music := get_node_or_null("/root/Music") as MusicPlayer
 	if music != null:
@@ -121,6 +142,10 @@ func _process(delta: float) -> void:
 	_ground.refresh_roads(sim)
 	if picked != null and not sim.buildings.has(picked):
 		picked = null
+	_weather.show_rain(Weather.rain_at(sim.time, _showers) if GameSettings.day_cycle else 0.0, _camera.position, _camera.distance, _day)
+	_day.set_hour(DayCycle.village_hour(sim.time, _hours))
+	_dial.visible = GameSettings.day_cycle
+	_dial.hour = _day.hour
 	_view.refresh()
 	_show_tool()
 	_hud.refresh(sim, picked, tool, speed, _camera.camera, _view)
@@ -132,15 +157,21 @@ func _process(delta: float) -> void:
 func _on_event(e: Dictionary) -> void:
 	match String(e["type"]):
 		"built":
-			_hud.say("%s finished" % (e["building"] as CityBuilding).kind["name"])
+			var b := e["building"] as CityBuilding
+			_hud.say("%s finished" % b.kind["name"], false, b.at)
 		"trained":
 			_hud.say("Spear Warriors are ready")
 		"arrived":
-			_hud.say("%d people joined the village" % e["people"])
+			_hud.say("%d people joined the village" % e["people"], false, sim.map.centre)
 		"left":
 			_hud.say("Someone left: there is nothing to eat", true)
 		"hunger":
 			_hud.say("The food has run out! Build a Gatherers' Camp among trees", true)
+		"found":
+			if String(e["kind"]) == "ruins":
+				_hud.say("Your scout found %s: %s" % [String(e["name"]).to_lower(), CityHud.goods(e["loot"])], false, sim.scout.at)
+			else:
+				_hud.say("Your scout found a %s guarding a stone deposit. Click the camp to send your warriors." % String(e["name"]).to_lower(), true, sim.scout.at)
 		"raid":
 			match String(e["stage"]):
 				"rumour":
@@ -176,6 +207,7 @@ func _mouse() -> Variant:
 func _show_tool() -> void:
 	## Ghosts under the mouse for the tool in hand, and why it can't go there.
 	var note := ""
+	var bad := false
 	if tool == "":
 		_view.ring(picked, float(picked.kind.get("reach", 0)) if picked != null else 0.0)
 	else:
@@ -190,6 +222,7 @@ func _show_tool() -> void:
 			else:
 				note = sim.road_problem(_road_from, at)
 				_view.way(_road_from, at, note == "")
+				bad = note != ""
 				if note == "":
 					note = "%d m" % (_road_from as Vector2).distance_to(at)
 		elif tool == "pull":
@@ -203,6 +236,9 @@ func _show_tool() -> void:
 			else:
 				_view.way(null)
 				note = "Pull down: half the wood comes back" if b != null else ""
+		elif tool == "scout":
+			_view.way(null if p == null else sim.scout.at, p, true)
+			note = "Click where the scout goes" if p != null else ""
 		elif p == null:
 			_view.ghost(tool)
 			_view.ring(null)
@@ -212,10 +248,20 @@ func _show_tool() -> void:
 			var kind: Dictionary = sim.kinds[tool]
 			_view.ring(null, float(kind.get("reach", 0)), lot["at"])
 			note = lot["why"]
+			bad = note != ""
 			if note == "" and kind.has("trees"):
 				var woods := minf(1.0, sim.map.trees_near(lot["at"], float(kind["reach"])) / float(kind["trees"]))
 				note = "Trees around: %d%% of a full yield" % int(woods * 100.0)
-	_hud.note(note)
+	_hud.note(note, bad)
+
+
+func road_from() -> Variant:
+	## Where the road in hand begins, null before its first click.
+	return _road_from
+
+
+func view() -> CityCamera:
+	return _camera
 
 
 func snap(p: Vector2) -> Vector2:
@@ -227,6 +273,15 @@ func click(p: Vector2, keep := false) -> void:
 	match tool:
 		"":
 			picked = sim.at_point(p)
+			if picked == null:
+				var camp := sim.camp_at(p)
+				if not camp.is_empty():
+					_hud.show_camp(sim, camp)
+		"scout":
+			var why := sim.scout_to(p)
+			_tell(why, "The scout is on his way")
+			if why == "" and not keep:
+				take_tool("")
 		"road":
 			var at := snap(p)
 			if _road_from == null:
@@ -272,11 +327,18 @@ func set_speed(s: int) -> void:
 	speed = s
 
 
+func _input(event: InputEvent) -> void:
+	if Flow.escape(self, event):
+		_unhandled_input(event)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if _hud.sheet_open():
 			if event.is_action_pressed("ui_cancel"):
 				_hud.close_sheet()
+			elif event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+				_hud.accept_sheet()
 			return
 		match (event as InputEventKey).keycode:
 			KEY_SPACE:
@@ -285,6 +347,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				take_tool("road")
 			KEY_X:
 				take_tool("pull")
+			KEY_B:
+				take_tool("scout")
 			KEY_N:
 				_hud.toggle_music()
 			KEY_F1, KEY_F2, KEY_F3:
@@ -320,6 +384,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- The raid and leaving -----------------------------------------------------
 
+func _attack(camp: Dictionary) -> void:
+	## Our warriors march on a bandit camp: a battle at the camp, then back to the village.
+	var why := sim.attack_problem(camp)
+	if why != "":
+		_tell(why)
+		return
+	BattleScene.outcome = {}
+	BattleScene.encounter = sim.site_encounter(camp)
+	BattleScene.encounter["hour"] = _day.hour
+	CitySave.write(sim, CitySave.AUTO)
+	open_save = CitySave.AUTO
+	Flow.go(self, BATTLE, String(camp["name"]))
+
+
+func _camp_came_home(r: Dictionary) -> void:
+	if not r.is_empty():
+		_hud.show_camp_report(r)
+
+
 func _to_battle() -> void:
 	if sim.groups.is_empty():
 		# Nobody to stand in their way: no battle, only the plunder.
@@ -330,9 +413,10 @@ func _to_battle() -> void:
 	open_save = CitySave.AUTO
 	BattleScene.outcome = {}
 	BattleScene.encounter = sim.encounter()
-	get_tree().change_scene_to_file(BATTLE)
+	BattleScene.encounter["hour"] = _day.hour
+	Flow.go(self, BATTLE, "The raid")
 
 
 func _leave() -> void:
 	CitySave.write(sim, CitySave.AUTO)
-	get_tree().change_scene_to_file(MENU)
+	Flow.go(self, MENU, "Strata")

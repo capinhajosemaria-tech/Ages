@@ -9,9 +9,12 @@ const QUICK := 0.12
 const RISE := 0.32
 const LEAVE := 0.16
 
+## The tests of the screens let everything move, as on the player's PC (tests/run_screens.gd).
+static var even_headless := false
+
 
 static func still() -> bool:
-	return not GameSettings.motion or DisplayServer.get_name() == "headless"
+	return not GameSettings.motion or (DisplayServer.get_name() == "headless" and not even_headless)
 
 
 static func _new_tween(node: Control, key: String) -> Tween:
@@ -71,6 +74,13 @@ static func fade(node: Control, to: float, time := 0.25) -> void:
 		node.modulate.a = to
 		return
 	_new_tween(node, "_rise").tween_property(node, "modulate:a", to, time)
+
+
+static func present(node: Control, on: bool, from: Vector2) -> void:
+	## For a panel that comes and goes: slides in when it comes.
+	if on and not node.visible:
+		rise(node, 0.0, from, 0.22)
+	node.visible = on
 
 
 static func leave(node: Control, then: Callable, shrink := true, time := LEAVE) -> void:

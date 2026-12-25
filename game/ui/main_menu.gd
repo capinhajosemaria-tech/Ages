@@ -2,20 +2,20 @@ class_name MainMenu
 extends Control
 ## The title screen (zé, 2026-12-09): the painted island with the ages stacked on it, the menu on the
 ## left over the sea. Since 0.2.4.2 the painting moves, the menu is a list of carved names (mouse or
-## arrow keys) and sheets open over it. Story Mode is shown but locked until it exists. The music is
-## the Music autoload, so it carries on.
+## arrow keys) and sheets open over it. With a village saved, Continue comes first. The music is the
+## Music autoload, so it carries on.
 
 const BATTLE_SCENE := "res://battle/battle.tscn"
 const VILLAGE_SCENE := "res://city/city.tscn"
-## [label, id, ready?, what it is]
+## [label, id, what it is]. Two short lines at most: a long one would run over the ship in the painting.
 const ITEMS := [
-	["Story Mode", "story", false, ""],
-	["The Village", "village", true, "Build, feed and defend the first village of your people."],
-	["Combat Simulator", "simulator", true, "Ready-made battles, or your own armies on any map."],
-	["Troop Stats", "stats", true, "Every troop side by side, and every number to tune."],
-	["Settings", "settings", true, "Music, screen and graphics."],
-	["Credits", "credits", true, "Who and what the game is made with."],
-	["Quit", "quit", true, "Back to the desktop."],
+	["Story Mode", "story", "A tribe driven from its land,\na ford to hold, and a new shore."],
+	["The Village", "village", "Build, feed and defend\nthe first village of your people."],
+	["Combat Simulator", "simulator", "Ready-made battles,\nor your own armies on any map."],
+	["Troop Stats", "stats", "Every troop side by side,\nand every number to tune."],
+	["Settings", "settings", "Sound, picture, camera\nand the list of keys."],
+	["Credits", "credits", "Who and what the game is made with."],
+	["Quit", "quit", "Back to the desktop."],
 ]
 var buttons: Dictionary = {}
 var _column: VBoxContainer
@@ -62,17 +62,22 @@ func _ready() -> void:
 	pad.add_theme_constant_override("margin_bottom", 34)
 	pad.add_child(under)
 	_column.add_child(pad)
-	for item: Array in ITEMS:
-		var b := MenuItem.make(item[0], item[2])
+	var items := ITEMS.duplicate()
+	var save := CitySave.newest()
+	if save != "":
+		var d := CitySave.read(save)
+		items.push_front(["Continue", "continue", "Back to your village: %d people,\nsaved %s." % [int(d["people"]), String(d["saved"]).left(16)]])
+	for item: Array in items:
+		var b := MenuItem.make(item[0])
 		b.pressed.connect(_on_pressed.bind(item[1]))
-		b.focus_entered.connect(_tell.bind(String(item[1]), String(item[3])))
+		b.focus_entered.connect(_tell.bind(String(item[1]), String(item[2])))
 		buttons[item[1]] = b
 		_column.add_child(b)
 	_about = HudArt.on_stone(Label.new(), 21)
 	_about.custom_minimum_size.y = 60
-	_about.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var about_pad := MarginContainer.new()
 	about_pad.add_theme_constant_override("margin_left", 30)
+	about_pad.add_theme_constant_override("margin_top", 20)
 	about_pad.add_child(_about)
 	_column.add_child(about_pad)
 
@@ -93,7 +98,7 @@ func _ready() -> void:
 	Motion.rise(under, 0.8 * pace, Vector2(-20, 0), 0.6 * pace)
 	Motion.rise_all(buttons.values(), 0.07 * pace, 0.9 * pace, Vector2(-46, 0))
 	Motion.rise(about_pad, 1.5 * pace, Vector2.ZERO, 0.4)
-	(buttons["village"] as MenuItem).grab_focus.call_deferred(true)
+	(buttons.values()[0] as MenuItem).grab_focus.call_deferred(true)
 	var music := get_node_or_null("/root/Music") as MusicPlayer
 	if music != null:
 		music.play_theme()
@@ -110,6 +115,17 @@ func _tell(id: String, text: String) -> void:
 
 func _on_pressed(id: String) -> void:
 	match id:
+		"continue":
+			CityScene.open_save = CitySave.newest()
+			Flow.go(self, VILLAGE_SCENE, "The Village")
+		"story":
+			var s := StorySheet.new()
+			s.begun.connect(func() -> void:
+				# A new story shows the way from the first step, also in the village.
+				GameSettings.village_known = false
+				GameSettings.save()
+				StoryScene.tell(self, "flight"))
+			_open(s)
 		"village":
 			_open(_village_sheet())
 		"simulator":
@@ -173,6 +189,11 @@ func _drop() -> void:
 	if _sheet != null:
 		_sheet.queue_free()
 		_sheet = null
+
+
+func _input(event: InputEvent) -> void:
+	if Flow.escape(self, event):
+		_unhandled_input(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:

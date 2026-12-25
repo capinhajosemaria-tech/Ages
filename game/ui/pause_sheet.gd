@@ -1,8 +1,14 @@
 class_name PauseSheet
 extends CenterContainer
-## Esc in a battle for the village: go on fighting, or give it up (which counts as lost).
+## Esc in a battle for the village: go on fighting, change the settings, or give it up (which counts as lost).
+## The battle of the story can also be left for the main menu.
 
 signal gave_up
+signal settings
+signal left
+
+var _off: Button
+var _out: Button
 
 
 func _init() -> void:
@@ -21,9 +27,25 @@ func _init() -> void:
 	var on := _button("Fight on", "Back to the battle  [Esc]")
 	on.pressed.connect(func() -> void: visible = false)
 	box.add_child(on)
-	var off := _button("Give up", "The warriors still standing run home; the raiders plunder the village.")
-	off.pressed.connect(func() -> void: gave_up.emit())
-	box.add_child(off)
+	var tune := _button("Settings", "Sound, picture, camera and the list of keys.")
+	tune.pressed.connect(func() -> void: settings.emit())
+	box.add_child(tune)
+	_off = _button("Give up", "The warriors still standing run home; the raiders plunder the village.")
+	_off.pressed.connect(func() -> void: gave_up.emit())
+	box.add_child(_off)
+	_out = _button("Main menu", "The story begins again from its first picture.")
+	_out.pressed.connect(func() -> void: left.emit())
+	_out.visible = false
+	box.add_child(_out)
+
+
+func dress(kind: String) -> void:
+	if kind == "camp":
+		_off.tooltip_text = "The warriors still standing go home; the bandits keep their camp."
+	elif kind == "story":
+		_off.text = "Skip the battle"
+		_off.tooltip_text = "On with the story, as if the ford had held."
+		_out.visible = true
 
 
 func _button(text: String, tip: String) -> Button:
