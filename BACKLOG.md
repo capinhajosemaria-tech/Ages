@@ -135,7 +135,7 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.4 Siege rules (zé, 2026-12-24): gate only the defenders open, men on the walls, stairs, battering ram, AI for both sides, Hold the Fort
 - [x] 0.2.4.1 Quality of battles (zé, 2026-12-24): simulation lighter, bug hunt with random battles, balance report per map (AI against AI; no number changed)
 - [x] 0.2.4.2 Menus, transitions and animations made over (zé, 2026-12-24): living main menu, full-screen simulator with pictures of the maps, strata transition, battle interface that slides in, result with running numbers
-  - [ ] The village's own screens (top bar, build bar, building panel, raid and report sheets) in the same way, once 0.2.5 is in
+  - [x] The village's own screens (top bar, build bar, building panel, raid and report sheets) in the same way, once 0.2.5 is in (0.2.5.8, 2026-12-25)
   - [ ] Sounds for buttons and transitions, from real recordings (with the sound effects round)
 - [ ] José plays Siege and Hold the Fort: is the gate too strong or too weak, do the walls feel worth holding?
 - [x] The enemy storms the fort all together instead of in waves (zé, 2026-12-24)
@@ -147,6 +147,7 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.5.1 DONE 2026-12-24. Everything together: siege, quality of battles, menus, light and day, big map and fog
 - [x] 0.2.5.2 DONE 2026-12-25. For José's PC: graphics quality Low, Medium, High (data/common/graphics.json), Settings also in battle and village, tests of every screen (tests/run_screens.gd)
 - [x] 0.2.5.5 DONE 2026-12-25. Graphics of everything: autumn woods, cliffs, light, cloth banners, varied soldiers, battle dust, walking villagers, rain, softer mist (José to judge the look; FPS on his PC still to be measured)
+- [x] 0.2.5.8 DONE 2026-12-25. Interface polished and every screen checked: village bars, news and sheets, scout button, camp sheet, balance bar, Settings with interface size and controls (José to judge)
 - [ ] Rain has no sound yet: needs a real recording (no synthesised ones)
   - [ ] zé says which quality his PC started with and the FPS of each (village by night, War)
 - [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
