@@ -147,7 +147,7 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.5.1 DONE 2026-12-24. Everything together: siege, quality of battles, menus, light and day, big map and fog
 - [x] 0.2.5.2 DONE 2026-12-25. For José's PC: graphics quality Low, Medium, High (data/common/graphics.json), Settings also in battle and village, tests of every screen (tests/run_screens.gd)
 - [x] 0.2.5.5 DONE 2026-12-25. Graphics of everything: autumn woods, cliffs, light, cloth banners, varied soldiers, battle dust, walking villagers, rain, softer mist (José to judge the look; FPS on his PC still to be measured)
-- [x] 0.2.5.7 DONE 2026-12-25. Battle animations (wind-ups, three spear blows, reactions, falls, running, cheering) and a lighter battle to draw (José to judge the movements; FPS on his PC still to be measured)
+- [x] 0.2.5.7 DONE 2026-12-25. Battle animations (wind-ups, three spear blows, reactions, falls, running, cheering) at the same cost as before, lighter missiles and ground marks (José to judge the movements; FPS on his PC still to be measured)
 - [x] 0.2.5.8 DONE 2026-12-25. Interface polished and every screen checked: village bars, news and sheets, scout button, camp sheet, balance bar, Settings with interface size and controls (José to judge)
 - [ ] Rain has no sound yet: needs a real recording (no synthesised ones)
   - [ ] zé says which quality his PC started with and the FPS of each (village by night, War)

@@ -27,7 +27,7 @@ Fixed:
 - 2x and 3x had the same picture; the victory banner had a pink edge.
 
 ## Alpha 0.2.5.7 — 2026-12-25
-The men of a battle move like men, and battles are lighter to draw (José: "melhoria de animações nas batalhas", "otimização de jogo"). No rule or number of the battle changed.
+The men of a battle move like men, for the same cost as before (José: "melhoria de animações nas batalhas", "otimização de jogo"). No rule or number of the battle changed.
 - Blows: a man draws back before he strikes, lands the blow at once, holds it a moment and takes it back slowly. Spears have three blows (at the chest, over the shoulder, low), slingers whirl faster before they let go, hunters draw the string to the cheek.
 - Whoever is struck gives way before the blow, forwards or backwards. Whoever stops one lifts his shield. The whole man no longer blinks white.
 - The dying go down on their knees first, then fall on their back, face or side, away from the blow. Shield and weapon fall beside them, where shields used to float over the bodies.
@@ -37,7 +37,7 @@ The men of a battle move like men, and battles are lighter to draw (José: "melh
 - Stones, arrows and their streaks have a new shape and turn with their flight.
 - Order arrows lie on the ground under the men, and show faintly through whatever stands in front. Fix: they were drawn out into tall red spikes where a route crossed a wall or a gate.
 - Fix: the dust of a battle had square edges.
-- Lighter: the men, the missiles, the fallen and the marks on the ground cost less of each frame.
+- Speed (measured in the cloud against 0.2.5.5): the marks on the ground take about 30% less time; the men take the same as before, with far more movement; however many missiles fly, they are three things to draw instead of up to three each. The interface was not touched.
 - For testing: tools/battle_film.gd films a battle frame by frame, tools/troop_look.gd shows every movement phase by phase, tools/scene_profile.gd says what each part of a frame costs, tests/test_motion.gd checks the movements.
 
 ## Alpha 0.2.5.5 — 2026-12-25
