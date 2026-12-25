@@ -7,77 +7,108 @@ from mesh_kit import *
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'assets', 'models', 'nature')
 
 
-def leaves(k, c, r, n, size, low, high, flat=.8, heart=1):
-    """A cushion of leaves round c over a dark heart; paler towards the sun."""
-    c = np.asarray(c, float)
-    k.stone(c, r * .9, np.array(low) * .8 + np.array(high) * .12, heart, flat, 'leaf')
-    g = math.pi * (3 - 5 ** .5)
+# Where each spray of leaves is in the picture foliage.png (blender/foliage.py).
+MAPLE, BIRCH, FIR, ROUND = (0, 0), (1, 0), (0, 1), (1, 1)
+
+
+def card(k, p, n, up, size, cell, tint, ao, nrm, cup=.22, far=False):
+    """A spray of leaves: a square facing n, its middle pushed out so that it is not flat."""
+    x = unit(np.cross(up, n)); y = np.cross(n, x); c = np.array(cell)
+    q = [p + (x * a + y * b) * size for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; uv = [(c + V(.5 + a * .496, .5 - b * .496)) / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    t = np.array(tint)
+    if far: k.add('foliage', q, uv, [(0, 1, 2), (0, 2, 3)], t, nrm=nrm, ao=[ao] * 4); return
+    k.add('foliage', q + [p + n * size * cup], uv + [(c + .5) / 2], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], t, nrm=list(nrm) + [unit(sum(nrm))], ao=[ao * .92] * 4 + [ao])
+
+
+def cloud(k, c, r, n, size, cell, low, high, heart, flat=.72, far=False, droop=0.):
+    """A cushion of sprays round c. heart: the middle of the whole crown; what looks away from it is in the
+    light, what looks back at it is in the shade. All sprays share the round shape of cushion and crown."""
+    c = np.asarray(c, float); g = math.pi * (3 - 5 ** .5); ph = k.r(0, TAU); hue = np.array((k.r(.93, 1.07), 1., k.r(.88, 1.1))) * k.r(.92, 1.08); crown = unit(c - heart + V(0, .25 * r, 0))
     for i in range(n):
-        y = 1 - 1.72 * (i + .5) / n; q = math.sqrt(max(0, 1 - y * y)); a = i * g + k.r(-.25, .25)
-        d = unit(V(math.cos(a) * q, y, math.sin(a) * q) + k.rng.normal(size=3) * .12); p = c + d * V(1, flat, 1) * r * k.r(.86, 1.06)
-        x = unit(np.cross(d, k.rng.normal(size=3))); z = np.cross(d, x); up = d * .55; s = size * k.r(.7, 1.3)
-        t = np.array(low) * (1 - (y + 1) / 2) + np.array(high) * (y + 1) / 2; t = t * k.r(.88, 1.12)
-        # Two leaves folded along the middle, standing a little off the cushion.
-        k.add('leaf', [p - x * s, p + z * s * .5 + up * s * .5, p + x * s + up * s, p - z * s * .5 + up * s * .5], np.zeros((4, 2)), [(0, 1, 2), (0, 2, 3)], [t * .88, t, t * 1.08, t], nrm=[unit(d + up * .3)] * 4)
+        y = 1 - 1.7 * (i + .5) / n; q = math.sqrt(max(0, 1 - y * y)); a = i * g + ph
+        d = unit(V(math.cos(a) * q, y, math.sin(a) * q) + k.rng.normal(size=3) * .16); p = c + d * V(1, flat, 1) * r * k.r(.62, 1.0)
+        # Tilted away from the cushion here and there, so that leaves stand out along its edge.
+        f = unit(d + k.rng.normal(size=3) * .42 + V(0, .25 - droop, 0)); up = unit(k.rng.normal(size=3) + V(0, .4, 0)); s = size * k.r(.8, 1.2)
+        light = .5 + .5 * float(d @ crown); ao = .46 + .54 * min(1, max(0, .62 * light + .38 * (y + .85) / 1.6)) ** .9
+        t = (np.array(low) * (1 - light) + np.array(high) * light) * hue * k.r(.88, 1.12)
+        x = unit(np.cross(up, f)); z = np.cross(f, x)
+        nrm = [unit(unit(p + (x * u + z * w) * s - c) * .75 + crown * .55 + V(0, .3, 0)) for u, w in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        card(k, p, f, up, s, cell, np.clip(t, 0, 1), ao, nrm, far=far)
+
+
+def roots(k, h, r, n=5):
+    for i in range(n): a = TAU * i / n + k.r(-.25, .25); d = r * k.r(2.2, 3.); k.pole([V(math.cos(a) * d, -.14, math.sin(a) * d), V(math.cos(a) * r * .9, h * .03, math.sin(a) * r * .9), V(0, h * .12, 0)], r * .28, r * .62, 5, 'bark', ends=False)
 
 
 def oak(k, h, low, high, near):
-    top = V(k.r(-.3, .3), h * .5, k.r(-.3, .3))
-    pts = [V(0, -.3, 0), V(top[0] * .3, h * .2, top[2] * .1), V(*top)]
-    k.pole(pts, h * .055, h * .03, 8 if near else 5, 'bark', ends=False)
-    if near:
-        for i in range(5): a = TAU * i / 5 + .3; k.pole([V(math.cos(a) * h * .1, -.12, math.sin(a) * h * .1), V(0, h * .1, 0)], h * .022, h * .03, 5, 'bark', ends=False)
-    m = 5; blobs = [(top + V(0, h * .26, 0), h * .25)]
-    for i in range(m):
-        a = TAU * i / m + k.r(-.25, .25); d = h * k.r(.19, .25); y = h * k.r(.0, .17)
-        q = top + V(math.cos(a) * d, y, math.sin(a) * d); blobs.append((q, h * k.r(.17, .22)))
-        k.pole([top - V(0, h * .14, 0), q], h * .022, h * .012, 5, 'bark', ends=False)
-    for c, r in blobs:
-        e = (c[1] - h * .45) / (h * .4); lo = np.array(low) * (.9 + .15 * e); hi = np.array(high) * (.9 + .15 * e)
-        if near: leaves(k, c, r, 215, h * .04, lo, hi)
-        else:
-            leaves(k, c, r, 34, h * .088, lo, hi, heart=0)
-
-
-def pine(k, h, low, high, near, bare=.2, n=None):
-    """bare: the share of the trunk without boughs."""
-    k.pole([V(0, -.3, 0), V(0, h * .9, 0)], h * .036, h * .008, 7 if near else 5, 'bark', ends=False)
-    if near and bare > .3:  # roots, and stumps of boughs long gone
-        for i in range(5): a = TAU * i / 5 + .3; k.pole([V(math.cos(a) * h * .075, -.12, math.sin(a) * h * .075), V(0, h * .09, 0)], h * .012, h * .026, 5, 'bark', ends=False)
-        for i in range(6): a = i * 2.4; y = h * (.16 + .05 * i); d = V(math.cos(a), .25, math.sin(a)); k.pole([V(0, y, 0), V(0, y, 0) + d * h * k.r(.05, .09)], h * .009, h * .004, 4, 'bark', ends=False)
-    n = n or (9 if near else 7)
-    for i in range(n):
-        t = i / (n - 1); y = h * (bare + (.9 - bare) * t); r = h * (.24 * (1 - t) ** .85 + .035); dr = h * (.12 if near else .17) * (1 - .4 * t)
-        e = np.array(low) * (1 - t) + np.array(high) * t
-        s = 9 if near else 12; j = np.arange(s); a = TAU * j / s + i * .4; rr = r * (.8 if near else 1.)
-        v = [V(0, y + dr * .95, 0)] + [V(math.cos(x) * rr * k.r(.88, 1.1), y - dr * .3, math.sin(x) * rr * k.r(.88, 1.1)) for x in a]
-        if not near:  # points, like the tips of boughs
-            for q in range(1, s + 1): v[q] = v[q] * (V(1.16, 1, 1.16) if q % 2 else V(.8, 1, .8)) - V(0, dr * .25 if q % 2 else 0, 0)
-        k.add('leaf', v, np.zeros((s + 1, 2)), [(0, 1 + b, 1 + (b + 1) % s) for b in j], [e * 1.05] + [e * (.7 if near else .82)] * s)
+    """A broad tree: a short bent trunk that forks, and cushions of leaves with sky between them."""
+    r0 = h * .042; bend = V(k.r(-.05, .05), 0, k.r(-.05, .05)) * h; fork = V(0, h * .36, 0) + bend; heart = V(0, h * .62, 0) + bend; seg = 8 if near else 4
+    k.pole([V(0, -.3, 0), V(0, h * .1, 0) - bend * .3, V(0, h * .22, 0) + bend * .3, fork], r0 * 1.15, r0 * .8, seg, 'bark', ends=False)
+    if near: roots(k, h, r0)
+    ends = []
+    for ring, (n, out, y, big) in enumerate(((6, .30, .50, .155), (5, .20, .70, .16), (1, .03, .87, .15))):
+        for i in range(n):
+            a = TAU * i / n + ring * .6 + k.r(-.3, .3); d = h * out * k.r(.8, 1.18); c = V(math.cos(a) * d, h * (y + k.r(-.045, .05)), math.sin(a) * d) + bend; ends.append((c, h * big * k.r(.82, 1.2)))
+    for i, (c, r) in enumerate(ends):
+        mid = fork + (c - fork) * .5 + V(0, -h * .03, 0) + bend * k.r(-.5, .5); seed = int(k.rng.integers(1 << 30)); j = Kit(seed); j.parts = k.parts
+        if near or i % 2 == 0: j.pole([fork - V(0, h * .03, 0), mid, c], r0 * .5, r0 * .14, 5 if near else 3, 'bark', ends=False)
         if near:
-            m = 13 - i // 2
-            for b in range(m):
-                x = TAU * b / m + i * .7 + k.r(-.14, .14); o = V(math.cos(x), 0, math.sin(x)); w = V(-o[2], 0, o[0]); L = r * k.r(.92, 1.22); q = e * k.r(.8, 1.2)
-                p0 = V(0, y + dr * .62, 0) + o * r * .18; p1 = p0 + o * L * .5 - V(0, dr * .42, 0); p2 = o * L + V(0, y - dr * k.r(.42, .75), 0)
-                g = L * .2 + h * .012
-                # Boughs droop, with a ridge down the middle and needles hanging at the sides.
-                k.add('leaf', [p0, p1 + V(0, h * .006, 0), p2, p1 + w * g - V(0, h * .022, 0), p1 - w * g - V(0, h * .022, 0), p1 + (p2 - p1) * .55 + w * g * .75 - V(0, h * .03, 0), p1 + (p2 - p1) * .55 - w * g * .75 - V(0, h * .03, 0)],
-                      np.zeros((7, 2)), [(0, 1, 3), (0, 4, 1), (1, 2, 5), (1, 5, 3), (1, 6, 2), (1, 4, 6)], np.array([.8, 1., 1.28, .78, .78, .95, .95])[:, None] * q)
-                # Sprays of needles that break its outline.
-                for e_, d_ in ((-1, .62), (1, .62), (-1, .9), (1, .9)):
-                    m0 = p0 + (p1 - p0) * min(1, d_ * 1.4) if d_ < .7 else p1 + (p2 - p1) * .5; tip = m0 + o * L * .2 + w * e_ * L * (.36 if d_ < .7 else .24) - V(0, dr * .2, 0); u = o * L * .07
-                    k.add('leaf', [m0 - u, m0 + u, tip], np.zeros((3, 2)), [(0, 1, 2)], np.array([.85, .95, 1.35])[:, None] * q)
+            cloud(j, c, r, 40, h * .066, MAPLE, low, high, heart)
+            for e in range(2): a = j.r(0, TAU); q = c + V(math.cos(a), j.r(-.4, .3), math.sin(a)) * r * 1.05; cloud(j, q, r * .45, 9, h * .054, MAPLE, low, high, heart)
+        else: cloud(j, c, r * 1.05, 11, h * .108, MAPLE, low, high, heart, far=True)
+
+
+def bough(k, p, a, L, w, drop, tint, ao, near):
+    """A bough of fir: it leaves the trunk, bends down under its weight and hangs at both sides like a roof."""
+    o = V(math.cos(a), 0, math.sin(a)); s = V(-o[2], 0, o[0]); roll = k.r(-.18, .18); m = 4 if near else 2; v, uv, nr, t, sh, f = [], [], [], [], [], []
+    for i in range(m):
+        e = i / (m - 1); q = p + o * L * e * (1 - .06 * e) + V(0, L * (.10 * e - drop * e * e), 0); hang = w * (.42 + .1 * e)
+        for g in ((-1, 0, 1) if near else (-1, 1)):
+            v.append(q + s * g * w * (1 - .1 * e) - V(0, abs(g) * hang * (1 if near else .4) + g * roll * w, 0)); uv.append(((.5 + g * .495) / 2, (1.005 + .99 * e) / 2))
+            nr.append(unit(o * (.55 + .5 * e) + s * g * .75 + V(0, .75, 0))); b = .62 + .55 * e; t.append(np.array(tint) * b); sh.append(ao * (.5 + .5 * e))
+    c = 3 if near else 2
+    for i in range(m - 1):
+        for g in range(c - 1): q = i * c + g; f += [(q, q + 1, q + c), (q + 1, q + c + 1, q + c)]
+    k.add('foliage', v, uv, f, np.clip(t, 0, 1), nrm=nr, ao=sh)
+
+
+def pine(k, h, low, high, near, bare=.14, n=None, wide=.235):
+    """A fir: whorls of drooping boughs, uneven, with the trunk showing between them. bare: the share of the
+    trunk without boughs."""
+    r0 = h * .022; lean = V(k.r(-.02, .02), 0, k.r(-.02, .02)) * h; at = lambda t: V(0, h * t, 0) + lean * t * t
+    k.pole([V(0, -.3, 0), at(.3), at(.65), at(.97)], r0 * 1.15, r0 * .16, 8 if near else 4, 'bark', ends=False)
+    if near:
+        roots(k, h * .8, r0)
+        for i in range(int(4 + bare * 14)): a = i * 2.4; y = k.r(.08, bare + .06); d = V(math.cos(a), k.r(-.1, .3), math.sin(a)); k.pole([at(y), at(y) + d * h * k.r(.03, .07)], r0 * .22, r0 * .08, 4, 'bark', ends=False)
+    n = n or 17
+    for i in range(n):
+        t = i / (n - 1); y = bare + (.965 - bare) * t ** .92; L = h * (wide * (1 - t) ** .78 + .042) * k.r(.86, 1.1); m = round(8 - 2.6 * t); ph = i * 1.9 + k.r(-.2, .2)
+        for b in range(m):
+            a = ph + TAU * b / m + k.r(-.22, .22); l = L * k.r(.78, 1.16); u = k.r(.84, 1.14); mix = min(1, .25 + .75 * t + k.r(-.12, .12)); gone = k.r(0, 1)
+            if gone < .05 and t < .8: continue
+            if not near and (b + i) % 2 and t < .85: continue
+            tint = (np.array(low) * (1 - mix) + np.array(high) * mix) * u; e = Kit(int(k.rng.integers(1 << 30))); e.parts = k.parts
+            bough(e, at(y + k.r(-.012, .012)), a, l, l * (.44 if near else .68) + h * .010, k.r(.40, .62) - .28 * t, tint, .68 + .3 * t, near)
+    # The leader, straight up.
+    for a in (0, TAU / 4) if near else (0,): p = at(.93); s = V(math.cos(a), 0, math.sin(a)) * h * .016; q = at(1.04); k.add('foliage', [p - s, p + s, q + s * .3, q - s * .3], [(.12, .55), (.38, .55), (.38, .995), (.12, .995)], [(0, 1, 2), (0, 2, 3)], np.array(high) * 1.05, nrm=[V(0, 1, 0)] * 4, ao=[.9] * 4)
 
 
 def birch(k, h, low, high, near):
-    pts = [V(0, -.3, 0), V(.12, h * .35, .05), V(.0, h * .68, .1), V(.1, h * .92, 0)]
-    k.pole(pts, h * .026, h * .008, 7, 'plain', (.88, .86, .80), False)
-    if near:
-        for i in range(12): y = h * k.r(.03, .5); a = k.r(0, TAU); q = V(.1 * y / h * 2, y, .03) + V(math.cos(a), 0, math.sin(a)) * h * .021; k.stone(q, h * .008, DARK, 0, .5)
-    for i in range(8):
-        t = i / 7; a = i * 2.4; y = h * (.42 + .5 * t); d = h * .15 * (1 - .65 * t); c = V(math.cos(a) * d, y, math.sin(a) * d); r = h * (.13 - .03 * t)
-        if near: k.pole([V(.05, y - h * .08, .05), c], h * .008, h * .005, 4, 'plain', (.7, .66, .58), False); leaves(k, c, r, 85, h * .031, low, high, 1.0)
-        else: leaves(k, c, r, 14, h * .06, low, high, 1., 0)
+    """A slender white trunk, often two, with loose sprays that let the light through."""
+    seg = 7 if near else 4; white = (.90, .88, .82)
+    for stem in range(2):
+        a0 = k.r(0, TAU); o = V(math.cos(a0), 0, math.sin(a0)); H = h * (1 if stem == 0 else .74); lean = o * h * (.05 if stem == 0 else .17); r0 = h * (.021 if stem == 0 else .015)
+        at = lambda t: V(0, H * t, 0) + lean * (t ** 1.4) + (V(0, 0, 0) if stem == 0 else o * .12)
+        k.pole([at(0) - V(0, .3, 0)] + [at(t) for t in (.25, .5, .75, .97)], r0 * 1.1, r0 * .25, seg, 'plain', white, False)
+        if near:
+            for i in range(15 if stem == 0 else 8):
+                y = k.r(.02, .62); a = k.r(0, TAU); rr = r0 * (1.1 - .85 * y); q = at(y); w = V(-math.sin(a), 0, math.cos(a)); d = V(math.cos(a), 0, math.sin(a)); g = rr * k.r(.5, .95); z = H * k.r(.003, .008)
+                k.add('plain', [q + d * rr * 1.03 - w * g, q + d * rr * 1.1 - V(0, z, 0), q + d * rr * 1.03 + w * g, q + d * rr * 1.1 + V(0, z, 0)], np.zeros((4, 2)), [(0, 1, 2), (0, 2, 3)], (.16, .14, .13), q)
+        m = 11 if stem == 0 else 6; heart = at(.68)
+        for i in range(m):
+            t = i / (m - 1); y = .40 + .56 * t; a = i * 2.4 + stem; d = h * (.155 * (1 - t) ** .7 + .015) * k.r(.8, 1.25); c = at(y) + V(math.cos(a) * d, h * .035, math.sin(a) * d); r = h * (.098 - .032 * t) * k.r(.85, 1.15); e = Kit(int(k.rng.integers(1 << 30))); e.parts = k.parts
+            if near: e.pole([at(y - .07), at(y) + (c - at(y)) * .5 - V(0, h * .01, 0), c], r0 * .3, r0 * .1, 4, 'plain', (.62, .55, .47), False); cloud(e, c, r, 17, h * .058, BIRCH, low, high, heart, 1., droop=.35)
+            else: cloud(e, c, r * 1.05, 6, h * .084, BIRCH, low, high, heart, 1., True, .35)
 
 
 def main():
@@ -85,7 +116,7 @@ def main():
     def make(name, fn, seed=1, rays=32, reach=1.6):
         if len(sys.argv) > 1 and name not in sys.argv[1:]: return
         k = Kit(seed); fn(k); k.write(os.path.join(OUT, name + '.glb'), rays, reach)
-    G = ((.19, .34, .12), (.41, .56, .20)), ((.24, .37, .12), (.49, .59, .22)); N = ((.10, .20, .095), (.27, .39, .17)), ((.13, .23, .09), (.34, .43, .17))
+    G = ((.24, .38, .13), (.50, .64, .24)), ((.29, .41, .13), (.58, .67, .26)); N = ((.21, .35, .19), (.44, .58, .29)), ((.25, .38, .17), (.50, .61, .28))
     for i in range(2):
         for near in (True, False):
             e = '' if near else '_far'
@@ -94,17 +125,18 @@ def main():
     # The tall pine with a bare trunk, and the trees that have already turned (reference: design/estilo).
     for near in (True, False):
         e = '' if near else '_far'
-        make('pine_2' + e, lambda k: pine(k, 10.2, (.13, .21, .09), (.35, .42, .17), near, .42, 8 if near else 6), 13)
-        make('oak_gold' + e, lambda k: oak(k, 6.4, (.40, .18, .06), (.82, .52, .16), near), 21)
-        make('oak_rust' + e, lambda k: oak(k, 7.0, (.27, .10, .05), (.66, .31, .12), near), 22)
-        make('birch_gold' + e, lambda k: birch(k, 7.8, (.50, .26, .07), (.90, .63, .21), near), 23)
-    for near in (True, False): make('birch' + ('' if near else '_far'), lambda k: birch(k, 7.4, (.36, .47, .16), (.62, .69, .28), near), 3)
-    def bush(k, berries=None, low=(.17, .31, .10), high=(.42, .57, .20)):
-        for c, r in (((0, .32, 0), .55), ((.45, .25, .2), .4), ((-.35, .24, .28), .42), ((.05, .22, -.42), .4)): leaves(k, c, r, 46, .13, low, high)
+        make('pine_2' + e, lambda k: pine(k, 10.2, (.24, .34, .16), (.48, .56, .27), near, .38, 14, .19), 13)
+        make('oak_gold' + e, lambda k: oak(k, 6.4, (.56, .28, .08), (.95, .62, .20), near), 21)
+        make('oak_rust' + e, lambda k: oak(k, 7.0, (.44, .19, .08), (.86, .46, .18), near), 22)
+        make('birch_gold' + e, lambda k: birch(k, 7.8, (.62, .36, .10), (.96, .72, .27), near), 23)
+    for near in (True, False): make('birch' + ('' if near else '_far'), lambda k: birch(k, 7.4, (.40, .52, .17), (.70, .78, .30), near), 3)
+    def bush(k, berries=None, low=(.22, .36, .12), high=(.50, .65, .24)):
+        for i in range(7): a = TAU * i / 7; k.pole([V(0, -.08, 0), V(math.cos(a) * .3, .4, math.sin(a) * .3)], .022, .01, 4, 'bark', ends=False)
+        for c, r in (((0, .44, 0), .42), ((.42, .30, .2), .3), ((-.36, .32, .26), .32), ((.05, .28, -.42), .31)): cloud(k, c, r, 17, .2, ROUND, low, high, V(0, .1, 0), .85)
         if berries is not None:
-            for i in range(22): a, y = k.r(0, TAU), k.r(.25, .8); q = .62 * math.sqrt(1 - (y - .2) ** 2); k.stone((math.cos(a) * q, y, math.sin(a) * q), .055, berries, 0, 1)
+            for i in range(22): a, y = k.r(0, TAU), k.r(.25, .8); q = .70 * math.sqrt(1 - (y - .2) ** 2); k.stone((math.cos(a) * q, y, math.sin(a) * q), .055, berries, 0, 1)
     make('bush', bush); make('bush_berries', lambda k: bush(k, (.75, .12, .12)), 2)
-    make('bush_gold', lambda k: bush(k, None, (.42, .22, .07), (.82, .55, .19)), 4); make('bush_rust', lambda k: bush(k, None, (.30, .12, .05), (.66, .34, .13)), 5)
+    make('bush_gold', lambda k: bush(k, None, (.55, .28, .07), (1., .66, .20)), 4); make('bush_rust', lambda k: bush(k, None, (.42, .15, .05), (.90, .42, .14)), 5)
     def litter(k):
         # Fallen leaves, flat on the ground; the game turns each patch along the slope.
         for i in range(26):

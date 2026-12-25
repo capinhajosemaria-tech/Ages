@@ -128,6 +128,14 @@ static func _dress(part: String, path: String, plant: bool) -> Material:
 		m.shader = preload("res://nature/flame.gdshader")
 		_mats[key] = m
 		return m
+	if part == "foliage":
+		m.shader = preload("res://nature/foliage.gdshader")
+		m.set_shader_parameter("picture", picture("foliage.png"))
+		m.set_shader_parameter("vary", 0.8 if tree else 0.35)
+		m.set_shader_parameter("sway", 0.16 if tree else 1.0)
+		m.set_shader_parameter("clears", plant and not tree)
+		_mats[key] = m
+		return m
 	if part == "banner":
 		key += " tower" if path.contains("tower") else ""
 		if not _mats.has(key):
