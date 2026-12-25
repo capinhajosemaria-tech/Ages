@@ -111,6 +111,11 @@ func lot_at(id: String, p: Vector2, turn := 0) -> Dictionary:
 		var deep := (absf(sin(turn * TAU / 8.0)) * size.x + absf(cos(turn * TAU / 8.0)) * size.y) * 0.5
 		out["at"] = near["at"] + side * (_r("road_width") * 0.5 + _r("lot_gap") + deep)
 		out["road"] = true
+	elif kind.has("digs"):
+		# Its cut face to the rock, its yard to the open.
+		var rock := deposit_at(p, String(kind["digs"]))
+		if not rock.is_empty():
+			out["angle"] = Vector2(0, -1).angle_to(p - (rock["at"] as Vector2)) + turn * TAU / 8.0
 	out["why"] = place_problem(id, out["at"], out["angle"])
 	return out
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## Alpha 0.2.7 — 2026-12-25
+The economy (José's answers of this night). Village saves from before don't open.
+
+- Four goods: food, wood, stone and hides. Gatherers bring hides with the game, a new Quarry breaks stone beside a deposit the scout has found.
+- The stores have a limit. When they are full people live on what was just brought in, and the rest is lost. A little of the food goes bad.
+- Morale, 0 to 100: food, warm hides, homes with a road, battles won and lost. It sets how well people work, whether families come, and at the worst people leave. Rest the mouse on the sun to see why it moves.
+- The stores [G]: what comes in, goes out and is lost, and how many places of work stand empty.
+- Raids: a small band of 5 at 15 minutes, the great raid of 20 at half an hour, then smaller ones that slowly grow. Bands of warriors hold up to 8 men, 4 trained at a time, and at most 55% of the people bear arms.
+- Speeds 1×, 2× and 4×. The Shaman has four new tips: stone, full stores, no hides, low spirits.
+
+Found by letting four kinds of player play 36 minutes by themselves (tools/village_probe.gd), and fixed: a village with most men under arms put everybody else to gathering for ever and never cut wood again.
+
 ## Alpha 0.2.6 — 2026-12-25
 Roads and building (José's answers of this night), and a clean-up of the village's code.
 

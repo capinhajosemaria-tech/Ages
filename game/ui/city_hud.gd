@@ -136,10 +136,11 @@ func setup(sim: CitySim) -> void:
 	row.add_theme_constant_override("separation", 16)
 	_bottom.add_child(row)
 	var list: Array = [["road", "road", "R", "Road", "Dirt road, free  [R]\nHold and draw it, or click from point to point. Right click ends it. It joins the roads it touches."]]
-	for id: String in sim.kinds:
+	var built := sim.kinds.keys().filter(func(id: String) -> bool: return sim.kinds[id].has("key"))
+	built.sort_custom(func(a: String, b: String) -> bool: return (int(sim.kinds[a]["key"]) + 9) % 10 < (int(sim.kinds[b]["key"]) + 9) % 10)
+	for id: String in built:
 		var k: Dictionary = sim.kinds[id]
-		if k.has("key"):
-			list.append([id, "b_" + id, k["key"], k["name"], "%s  [%s]\n%s\n%s" % [k["name"], k["key"], _cost(k["cost"]), k["text"]]])
+		list.append([id, "b_" + id, k["key"], k["name"], "%s  [%s]\n%s\n%s" % [k["name"], k["key"], _cost(k["cost"]), k["text"]]])
 	list.append(["scout", "scout", "B", "Scout", "Send the scout  [B]\nClick where he goes. He finds what lies in the unknown land."])
 	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of what it cost comes back."])
 	for t: Array in list:

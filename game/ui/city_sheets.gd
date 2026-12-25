@@ -97,8 +97,8 @@ static func stores(sim: CitySim) -> CitySheet:
 	for g: String in CitySim.GOODS:
 		var n := sim.balance(g)
 		var out := sim.used(g) + sim.spoiled(g)
-		rows.append(["city/" + g, g.capitalize(), ["%d / %d" % [int(sim.stock[g]), int(sim.limit(g))], CityTop.SOFT if sim.is_full(g) else HudArt.INK], "+%d" % roundi(sim.made(g)), "-%.1f" % out if out > 0.05 else "0",
-			[("%+.1f" % n if absf(n) < 10.0 else "%+d" % roundi(n)), CityHud.RED if n < -0.05 else CityHud.GREEN], ["%d" % roundi(sim.lost(g)), CityHud.RED if sim.lost(g) >= 0.5 else HudArt.INK_SOFT]])
+		rows.append(["city/" + g, g.capitalize(), ["%d / %d" % [int(sim.stock[g]), int(sim.limit(g))], CityTop.SOFT if sim.is_full(g) else HudArt.INK], "+%d" % roundi(sim.made(g)) if sim.made(g) >= 0.5 else "0", "-%.1f" % out if out > 0.05 else "0",
+			[("0" if absf(n) < 0.05 else ("%+.1f" % n if absf(n) < 10.0 else "%+d" % roundi(n))), CityHud.RED if n < -0.05 else (CityHud.GREEN if n > 0.05 else HudArt.INK)], ["%d" % roundi(sim.lost(g)), CityHud.RED if sim.lost(g) >= 0.5 else HudArt.INK_SOFT]])
 	s.table(["", "In store", "Comes in", "Goes out", "In all", "Lost"], rows)
 	s.words("Goods a minute. People eat food and wear out hides, and a little of the food goes bad. What finds no room in full stores is lost.", 18, HudArt.INK_SOFT)
 	var wanting := 0
