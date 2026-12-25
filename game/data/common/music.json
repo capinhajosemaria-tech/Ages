@@ -1,14 +1,21 @@
 {
-  "_note": "The game's music (Gemini, 2026-12-23), in assets/audio/music. Seconds on each file. A combat track plays from enter to leave, both on a bar line; there the next one starts at its own enter while the old one fades out over fade_bars bars. Cues: sting_to_battle has its big hit at hit; the open combat track comes in after_hit seconds later.",
+  "_note": "The game's music (Gemini, 2026-12-23; story and threat and the village set 2026-12-25), in assets/audio/music. Seconds on each file. A combat track plays from enter to leave, both on a bar line; there the next one starts at its own enter while the old one fades out over fade_bars bars. Cues: sting_to_battle has its big hit at hit; the open combat track comes in after_hit seconds later.",
   "tracks": {
     "menu_theme": {"file": "menu_theme.ogg", "bpm": 80, "enter": 0.0, "rest": 6.0},
     "combat_01": {"file": "combat_01_shields.ogg", "bpm": 124, "enter": 0.015, "leave": 168.41, "next": "combat_03", "fade_bars": 2},
     "combat_03": {"file": "combat_03_last_stand.ogg", "bpm": 124, "enter": 0.015, "leave": 174.21, "next": "combat_02", "fade_bars": 1},
     "combat_02": {"file": "combat_02_hunt.ogg", "bpm": 126, "enter": 7.60, "leave": 169.51, "next": "combat_01", "fade_bars": 1},
-    "village_01": {"file": "village_01_morning.ogg", "bpm": 88, "enter": 0.0}
+    "village_01": {"file": "village_01_morning.ogg", "bpm": 88, "enter": 0.0},
+    "village_02": {"file": "village_02_river.ogg", "bpm": 90, "enter": 0.0},
+    "village_03": {"file": "village_03_work.ogg", "bpm": 98, "enter": 0.0},
+    "village_04": {"file": "village_04_elders.ogg", "bpm": 85, "enter": 0.0},
+    "village_05": {"file": "village_05_night.ogg", "bpm": 85, "enter": 0.0},
+    "village_07": {"file": "extra_07_pendente.ogg", "bpm": 80, "enter": 0.0},
+    "story_01": {"file": "story_01_exile.ogg", "bpm": 80, "enter": 0.0},
+    "threat_01": {"file": "threat_01_raiders.ogg", "bpm": 100, "enter": 0.0, "loop": true}
   },
   "combat_first": "combat_01",
-  "village": ["village_01"],
+  "village": ["village_01", "village_02", "village_03", "village_04", "village_05", "village_07"],
   "village_silence": [30, 60],
   "cues": {
     "to_battle": {"file": "sting_to_battle.ogg", "hit": 2.05, "after_hit": 1.0},

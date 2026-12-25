@@ -77,6 +77,24 @@ func play_theme() -> void:
 	_cross_to("menu_theme", 1.5)
 
 
+func story() -> void:
+	## The story panels: one calm track, played through once.
+	if mode == "story":
+		return
+	_enter("story")
+	_muffle(false)
+	_cross_to("story_01", 1.5)
+
+
+func threat() -> void:
+	## A raid is on its way: a tense loop until the battle takes over or the village comes back.
+	if mode == "threat":
+		return
+	_enter("threat")
+	_muffle(false)
+	_cross_to("threat_01", 2.0)
+
+
 func deploy() -> void:
 	## A battle is being set up: the next combat track of the loop, muffled.
 	_enter("deploy")
@@ -210,6 +228,8 @@ func _hand_over() -> void:
 			_village_at = 0.0
 			current = ""
 			_after(randf_range(float(gap[0]), float(gap[1])), _next_village)
+		elif mode == "threat" and t.get("loop", false):
+			_cross_to(current, 0.05)
 		elif mode == "menu":
 			current = ""
 			_after(float(t.get("rest", 6.0)), func() -> void: _cross_to("menu_theme", 0.1))

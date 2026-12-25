@@ -118,7 +118,7 @@ func _ready() -> void:
 	add_child(skip)
 	var music := get_node_or_null("/root/Music") as MusicPlayer
 	if music != null:
-		music.play_theme()
+		music.story()
 	turn()
 
 

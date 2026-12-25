@@ -105,6 +105,23 @@
   {
    "id": "idle", "when": "idle:4", "until": "!idle:4", "times": 1, "stay": 9, "after": 25.0,
    "say": "Many hands lie idle, Chieftain. One more camp would put them to work."
+  },
+  {
+   "id": "stone", "when": "stone&!has:quarry&can:quarry", "until": "has:quarry", "times": 1, "stay": 12, "after": 4.0,
+   "say": "Good grey stone, out there in the open. We will want it before long.",
+   "tasks": [{"text": "A **Quarry** beside it", "keys": ["5", "Click"], "glow": ["tool:quarry"]}]
+  },
+  {
+   "id": "full", "when": "full:food|full:wood", "until": "!full:food&!full:wood", "times": 1, "stay": 10, "after": 5.0,
+   "say": "Our stores are full, Chieftain. What we bring home now is left to rot: build with it."
+  },
+  {
+   "id": "cold", "when": "gone:hides", "until": "!gone:hides", "times": 1, "stay": 9, "after": 10.0,
+   "say": "No hides left, and the nights are cold. The **gatherers** bring them, with the game they catch."
+  },
+  {
+   "id": "sad", "when": "sad:40", "until": "!sad:45", "times": 2, "stay": 10, "after": 5.0,
+   "say": "I hear them grumble by the fires. Unhappy people work slowly, and some will go. Rest your eye on the **sun** above to see what troubles them."
   }
  ]
 }
