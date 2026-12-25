@@ -30,6 +30,8 @@ const ORDERS := [
 	["join", "J", "Join", "The groups you picked become one group and form up together. Different troops stay apart, melee in front, missile troops behind."],
 	["defend", "H", "Hold", "Defensive stance: stand firm and wait for the enemy to reach you; harder to hurt and much stronger against charges. Without Hold, melee troops go for any enemy within 3 m."],
 ]
+## Height kept free for the order bar, so the cards end above it.
+const ORDER_ROOM := 190.0
 const ABILITY_KEYS := ["F", "G", "V"]
 
 var _root: Control
@@ -54,7 +56,8 @@ var _result: ResultSheet
 var _pause: PauseSheet
 var _encounter := false
 var _title: Label
-var _markers: HudMarkers
+## The tags over the groups on the field.
+var markers: HudMarkers
 var _box: Panel
 var _stats: PanelContainer
 var _flash: Label
@@ -62,10 +65,12 @@ var _flash_until := 0.0
 var _announcer: Announcer
 var _setup: SetupScreen
 var _unit_stats: StatsScreen
+## The Settings while they are open, over whatever menu they were opened from.
+var _settings: SettingsScreen
 var music: MusicPlayer
 var _music_btn: RoundButton
 var _backdrop: TextureRect
-## Darkens the setup screen behind the Unit stats.
+## Darkens what is behind the Unit stats or the Settings.
 var _stats_shade: ColorRect
 var _advance_all: RoundButton
 var _men: Label
@@ -86,11 +91,11 @@ func _ready() -> void:
 		Input.set_custom_mouse_cursor(HudArt.tex("hud2/cursors/arrow"), Input.CURSOR_POINTING_HAND, Vector2(3, 2))
 	add_child(_root)
 	var root := _root
-	_markers = HudMarkers.new()
-	_markers.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
-	_markers.gate_toggled.connect(gate_toggled.emit)
-	_markers.gate_attacked.connect(gate_attacked.emit)
-	root.add_child(_markers)
+	markers = HudMarkers.new()
+	markers.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
+	markers.gate_toggled.connect(gate_toggled.emit)
+	markers.gate_attacked.connect(gate_attacked.emit)
+	root.add_child(markers)
 
 	_title = _outlined_label("", 16)
 	_title.modulate.a = 0.7
@@ -244,6 +249,7 @@ func _ready() -> void:
 	root.add_child(_result)
 	_pause = PauseSheet.new()
 	_pause.gave_up.connect(func() -> void: home_pressed.emit())
+	_pause.settings.connect(open_settings)
 	root.add_child(_pause)
 
 	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
@@ -277,6 +283,7 @@ func _ready() -> void:
 	_unit_stats.visible = false
 	root.add_child(_unit_stats)
 	_setup.stats_pressed.connect(_open_unit_stats)
+	_setup.settings_pressed.connect(open_settings)
 	_unit_stats.closed.connect(_close_unit_stats)
 	_unit_stats.saved.connect(func() -> void: stats_saved.emit())
 	_setup.main_menu.connect(leave)
@@ -315,7 +322,7 @@ var _menu_pause := false
 
 
 func battle_waits() -> bool:
-	return (_setup.visible and _menu_pause) or _unit_stats.visible or _pause.visible
+	return (_setup.visible and _menu_pause) or _unit_stats.visible or _pause.visible or _settings != null
 
 
 func set_encounter(on: bool) -> void:
@@ -334,6 +341,9 @@ func open_menu() -> void:
 
 
 func close_pause() -> bool:
+	if _settings != null:
+		close_settings()
+		return true
 	var was := _pause.visible
 	_pause.visible = false
 	return was
@@ -360,6 +370,24 @@ func _open_unit_stats() -> void:
 func _close_unit_stats() -> void:
 	_unit_stats.visible = false
 	_stats_shade.visible = false
+
+
+func open_settings() -> void:
+	if _settings != null:
+		return
+	_settings = SettingsScreen.new()
+	_settings.closed.connect(close_settings)
+	_stats_shade.visible = true
+	_root.add_child(_settings)
+	Motion.rise(_stats_shade, 0.0, Vector2.ZERO, 0.2)
+	Motion.pop(_settings)
+
+
+func close_settings() -> void:
+	_settings.queue_free()
+	_settings = null
+	_stats_shade.visible = _unit_stats.visible
+	_music_label()
 
 
 func arrive() -> void:
@@ -543,7 +571,7 @@ func setup(sim: BattleSim, title := "") -> void:
 	_battle_name = title
 	_in_battle = true
 	_result.visible = false
-	_markers.setup(sim)
+	markers.setup(sim)
 	_fill_stats(sim)
 	_minimap.set_sim(sim)
 	_roster.rebuild(sim)
@@ -574,6 +602,8 @@ func _process(_delta: float) -> void:
 	_bar.position = Vector2(minf((view.x - _bar.size.x) * 0.5, view.x - _minimap.diameter - 24 - _bar.size.x), view.y - _bar.size.y - 10)
 	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
 	_unit_stats.position = (view - _unit_stats.size) * 0.5
+	if _settings != null:
+		_settings.position = (view - _settings.size) * 0.5
 	var left := _flash_until - Time.get_ticks_msec() / 1000.0
 	_flash.visible = left > 0.0
 	_flash.self_modulate.a = clampf(left / 0.4, 0.0, 1.0)
@@ -584,6 +614,7 @@ func _process(_delta: float) -> void:
 	_minimap.position = Vector2(view.x - md - 10, view.y - md - 10)
 	_minimap.visible = not _setup.visible
 	_roster.position = Vector2(12, 104)
+	_roster.fit(view.y - 104 - ORDER_ROOM)
 	_roster.visible = not _setup.visible
 	_stats.position = Vector2(view.x - _stats.size.x - 12, _top.position.y + _top.size.y + 8)
 
@@ -632,7 +663,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			_hint.text = "Click the ground to place them  ·  L / C to draw a line or column  ·  right click deselects"
 		else:
 			_hint.text = "Click the ground to move  ·  click an enemy to attack  ·  right click deselects"
-	_markers.refresh(sim, selected, camera, holds_fort)
+	markers.refresh(sim, selected, camera, holds_fort)
 	if sim.result != "" and not _result.visible and not _setup.visible:
 		_result.open(sim.result != "defeat", sim.result.capitalize(), _battle_name, sim.losses[BattleSim.ENEMY], sim.losses[BattleSim.PLAYER], sim.time)
 

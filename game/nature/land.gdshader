@@ -14,6 +14,7 @@ uniform float water_level = 0.0;
 // Battle maps: COLOR.a is 0 on cliffs, where nobody walks; only those show bare rock. Steep but
 // walkable ground shows earth, and thin lines run along every metre of height.
 uniform bool battle = false;
+global uniform float ground_detail;   // 0 leaves out the finest strokes, for a slow graphics card
 
 varying vec3 at;
 varying float slope;
@@ -27,6 +28,7 @@ void vertex() {
 
 vec3 spread(sampler2D t, vec2 p, float size, float swap) {
 	// The same picture twice, turned and at another size, so it never shows as tiles.
+	if (ground_detail < 0.5) return texture(t, p / size).rgb;
 	vec2 q = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
 	return mix(texture(t, p / size).rgb, texture(t, q / (size * 1.37) + 0.37).rgb, swap);
 }
@@ -112,7 +114,7 @@ void fragment() {
 	float det = dot(dx, r1);
 	vec3 grad = sign(det) * (dFdx(lum) * r1 + dFdy(lum) * r2);
 	// Far off the steps between pixels shrink to nothing: no bumps there, or the light comes out broken.
-	if (near > 0.0 && abs(det) > 1e-9) NORMAL = normalize(abs(det) * NORMAL - grad * 0.16 * near);
+	if (ground_detail > 0.5 && near > 0.0 && abs(det) > 1e-9) NORMAL = normalize(abs(det) * NORMAL - grad * 0.16 * near);
 
 	ALBEDO = mix(mist_colour(), clamp(c * under_clouds(p), 0.0, 1.0), known(p));
 	ROUGHNESS = 0.95;

@@ -30,9 +30,8 @@ var _hours: Dictionary
 
 
 func _ready() -> void:
-	_day = DayCycle.new()
+	_day = DayCycle.new("village")
 	add_child(_day)
-	_day.sun.directional_shadow_max_distance = 130.0 if GameSettings.performance else 260.0
 	# The unknown land fades into mist until there is real fog of war (0.2.5).
 	_day.mist(190.0, 620.0)
 	_hours = DayCycle.rules()["village"]
@@ -45,7 +44,6 @@ func _ready() -> void:
 	_dial = SunDial.new()
 	_dial.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_dial.position = Vector2(24, 40)
-	_dial.visible = GameSettings.day_cycle
 	_hud.add_child(_dial)
 	_hud.tool_pressed.connect(take_tool)
 	_hud.speed_pressed.connect(set_speed)
@@ -127,6 +125,7 @@ func _process(delta: float) -> void:
 	if picked != null and not sim.buildings.has(picked):
 		picked = null
 	_day.set_hour(DayCycle.village_hour(sim.time, _hours))
+	_dial.visible = GameSettings.day_cycle
 	_dial.hour = _day.hour
 	_view.refresh()
 	_show_tool()

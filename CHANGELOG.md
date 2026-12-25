@@ -1,5 +1,16 @@
 # Changelog
 
+## Alpha 0.2.5.2 — 2026-12-25
+A round for José's PC: how much is drawn can be chosen, and every screen is tested by itself.
+- Settings: Graphics has three qualities, Low, Medium and High, in place of the switch Performance graphics. High is the look of 0.2.5.1. Medium looks nearly the same for clearly less work. Low is for a slow PC: the land is drawn at three quarters of the size and sharpened (menus and letters stay sharp), simpler shadows, no lit windows, less grass, one bank of mist.
+- The first time, the game chooses: Low for graphics built into the processor, Medium for a graphics card. Whoever had Performance graphics on gets Low.
+- The quality changes at once, also in the middle of a battle or in the village: Settings is now in the simulator, in the village's menu and in the menu of a raid. Only more grass waits for the next battle or village.
+- Fix: a group split or joined in battle had no tag over it, and an error went by unseen.
+- Fix: Esc with Troop stats open over the simulator threw you out to the main menu.
+- Fix: with a battle waiting, "To the field" hung off the edge of the simulator.
+- Fix: with eight groups the last card was under the order bar and off the screen. Many cards are now smaller.
+- Tests: tests/run_screens.gd opens every screen, battle, map, sheet and the raid there and back, presses the buttons and keys, changes the quality in the middle, and looks whether anything hangs over the edge in three shapes of window.
+
 ## Alpha 0.2.5.1 — 2026-12-24
 Everything of the day in one game: the siege, the lighter battles, the new menus, the light of day and night, and the big map with its fog.
 - The unknown land lies under drifting banks of mist with torn edges, pale by day, rosy at sunset and dark blue at night. It covers trees and sea too.

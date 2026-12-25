@@ -20,6 +20,7 @@ var _worn: WornMap
 var _known: ImageTexture
 var _land: ShaderMaterial
 var _mounds: MeshInstance3D
+var _banks: Array[MeshInstance3D] = []
 
 
 func build(m: CityMap) -> void:
@@ -33,7 +34,6 @@ func build(m: CityMap) -> void:
 	flora.build(map, self)
 	Painted.set_for_all("worn", _worn.texture)
 	Painted.set_for_all("worn_size", map.size)
-	Painted.set_for_all("reach", CityFlora.GRASS_REACH)
 	_mounds = MeshInstance3D.new()
 	_mounds.material_override = _land
 	add_child(_mounds)
@@ -50,6 +50,14 @@ func build(m: CityMap) -> void:
 		bank.position.y = BANKS[i]
 		bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(bank)
+		_banks.append(bank)
+	Graphics.follow(self)
+
+
+func apply_quality() -> void:
+	# The highest bank lies over the tops of the trees; the ones under it give it depth.
+	for i in _banks.size():
+		_banks[i].visible = i >= _banks.size() - int(Graphics.of("mist_banks"))
 
 
 func _build_land() -> void:

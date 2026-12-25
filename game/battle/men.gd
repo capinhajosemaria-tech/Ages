@@ -11,9 +11,6 @@ const KINDS := {
 	"slinger": [Vector3(0.40, 0.93, -0.12), Vector3(-0.30, 0.92, -0.2), 1],
 	"hunter": [Vector3(0.27, 0.97, -0.2), Vector3(-0.31, 0.98, -0.3), 2],
 }
-## Beyond this distance (m) from the camera a man is drawn with the plainer model.
-const NEAR := 30.0
-const NEAR_FAST := 12.0
 ## Numbers for one man: 12 of his place, 4 of what he is doing.
 const EACH := 16
 
@@ -21,7 +18,8 @@ static var _meshes: Dictionary = {}
 ## "kind army far" -> {"mm": MultiMesh, "buffer": numbers, "n": men so far}
 var _sets: Dictionary = {}
 var _eye := Vector3.INF
-var _reach := NEAR
+## Beyond this distance (m) from the camera a man is drawn with the plainer model.
+var _reach := 30.0
 
 
 static func has(kind: String) -> bool:
@@ -53,7 +51,7 @@ func begin() -> void:
 		_sets[key]["n"] = 0
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	_eye = cam.global_position if cam != null else Vector3.INF
-	_reach = NEAR_FAST if GameSettings.performance else NEAR
+	_reach = float(Graphics.of("men_near"))
 
 
 func place(kind: String, army: Color, at: Vector3, turn: float, big: float, how: Color) -> void:

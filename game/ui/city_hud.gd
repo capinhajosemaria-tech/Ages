@@ -43,6 +43,7 @@ func _ready() -> void:
 	_root.theme = HudTheme.make()
 	add_child(_root)
 	_marks = Control.new()
+	_marks.name = "Marks"
 	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_marks)
 	_build_top()
@@ -288,19 +289,25 @@ func _drop() -> void:
 	_sheet = null
 
 
-func _open(title: String, text: String, buttons: Array, can_close := true, banner := "") -> void:
-	## buttons: [[label, tooltip, Callable], ...]; each closes the sheet first.
+func _cover() -> CenterContainer:
+	## A shade over the village, and the middle of it for a new sheet (the last one goes).
 	if _sheet != null:
 		_drop()
-	_can_close = can_close
-	var shade := ColorRect.new()
-	shade.color = Color(0.08, 0.03, 0.02, 0.45)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(shade)
-	_sheet = shade
+	_can_close = true
+	_sheet = ColorRect.new()
+	(_sheet as ColorRect).color = Color(0.08, 0.03, 0.02, 0.45)
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_sheet)
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.add_child(middle)
+	_sheet.add_child(middle)
+	return middle
+
+
+func _open(title: String, text: String, buttons: Array, can_close := true, banner := "") -> void:
+	## buttons: [[label, tooltip, Callable], ...]; each closes the sheet first.
+	var middle := _cover()
+	_can_close = can_close
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", HudArt.sheet(12))
 	middle.add_child(p)
@@ -345,8 +352,18 @@ func show_menu() -> void:
 	if CitySave.newest() != "":
 		list.append(["Load the last save", "What you did since then is lost", func() -> void: load_pressed.emit()])
 	list.append(["New village", "Start again on the empty shore. This village is lost unless you saved it.", func() -> void: new_pressed.emit()])
+	list.append(["Settings", "Music, screen and graphics", show_settings])
 	list.append(["Main menu", "The village is saved by itself", func() -> void: leave_pressed.emit()])
 	_open("The Village", "", list)
+
+
+func show_settings() -> void:
+	var middle := _cover()
+	var s := SettingsScreen.new()
+	s.closed.connect(func() -> void:
+		_drop()
+		_music_icon())
+	middle.add_child(s)
 
 
 func show_raid(sim: CitySim) -> void:

@@ -1,9 +1,16 @@
 class_name SettingsScreen
 extends PanelContainer
-## Settings, over the main menu: music, full screen and lighter graphics for a slow PC. Every change
-## works at once and is kept (GameSettings).
+## Settings, over the main menu, a battle or the village: music, full screen and how much is drawn.
+## Every change works at once and is kept (GameSettings).
 
 signal closed
+
+const QUALITIES := [["low", "Low", "For a slow PC: a softer picture, simple shadows, less grass and fewer lights."],
+	["medium", "Medium", "Nearly the full look, for most PCs."],
+	["high", "High", "The full look, for a good graphics card."]]
+
+var _quality_buttons: Dictionary = {}
+var _quality_help: Label
 
 
 func _ready() -> void:
@@ -41,8 +48,21 @@ func _ready() -> void:
 		func(on: bool) -> void: GameSettings.music_muted = not on))
 	_row(box, "Full screen", "", _switch(func() -> bool: return GameSettings.fullscreen,
 		func(on: bool) -> void: GameSettings.fullscreen = on))
-	_row(box, "Performance graphics", "Simpler shadows and edges. Turn it on if battles run slowly.",
-		_switch(func() -> bool: return GameSettings.performance, func(on: bool) -> void: GameSettings.performance = on))
+	var levels := HBoxContainer.new()
+	levels.add_theme_constant_override("separation", 0)
+	levels.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for q: Array in QUALITIES:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = q[1]
+		b.custom_minimum_size = Vector2(112, 46)
+		var id: String = q[0]
+		b.pressed.connect(func() -> void: set_quality(id))
+		levels.add_child(b)
+		_quality_buttons[id] = b
+	_quality_help = _row(box, "Graphics", " ", levels)
+	_show_quality()
 	_row(box, "Day and night", "The sun goes round and fires light the dark. Off: always afternoon.",
 		_switch(func() -> bool: return GameSettings.day_cycle, func(on: bool) -> void: GameSettings.day_cycle = on))
 	_row(box, "Menu animations", "Moving menus and transitions. Off: every screen simply appears.",
@@ -56,7 +76,21 @@ func _ready() -> void:
 	box.add_child(close)
 
 
-func _row(box: Control, name: String, help: String, control: Control) -> void:
+func set_quality(id: String) -> void:
+	GameSettings.quality = id
+	_show_quality()
+	_keep()
+
+
+func _show_quality() -> void:
+	for q: Array in QUALITIES:
+		(_quality_buttons[q[0]] as Button).set_pressed_no_signal(q[0] == GameSettings.quality)
+		if q[0] == GameSettings.quality:
+			_quality_help.text = q[2]
+
+
+func _row(box: Control, name: String, help: String, control: Control) -> Label:
+	## Returns the line of help under the name (null without one).
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	box.add_child(row)
@@ -68,11 +102,13 @@ func _row(box: Control, name: String, help: String, control: Control) -> void:
 	var l := HudArt.ink(Label.new(), 24)
 	l.text = name
 	words.add_child(l)
+	var h: Label = null
 	if help != "":
-		var h := HudArt.ink(Label.new(), 18, HudArt.INK_SOFT)
+		h = HudArt.ink(Label.new(), 18, HudArt.INK_SOFT)
 		h.text = help
 		words.add_child(h)
 	row.add_child(control)
+	return h
 
 
 func _switch(now: Callable, change: Callable) -> SwitchButton:

@@ -27,13 +27,18 @@ const LOWEST := 0.2
 var env: Environment
 var sun: DirectionalLight3D
 var hour := -1.0
+## The hour asked for, which is not the one shown while Day and night is off.
+var asked := AFTERNOON
 ## How much brighter the night is than it looks best: a battle must be easy to read.
 var night_help := 0.0
+## "battle" or "village": how far the shadows reach differs.
+var _place := ""
 var _sky: ShaderMaterial
 
 
-func _init() -> void:
+func _init(place := "battle") -> void:
 	name = "Day"
+	_place = place
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	_sky = ShaderMaterial.new()
@@ -52,7 +57,6 @@ func _init() -> void:
 	env.tonemap_white = 5.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.05
-	env.glow_enabled = true
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.25
@@ -60,10 +64,8 @@ func _init() -> void:
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_sky_affect = 0.35
 	env.fog_sun_scatter = 0.12
-	if not GameSettings.performance:
-		env.ssao_enabled = true
-		env.ssao_radius = 1.6
-		env.ssao_intensity = 2.2
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.2
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
@@ -71,11 +73,23 @@ func _init() -> void:
 	sun.name = "Sun"
 	sun.shadow_enabled = true
 	sun.light_angular_distance = 0.6
-	sun.directional_shadow_blend_splits = true
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(sun)
 	mist(90.0, 520.0)
 	set_hour(AFTERNOON)
+
+
+func _ready() -> void:
+	Graphics.follow(self)
+
+
+func apply_quality() -> void:
+	env.ssao_enabled = Graphics.of("ssao")
+	env.glow_enabled = Graphics.of("glow")
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(Graphics.of("shadow_splits")) == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_blend_splits = Graphics.of("shadow_blend")
+	sun.directional_shadow_max_distance = float(Graphics.of("shadow_" + _place))
+	set_hour(asked)
 
 
 func mist(from: float, to: float) -> void:
@@ -126,6 +140,7 @@ static func sun_at(h: float) -> Vector3:
 
 
 func set_hour(h: float) -> void:
+	asked = h
 	if not GameSettings.day_cycle:
 		h = AFTERNOON
 	if absf(h - hour) < 0.0005:

@@ -9,7 +9,6 @@ const GRASS_SQUARE := 24.0
 const GRASS_FAR := 300.0
 ## Beyond this the plain model of a tree is drawn.
 const NEAR := 120.0
-const NEAR_FAST := 45.0
 const GRASS_REACH := 120.0
 const LEAFY := ["oak_0", "oak_1", "oak_0", "birch", "oak_1"]
 const PINES := ["pine_0", "pine_1", "pine_0"]
@@ -22,6 +21,9 @@ var _squares: Dictionary = {}
 ## Square -> what grows in it besides trees.
 var _small: Dictionary = {}
 var _fog: CityFog
+## Pieces of grass, and the share of all the tufts they were made with.
+var _grass: Array[MultiMeshInstance3D] = []
+var _grass_made := 1.0
 
 
 func build(m: CityMap, ground: CityGround) -> void:
@@ -34,6 +36,30 @@ func build(m: CityMap, ground: CityGround) -> void:
 	refresh_trees()
 	_plant_small()
 	_plant_grass()
+	Graphics.follow(self)
+
+
+func apply_quality() -> void:
+	for s: Vector2i in _woods:
+		_tree_reach(_woods[s]["nodes"])
+	for s: Vector2i in _small:
+		for mi: MultiMeshInstance3D in _small[s]:
+			mi.visibility_range_end = float(mi.get_meta("far")) * float(Graphics.of("small_far"))
+	var reach := GRASS_REACH * float(Graphics.of("grass_far"))
+	Painted.set_for_all("reach", reach)
+	for mi in _grass:
+		mi.visibility_range_end = reach + GRASS_SQUARE
+		Graphics.thin(mi.multimesh, _grass_made)
+
+
+static func _tree_reach(nodes: Array) -> void:
+	## nodes: the full model and the plain one, by turns.
+	var reach := NEAR * float(Graphics.of("trees_near"))
+	for i in nodes.size():
+		if i % 2 == 0:
+			(nodes[i] as GeometryInstance3D).visibility_range_end = reach
+		else:
+			(nodes[i] as GeometryInstance3D).visibility_range_begin = reach
 
 
 static func chance(i: int, salt: float) -> float:
@@ -65,13 +91,9 @@ func refresh_trees() -> void:
 			var big := 0.78 + 0.5 * chance(i, 0.0)
 			(kinds[kind] as Array).append(_spot(map.trees[i], i * 2.4, Vector3(big, big * (0.92 + 0.2 * chance(i, 7.0)), big), 0.1))
 		var nodes: Array = []
-		var reach := NEAR_FAST if GameSettings.performance else NEAR
 		for kind: String in kinds:
-			var near := _many("nature/" + kind, kinds[kind])
-			near.visibility_range_end = reach
-			var far := _many("nature/" + kind + "_far", kinds[kind])
-			far.visibility_range_begin = reach
-			nodes.append_array([near, far])
+			nodes.append_array([_many("nature/" + kind, kinds[kind]), _many("nature/" + kind + "_far", kinds[kind])])
+		_tree_reach(nodes)
 		_woods[s] = {"up": up, "nodes": nodes}
 		_show_square(s, nodes)
 
@@ -156,14 +178,15 @@ func _plant_small() -> void:
 		var mi := _many("nature/" + kind, sets[key])
 		var large: bool = kind.begins_with("bush") or kind.begins_with("rock") or kind == "fallen_log"
 		(_small.get_or_add(key[1], []) as Array).append(mi)
-		mi.visibility_range_end = 260.0 if large else 130.0
+		mi.set_meta("far", 260.0 if large else 130.0)
 		if not large:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _plant_grass() -> void:
 	## Thousands of tufts; where they may not grow (sand, woods, roads, yards) the shader hides them.
-	var per := 0.55 if GameSettings.performance else 1.15
+	_grass_made = Graphics.of("grass")
+	var per := 1.15 * _grass_made
 	var n := int(map.size / GRASS_SQUARE)
 	var each := int(GRASS_SQUARE * GRASS_SQUARE * per)
 	var made: Array = []
@@ -183,8 +206,8 @@ func _plant_grass() -> void:
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = GRASS_REACH + GRASS_SQUARE
 			add_child(mi)
+			_grass.append(mi)
 
 
 func _tufts(q: int, n: int, each: int) -> Array:

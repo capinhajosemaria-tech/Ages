@@ -1,0 +1,27 @@
+{
+  "about": "What each graphics quality draws (Settings > Graphics). 'high' is the full look. Distances in metres, shares 0..1.",
+  "low": {
+    "render_scale": 0.75, "msaa": 0, "fxaa": true, "anisotropic": 2,
+    "shadow_map": 2048, "shadow_soft": 0, "shadow_splits": 2, "shadow_blend": false, "shadow_village": 110, "shadow_battle": 80,
+    "ssao": false, "ssao_quality": 0, "glow": false,
+    "window_lights": false, "light_far": 55, "smoke_far": 80,
+    "mist_banks": 1, "ground_detail": 0,
+    "grass": 0.4, "grass_far": 0.65, "trees_near": 0.38, "small_far": 0.6, "men_near": 12, "woods_beyond": 0.5
+  },
+  "medium": {
+    "render_scale": 1.0, "msaa": 2, "fxaa": false, "anisotropic": 4,
+    "shadow_map": 4096, "shadow_soft": 2, "shadow_splits": 4, "shadow_blend": false, "shadow_village": 180, "shadow_battle": 100,
+    "ssao": true, "ssao_quality": 0, "glow": true,
+    "window_lights": true, "light_far": 80, "smoke_far": 120,
+    "mist_banks": 2, "ground_detail": 1,
+    "grass": 0.7, "grass_far": 0.85, "trees_near": 0.65, "small_far": 0.8, "men_near": 20, "woods_beyond": 0.75
+  },
+  "high": {
+    "render_scale": 1.0, "msaa": 4, "fxaa": false, "anisotropic": 4,
+    "shadow_map": 8192, "shadow_soft": 4, "shadow_splits": 4, "shadow_blend": true, "shadow_village": 260, "shadow_battle": 100,
+    "ssao": true, "ssao_quality": 2, "glow": true,
+    "window_lights": true, "light_far": 110, "smoke_far": 170,
+    "mist_banks": 2, "ground_detail": 1,
+    "grass": 1.0, "grass_far": 1.0, "trees_near": 1.0, "small_far": 1.0, "men_near": 30, "woods_beyond": 1.0
+  }
+}

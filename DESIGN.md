@@ -376,7 +376,7 @@ Ordem revista a 2026-12-16, depois da auditoria externa (Gemini e Grok): primeir
 | 0.2.2 Aspeto da aldeia | Feita a 2026-12-23: texturas do Gemini no chão, árvores, relva, água e edifícios Tribal com muito pormenor, luz dourada, FPS no ecrã |
 | 0.2.3 Aspeto das batalhas | Feita a 2026-12-23: os 11 mapas de batalha no mesmo estilo, sem mexer nas regras |
 | 0.2.4 Cerco | Feita a 2026-12-24 a pedido do zé: portão que só os defensores abrem, soldados nas muralhas, escadas, aríete, IA para os dois lados |
-| Desempenho (próximo número livre, quando o zé tiver PC) | Cidade e batalha juntas no PC do zé; orçamento de cerca de 8 ms de simulação e 12 ms de desenho com 200 soldados; modo Performance nas Settings |
+| Desempenho (próximo número livre, quando o zé tiver PC) | Cidade e batalha juntas no PC do zé; orçamento de cerca de 8 ms de simulação e 12 ms de desenho com 200 soldados; qualidade gráfica Low, Medium ou High nas Settings (feita na 0.2.5.2, 2026-12-25) |
 | 0.2.5 Mapa e nevoeiro (feito 2026-12-24: 900 m, nevoeiro em células de 5 m, sem construir no nevoeiro) | Mapa inteiro do esboço em blocos (detalhe só na zona inicial), dividido em setores; nevoeiro numa textura pequena atualizada só quando algo se mexe; batedor; encontros no nevoeiro (ruínas, bandidos a guardar pedra) |
 | 0.2.6 Estradas e construção | Estradas de terra desenhadas à mão; lotes; custo, construtores, tempo de obra; os 5 edifícios iniciais |
 | 0.2.7 Economia | 4 recursos; produção; trabalhadores por prioridade; crescimento da população; depósito; ícone por cima de cada edifício parado com o motivo; velocidades; gravar completo |

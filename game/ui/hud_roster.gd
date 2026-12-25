@@ -5,6 +5,9 @@ extends VBoxContainer
 
 signal pressed(group: BattleGroup, add: bool)
 
+## With more groups than this the cards leave out the line on what each is doing (its marker says it too).
+const ROOMY := 6
+
 var _cards: Dictionary = {}
 
 
@@ -74,6 +77,12 @@ func rebuild(sim: BattleSim) -> void:
 		_cards[g] = {"fight": fight, "card": card, "count": count, "hp": bars[0], "morale": bars[1], "state": state}
 
 
+func fit(height: float) -> void:
+	## Many cards are drawn smaller, so the last one is never under the order bar or off the screen.
+	reset_size()
+	scale = Vector2.ONE * clampf(height / maxf(1.0, get_combined_minimum_size().y), 0.4, 1.0)
+
+
 func refresh(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 	var live := 0
 	for g in sim.groups_of(BattleSim.PLAYER):
@@ -102,6 +111,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 		if st == "":
 			st = "Ready"
 		(r["state"] as Label).text = st if g.rank == "recruit" else "%s · %s" % [String(g.rank).capitalize(), st]
+		(r["state"] as Label).visible = _cards.size() <= ROOMY
 		var card: PanelContainer = r["card"]
 		var lit := g in selected
 		if card.get_meta("lit", false) != lit:

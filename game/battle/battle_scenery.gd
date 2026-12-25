@@ -176,7 +176,6 @@ func build(t: BattleTerrain, ground: Dictionary) -> void:
 	Painted.set_for_all("ground_size", t.size + BEYOND * 2.0)
 	Painted.set_for_all("worn", worn.texture)
 	Painted.set_for_all("worn_size", t.size)
-	Painted.set_for_all("reach", BattleFlora.GRASS_REACH)
 
 
 func _build_ground(ground: Dictionary, worn: WornMap) -> void:

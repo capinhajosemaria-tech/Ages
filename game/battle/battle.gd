@@ -303,7 +303,7 @@ func _process(delta: float) -> void:
 	var sim_dt := 0.0 if _hud.battle_waits() else delta * rate
 	_acc += sim_dt
 	if sim.phase == "battle":
-		_day.set_hour(fposmod(_day.hour + sim_dt / 60.0 * _hours_per_minute, 24.0))
+		_day.set_hour(fposmod(_day.asked + sim_dt / 60.0 * _hours_per_minute, 24.0))
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
 		for g in sim.groups:
@@ -334,9 +334,10 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if sim == null:
-		# Nothing on the field yet: Esc leaves the battle list.
+		# Nothing on the field yet: Esc closes what lies over the battle list, then leaves it.
 		if event.is_action_pressed("ui_cancel") and _thread == null:
-			_hud.leave()
+			if not _hud.close_pause():
+				_hud.hide_setup()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
@@ -427,15 +428,15 @@ func _on_event(e: Dictionary) -> void:
 	if e["type"] == "split":
 		var ng: BattleGroup = e["new"]
 		_views.add_group(ng)
-		_hud.add_group(ng)
-		_hud.rebuild_group(e["group"])
+		_hud.markers.add_group(ng)
+		_hud.markers.rebuild(e["group"])
 		return
 	if e["type"] == "regroup":
 		var rg: BattleGroup = e["group"]
 		_views.add_group(rg)
-		_hud.add_group(rg)
+		_hud.markers.add_group(rg)
 		for old: BattleGroup in e["from"]:
-			_hud.rebuild_group(old)
+			_hud.markers.rebuild(old)
 		return
 	match String(e["type"]):
 		"hit":

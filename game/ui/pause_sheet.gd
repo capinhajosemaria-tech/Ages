@@ -1,8 +1,9 @@
 class_name PauseSheet
 extends CenterContainer
-## Esc in a battle for the village: go on fighting, or give it up (which counts as lost).
+## Esc in a battle for the village: go on fighting, change the settings, or give it up (which counts as lost).
 
 signal gave_up
+signal settings
 
 
 func _init() -> void:
@@ -21,6 +22,9 @@ func _init() -> void:
 	var on := _button("Fight on", "Back to the battle  [Esc]")
 	on.pressed.connect(func() -> void: visible = false)
 	box.add_child(on)
+	var tune := _button("Settings", "Music, screen and graphics.")
+	tune.pressed.connect(func() -> void: settings.emit())
+	box.add_child(tune)
 	var off := _button("Give up", "The warriors still standing run home; the raiders plunder the village.")
 	off.pressed.connect(func() -> void: gave_up.emit())
 	box.add_child(off)

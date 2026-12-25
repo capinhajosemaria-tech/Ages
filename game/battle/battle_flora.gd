@@ -6,7 +6,6 @@ extends Node3D
 const SQUARE := 24.0
 ## Beyond this the plain model of a tree is drawn.
 const NEAR := 45.0
-const NEAR_FAST := 18.0
 const GRASS_REACH := 75.0
 const LEAFY := ["oak_0", "oak_1", "birch"]
 const PINES := ["pine_0", "pine_1"]
@@ -19,6 +18,11 @@ var _worn: WornMap
 var _sets: Dictionary = {}
 var _beyond: Array[MultiMeshInstance3D] = []
 var _rng := RandomNumberGenerator.new()
+## [the full model, the plain one] of every piece of wood; plants that vanish far away; pieces of grass.
+var _trees: Array = []
+var _small: Array[MultiMeshInstance3D] = []
+var _grown: Array[MultiMeshInstance3D] = []
+var _grass_made := 1.0
 
 
 func build(t: BattleTerrain, grass: Array, worn: WornMap) -> void:
@@ -33,6 +37,24 @@ func build(t: BattleTerrain, grass: Array, worn: WornMap) -> void:
 	for k in 2:
 		for spots: PackedFloat32Array in grass[k]:
 			_grass(["grass", "grass_tall"][k], spots)
+	_grass_made = grass[2]
+	Graphics.follow(self)
+
+
+func apply_quality() -> void:
+	var near := NEAR * float(Graphics.of("trees_near"))
+	for pair: Array in _trees:
+		(pair[0] as GeometryInstance3D).visibility_range_end = near
+		(pair[1] as GeometryInstance3D).visibility_range_begin = near
+	for mi in _small:
+		mi.visibility_range_end = 90.0 * float(Graphics.of("small_far"))
+	for mi in _beyond:
+		mi.multimesh.visible_instance_count = ceili(mi.multimesh.instance_count * float(Graphics.of("woods_beyond")))
+	var reach := GRASS_REACH * float(Graphics.of("grass_far"))
+	Painted.set_for_all("reach", reach)
+	for mi in _grown:
+		mi.visibility_range_end = reach + SQUARE
+		Graphics.thin(mi.multimesh, _grass_made)
 
 
 func _put(kind: String, p: Vector2, lo: float, hi: float, sink := 0.0) -> void:
@@ -127,7 +149,7 @@ func _plant_beyond() -> void:
 	var sets := {}
 	var h := terrain.half()
 	var ring := h + BattleScenery.BEYOND * 0.85
-	for i in int((ring * ring - h * h) * 4.0 / (95.0 if not GameSettings.performance else 190.0)):
+	for i in int((ring * ring - h * h) * 4.0 / 95.0):
 		var p := Vector2(_rng.randf_range(-ring, ring), _rng.randf_range(-ring, ring))
 		if maxf(absf(p.x), absf(p.y)) < h + 5.0 or BattleScenery.sand(terrain, p) > 0.1 or terrain._value_noise(p / 21.0 + Vector2(77, 5)) < 0.42:
 			continue
@@ -153,18 +175,16 @@ func _process(_delta: float) -> void:
 
 
 func _stand() -> void:
-	var reach := NEAR_FAST if GameSettings.performance else NEAR
 	for key: Array in _sets:
 		var kind: String = key[0]
 		var mi := Painted.many("nature/" + kind, _sets[key], true)
 		add_child(mi)
 		if LEAFY.has(kind) or PINES.has(kind):
-			mi.visibility_range_end = reach
 			var far := Painted.many("nature/" + kind + "_far", _sets[key], true)
-			far.visibility_range_begin = reach
 			add_child(far)
+			_trees.append([mi, far])
 		elif not (kind.begins_with("rock") or kind.begins_with("bush")):
-			mi.visibility_range_end = 90.0
+			_small.append(mi)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -179,18 +199,18 @@ func _grass(kind: String, spots: PackedFloat32Array) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = GRASS_REACH + SQUARE
 	add_child(mi)
+	_grown.append(mi)
 
 
 # --- Grass, worked out beforehand on every core -----------------------------------
 
 static func prepare_grass(t: BattleTerrain) -> Array:
-	## [low tufts, high tufts], each one buffer of transforms per square of the map.
+	## [low tufts, high tufts, share made]; tufts are one buffer of transforms per square of the map.
 	var n := ceili(t.size / SQUARE)
-	var per := 0.5 if GameSettings.performance else 1.0
+	var per := float(Graphics.of("grass"))
 	var made := BattleScenery._on_all_cores(n * n, func(q: int) -> Array: return _tufts(t, q, n, int(SQUARE * SQUARE * per)))
-	return [made.map(func(m: Array) -> PackedFloat32Array: return m[0]), made.map(func(m: Array) -> PackedFloat32Array: return m[1])]
+	return [made.map(func(m: Array) -> PackedFloat32Array: return m[0]), made.map(func(m: Array) -> PackedFloat32Array: return m[1]), per]
 
 
 static func _tufts(t: BattleTerrain, q: int, n: int, each: int) -> Array:

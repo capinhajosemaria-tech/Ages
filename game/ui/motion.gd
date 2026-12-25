@@ -9,9 +9,12 @@ const QUICK := 0.12
 const RISE := 0.32
 const LEAVE := 0.16
 
+## The tests of the screens let everything move, as on the player's PC (tests/run_screens.gd).
+static var even_headless := false
+
 
 static func still() -> bool:
-	return not GameSettings.motion or DisplayServer.get_name() == "headless"
+	return not GameSettings.motion or (DisplayServer.get_name() == "headless" and not even_headless)
 
 
 static func _new_tween(node: Control, key: String) -> Tween:
