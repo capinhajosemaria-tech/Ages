@@ -19,6 +19,7 @@ var camera: Camera3D
 var height_at := Callable()
 var _rotating := false
 var _glide: Tween
+var _going: Tween
 
 
 func _ready() -> void:
@@ -48,14 +49,15 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		move.x += 1
 	if move != Vector2.ZERO:
+		# The player's own hand on the camera comes first.
 		stop_glide()
-		var v := move.normalized().rotated(-yaw) * pan_speed * distance * real
+		var v := move.normalized().rotated(-yaw) * pan_speed * GameSettings.camera_speed * distance * real
 		position.x = clampf(position.x + v.x, -bounds, bounds)
 		position.z = clampf(position.z + v.y, -bounds, bounds)
 	if Input.is_key_pressed(KEY_Q):
-		yaw -= rotate_speed * real
+		yaw -= rotate_speed * GameSettings.camera_speed * real
 	if Input.is_key_pressed(KEY_E):
-		yaw += rotate_speed * real
+		yaw += rotate_speed * GameSettings.camera_speed * real
 	_apply()
 
 
@@ -142,9 +144,23 @@ func gliding() -> bool:
 
 
 func stop_glide() -> void:
-	if _glide != null:
-		_glide.kill()
-		_glide = null
+	for t: Tween in [_glide, _going]:
+		if t != null:
+			t.kill()
+	_glide = null
+	_going = null
+
+
+func go_to(p: Vector2) -> void:
+	## Glides over to a place (news the player clicked, a group picked twice).
+	var to := Vector3(clampf(p.x, -bounds, bounds), position.y, clampf(p.y, -bounds, bounds))
+	if Motion.still():
+		position = to
+		return
+	stop_glide()
+	_going = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_going.tween_property(self, "position:x", to.x, 0.6)
+	_going.tween_property(self, "position:z", to.z, 0.6)
 
 
 func ground_point(screen: Vector2, height_at: Callable) -> Variant:

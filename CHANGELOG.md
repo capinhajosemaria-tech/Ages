@@ -1,5 +1,31 @@
 # Changelog
 
+## Alpha 0.2.5.8 — 2026-12-25
+The interface polished, and every screen gone through for problems.
+
+Village:
+- Bars, building panel and sheets in the look of the menus. Costs stand under each building and turn red when you can't pay. Resting on a number explains it.
+- The scout has a button (it was key B only). Clicking a bandit camp first shows your warriors, the bandits and the loot, and asks.
+- News comes in a list on the left; one about a place takes you there when clicked. The raid has a clock.
+- A building shows its work or training as a bar and its workers as figures. Pull down and New village ask before they do it.
+
+Battle:
+- A bar at the top compares the men of the two sides, and says when it is paused or slow.
+- A group's card glows red when it is hit. Double click a card, or press its number twice, to go to the group.
+- Tags over groups no longer cover one another.
+
+Settings: Interface size (90 to 120%), Camera speed, Move at the window's edge, Frames per second, and a list of all the controls.
+
+Fixed:
+- Closing the game during the battle at a camp left the warriors away for ever.
+- Battles at a camp spoke of raiders and of the village.
+- Esc needed two presses when a tooltip was open.
+- A change of screen asked for during a transition was lost.
+- The morale bar over a picked group looked a third full when it was full.
+- The village counted warriors in training as if they could fight; it now says how many are in training.
+- In Troop stats red meant both "best" and "changed"; the best is now green.
+- 2x and 3x had the same picture; the victory banner had a pink edge.
+
 ## Alpha 0.2.5.5 — 2026-12-25
 Everything there is to see, made over (José: "melhorar os gráficos em tudo. TUDO").
 

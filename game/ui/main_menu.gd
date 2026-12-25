@@ -13,7 +13,7 @@ const ITEMS := [
 	["The Village", "village", true, "Build, feed and defend the first village of your people."],
 	["Combat Simulator", "simulator", true, "Ready-made battles, or your own armies on any map."],
 	["Troop Stats", "stats", true, "Every troop side by side, and every number to tune."],
-	["Settings", "settings", true, "Music, screen and graphics."],
+	["Settings", "settings", true, "Sound, picture, camera and the list of keys."],
 	["Credits", "credits", true, "Who and what the game is made with."],
 	["Quit", "quit", true, "Back to the desktop."],
 ]
@@ -173,6 +173,11 @@ func _drop() -> void:
 	if _sheet != null:
 		_sheet.queue_free()
 		_sheet = null
+
+
+func _input(event: InputEvent) -> void:
+	if Flow.escape(self, event):
+		_unhandled_input(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -24,7 +24,7 @@ func _init() -> void:
 	var on := _button("Fight on", "Back to the battle  [Esc]")
 	on.pressed.connect(func() -> void: visible = false)
 	box.add_child(on)
-	var tune := _button("Settings", "Music, screen and graphics.")
+	var tune := _button("Settings", "Sound, picture, camera and the list of keys.")
 	tune.pressed.connect(func() -> void: settings.emit())
 	box.add_child(tune)
 	_off = _button("Give up", "The warriors still standing run home; the raiders plunder the village.")
@@ -33,7 +33,9 @@ func _init() -> void:
 
 
 func dress(kind: String) -> void:
-	if kind == "story":
+	if kind == "camp":
+		_off.tooltip_text = "The warriors still standing go home; the bandits keep their camp."
+	elif kind == "story":
 		_off.text = "Skip the battle"
 		_off.tooltip_text = "On with the story, as if the ford had held."
 

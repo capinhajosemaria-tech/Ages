@@ -10,6 +10,8 @@ signal gate_attacked(gate: int)
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const LIFT := 3.0
 const BAR := 30.0
+## How far (px) a tag may move up to make room.
+const FARTHEST := 64.0
 
 var _markers: Dictionary = {}
 var _gates: Array[GateMarker] = []
@@ -59,6 +61,29 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], camera: Camera3D, hol
 		m.refresh(sim, camera, holds_fort)
 	for g: BattleGroup in _markers:
 		_update(sim, g, _markers[g], g in selected, camera)
+	_spread()
+
+
+func _spread() -> void:
+	## Tags of groups that stand close together don't cover one another: the farther one moves up, but
+	## never so far that it is no longer over its men.
+	var shown: Array[Control] = []
+	for b: Dictionary in _markers.values():
+		if (b["root"] as Control).visible:
+			shown.append(b["root"])
+	shown.sort_custom(func(a: Control, b: Control) -> bool: return a.position.y + a.size.y > b.position.y + b.size.y)
+	for i in shown.size():
+		var home := shown[i].position.y
+		for turn in 3:
+			var moved := false
+			for k in i:
+				var both := shown[i].get_rect().intersection(shown[k].get_rect())
+				if both.size.x > 2.0 and both.size.y > 2.0:
+					shown[i].position.y = shown[k].position.y - shown[i].size.y - 2.0
+					moved = true
+			if not moved:
+				break
+		shown[i].position.y = maxf(shown[i].position.y, home - FARTHEST)
 
 
 func _make(g: BattleGroup) -> Dictionary:
@@ -110,7 +135,7 @@ func _make(g: BattleGroup) -> Dictionary:
 	box.add_child(bar_bg)
 	var bar := ColorRect.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.size = Vector2(BAR, 4)
+	bar.anchor_bottom = 1.0
 	bar_bg.add_child(bar)
 	var state := Label.new()
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -139,7 +164,8 @@ func _update(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: bool, c
 	var count: Label = b["count"]
 	count.text = str(g.alive_count())
 	var bar: ColorRect = b["bar"]
-	bar.size = Vector2(BAR * clampf(g.morale / g.max_morale, 0.0, 1.0), 4)
+	# A share of the groove, which is as wide as the tag: with the name open a full bar looked a third full.
+	bar.anchor_right = clampf(g.morale / g.max_morale, 0.0, 1.0)
 	bar.color = Color(0.3, 0.62, 0.22)
 	if waver:
 		bar.color = Color(0.85, 0.55, 0.1)

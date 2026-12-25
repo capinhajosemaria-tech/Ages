@@ -69,11 +69,11 @@ func _init() -> void:
 
 
 func dress(kind: String) -> void:
-	## "" for the simulator, "village" for a raid, "story" for the battle that opens the story.
+	## The kinds of battle: see BattleHud.set_encounter ("" for the simulator).
 	_save_row.visible = kind == ""
 	_skip.visible = kind == "story"
-	if kind == "village":
-		_text.text = "Form up south of the blue line. The raiders come from the north."
-	elif kind == "story":
+	if kind == "story":
 		_title.text = "Hold the ford"
 		_text.text = "Nobody gets across until the three rafts are away."
+	elif kind != "":
+		_text.text = "Form up south of the blue line. " + ("The bandits wait in the north." if kind == "camp" else "The raiders come from the north.")

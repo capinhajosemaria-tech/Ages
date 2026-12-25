@@ -15,6 +15,8 @@ static var outcome: Dictionary = {}
 ## Only in the battle that opens the story.
 var _teacher: BattleTeacher
 var _story: FordStory
+var _last_number := -1
+var _last_number_at := 0
 
 
 func _ready() -> void:
@@ -34,6 +36,7 @@ func _ready() -> void:
 	_hud.minimap_clicked.connect(func(w: Vector2) -> void:
 		_camera.position.x = w.x
 		_camera.position.z = w.y)
+	_hud.group_sought.connect(_go_to_group)
 	_hud.order_pressed.connect(_on_order)
 	_hud.gate_toggled.connect(_work_gate)
 	_hud.gate_attacked.connect(_attack_gate)
@@ -55,8 +58,12 @@ func _ready() -> void:
 		_hud.show_setup()
 	else:
 		raid = true
-		_hud.set_encounter("story" if encounter.has("story") else "village")
+		_hud.set_encounter("story" if encounter.has("story") else "camp" if encounter.get("attacker", "") == "player" else "village")
 		load_battle.call_deferred([], String(encounter["map_file"]), encounter)
+
+
+func _go_to_group(g: BattleGroup) -> void:
+	_camera.go_to(g.centroid())
 
 
 func _go_home() -> void:
@@ -361,6 +368,11 @@ func _process(delta: float) -> void:
 	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, draw_mode, draw_from != null, armed_key, holds_fort())
 
 
+func _input(event: InputEvent) -> void:
+	if Flow.escape(self, event):
+		_unhandled_input(event)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if sim == null:
 		# Nothing on the field yet: Esc closes what lies over the battle list, then leaves it.
@@ -428,7 +440,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				var i := int(key.keycode - KEY_1)
 				var mine := _player_groups()
 				if i < mine.size():
-					_select_group(mine[i], key.shift_pressed)
+					# The same number twice in a moment: go there, as in every game of this kind.
+					var now := Time.get_ticks_msec()
+					if _last_number == i and now - _last_number_at < 400:
+						_go_to_group(mine[i])
+					else:
+						_select_group(mine[i], key.shift_pressed)
+					_last_number = i
+					_last_number_at = now
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		mouse_ground = _camera.ground_point(mm.position, sim.terrain.height)
