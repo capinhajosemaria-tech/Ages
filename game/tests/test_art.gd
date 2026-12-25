@@ -11,7 +11,7 @@ func test_every_building_has_its_model() -> void:
 
 
 func test_every_tree_has_a_far_version() -> void:
-	for kind: String in CityFlora.LEAFY + CityFlora.PINES:
+	for kind: String in Plants.all_trees():
 		var near := Painted.mesh("nature/" + kind, true)
 		var far := Painted.mesh("nature/" + kind + "_far", true)
 		check(far.get_aabb().size.y > near.get_aabb().size.y * 0.75, kind + " is as tall far away")
@@ -96,3 +96,41 @@ func test_fires_belong_to_models() -> void:
 func test_a_turned_map_keeps_its_hour() -> void:
 	var siege := GameData.read_json("res://data/common/maps/siege.json")
 	check(BattleSetup.turned(siege).get("hour") == siege["hour"], "the fort turned round keeps its hour")
+
+
+# --- The graphics round (0.2.5.3) ---------------------------------------------
+
+func test_groves_turn_with_the_season() -> void:
+	var early := 0
+	var late := 0
+	for i in 200:
+		early += int(Plants.tree(true, 0.1, i / 200.0) in Plants.TURNED)
+		late += int(Plants.tree(true, 0.9, i / 200.0) in Plants.TURNED)
+		check(Plants.tree(false, 0.9, i / 200.0) in Plants.PINES, "pines stay green")
+	check(early < 40 and late > 160, "few turned trees where it is early, most where it is late (%d, %d)" % [early, late])
+	for kind: String in Plants.BUSHES + Plants.TURNED_BUSHES + ["boulder_0", "boulder_1", "driftwood", "shells", "grass_dry"]:
+		check(ResourceLoader.exists("res://assets/models/nature/%s.glb" % kind), kind + " exists")
+
+
+func test_leaves_lie_under_the_tree_that_shed_them() -> void:
+	var map := Plants.litter_map([[Vector2(10, -20), 1.0, 5.0]], 100.0).get_image()
+	check(map.get_pixel(61, 30).r > 0.7, "leaves under it")
+	check_eq(map.get_pixel(30, 70).r, 0.0, "none far away")
+
+
+func test_every_kind_of_man_has_both_models() -> void:
+	for kind: String in Men.KINDS:
+		for far in ["", "_far"]:
+			check(ResourceLoader.exists("res://assets/models/troops/%s%s.glb" % [kind, far]), kind + far)
+
+
+func test_puffs_and_arrows_never_run_out() -> void:
+	var p := BattlePuffs.new()
+	for i in BattlePuffs.MOST + 50:
+		p.puff(BattlePuffs.DUST, Vector3(i, 0, 0), 0.5)
+	for i in BattlePuffs.ARROWS + 20:
+		p.land(Vector3(i, 0, 0), Vector3(1, -0.5, 0), true, false)
+		p.land(Vector3(i, 0, 0), Vector3(0, -1, 0), true, true)
+	check_eq(p._puffs.visible_instance_count, BattlePuffs.MOST, "the oldest puffs make way")
+	check_eq(p._arrows.visible_instance_count, BattlePuffs.ARROWS, "the oldest arrows make way")
+	p.free()

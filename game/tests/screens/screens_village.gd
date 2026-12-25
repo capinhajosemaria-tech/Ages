@@ -103,6 +103,39 @@ func test_menu_settings_and_quality() -> void:
 	check(c.sim.time > was, "and the village goes on")
 
 
+func test_people_walk_about_and_sleep_at_night() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await _build(c)
+	c.set_process(false)
+	c.sim.people = 20
+	var folk := c._view.people
+	c._day.set_hour(12.0)
+	var gone := {}
+	var from := {}
+	for i in 1200:
+		c.sim.time += 0.1
+		folk.refresh()
+		for k in folk.folk.size():
+			if not from.has(k):
+				from[k] = folk.folk[k]["at"]
+			if (folk.folk[k]["at"] as Vector2).distance_to(from[k]) > 5.0:
+				gone[k] = true
+	check_eq(folk.folk.size(), 20 - c.sim.warriors(), "everybody who is not a warrior is about")
+	check(gone.size() > folk.folk.size() * 0.7, "in two minutes most have gone somewhere (%d)" % gone.size())
+	for v in folk.folk:
+		check(c.sim.map.to_water(v["at"]) > -2.0, "nobody walks into the water")
+	c._day.set_hour(1.0)
+	for i in 1800:
+		c.sim.time += 0.1
+		folk.refresh()
+	var out := folk.folk.filter(func(v: Dictionary) -> bool: return not v["inside"])
+	check(out.size() < folk.folk.size() * 0.4, "at night most are at home (%d out)" % out.size())
+	c.sim.people = 3
+	folk.refresh()
+	check(folk.folk.size() <= 3, "fewer people, fewer walking")
+
+
 func test_a_whole_day_at_each_quality() -> void:
 	## Dawn, noon, dusk and night: fires, windows, fireflies.
 	var c := await _open()

@@ -9,6 +9,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
 	var args := OS.get_cmdline_user_args()
 	var b: BattleScene = (load("res://battle/battle.tscn") as PackedScene).instantiate()
 	root.add_child(b)
@@ -35,7 +36,7 @@ func _run() -> void:
 					var how: Color = [Men.doing(0.1 * u, 0, 0, 0, 0, 0, false), Men.doing(0.2, 1, 0, 0, 0, 0, false), Men.doing(0.3, 0, 0, 0, 0, 1, false),
 						Men.doing(0.3, 0, 0, 0.35, 0, 1, false), Men.doing(0, 0, 1, 0, 0, 1, false), Men.doing(0, 0, 0, 0, 1, 0, false)][pose]
 					var p := mid + Vector2(-4.0 + pose * 1.6 + army * 11.0, -3.0 + u * 2.6)
-					men.place(UNITS[u], BattleViews.TEAM_COLORS[army], Vector3(p.x, t.height(p), p.y), 2.7, 1.0, how)
+					men.place(UNITS[u], BattleViews.TEAM_COLORS[army], Vector3(p.x, t.height(p), p.y), 2.7, 0.96 + 0.007 * ((pose * 5 + u * 3 + army) % 16), how)
 		men.show_all()
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(args[0].path_join("troops.png"))

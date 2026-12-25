@@ -16,6 +16,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
 	var args := OS.get_cmdline_user_args()
 	(root.get_node("Screens") as CanvasLayer).visible = false
 	var city: CityScene = (load("res://city/city.tscn") as PackedScene).instantiate()
@@ -40,7 +41,11 @@ func _run() -> void:
 	for i in 3:
 		await process_frame
 	city.set_process(false)
-	city._view.refresh()
+	# Half a minute of village life, so its people are out and about.
+	s.people = 24
+	for i in 300:
+		s.time += 0.1
+		city._view.refresh()
 	for shot: String in (args.slice(1) if args.size() > 1 else VIEWS.keys()):
 		var v := shot.get_slice("@", 0)
 		city._day.set_hour(float(shot.get_slice("@", 1)) if shot.contains("@") else 16.5)

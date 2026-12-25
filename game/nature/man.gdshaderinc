@@ -1,10 +1,10 @@
-// Moves the limbs of a man made by blender/troops.py. UV: the limb a corner belongs to, and how much of
-// it is in his army's colour. INSTANCE_CUSTOM, from Men.place(): x step (0..1 through two paces),
+// Moves the limbs of a man made by blender/troops.py. UV: the limb a corner belongs to, and what it is
+// (1 his army's colour, 2 skin, 3 hair, 4 fur, 5 plain cloth). INSTANCE_CUSTOM, from Men.place(): x step (0..1 through two paces),
 // y how much he walks + 2 x how closed his shield wall is (eighths), z blow (0..1) or, below 0, how far
 // he has fallen, w readiness (0..0.9) + 2 x struck a moment ago.
 uniform vec3 off_hand = vec3(-0.29, 0.97, -0.27);
 uniform vec3 hand = vec3(0.34, 0.99, -0.22);
-uniform int trade = 0;   // 0 spear and shield, 1 sling, 2 bow
+uniform int trade = 0;   // 0 spear and shield, 1 sling, 2 bow, 3 a villager: his arms swing, and he bends to his work
 
 vec3 tip(vec3 v, float a) { float s = sin(a), c = cos(a); return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
 vec3 spin(vec3 v, float a) { float s = sin(a), c = cos(a); return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
@@ -39,6 +39,7 @@ void move_man(inout vec3 v, inout vec3 n, vec2 uv, vec4 how) {
 		float gait = sin(step_);
 		if (limb == 6 || limb == 8) {
 			float a = (trade == 2 ? 0.72 * ready : 0.12 * ready) + 0.32 * wall + 0.12 * gait * walk + 0.9 * down + (trade == 1 ? 0.5 * ready : 0.0);
+			if (trade == 3) a = 0.5 * gait * walk + 0.9 * blow + 0.9 * down;
 			vec3 shoulder = vec3(-0.27, 1.27, 0.0);
 			vec3 moved = tip(off_hand - shoulder, a) + shoulder - off_hand;
 			if (limb == 6) { v = tip(v - shoulder, a) + shoulder; n = tip(n, a); }
@@ -51,6 +52,7 @@ void move_man(inout vec3 v, inout vec3 n, vec2 uv, vec4 how) {
 		if (limb == 7 || limb == 9) {
 			float a = -0.12 * gait * walk + 1.0 * down;
 			if (trade == 0) a += 0.15 * ready + 0.75 * blow;
+			else if (trade == 3) a += -0.38 * gait * walk + 0.9 * blow;
 			else if (trade == 1) a += 2.3 * ready + 0.5 * blow;
 			else a += 0.7 * ready;
 			vec3 shoulder = vec3(0.27, 1.27, 0.0);
@@ -87,7 +89,7 @@ void move_man(inout vec3 v, inout vec3 n, vec2 uv, vec4 how) {
 			v = tip(v - NECK, nod) + NECK; n = tip(n, nod);
 		}
 		// The trunk carries head and arms: leans into the walk and the blow, turns with each pace.
-		float lean = -0.09 * walk - 0.07 * stand - 0.28 * blow;
+		float lean = -0.09 * walk - 0.07 * stand - (trade == 3 ? 0.75 : 0.28) * blow;
 		float turn = 0.13 * gait * walk + (trade == 0 ? -0.25 * stand + 0.45 * blow : trade == 2 ? -0.35 * ready : 0.3 * blow);
 		v = spin(v - HIPS, turn) + HIPS; n = spin(n, turn);
 		v = tip(v - HIPS, lean) + HIPS; n = tip(n, lean);

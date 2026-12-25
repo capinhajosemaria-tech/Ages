@@ -183,7 +183,7 @@ def chief_hut(k):
         for j in range(5): y = i / 6; v.append(b + V(.12 + j * .28, 4.55 - y * (1.9 + (.28 if j % 2 else -.1) * (i == 6)), .1 * math.sin(y * 5 + j) * y)); uv.append((j / 4, y))
     for i in range(6):
         for j in range(4): q = i * 5 + j; f += [(q, q + 5, q + 1), (q + 1, q + 5, q + 6)]
-    k.add('cloth', v, uv, f, np.array([np.array(CLOTH) * (1.0 if i // 5 % 6 not in (1,) else 1.25) for i in range(35)]))
+    k.add('banner', v, uv, f, np.array([np.array(CLOTH) * (1.0 if i // 5 % 6 not in (1,) else 1.25) for i in range(35)]))
     k.skull(b + V(0, 5.1, 0), .7, 0)
     for i in range(7): a = k.r(0, TAU); k.tuft(P(c, a if abs(a - 4.71) > .8 else 1., 3.45), .5)
 
@@ -390,7 +390,7 @@ def war_camp(k):
         for j in range(5): y = i / 6; v.append(b + V(.12 + j * .28, 4.75 - y * (1.9 + (.28 if j % 2 else -.1) * (i == 6)), .1 * math.sin(y * 5 + j) * y)); uv.append((j / 4, y))
     for i in range(6):
         for j in range(4): q = i * 5 + j; f += [(q, q + 5, q + 1), (q + 1, q + 5, q + 6)]
-    k.add('cloth', v, uv, f, CLOTH); k.skull(b + V(0, 5.3, 0), .7, 0)
+    k.add('banner', v, uv, f, CLOTH); k.skull(b + V(0, 5.3, 0), .7, 0)
 
 
 if __name__ == '__main__':

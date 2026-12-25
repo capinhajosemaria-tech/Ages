@@ -1,6 +1,6 @@
 class_name CityView
 extends Node3D
-## What stands on the land: the buildings going up and at work, the warriors by the war camp, and the
+## What stands on the land: the buildings going up and at work, the people (CityPeople), and the
 ## ghosts of what the player is about to build. Reads CitySim, never changes it.
 
 const GOOD := Color(0.35, 0.85, 0.35, 0.55)
@@ -10,8 +10,7 @@ var sim: CitySim
 var _ground: CityGround
 ## Building id -> {"node", "body", "poles"}.
 var _shown: Dictionary = {}
-var _men: Array[Node3D] = []
-var _men_key := ""
+var people: CityPeople
 var _ghost: Node3D
 var _ghost_kind := ""
 var _ghost_mat: StandardMaterial3D
@@ -22,6 +21,9 @@ var _ring: MeshInstance3D
 func setup(city: CitySim, ground: CityGround) -> void:
 	sim = city
 	_ground = ground
+	people = CityPeople.new()
+	people.setup(sim, ground)
+	add_child(people)
 	_ghost_mat = StandardMaterial3D.new()
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -63,7 +65,7 @@ func refresh() -> void:
 		if not here.has(id):
 			(_shown[id]["node"] as Node3D).queue_free()
 			_shown.erase(id)
-	_refresh_men()
+	people.refresh()
 
 
 func _raise(b: CityBuilding) -> Dictionary:
@@ -83,37 +85,6 @@ func _raise(b: CityBuilding) -> Dictionary:
 	else:
 		Hearth.light_up(body, CityModels.model(b.kind["id"], b.id))
 	return {"node": node, "body": body, "poles": poles}
-
-
-func _refresh_men() -> void:
-	## Each group of warriors stands by the war camp's yard (or the chief's hut without one).
-	var camp := sim.buildings[0]
-	for b in sim.buildings:
-		if b.kind.has("trains") and b.done():
-			camp = b
-			break
-	var key := "%d %s" % [camp.id, sim.groups]
-	if key == _men_key:
-		return
-	_men_key = key
-	for m in _men:
-		m.queue_free()
-	_men.clear()
-	var units := {}
-	for u: Dictionary in GameData.read_json("res://data/era1_tribal/units.json")["units"]:
-		units[u["id"]] = u
-	for i in sim.groups.size():
-		for k in int(sim.groups[i]["size"]):
-			var spot := camp.at + Vector2((i - 1) * 3.0 + (k % 2) * 1.0 - 0.5, -camp.size().y * 0.5 + 2.2 + int(k / 2.0) * 1.1).rotated(camp.angle)
-			var man := Node3D.new()
-			var fig := TroopModels.build(units[sim.groups[i]["unit"]], Color(0.25, 0.45, 0.8))
-			(fig["weapon"] as Node3D).rotation.x = 1.35  # spears up: at ease
-			man.add_child(fig["pivot"])
-			man.position = pos3(spot, 0.1)
-			man.position.y = CityGround.stand(sim.map, camp) + 0.03
-			man.rotation.y = -camp.angle
-			add_child(man)
-			_men.append(man)
 
 
 # --- Ghosts -------------------------------------------------------------------

@@ -19,6 +19,8 @@ var _missiles: Array[Dictionary] = []
 var _scenery: BattleScenery
 var _sel: TorusMesh
 var _clock := 0.0
+var _puffs: BattlePuffs
+static var _standards: Dictionary = {}
 
 
 func setup(battle: BattleSim, scenery: BattleScenery) -> void:
@@ -34,6 +36,8 @@ func setup(battle: BattleSim, scenery: BattleScenery) -> void:
 	rings.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
 	rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rings)
+	_puffs = BattlePuffs.new()
+	add_child(_puffs)
 	_engines = BattleEngines.new()
 	add_child(_engines)
 	_engines.setup(sim)
@@ -49,6 +53,12 @@ func hit(s: BattleSoldier) -> void:
 	## The white blink of a man who is struck.
 	if soldiers.has(s):
 		soldiers[s]["flash"] = 0.12
+		_puffs.puff(BattlePuffs.BLOW, pos3(s.pos, 1.15), 0.55)
+
+
+func block(s: BattleSoldier) -> void:
+	## A shield stops it.
+	_puffs.puff(BattlePuffs.SPARK, pos3(s.pos + s.facing * 0.4, 1.1), 0.4)
 
 
 func shoot(e: Dictionary) -> void:
@@ -84,7 +94,7 @@ func shoot(e: Dictionary) -> void:
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_child(trail)
 	add_child(mi)
-	_missiles.append({"node": mi, "from": e["from"], "to": e["to"], "flight": maxf(float(e["flight"]), 0.05), "t": 0.0})
+	_missiles.append({"node": mi, "from": e["from"], "to": e["to"], "flight": maxf(float(e["flight"]), 0.05), "t": 0.0, "arrow": e["unit"] != "slinger"})
 
 
 func siege_event(e: Dictionary) -> void:
@@ -127,23 +137,10 @@ func add_group(g: BattleGroup) -> void:
 	ring.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
 	ring.visible = false
 	add_child(ring)
-	var banner := Node3D.new()
-	var pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.04
-	pole_mesh.bottom_radius = 0.04
-	pole_mesh.height = 3.0
-	pole.mesh = pole_mesh
-	pole.material_override = _scenery.mat_of("wood", Color(0.45, 0.32, 0.2))
-	pole.position.y = 1.5
-	banner.add_child(pole)
-	var flag := MeshInstance3D.new()
-	var flag_mesh := BoxMesh.new()
-	flag_mesh.size = Vector3(0.8, 0.55, 0.04)
-	flag.mesh = flag_mesh
-	flag.material_override = _scenery.mat_of("flag%d" % g.team, team_col.lightened(0.15))
-	flag.position = Vector3(0.4, 2.7, 0)
-	banner.add_child(flag)
+	var banner := MeshInstance3D.new()
+	banner.mesh = _standard(g.team)
+	banner.rotation.y = 0.35
+	banner.scale = Vector3.ONE * 0.88
 	add_child(banner)
 	var dest := MeshInstance3D.new()
 	var dest_mesh := TorusMesh.new()
@@ -168,9 +165,25 @@ func add_group(g: BattleGroup) -> void:
 	groups[g] = {"ring": ring, "banner": banner, "dest": dest, "range": range_ring}
 
 
+static func _standard(team: int) -> Mesh:
+	## The banner a group stands by, its cloth in the colour of its army.
+	if not _standards.has(team):
+		var m := Painted.mesh("battle/standard").duplicate() as Mesh
+		for i in m.get_surface_count():
+			var paint: ShaderMaterial = m.surface_get_material(i)
+			if paint.shader == preload("res://nature/banner.gdshader"):
+				paint = paint.duplicate()
+				var c := (TEAM_COLORS[team] as Color).srgb_to_linear()
+				paint.set_shader_parameter("dye", Vector3(c.r, c.g, c.b))
+				m.surface_set_material(i, paint)
+		_standards[team] = m
+	return _standards[team]
+
+
 func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, shown: Array[BattleGroup], both: bool) -> void:
 	## between: how far (0..1) the clock is from the last rules step to the next.
 	_clock += sim_dt
+	_puffs.go_on(sim_dt)
 	var dead_mat := _scenery.mat_of("dead", Color(0.3, 0.27, 0.25))
 	var flash_mat := _scenery.mat_of("flash", Color(1, 0.95, 0.85), true)
 	_men.begin()
@@ -228,7 +241,7 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 	for g: BattleGroup in groups:
 		var gv: Dictionary = groups[g]
 		var c := g.centroid()
-		var banner: Node3D = gv["banner"]
+		var banner: MeshInstance3D = gv["banner"]
 		banner.visible = g.on_field()
 		banner.position = pos3(c - g.facing * 1.6)
 		var is_shown := g in shown and g.on_field()
@@ -267,6 +280,7 @@ func _draw_man(s: BattleSoldier, v: Dictionary, delta: float, sim_dt: float, bet
 		v["ready"] = move_toward(float(v["ready"]), 1.0 if fights else 0.0, sim_dt * 3.5)
 		# A pace is about 1.5 m; standing men breathe and look about, slingers whirl.
 		v["step"] = fposmod(float(v["step"]) + sim_dt * (maxf(speed / 1.5, 0.0) if float(v["walk"]) > 0.05 else (0.9 if v["men"] == "slinger" and fights else 0.12)), 1.0)
+		_puffs.feet(pos3(at), speed, sim.terrain.in_river(at), sim_dt)
 		blow = clampf(s.swing / BLOW, 0.0, 1.0) if s.swing < BLOW else 0.0
 	else:
 		v["fall"] = minf(1.0, float(v["fall"]) + sim_dt * 3.0)
@@ -304,6 +318,9 @@ func _fly_missiles(dt: float) -> void:
 		var node: MeshInstance3D = p["node"]
 		if k >= 1.0:
 			node.queue_free()
+			var down: Vector3 = p["to"]
+			var spot := Vector2(down.x, down.z)
+			_puffs.land(pos3(spot), down - (p["from"] as Vector3), p["arrow"], sim.terrain.in_river(spot))
 			continue
 		var a: Vector3 = p["from"]
 		var b: Vector3 = p["to"]

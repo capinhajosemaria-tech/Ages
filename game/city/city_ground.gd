@@ -9,7 +9,7 @@ const MIST := Color(0.66, 0.72, 0.74)
 ## Squares of land on a side of one piece of it: what is out of sight is not drawn.
 const PIECE := 30
 ## Heights (m) of the banks of mist over the unknown land.
-const BANKS := [9.0, 15.0]
+const BANKS := [7.0, 10.5, 13.5, 16.5]
 
 var map: CityMap
 var flora: CityFlora
@@ -32,6 +32,8 @@ func build(m: CityMap) -> void:
 	flora.name = "Flora"
 	add_child(flora)
 	flora.build(map, self)
+	_land.set_shader_parameter("litter", flora.litter())
+	_land.set_shader_parameter("litter_size", map.size)
 	Painted.set_for_all("worn", _worn.texture)
 	Painted.set_for_all("worn_size", map.size)
 	_mounds = MeshInstance3D.new()
@@ -57,7 +59,11 @@ func build(m: CityMap) -> void:
 func apply_quality() -> void:
 	# The highest bank lies over the tops of the trees; the ones under it give it depth.
 	for i in _banks.size():
-		_banks[i].visible = i >= _banks.size() - int(Graphics.of("mist_banks"))
+		var few := int(Graphics.of("mist_banks"))
+		_banks[i].visible = i >= _banks.size() - few
+		# A bank alone must hide the land by itself.
+		(_banks[i].material_override as ShaderMaterial).set_shader_parameter("thick", 1.0 if few == 1 else 0.86)
+		(_banks[i].material_override as ShaderMaterial).set_shader_parameter("thin", 0.93 if few == 1 else (0.6 if few == 2 else 0.28))
 
 
 func _build_land() -> void:
@@ -176,7 +182,7 @@ func meadow(p: Vector2) -> float:
 
 
 func _color(p: Vector2) -> Color:
-	var c := Color(0.36, 0.49, 0.20).lerp(Color(0.52, 0.58, 0.26), map.patch(p))
+	var c := Color(0.355, 0.455, 0.20).lerp(Color(0.545, 0.545, 0.275), map.patch(p))
 	c = c.lerp(Color(0.3, 0.42, 0.19), wood(p) * 0.7)
 	var past := maxf(absf(p.x), absf(p.y)) - map.half()
 	return c.lerp(MIST, smoothstep(-6.0, 60.0, past))
