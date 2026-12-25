@@ -45,20 +45,7 @@ static func from_dict(map: Dictionary, rules: Dictionary) -> BattleTerrain:
 	t.nav_step = NAV_STEP if t.ramparts.is_empty() else FINE_NAV_STEP
 	t.forest_speed = float(rules.get("forest_speed", 0.7))
 	t.ford_speed = float(rules.get("ford_speed", 0.5))
-	var noise: Dictionary = map.get("noise", {})
-	t.noise_amp = float(noise.get("amp", 0.0))
-	t.noise_scale = float(noise.get("scale", 20.0))
-	t.noise_seed = int(noise.get("seed", 1))
-	t.noise_octaves = int(noise.get("octaves", 3))
-	t.noise_warp = float(noise.get("warp", 0.0))
-	t.noise_ridged = float(noise.get("ridged", 0.0))
-	for x: Dictionary in map.get("plateaus", []):
-		t.plateaus.append(x)
-	for x: Dictionary in map.get("ridges", []):
-		t.ridges.append(x)
-		_ridge_box(x)
-	for x: Dictionary in map.get("valleys", []):
-		t.valleys.append(x)
+	t.read_land(map)
 	t.max_slope = float(map.get("max_slope", rules.get("max_slope", 1.1)))
 	t.climb_from = float(rules.get("climb_from", 0.3))
 	t.climb_to = float(rules.get("climb_to", 2.2))

@@ -5,6 +5,8 @@ extends RefCounted
 ## between them.
 
 var team := 1
+## Groups before this one are not its own: they ran from an earlier wave (BattleWaves).
+var first_id := 0
 ## "attack": the AI comes at the player (defence maps). "defend": it holds its ground (attack maps).
 var posture := "attack"
 ## balanced, aggressive (no probing, sallies early), cautious (long probing, never sallies),
@@ -299,7 +301,7 @@ func _attack(sim: BattleSim, g: BattleGroup, target: BattleGroup) -> void:
 		sim.use_ability(g, "fury")
 	# No charging into a line standing braced to meet it (it costs every charger a blow for nothing);
 	# charge what is walking, shooting or open from the side (0.1.22).
-	if sim.can_use(g, "charge", target) == "" and not sim.is_braced(target, g.anchor) and not _braced_front(sim, g, target):
+	if sim.can_use(g, "charge", target) == "" and (g.reckless or not sim.is_braced(target, g.anchor) and not _braced_front(sim, g, target)):
 		sim.use_ability(g, "charge", target)
 		return
 	if g.order != "attack" or g.target_group != target:

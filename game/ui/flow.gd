@@ -14,6 +14,7 @@ var _plain: ColorRect
 var _name: Label
 var _icon: TextureRect
 var _busy := false
+var _next := ""
 
 
 static func go(from: Node, path: String, title := "") -> void:
@@ -23,6 +24,15 @@ static func go(from: Node, path: String, title := "") -> void:
 		from.get_tree().change_scene_to_file(path)
 	else:
 		flow._travel(path, title)
+
+
+static func escape(node: Node, event: InputEvent) -> bool:
+	## True for an Esc the screen should answer at once. The engine spends the first Esc on putting away the
+	## tooltip under the mouse, so a sheet seemed deaf to it; a field being typed in still gets its own.
+	if not event.is_action_pressed("ui_cancel") or node.get_viewport().gui_get_focus_owner() is LineEdit:
+		return false
+	node.get_viewport().set_input_as_handled()
+	return true
 
 
 func _ready() -> void:
@@ -45,6 +55,8 @@ func _ready() -> void:
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_icon.custom_minimum_size = Vector2(150, 150)
 	_icon.modulate.a = 0.0
+	# Unseen it still lies over the middle of every screen: it must not take the clicks of what is there.
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.add_child(_icon)
 	_name = HudArt.title(Label.new(), 40, HudArt.CREAM)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -90,8 +102,14 @@ func _fade_in(time: float) -> void:
 
 
 func _travel(path: String, title: String) -> void:
-	if _busy:
+	# Asked while the last screen is still opening: after it, never forgotten (the village would wait for
+	# a battle that does not come).
+	if _next != "":
 		return
+	_next = path
+	while _busy:
+		await get_tree().process_frame
+	_next = ""
 	_busy = true
 	var mat := _wipe.material as ShaderMaterial
 	var view := get_viewport().get_visible_rect().size

@@ -5,7 +5,11 @@ const SCENE := "res://city/city.tscn"
 const BATTLE := "res://battle/battle.tscn"
 
 
-func _open(save := "") -> CityScene:
+func _open(save := "", shaman := false) -> CityScene:
+	## Without the Shaman a new village opens with a sheet that tells the same in words.
+	tree.root.size = SHAPES[0]
+	GameSettings.tips = shaman
+	GameSettings.village_known = false
 	CityScene.open_save = save
 	BattleScene.outcome = {}
 	var c := await open(SCENE) as CityScene
@@ -51,8 +55,127 @@ func test_interface_of_the_village() -> void:
 		await frames(3)
 		await fits("village, %s picked" % b.kind["id"])
 		await apart("village, %s picked" % b.kind["id"], _panels(c))
-		await press_all(func() -> Node: return c._hud._panel, ["Pull down"], Callable(), "the panel of " + String(b.kind["id"]))
+		await press_all(func() -> Node: return c._hud._panel, ["Pull down", "✕"], Callable(), "the panel of " + String(b.kind["id"]))
 	c.sim.raid = ""
+
+
+func test_first_steps_played_by_the_card() -> void:
+	## Whoever only clicks what is lit has a village with everything in it, and is not taught twice.
+	GameSettings.edge_scroll = false
+	var c := await _open("", true)
+	check(not c._hud.sheet_open(), "no sheet of words: the Shaman speaks")
+	var hand := Apprentice.at(c)
+	Engine.time_scale = 4.0
+	await until(func() -> bool:
+		hand.act(c.get_process_delta_time())
+		return c._teacher.guide.finished(), 60.0, "the end of the lessons (%s)" % [hand.cards])
+	Engine.time_scale = 1.0
+	check_eq(hand.cards, ["land", "road", "gatherers", "woodcutter", "faster", "hut", "scout", "war_camp", "train", "yours"] as Array[String], "every card, one after the other")
+	for id: String in ["gatherers", "woodcutter", "hut", "war_camp"]:
+		check(c._teacher.witness.says("has:" + id), "a %s stands" % id)
+	check(c._teacher.witness.says("bands:1"), "warriors are in training")
+	check(c.sim.time < 270.0, "before the first sign of raiders (%d s)" % int(c.sim.time))
+	check(GameSettings.village_known, "he knows it now")
+	c = await _next(c)
+	check(c._hud.sheet_open() and not c._teacher.teaches(), "the next village begins without lessons")
+	GameSettings.edge_scroll = true
+
+
+func _next(c: CityScene) -> CityScene:
+	## Another new village, as the player's settings are.
+	var id := c.get_instance_id()
+	c.reopen("")
+	await until(func() -> bool: return tree.current_scene != null and tree.current_scene.get_instance_id() != id, 30.0, "a new village")
+	await frames(3)
+	return tree.current_scene as CityScene
+
+
+func test_first_steps_go_on_from_a_save() -> void:
+	var c := await _open("", true)
+	c.sim.build_road(Vector2(62, -48.5), c._teacher.witness.place("bend"))
+	c.sim.build_road(c._teacher.witness.place("bend"), c._teacher.witness.place("pines"))
+	c.sim.place("gatherers", c._teacher.witness.best_lot("gatherers")["at"])
+	c.sim.run(10)
+	CitySave.write(c.sim, CitySave.AUTO)
+	c = await _open(CitySave.AUTO, true)
+	await until(func() -> bool: return c._teacher._card.shows() != "", 8.0, "her next word")
+	check_eq(c._teacher._card.shows(), "woodcutter", "she goes on where he was")
+	c.sim.raid = "over"
+	CitySave.write(c.sim, CitySave.AUTO)
+	c = await _open(CitySave.AUTO, true)
+	check(not c._teacher.teaches(), "a village that has seen its raid needs no first steps")
+
+
+func test_the_shaman_steps_aside() -> void:
+	## Not while a sheet is open, not when she is turned off; back when she is turned on.
+	var c := await _open("", true)
+	var card := c._teacher._card
+	await until(func() -> bool: return card.shows() == "land", 8.0, "her first word")
+	await key(KEY_ESCAPE)
+	check(c._hud.sheet_open(), "the menu opens with her there")
+	await wait(0.6)
+	check(not card.visible, "and she waits")
+	await key(KEY_ESCAPE)
+	await frames(3)
+	check_eq(card.shows(), "land", "she goes on")
+	GameSettings.tips = false
+	await wait(0.6)
+	check(not card.visible and not c._teacher._beacon.visible, "turned off she is silent")
+	GameSettings.tips = true
+	await frames(3)
+	check_eq(card.shows(), "land", "turned on again she speaks")
+	c.sim.raid = "arrived"
+	c._hud.show_raid(c.sim)
+	await wait(0.6)
+	check(not card.visible, "the raid comes first")
+
+
+func test_cards_of_the_village_cover_nothing() -> void:
+	## Every card in every shape of window, with a building picked, also with the largest interface.
+	var c := await _open("", true)
+	await _build(c)
+	c.picked = c.sim.buildings.filter(func(b: CityBuilding) -> bool: return b.kind["id"] == "war_camp")[0]
+	var lessons: Dictionary = GameData.read_json("res://data/common/story/village.json")
+	for k: float in [1.0, 1.2]:
+		GameSettings.ui_size = k
+		GameSettings.apply_graphics(tree.root)
+		for s: Dictionary in lessons["steps"] + lessons["tips"]:
+			var alone := s.duplicate(true)
+			for word: String in ["only", "when", "drop"]:
+				alone.erase(word)
+			for t: Dictionary in alone.get("tasks", []):
+				t["when"] = "never"
+			alone["id"] = "%s at %.1f" % [s["id"], k]
+			alone["patience"] = 0.0
+			alone["time"] = 99.0
+			c._teacher.guide = Guide.new({"steps": [alone]}, func(_w: String) -> bool: return false)
+			c._teacher.guide.step(0.1)
+			await frames(3)
+			var parts := _panels(c)
+			parts["the card"] = c._teacher._card
+			if k == 1.0:
+				await fits("card " + String(s["id"]))
+			await apart("card %s at %.1f" % [s["id"], k], parts)
+	GameSettings.ui_size = 1.0
+	GameSettings.apply_graphics(tree.root)
+
+
+func test_keys_and_clicks_at_random() -> void:
+	## A child at the keyboard while the Shaman teaches.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var c := await _open("", true)
+	Engine.time_scale = 3.0
+	var keys := [KEY_R, KEY_1, KEY_2, KEY_3, KEY_4, KEY_B, KEY_X, KEY_SPACE, KEY_F1, KEY_F2, KEY_F3, KEY_ESCAPE, KEY_ENTER, KEY_N, KEY_F5]
+	for i in 320:
+		if tree.current_scene != c:
+			break
+		if rng.randf() < 0.4:
+			await key(keys[rng.randi() % keys.size()])
+		else:
+			await click(Vector2(rng.randf_range(20, 1900), rng.randf_range(110, 900)), MOUSE_BUTTON_LEFT if rng.randf() < 0.85 else MOUSE_BUTTON_RIGHT)
+	Engine.time_scale = 1.0
+	check(true, "still standing")
 
 
 func test_every_tool_and_key() -> void:
@@ -97,8 +220,13 @@ func test_menu_settings_and_quality() -> void:
 		check_eq(c._ground._banks.filter(func(m: Node3D) -> bool: return m.visible).size(), int(Graphics.of("mist_banks")), "banks of mist at " + q)
 		check_eq(c._day.sun.directional_shadow_max_distance, float(Graphics.of("shadow_village")), "reach of the shadows at " + q)
 	check_eq(c.sim.time, was, "the village waited")
+	await press(c._hud._sheet, "Controls")
+	await fits("the list of controls")
+	await press(c._hud._sheet, "Settings")
 	await press(c._hud._sheet, "Back")
-	check(not c._hud.sheet_open(), "Back closes the settings")
+	check(c._hud.sheet_open() and not c._hud._in_settings, "Back leads from the settings to the menu")
+	await key(KEY_ESCAPE)
+	check(not c._hud.sheet_open(), "and Esc to the village")
 	await wait(0.4)
 	check(c.sim.time > was, "and the village goes on")
 
@@ -184,8 +312,138 @@ func test_save_and_load() -> void:
 	await key(KEY_ESCAPE)
 	if not c._hud.sheet_open():
 		c._hud.show_menu()
-	await _another(c, "New village")
+	await press(c._hud._sheet, "New village")
+	check(c._hud.sheet_open(), "it asks before it throws a village away")
+	await _another(c, "Start again")
 	check_eq((tree.current_scene as CityScene).sim.buildings.size(), 1, "and a new one")
+
+
+func test_esc_answers_at_once_over_a_button_with_a_tooltip() -> void:
+	## The engine spent the first Esc on putting the tooltip away.
+	var c := await _open()
+	await wait(0.6)
+	var begin := buttons(c._hud._sheet)[0]
+	var move := InputEventMouseMotion.new()
+	move.position = begin.get_global_rect().get_center()
+	move.global_position = move.position
+	tree.root.push_input(move, true)
+	await wait(1.2)
+	await key(KEY_ESCAPE)
+	check(not c._hud.sheet_open(), "one Esc closes the sheet")
+
+
+func test_a_building_goes_at_the_second_press() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await _build(c)
+	var n := c.sim.buildings.size()
+	c.picked = c.sim.buildings[1]
+	await frames(3)
+	await press(c._hud._panel, "Pull down")
+	check_eq(c.sim.buildings.size(), n, "one press only asks")
+	await press(c._hud._panel, "Press again")
+	check_eq(c.sim.buildings.size(), n - 1, "the second pulls it down")
+	c.picked = c.sim.buildings[1]
+	await frames(3)
+	await press(c._hud._panel, "✕")
+	check(c.picked == null, "the cross closes the panel")
+
+
+func test_news_takes_the_camera_there() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	c._hud.say("Hut finished", false, Vector2(80, -90))
+	c._hud.say("Hut finished", false, Vector2(80, -90))
+	check_eq(c._hud._messages.get_child_count(), 1, "the same news stands there once")
+	for i in 9:
+		c._hud.say("News %d" % i)
+	check_eq(c._hud._messages.get_child_count(), CityMessages.MOST, "old news makes room")
+	await fits("news of the village")
+	# The mouse of a headless run lies in the corner, which would push the camera on.
+	GameSettings.edge_scroll = false
+	c._hud.place_pressed.emit(Vector2(80, -90))
+	await wait(0.9)
+	GameSettings.edge_scroll = true
+	check(Vector2(c._camera.position.x, c._camera.position.z).distance_to(Vector2(80, -90)) < 1.0, "the camera has gone there")
+
+
+func test_scout_and_camp() -> void:
+	## The scout has a button; a click on a camp asks first; the march and the way home.
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await press(c._hud._bottom, "Send the scout")
+	check_eq(c.tool, "scout", "the button takes the scout in hand")
+	await click(Vector2(1100, 500))
+	check(c.sim.scout.moving and c.tool == "", "he goes, and the hand is free again")
+	var camp: Dictionary = c.sim.sites.list.filter(func(s: Dictionary) -> bool: return s["kind"] == "camp")[0]
+	camp["found"] = true
+	c._camera.position = c._view.pos3(camp["at"])
+	await frames(6)
+	check(c._hud._mark_of.has(String(camp["id"])), "a found camp has its name over it")
+	c.click(camp["at"])
+	await frames()
+	check(c._hud.sheet_open(), "a click on it opens a sheet")
+	await fits("a camp without warriors")
+	await press(c._hud._sheet, "Not now")
+	c.sim.groups = [{"id": 901, "unit": "spear_warrior", "size": 4}, {"id": 902, "unit": "spear_warrior", "size": 4}]
+	c.click(camp["at"])
+	await frames()
+	await fits("a camp to march on")
+	await press(c._hud._sheet, "March on the camp")
+	if not await scene_is(BATTLE):
+		return
+	var b := tree.current_scene as BattleScene
+	if not await until(func() -> bool: return b.sim != null and b._thread == null, 60.0, "the camp to load"):
+		return
+	await wait(1.0)
+	check(b._hud._deploy._text.text.contains("bandits"), "the words are those of a camp")
+	await key(KEY_ENTER)
+	b.sim.result = "victory"
+	await wait(1.9)
+	await press(b._hud._result, "Return to the village")
+	if not await scene_is(SCENE):
+		return
+	await wait(1.0)
+	c = tree.current_scene as CityScene
+	check(c._hud.sheet_open(), "the village tells what came of it")
+	check_eq(c.sim.attacking, "", "and the warriors are home")
+	await fits("the camp's report")
+
+
+func test_closing_the_game_at_the_camp_does_not_lose_the_warriors() -> void:
+	## They counted as "already out" for ever in a village opened again (0.2.5.4 to 0.2.5.5).
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	c.sim.groups = [{"id": 901, "unit": "spear_warrior", "size": 4}]
+	c.sim.time = 5.0
+	c.sim.site_encounter(c.sim.sites.get_site("camp_north"))
+	CitySave.write(c.sim, CitySave.AUTO)
+	c = await _open(CitySave.AUTO)
+	check_eq(c.sim.attacking, "", "they are home again")
+	check_eq(c.sim.attack_problem(c.sim.sites.get_site("camp_north")), "", "and can march once more")
+
+
+func test_large_interface() -> void:
+	## Every size of the interface: nothing over the edge, nothing over another panel.
+	var c := await _open()
+	for k: float in [0.9, 1.2]:
+		GameSettings.ui_size = k
+		GameSettings.apply_graphics(tree.root)
+		c._hud.show_menu()
+		await fits("the village's menu at %.1f" % k)
+		c._hud.show_settings()
+		await fits("the settings at %.1f" % k)
+		await press(c._hud._sheet, "Controls")
+		await fits("the controls at %.1f" % k)
+		await key(KEY_ESCAPE)
+		await key(KEY_ESCAPE)
+		c.sim.raid = "warning"
+		c.picked = c.sim.buildings[0]
+		await frames(3)
+		await fits("the village at %.1f" % k)
+		await apart("the village at %.1f" % k, _panels(c))
+	GameSettings.ui_size = 1.0
+	GameSettings.apply_graphics(tree.root)
 
 
 func _another(c: CityScene, button: String) -> void:

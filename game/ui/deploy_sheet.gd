@@ -5,8 +5,13 @@ extends PanelContainer
 signal start
 signal save(title: String)
 
+signal skip
+
+var start_button: Button
+var _title: Label
 var _text: Label
 var _save_row: HBoxContainer
+var _skip: Button
 
 
 func _init() -> void:
@@ -14,10 +19,10 @@ func _init() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
-	var title := HudArt.title(Label.new(), 26)
-	title.text = "Deployment"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	_title = HudArt.title(Label.new(), 26)
+	_title.text = "Deployment"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_title)
 	_text = HudArt.ink(Label.new(), 18)
 	_text.text = "Form up south of the blue line. You can also pick and place the enemy, north of the red line."
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -30,6 +35,15 @@ func _init() -> void:
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	go.pressed.connect(func() -> void: start.emit())
 	box.add_child(go)
+	start_button = go
+	_skip = Button.new()
+	_skip.text = "Skip the battle"
+	_skip.tooltip_text = "You know how to lead men: on with the story."
+	_skip.focus_mode = Control.FOCUS_NONE
+	_skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_skip.pressed.connect(func() -> void: skip.emit())
+	_skip.visible = false
+	box.add_child(_skip)
 	# Sandbox: keep this set-up (both armies as placed) as a scenario of your own.
 	_save_row = HBoxContainer.new()
 	_save_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -54,7 +68,12 @@ func _init() -> void:
 	_save_row.add_child(keep)
 
 
-func for_village(on: bool) -> void:
-	_save_row.visible = not on
-	if on:
-		_text.text = "Form up south of the blue line. The raiders come from the north."
+func dress(kind: String) -> void:
+	## The kinds of battle: see BattleHud.set_encounter ("" for the simulator).
+	_save_row.visible = kind == ""
+	_skip.visible = kind == "story"
+	if kind == "story":
+		_title.text = "Hold the ford"
+		_text.text = "Nobody gets across until the three rafts are away."
+	elif kind != "":
+		_text.text = "Form up south of the blue line. " + ("The bandits wait in the north." if kind == "camp" else "The raiders come from the north.")

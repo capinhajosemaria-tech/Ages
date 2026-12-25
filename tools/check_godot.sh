@@ -1,7 +1,7 @@
 #!/bin/sh
 # Ages quick check.
 # Imports the project in game/, fails on script or parse errors, runs the headless tests, then opens every
-# screen of the game (tests/run_screens.gd). About five minutes. ONLY=text: some tests; ONLY=screens: only the screens.
+# screen of the game (tests/run_screens.gd). About eight minutes. ONLY=text: some tests; ONLY=screens: only the screens.
 # Usage (from the repo root):  sh tools/check_godot.sh      (GODOT=/path/to/godot to choose the binary)
 cd "$(dirname "$0")/.." || exit 1
 if [ -z "$GODOT" ]; then
@@ -46,23 +46,30 @@ for pid in $pids; do
   i=$((i + 1))
 done
 }
+run_row() {
+  # run_row <number> <part>…: these parts of the screens one after the other, with a player's folder of their own.
+  mkdir -p "$HOMES/strata-test$1"; home="$HOMES/strata-test$1"; shift
+  for part in "$@"; do
+    out="$HOMES/$(echo "$part" | tr ' /' '__')"
+    XDG_DATA_HOME="$home" "$GODOT" --headless --path game -s res://tests/run_screens.gd -- $part >"$out" 2>&1
+    echo $? >"$out.rc"
+  done
+}
 run_screens() {
   # Saves and settings go to a folder of their own, never to the player's.
   HOMES=$(mktemp -d)
-  pids=""; i=0
-  for part in "menus" "battles 1/2" "battles 2/2" "village"; do
-    i=$((i + 1)); mkdir -p "$HOMES/strata-test$i"
-    XDG_DATA_HOME="$HOMES/strata-test$i" "$GODOT" --headless --path game -s res://tests/run_screens.gd -- $part >"$LOG.s$i" 2>&1 &
-    pids="$pids $!"
-  done
-  i=0
-  for pid in $pids; do
-    i=$((i + 1)); wait "$pid"; rc=$?
-    grep -E '^(PASS|FAIL)' "$LOG.s$i"
-    if [ $rc -ne 0 ] || ! grep -q '^TESTS OK' "$LOG.s$i" || grep -qE "$ERR" "$LOG.s$i"; then
-      echo "FAIL screens, part $i (exit code $rc):"; grep -E -A2 "$ERR|^TESTS FAILED" "$LOG.s$i" | head -20; fail=1
+  # Four side by side; each takes a row of parts, one after the other, so that all end at about the same time.
+  run_row 1 "menus" "battles 1/2" &
+  run_row 2 "battles 2/2" "story 2/2" &
+  run_row 3 "village 1/2" &
+  run_row 4 "village 2/2" "story 1/2" &
+  wait
+  for part in "menus" "battles 1/2" "battles 2/2" "story 1/2" "story 2/2" "village 1/2" "village 2/2"; do
+    out="$HOMES/$(echo "$part" | tr ' /' '__')"
+    grep -E '^(PASS|FAIL)' "$out"
+    if [ "$(cat "$out.rc")" != 0 ] || ! grep -q '^TESTS OK' "$out" || grep -qE "$ERR" "$out"; then
+      echo "FAIL screens, $part (exit code $(cat "$out.rc")):"; grep -E -A2 "$ERR|^TESTS FAILED" "$out" | head -20; fail=1
     fi
-    rm -f "$LOG.s$i"
   done
   rm -rf "$HOMES"
 }

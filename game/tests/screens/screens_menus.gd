@@ -12,21 +12,53 @@ func test_main_menu_fits() -> void:
 
 func test_every_sheet_of_the_menu() -> void:
 	var menu: MainMenu = await open(MENU)
-	for id: String in ["settings", "credits", "village", "stats"]:
+	for id: String in ["story", "settings", "credits", "village", "stats"]:
 		menu._on_pressed(id)
 		await wait(0.5)
 		check(menu._sheet != null, id + " opens")
 		await fits(id)
-		var pressed := await press_all(func() -> Node: return menu._sheet, ["Continue", "New village", "Export"], menu._on_pressed.bind(id), id)
+		var pressed := await press_all(func() -> Node: return menu._sheet, ["Begin", "Continue", "New village", "Export"], menu._on_pressed.bind(id), id)
 		check(pressed > 0, id + " has something to press")
 		if menu._sheet == null:
 			menu._on_pressed(id)
 			await frames()
 		await key(KEY_ESCAPE)
 		check(menu._sheet == null, "Esc closes " + id)
+	_as_designed()
+
+
+func test_menu_with_a_large_interface() -> void:
+	for k: float in [0.9, 1.2]:
+		GameSettings.ui_size = k
+		var menu: MainMenu = await open(MENU)
+		GameSettings.apply_graphics(tree.root)
+		await wait(1.5)
+		await fits("main menu at %.1f" % k)
+		for id: String in ["story", "settings", "credits", "village", "stats"]:
+			menu._on_pressed(id)
+			await wait(0.4)
+			await fits("%s at %.1f" % [id, k])
+			if id == "stats":
+				var stats: StatsScreen = menu._sheet.find_children("*", "StatsScreen", true, false)[0]
+				for tab: String in stats._tab_buttons:
+					stats.set_tab(tab)
+					await fits("stats at %.1f, %s" % [k, tab])
+			await key(KEY_ESCAPE)
+			await wait(0.3)
+	_as_designed()
+
+
+func _as_designed() -> void:
 	GameSettings.motion = true
 	GameSettings.day_cycle = true
 	GameSettings.fullscreen = false
+	GameSettings.ui_size = 1.0
+	GameSettings.show_fps = true
+	GameSettings.edge_scroll = true
+	GameSettings.camera_speed = 1.0
+	GameSettings.tips = true
+	GameSettings.village_known = false
+	GameSettings.apply_graphics(tree.root)
 
 
 func test_quality_is_chosen_in_the_settings() -> void:

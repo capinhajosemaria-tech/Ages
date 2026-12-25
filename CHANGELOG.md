@@ -1,10 +1,69 @@
 # Changelog
 
 ## Alpha 0.2.5.9 — 2026-12-25
+The story begins, and the Shaman teaches (José: "melhoria de tutorial"). This version also holds everything else made on this day: 0.2.5.5, 0.2.5.7, 0.2.5.8 and new trees.
+
+Story Mode is open:
+- Three paintings in which the Shaman tells how the tribe lost its home, a battle at a ford, three paintings of the crossing and the new shore, and then the village begins. All of it can be skipped, and Esc in the battle leads back to the main menu. Who loses the ford may try again or go on: the story then tells it differently.
+- The battle: two bands of spears hold the only ford while the families leave on three rafts. The enemy comes in small waves, one thing to learn in each: a line on Hold, slingers who keep out of reach, and last the whole war band.
+- Continue in the main menu opens the village saved last.
+
+The lessons:
+- Small cards with the Shaman's portrait, one thing at a time: two short sentences, what to do with its key, a tick when it is done. The right button is lit and the right place on the ground has a gold ring. She waits for as long as it takes, explains more to who gets stuck, and leaves out what the player has already done.
+- 17 cards at the ford. In a new village 10 cards take the place of the sheet full of words: looking round, road, food, wood, faster days, hut, scout, war camp, first warriors.
+- After that she speaks only when something goes wrong: an empty store, a house without a road, a felled wood, idle hands, boats on the water and no spears.
+- Tips in Settings turns her off. Whoever knows the first steps is not taught them again.
+
 Trees (José: "As árvores estão uma merda"):
 - Every oak, pine, birch and bush made again, close to his reference picture: real leaves in loose sprays on branches, firs with drooping boughs and a trunk that shows, white birches with dark marks and often two trunks.
 - They are lit by the round shape of the whole crown, and each spray moves in the wind. The woods of the village have more trees that turned and more difference in size.
 - Leafy trees and bushes have as many triangles as before or fewer, pines about a third more. On Low the village took about a fifth longer to draw in the cloud test.
+
+Fixed:
+- Since 0.2.4.2 something unseen lay over the middle of every screen, also of the main menu, and took the clicks on the buttons there.
+- Since 0.1.15 the last men of a beaten enemy group, told to leave the field, were called back a second later and walked to and fro until the end of the battle.
+
+For testing: tests/apprentice.gd plays by doing only what the cards and the light say; tools/story_shot.gd photographs paintings and cards; tests/screens/screens_story.gd goes through the story with the mouse, and every screen now checks that the mouse reaches every button.
+
+## Alpha 0.2.5.8 — 2026-12-25
+The interface polished, and every screen gone through for problems.
+
+Village:
+- Bars, building panel and sheets in the look of the menus. Costs stand under each building and turn red when you can't pay. Resting on a number explains it.
+- The scout has a button (it was key B only). Clicking a bandit camp first shows your warriors, the bandits and the loot, and asks.
+- News comes in a list on the left; one about a place takes you there when clicked. The raid has a clock.
+- A building shows its work or training as a bar and its workers as figures. Pull down and New village ask before they do it.
+
+Battle:
+- A bar at the top compares the men of the two sides, and says when it is paused or slow.
+- A group's card glows red when it is hit. Double click a card, or press its number twice, to go to the group.
+- Tags over groups make room for one another when groups stand close together.
+
+Settings: Interface size (90 to 120%), Camera speed, Move at the window's edge, Frames per second, and a list of all the controls.
+
+Fixed:
+- Closing the game during the battle at a camp left the warriors away for ever.
+- Battles at a camp spoke of raiders and of the village.
+- Esc needed two presses when a tooltip was open.
+- A change of screen asked for during a transition was lost.
+- The morale bar over a picked group looked a third full when it was full.
+- The village counted warriors in training as if they could fight; it now says how many are in training.
+- In Troop stats red meant both "best" and "changed"; the best is now green.
+- 2x and 3x had the same picture; the victory banner had a pink edge.
+
+## Alpha 0.2.5.7 — 2026-12-25
+The men of a battle move like men, for the same cost as before (José: "melhoria de animações nas batalhas", "otimização de jogo"). No rule or number of the battle changed.
+- Blows: a man draws back before he strikes, lands the blow at once, holds it a moment and takes it back slowly. Spears have three blows (at the chest, over the shoulder, low), slingers whirl faster before they let go, hunters draw the string to the cheek.
+- Whoever is struck gives way before the blow, forwards or backwards. Whoever stops one lifts his shield. The whole man no longer blinks white.
+- The dying go down on their knees first, then fall on their back, face or side, away from the blow. Shield and weapon fall beside them, where shields used to float over the bodies.
+- Charging men run, with long strides and their body forward. Men who give ground step backwards. Men who wait shift their weight and look about.
+- The winners cheer, each in his own time.
+- The Bronze Age troops, still of plain pieces, got the same movements in a simpler form.
+- Stones, arrows and their streaks have a new shape and turn with their flight.
+- Order arrows lie on the ground under the men, and show faintly through whatever stands in front. Fix: they were drawn out into tall red spikes where a route crossed a wall or a gate.
+- Fix: the dust of a battle had square edges.
+- Speed (measured in the cloud against 0.2.5.5): the marks on the ground take about 30% less time; the men take the same as before, with far more movement; however many missiles fly, they are three things to draw instead of up to three each. The interface was not touched.
+- For testing: tools/battle_film.gd films a battle frame by frame, tools/troop_look.gd shows every movement phase by phase, tools/scene_profile.gd says what each part of a frame costs, tests/test_motion.gd checks the movements.
 
 ## Alpha 0.2.5.5 — 2026-12-25
 Everything there is to see, made over (José: "melhorar os gráficos em tudo. TUDO").

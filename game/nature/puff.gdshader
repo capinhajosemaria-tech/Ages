@@ -45,5 +45,6 @@ void fragment() {
 		EMISSION = ALBEDO * (kind == 1 ? 0.35 : 1.3);
 		ALPHA = star * left;
 	}
+	ALPHA *= smoothstep(1.0, 0.8, d);   // never up to the straight edge of the picture
 	ROUGHNESS = 1.0;
 }

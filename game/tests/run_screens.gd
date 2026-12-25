@@ -1,7 +1,7 @@
 extends SceneTree
 ## Opens every screen of the game as a player would, presses what can be pressed and watches for errors
 ## and for things that hang over the edge of the window.
-## godot --headless --path game -s res://tests/run_screens.gd -- <menus|battles|village> [1/2 (every second check) | text a check's name contains]
+## godot --headless --path game -s res://tests/run_screens.gd -- <menus|story|battles|village> [1/2 (every second check) | text a check's name contains]
 ## tools/check_godot.sh runs the parts side by side. It writes saves, so it only runs with a player's folder of
 ## its own (XDG_DATA_HOME, as check_godot.sh does).
 

@@ -14,6 +14,8 @@ signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
 signal save_requested(title: String)
 signal gate_toggled(gate: int)
 signal gate_attacked(gate: int)
+## A card was clicked twice: the player wants to see that group.
+signal group_sought(group: BattleGroup)
 signal minimap_clicked(world: Vector2)
 signal stats_saved
 ## The battle of a village raid is done with (won, lost or given up).
@@ -35,11 +37,8 @@ const ORDER_ROOM := 190.0
 const ABILITY_KEYS := ["F", "G", "V"]
 
 var _root: Control
-var _top: PanelContainer
+var _top: BattleTop
 var _help: Label
-var _clock: Label
-var _phase_label: Label
-var _speed_buttons: Dictionary = {}
 var _bar: PanelContainer
 var _unit_name: Label
 var _unit_info: Label
@@ -54,7 +53,8 @@ var _hint: Label
 var _deploy: DeploySheet
 var _result: ResultSheet
 var _pause: PauseSheet
-var _encounter := false
+## "" in the simulator, "village" for a raid, "story" for the battle that opens the story.
+var _encounter := ""
 var _title: Label
 ## The tags over the groups on the field.
 var markers: HudMarkers
@@ -72,8 +72,6 @@ var _music_btn: RoundButton
 var _backdrop: TextureRect
 ## Darkens what is behind the Unit stats or the Settings.
 var _stats_shade: ColorRect
-var _advance_all: RoundButton
-var _men: Label
 var _roster: HudRoster
 var _minimap: Minimap
 ## A battle is on the field (behind the menus, if any is open).
@@ -101,52 +99,15 @@ func _ready() -> void:
 	_title.modulate.a = 0.7
 	_title.position = Vector2(14, 10)
 	root.add_child(_title)
-	_help = _outlined_label("Click a soldier or banner to pick his group\nDrag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 18)
+	_help = _outlined_label("Click a soldier or a tag to pick his group\nDrag a box for loose soldiers · 1-8 for groups\nWASD moves · Q/E turns · the wheel zooms", 18)
 	root.add_child(_help)
 
-	# Top: the time bar.
-	_top = _panel(root, 26)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_top.add_child(row)
-	var clock_box := VBoxContainer.new()
-	clock_box.add_theme_constant_override("separation", -2)
-	clock_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	clock_box.custom_minimum_size.x = 92
-	row.add_child(clock_box)
-	_clock = Label.new()
-	_clock.add_theme_font_size_override("font_size", 30)
-	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_box.add_child(_clock)
-	_phase_label = Label.new()
-	_phase_label.add_theme_font_size_override("font_size", 17)
-	_phase_label.add_theme_color_override("font_color", HudArt.INK_SOFT)
-	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_box.add_child(_phase_label)
-	row.add_child(_vsep())
-	for spec in [["pause", "pause", "Spc", "Pause (Space bar)"], ["slow", "slow", "T", "Slow motion"], ["normal", "normal", "", "Normal speed"]]:
-		var b := _round(spec[1], spec[2], "%s%s" % [spec[3], "  [%s]" % spec[2] if spec[2] != "" else ""], 52)
-		var m: String = spec[0]
-		b.pressed.connect(func() -> void: speed_pressed.emit(m))
-		row.add_child(b)
-		_speed_buttons[m] = b
-	row.add_child(_vsep())
-	var stats := _round("stats", "I", "Troop stats  [I]", 52)
-	stats.pressed.connect(toggle_stats)
-	row.add_child(stats)
-	_advance_all = _round("advance_all", "Z", "General advance  [Z]\nEvery group of yours marches on the nearest enemy and attacks it.", 52)
-	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
-	row.add_child(_advance_all)
-	var armies := _round("armies", "Esc", "Battle menu  [Esc]\nPick another battle, map or armies. The battle waits while it is open.", 52)
-	armies.pressed.connect(open_menu)
-	row.add_child(armies)
-	row.add_child(_vsep())
-	_men = Label.new()
-	_men.add_theme_font_size_override("font_size", 25)
-	_men.custom_minimum_size.x = 120
-	_men.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(_men)
+	_top = BattleTop.new()
+	_top.speed_pressed.connect(speed_pressed.emit)
+	_top.stats_pressed.connect(toggle_stats)
+	_top.advance_pressed.connect(func() -> void: order_pressed.emit("advance_all"))
+	_top.menu_pressed.connect(open_menu)
+	root.add_child(_top)
 
 	# Bottom: the order bar.
 	_bar = _panel(root, 30)
@@ -183,14 +144,14 @@ func _ready() -> void:
 	mbg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mrow.add_child(mbg)
 	_unit_morale = mbg.get_child(0) as Control
-	brow.add_child(_vsep())
+	brow.add_child(BattleTop.divider())
 	for o in ORDERS:
 		var b := _round(o[0], o[1], "%s  [%s]\n%s" % [o[2], o[1], o[3]], 64.0, String(o[2]).get_slice(" ", 0))
 		var id: String = o[0]
 		b.pressed.connect(func() -> void: order_pressed.emit(id))
 		brow.add_child(b)
 		_order_buttons[id] = b
-	_ability_sep = _vsep()
+	_ability_sep = BattleTop.divider()
 	brow.add_child(_ability_sep)
 	_ability_box = HBoxContainer.new()
 	_ability_box.add_theme_constant_override("separation", 10)
@@ -209,6 +170,7 @@ func _ready() -> void:
 	# Left: one card per group of yours (click or 1-8 to pick it).
 	_roster = HudRoster.new()
 	_roster.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
+	_roster.sought.connect(group_sought.emit)
 	root.add_child(_roster)
 
 	# Bottom right: the round map in the stone ring.
@@ -219,6 +181,7 @@ func _ready() -> void:
 	# Deployment: Start battle.
 	_deploy = DeploySheet.new()
 	_deploy.start.connect(func() -> void: start_pressed.emit())
+	_deploy.skip.connect(func() -> void: home_pressed.emit())
 	_deploy.save.connect(func(title: String) -> void: save_requested.emit(title))
 	root.add_child(_deploy)
 
@@ -250,6 +213,7 @@ func _ready() -> void:
 	_pause = PauseSheet.new()
 	_pause.gave_up.connect(func() -> void: home_pressed.emit())
 	_pause.settings.connect(open_settings)
+	_pause.left.connect(leave)
 	root.add_child(_pause)
 
 	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
@@ -325,15 +289,57 @@ func battle_waits() -> bool:
 	return (_setup.visible and _menu_pause) or _unit_stats.visible or _pause.visible or _settings != null
 
 
-func set_encounter(on: bool) -> void:
-	## A raid on the village, not a battle of the simulator: no other armies to pick, and one way home.
-	_encounter = on
-	_deploy.for_village(on)
-	_result.for_village(on)
+func set_encounter(kind: String) -> void:
+	## "village" (a raid), "camp" (our own attack on one) or "story": not a battle of the simulator, so there
+	## are no other armies to pick, and one way home.
+	_encounter = kind
+	_deploy.dress(kind)
+	_result.dress(kind)
+	_pause.dress(kind)
+
+
+func add_beside(c: Control) -> void:
+	## Something the battle adds itself (the advisor): over the bars, under the sheets.
+	_root.add_child(c)
+	_root.move_child(c, _announcer.get_index())
+
+
+func spot(what: String) -> Control:
+	## A button by name: "order:defend", "ability:F", "speed:pause", "start". The advisor lights it.
+	var id := what.get_slice(":", 1)
+	match what.get_slice(":", 0):
+		"order":
+			return _order_buttons.get(id)
+		"ability":
+			return _ability_buttons.get(id)
+		"speed":
+			return _top.speed_button(id)
+		"start":
+			return _deploy.start_button
+	return null
+
+
+func top_bar() -> Rect2:
+	return _top.get_global_rect()
+
+
+func lies_over(r: Rect2) -> bool:
+	for c: Control in [_top, _bar, _roster, _minimap, _deploy]:
+		if c.is_visible_in_tree() and c.get_global_rect().intersects(r):
+			return true
+	return false
+
+
+func card_of(g: BattleGroup) -> Control:
+	return _roster.card_of(g)
+
+
+func stats_open() -> bool:
+	return _stats.visible
 
 
 func open_menu() -> void:
-	if not _encounter:
+	if _encounter == "":
 		show_setup(true)
 	elif not _result.visible:
 		_pause.visible = true
@@ -403,15 +409,9 @@ func announce(title: String, sub := "") -> void:
 	_announcer.say(title, sub)
 
 
-static func _present(node: Control, on: bool, from: Vector2) -> void:
-	## Shows a panel that comes and goes with the battle, sliding in when it comes.
-	if on and not node.visible:
-		Motion.rise(node, 0.0, from, 0.22)
-	node.visible = on
-
-
 func leave() -> void:
-	## Back to the main menu.
+	## Back to the main menu. The next battle is none of the story's or the village's.
+	BattleScene.encounter = {}
 	get_tree().paused = false
 	Flow.go(self, "res://ui/main_menu.tscn", "Strata")
 
@@ -438,14 +438,6 @@ func _round(icon: String, key: String, tip: String, diameter := 56.0, label := "
 	b.diameter = diameter
 	b.tooltip_text = tip
 	return b
-
-
-func _vsep() -> Control:
-	var c := HudArt.icon_rect(HudArt.tex("hud2/divider"), 56)
-	c.custom_minimum_size = Vector2(10, 58)
-	c.stretch_mode = TextureRect.STRETCH_SCALE
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return c
 
 
 func _outlined_label(text: String, size: int) -> Label:
@@ -538,7 +530,7 @@ const RANKS_ORDER := ["recruit", "veteran", "elite"]
 
 
 func toggle_stats() -> void:
-	_present(_stats, not _stats.visible, Vector2(60, 0))
+	Motion.present(_stats, not _stats.visible, Vector2(60, 0))
 
 
 func _fill_stats(sim: BattleSim) -> void:
@@ -599,8 +591,20 @@ func _process(_delta: float) -> void:
 	var view := get_viewport().get_visible_rect().size
 	_music_btn.position = Vector2(view.x - _music_btn.size.x - 12, 12)
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
-	_bar.position = Vector2(minf((view.x - _bar.size.x) * 0.5, view.x - _minimap.diameter - 24 - _bar.size.x), view.y - _bar.size.y - 10)
+	# Beside the map; drawn a little smaller when the window has not the room.
+	var room := view.x - _minimap.diameter - 34.0
+	var fit := minf(1.0, room / maxf(1.0, _bar.size.x))
+	_bar.scale = Vector2(fit, fit)
+	var bar := _bar.size * fit
+	_bar.position = Vector2(minf((view.x - bar.x) * 0.5, room + 10.0 - bar.x), view.y - bar.y - 10)
 	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
+	# The simulator needs the whole width it was drawn for: with a large interface it stays as it is.
+	var k := minf(1.0, minf(view.x / 1880.0, view.y / 1060.0))
+	_setup.scale = Vector2(k, k)
+	_setup.position = Vector2.ZERO
+	_setup.size = view / k
+	if _unit_stats.visible:
+		_unit_stats.reset_size()
 	_unit_stats.position = (view - _unit_stats.size) * 0.5
 	if _settings != null:
 		_settings.position = (view - _settings.size) * 0.5
@@ -621,26 +625,19 @@ func _process(_delta: float) -> void:
 
 func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "", holds_fort := false) -> void:
 	var deploying := sim.phase == "deploy"
-	_clock.text = "--:--" if deploying else "%d:%02d" % [int(sim.time) / 60, int(sim.time) % 60]
-	_phase_label.text = "Deployment" if deploying else "Battle"
+	_top.refresh(sim, speed_mode)
+	_title.visible = GameSettings.show_fps
 	_title.text = "%s  ·  %d fps" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second()]
-	_present(_help, deploying, Vector2.ZERO)
-	for m: String in _speed_buttons:
-		(_speed_buttons[m] as RoundButton).set_state(0.0, "", m == speed_mode, false)
-	_advance_all.set_state(0.0, "", false, deploying)
+	# In the story the Shaman says it.
+	Motion.present(_help, deploying and _encounter != "story", Vector2.ZERO)
 	_backdrop.visible = _setup.visible or _unit_stats.visible
-	var men := [0, 0]
-	for g in sim.groups:
-		if g.on_field():
-			men[g.team] += g.alive_count()
-	_men.text = "%d  vs  %d" % [men[0], men[1]]
 	if camera != null:
 		var rig := camera.get_parent() as Node3D
 		if rig != null:
 			_minimap.set_view(Vector2(rig.position.x, rig.position.z), rig.rotation.y)
 	_roster.refresh(sim, selected)
-	_present(_deploy, deploying and not _setup.visible, Vector2(0, 60))
-	_present(_bar, not selected.is_empty() and sim.result == "" and not _setup.visible, Vector2(0, 70))
+	Motion.present(_deploy, deploying and not _setup.visible, Vector2(0, 60))
+	Motion.present(_bar, not selected.is_empty() and sim.result == "" and not _setup.visible, Vector2(0, 70))
 	if _bar.visible:
 		_refresh_card(sim, selected)
 		var all_def := true
