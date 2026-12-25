@@ -28,13 +28,14 @@ var _day: DayCycle
 var _dial: SunDial
 var _hours: Dictionary
 var _teacher: CityTeacher
-var _weather := Weather.new()
+var _weather: Weather
 var _showers := Weather.rules()
 
 
 func _ready() -> void:
 	_day = DayCycle.new("village")
 	add_child(_day)
+	_weather = Weather.new()
 	add_child(_weather)
 	# The unknown land fades into mist until there is real fog of war (0.2.5).
 	_day.mist(190.0, 620.0)

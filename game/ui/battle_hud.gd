@@ -213,6 +213,7 @@ func _ready() -> void:
 	_pause = PauseSheet.new()
 	_pause.gave_up.connect(func() -> void: home_pressed.emit())
 	_pause.settings.connect(open_settings)
+	_pause.left.connect(leave)
 	root.add_child(_pause)
 
 	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
@@ -408,15 +409,9 @@ func announce(title: String, sub := "") -> void:
 	_announcer.say(title, sub)
 
 
-static func _present(node: Control, on: bool, from: Vector2) -> void:
-	## Shows a panel that comes and goes with the battle, sliding in when it comes.
-	if on and not node.visible:
-		Motion.rise(node, 0.0, from, 0.22)
-	node.visible = on
-
-
 func leave() -> void:
-	## Back to the main menu.
+	## Back to the main menu. The next battle is none of the story's or the village's.
+	BattleScene.encounter = {}
 	get_tree().paused = false
 	Flow.go(self, "res://ui/main_menu.tscn", "Strata")
 
@@ -535,7 +530,7 @@ const RANKS_ORDER := ["recruit", "veteran", "elite"]
 
 
 func toggle_stats() -> void:
-	_present(_stats, not _stats.visible, Vector2(60, 0))
+	Motion.present(_stats, not _stats.visible, Vector2(60, 0))
 
 
 func _fill_stats(sim: BattleSim) -> void:
@@ -634,15 +629,15 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 	_title.visible = GameSettings.show_fps
 	_title.text = "%s  ·  %d fps" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second()]
 	# In the story the Shaman says it.
-	_present(_help, deploying and _encounter != "story", Vector2.ZERO)
+	Motion.present(_help, deploying and _encounter != "story", Vector2.ZERO)
 	_backdrop.visible = _setup.visible or _unit_stats.visible
 	if camera != null:
 		var rig := camera.get_parent() as Node3D
 		if rig != null:
 			_minimap.set_view(Vector2(rig.position.x, rig.position.z), rig.rotation.y)
 	_roster.refresh(sim, selected)
-	_present(_deploy, deploying and not _setup.visible, Vector2(0, 60))
-	_present(_bar, not selected.is_empty() and sim.result == "" and not _setup.visible, Vector2(0, 70))
+	Motion.present(_deploy, deploying and not _setup.visible, Vector2(0, 60))
+	Motion.present(_bar, not selected.is_empty() and sim.result == "" and not _setup.visible, Vector2(0, 70))
 	if _bar.visible:
 		_refresh_card(sim, selected)
 		var all_def := true

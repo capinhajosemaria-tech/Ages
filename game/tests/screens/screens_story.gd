@@ -182,6 +182,27 @@ func test_without_the_shaman() -> void:
 	await scene_is(StoryScene.SCENE)
 
 
+func test_out_to_the_main_menu_and_in_again() -> void:
+	## The story can be left in the middle of the battle, and nothing of it stays in the simulator.
+	var b := await _ford()
+	b._camera.end_sweep()
+	b.call("_start_fight")
+	await wait(1.0)
+	b.selected_soldiers.clear()
+	await key(KEY_ESCAPE)
+	await fits("the ford, menu open")
+	await press(b._hud._pause, "Main menu")
+	if not await scene_is(MENU):
+		return
+	check(BattleScene.encounter.is_empty(), "the story is over for now")
+	await wait(1.2)
+	(tree.current_scene as MainMenu)._on_pressed("simulator")
+	if not await scene_is(BATTLE):
+		return
+	await wait(1.2)
+	check((tree.current_scene as BattleScene)._hud._setup.visible, "the simulator opens as ever")
+
+
 func test_keys_and_clicks_at_random() -> void:
 	## A child at the keyboard: nothing he does may break the lesson or leave it stuck.
 	var rng := RandomNumberGenerator.new()
