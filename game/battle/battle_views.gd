@@ -15,12 +15,13 @@ var _men: Men
 var _fallen: Men
 var _lying: Array[BattleSoldier] = []
 var _look_again := 0.0
+## The army that has won, or -1 while they fight.
+var _won := -1
 var _rings: MultiMesh
 var _engines: BattleEngines
 var _missiles: Missiles
 var _scenery: BattleScenery
 var _sel: TorusMesh
-var _clock := 0.0
 var _puffs: BattlePuffs
 static var _standards: Dictionary = {}
 
@@ -60,15 +61,11 @@ func hit(e: Dictionary) -> void:
 	var s: BattleSoldier = e["soldier"]
 	if not soldiers.has(s):
 		return
-	var body: ManMotion = soldiers[s].get("motion")
-	if body == null:
-		soldiers[s]["flash"] = 0.12 if e["type"] == "hit" else 0.0
+	var body: ManMotion = soldiers[s]["motion"]
 	if e["type"] == "block":
 		_puffs.puff(BattlePuffs.SPARK, pos3(s.pos + s.facing * 0.4, 1.1), 0.4)
 	else:
 		_puffs.puff(BattlePuffs.BLOW, pos3(s.pos, 1.15), 0.55)
-	if body == null:
-		return
 	if e["type"] == "hit":
 		body.struck(s, e["from"])
 	elif e["type"] == "block":
@@ -108,9 +105,9 @@ func add_group(g: BattleGroup) -> void:
 		add_child(root)
 		root.position = pos3(s.pos)
 		root.rotation.y = atan2(-s.facing.x, -s.facing.y)
-		soldiers[s] = {"root": root, "pivot": pivot, "body": m["body"], "parts": m["parts"], "weapon": w,
+		soldiers[s] = {"motion": ManMotion.new(kind, s.facing), "root": root, "pivot": pivot, "body": m["body"], "parts": m["parts"], "weapon": w,
 			"rest_z": w.position.z, "shield": shield, "shield_rest": m["shield_rest"],
-			"shield_wall": m["shield_wall"], "flash": 0.0, "fall": -1.0, "phase": randf() * TAU, "body_mat": m["body_mat"]}
+			"shield_wall": m["shield_wall"], "dead": false}
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.92
@@ -166,61 +163,17 @@ static func _standard(team: int) -> Mesh:
 
 func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, shown: Array[BattleGroup], both: bool) -> void:
 	## between: how far (0..1) the clock is from the last rules step to the next.
-	_clock += sim_dt
 	_puffs.go_on(sim_dt)
 	var dead_mat := _scenery.mat_of("dead", Color(0.3, 0.27, 0.25))
-	var flash_mat := _scenery.mat_of("flash", Color(1, 0.95, 0.85), true)
+	_won = -1 if sim.result == "" else 0 if sim.result == "victory" else 1
 	_men.begin()
 	_draw_rings(chosen, between)
 	for s: BattleSoldier in soldiers:
 		var v: Dictionary = soldiers[s]
-		if v.has("motion"):
+		if not v.has("root"):
 			_draw_man(s, v["motion"], delta, sim_dt, between)
 			continue
-		var root: Node3D = v["root"]
-		var pivot: Node3D = v["pivot"]
-		if s.left:
-			root.visible = false
-			continue
-		if not s.alive:
-			if float(v["fall"]) >= 1.0:
-				continue
-			# Fall over in about a third of a second, then stay as a grey body.
-			if float(v["fall"]) < 0.0:
-				v["fall"] = 0.0
-				for part: MeshInstance3D in v["parts"]:
-					part.material_override = dead_mat
-			v["fall"] = minf(1.0, float(v["fall"]) + sim_dt * 3.0)
-			var k := ease(float(v["fall"]), 0.4)
-			pivot.rotation.x = deg_to_rad(-88.0) * k
-			pivot.position = Vector3(0, 0.12 * k, 0)
-			continue
-		# Drawn between his last two sim positions: smooth at any game speed (zé, 2026-12-09:
-		# men stuttered in slow motion when the view chased the sim in jumps).
-		var from := s.pos if s.prev_pos == Vector2.INF or s.prev_pos.distance_squared_to(s.pos) > 4.0 else s.prev_pos
-		var alpha := between
-		var at := from.lerp(s.pos, alpha)
-		root.position = pos3(at)
-		root.rotation.y = lerp_angle(root.rotation.y, atan2(-s.facing.x, -s.facing.y), clampf(delta * 10.0, 0.0, 1.0))
-		# Walk bob while moving, eased in and out so it does not flicker.
-		var spd := from.distance_to(s.pos) / sim.tick
-		v["walk"] = move_toward(float(v.get("walk", 0.0)), 1.0 if spd > 0.25 else 0.0, delta * 4.0)
-		var bob := absf(sin(_clock * 11.0 + float(v["phase"]))) * 0.09 * float(v["walk"])
-		# Lunge: the whole body steps into the blow, then back.
-		var lunge := 0.0
-		if s.swing < 0.3:
-			lunge = sin(s.swing / 0.3 * PI) * (0.45 if not s.group.is_ranged() else 0.15)
-		pivot.position = Vector3(0, bob, -lunge)
-		pivot.rotation.x = -lunge * 0.35
-		var w: Node3D = v["weapon"]
-		w.position.z = float(v["rest_z"]) - lunge * 1.1
-		var sh: Variant = v["shield"]
-		if sh != null:
-			(sh as Node3D).position = v["shield_wall"] if s.group.shield_wall else v["shield_rest"]
-		# Hit flash.
-		if float(v["flash"]) > 0.0:
-			v["flash"] = float(v["flash"]) - sim_dt
-			(v["body"] as MeshInstance3D).material_override = flash_mat if float(v["flash"]) > 0.0 else v["body_mat"]
+		_move_figure(s, v, delta, sim_dt, between, dead_mat)
 	_men.show_all()
 	_draw_fallen(delta)
 	for g: BattleGroup in groups:
@@ -256,20 +209,48 @@ static func between_steps(s: BattleSoldier, part: float) -> Vector2:
 func _draw_man(s: BattleSoldier, body: ManMotion, delta: float, sim_dt: float, between: float) -> void:
 	if s.left or body.lies():
 		return
-	var won := s.team == _winner()
 	var at := between_steps(s, between)
-	_men.place(body.kind, TEAM_COLORS[s.team], pos3(at), body.turn, body.big, body.update(s, sim.tick, delta, sim_dt, won))
-	if s.alive:
-		_puffs.feet(pos3(at), body.speed, sim.terrain.in_river(at), sim_dt)
+	var on_ground := pos3(at)
+	_men.place(body.kind, TEAM_COLORS[s.team], on_ground, body.turn, body.big, body.update(s, sim.tick, delta, sim_dt, s.team == _won))
+	if s.alive and body.speed >= 1.0:
+		_puffs.feet(on_ground, body.speed, sim.terrain.in_river(at), sim_dt)
 	if body.lies():
 		_puffs.puff(BattlePuffs.SPLASH if sim.terrain.in_river(at) else BattlePuffs.DUST, pos3(at, 0.2), 0.8)
 		_lying.append(s)
 		_look_again = 0.0
 
 
-func _winner() -> int:
-	## The army that has won, or -1 while they fight.
-	return -1 if sim.result == "" else 0 if sim.result == "victory" else 1
+func _move_figure(s: BattleSoldier, v: Dictionary, delta: float, sim_dt: float, between: float, dead_mat: Material) -> void:
+	## A man whose troop is still built of plain pieces (TroopModels): the same movements, by the whole body.
+	var root: Node3D = v["root"]
+	var body: ManMotion = v["motion"]
+	root.visible = not s.left
+	if s.left or body.lies():
+		return
+	body.update(s, sim.tick, delta, sim_dt, s.team == _won)
+	root.rotation.y = body.turn
+	var pivot: Node3D = v["pivot"]
+	if not s.alive:
+		if not v["dead"]:
+			v["dead"] = true
+			for part: MeshInstance3D in v["parts"]:
+				part.material_override = dead_mat
+		var over := deg_to_rad(88.0) * body.down
+		pivot.rotation = [Vector3(over, 0, 0), Vector3(-over, 0, 0), Vector3(0, 0, over)][body.way_down]
+		pivot.position = Vector3(0, 0.12 * body.down, 0)
+		return
+	var at := between_steps(s, between)
+	root.position = pos3(at)
+	if body.speed >= 1.0:
+		_puffs.feet(root.position, body.speed, sim.terrain.in_river(at), sim_dt)
+	var far := 0.45 if not s.group.is_ranged() else 0.15
+	var lunge := body.thrust() * far
+	pivot.position = Vector3(0, body.bob(), -lunge)
+	# Leans into the blow and the run, and gives way when he is struck.
+	pivot.rotation = Vector3(-lunge * 0.4 - 0.16 * body.running() + 0.35 * body.reel * body.reel * body.way, 0, 0)
+	(v["weapon"] as Node3D).position.z = float(v["rest_z"]) - lunge * 1.1
+	if v["shield"] != null:
+		(v["shield"] as Node3D).position = (v["shield_rest"] as Vector3).lerp(v["shield_wall"], body.cover())
 
 
 func _draw_fallen(delta: float) -> void:

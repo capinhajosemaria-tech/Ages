@@ -1,7 +1,7 @@
 extends SceneTree
 ## Films a battle a frame at a time, on one sheet, to look at how the men move (run like ui_shot.gd):
-## -- <out.png> <first_blood|siege|... scenario id> <start s> <frames> <seconds between> [distance] [yaw] [x,z] [pitch]
-## Start 0: once a good fight is on. Without x,z the camera looks at the thick of the fight. The AI commands both sides. The size of a
+## -- <out.png> <first_blood|siege|... scenario id, or bronze> <start s> <frames> <seconds between> [distance] [yaw] [x,z] [pitch]
+## Start 0: once a good fight is on; below 0: that long after the end. Without x,z the camera looks at the thick of the fight. The AI commands both sides. The size of a
 ## picture is that of the window (--resolution 480x300), five to a row.
 
 
@@ -20,8 +20,16 @@ func _run() -> void:
 	for s: Dictionary in GameData.read_json("res://data/common/scenarios.json")["scenarios"]:
 		if s["id"] == args[1]:
 			sc = s.duplicate(true)
-	sc["control"] = "watch"
-	b.start_battle([], "common/maps/%s.json" % sc["map"], sc)
+	if not sc.is_empty():
+		sc["control"] = "watch"
+	if sc.is_empty():
+		# bronze: two armies of that age in the open.
+		var army := []
+		for unit: String in ["bronze_spearman", "axeman", "archer"]:
+			army.append({"unit": unit, "groups": 2, "size": 9, "era": args[1]})
+		b.start_battle([army, army.duplicate(true)], "common/maps/farmstead.json", {"control": "watch"})
+	else:
+		b.start_battle([], "common/maps/%s.json" % sc["map"], sc)
 	b._hud.hide_setup()
 	b._hud.visible = false
 	b.sim.start_battle()
@@ -30,12 +38,17 @@ func _run() -> void:
 	var start := float(args[2])
 	var frames := int(args[3])
 	var gap := float(args[4])
-	while b.sim.result == "" and (b.sim.time < start if start > 0.0 else _fighting(b.sim).size() < 14):
+	while b.sim.result == "" and (start < 0.0 or b.sim.time < start if start != 0.0 else _fighting(b.sim).size() < (6 if sc.is_empty() else 14)):
+		_advance(b, 1.0 / 30.0)
+	for i in int(-start * 30.0):
 		_advance(b, 1.0 / 30.0)
 	b._camera.distance = float(args[5]) if args.size() > 5 else 9.0
 	b._camera.yaw = float(args[6]) if args.size() > 6 else 0.6
 	b._camera.pitch = deg_to_rad(float(args[8]) if args.size() > 8 else -24.0)
 	var at := _thick(b.sim)
+	if start < 0.0:
+		var left := b.sim.groups.filter(func(g: BattleGroup) -> bool: return g.on_field())
+		at = (left[0] as BattleGroup).centroid()
 	if args.size() > 7 and args[7] != "-":
 		var xz := args[7].split_floats(",")
 		at = Vector2(xz[0], xz[1])
