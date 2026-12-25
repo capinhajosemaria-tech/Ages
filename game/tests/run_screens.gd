@@ -68,6 +68,11 @@ func _run() -> void:
 			failed += 1
 			print("FAIL ", _label, ": ", "; ".join(case.failures.slice(0, 12)))
 	OS.remove_logger(ears)
+	# The last scene goes before the engine does, or it is counted as a leak now and then.
+	if current_scene != null:
+		current_scene.queue_free()
+	for i in 3:
+		await process_frame
 	print("TESTS OK" if failed == 0 else "TESTS FAILED: %d" % failed)
 	quit(1 if failed > 0 else 0)
 

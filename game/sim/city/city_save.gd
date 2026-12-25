@@ -26,7 +26,7 @@ static func to_dict(c: CitySim) -> Dictionary:
 		"points": c.roads.points.map(func(p: Vector2) -> Array: return [p.x, p.y]),
 		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y]),
 		"scout": {"at": [c.scout.at.x, c.scout.at.y], "to": [c.scout.to.x, c.scout.to.y], "moving": c.scout.moving},
-		"sites": c.sites.to_dict(), "attacking": c.attacking}
+		"sites": c.sites.to_dict(), "attacking": c.attacking, "fog": c.fog.to_text()}
 
 
 static func from_dict(d: Dictionary) -> CitySim:
@@ -78,6 +78,9 @@ static func from_dict(d: Dictionary) -> CitySim:
 	c.sites.load_dict(d.get("sites", {}))
 	c.attacking = String(d.get("attacking", ""))
 	c.scout.walk(0.0, c.fog)
+	# Until 0.2.5.9 a save forgot the land the scout had walked over.
+	if d.has("fog"):
+		c.fog.load_text(String(d["fog"]))
 	c.trees_changed = true
 	c.refresh()
 	return c

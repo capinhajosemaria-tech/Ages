@@ -8,6 +8,8 @@ const BATTLE := "res://battle/battle.tscn"
 func _open(save := "", shaman := false) -> CityScene:
 	## Without the Shaman a new village opens with a sheet that tells the same in words.
 	tree.root.size = SHAPES[0]
+	# The mouse of a headless run lies in the corner, which would push the view on.
+	GameSettings.edge_scroll = false
 	GameSettings.tips = shaman
 	GameSettings.village_known = false
 	CityScene.open_save = save
@@ -61,7 +63,6 @@ func test_interface_of_the_village() -> void:
 
 func test_first_steps_played_by_the_card() -> void:
 	## Whoever only clicks what is lit has a village with everything in it, and is not taught twice.
-	GameSettings.edge_scroll = false
 	var c := await _open("", true)
 	check(not c._hud.sheet_open(), "no sheet of words: the Shaman speaks")
 	var hand := Apprentice.at(c)
@@ -78,7 +79,6 @@ func test_first_steps_played_by_the_card() -> void:
 	check(GameSettings.village_known, "he knows it now")
 	c = await _next(c)
 	check(c._hud.sheet_open() and not c._teacher.teaches(), "the next village begins without lessons")
-	GameSettings.edge_scroll = true
 
 
 func _next(c: CityScene) -> CityScene:
@@ -359,11 +359,8 @@ func test_news_takes_the_camera_there() -> void:
 		c._hud.say("News %d" % i)
 	check_eq(c._hud._messages.get_child_count(), CityMessages.MOST, "old news makes room")
 	await fits("news of the village")
-	# The mouse of a headless run lies in the corner, which would push the camera on.
-	GameSettings.edge_scroll = false
 	c._hud.place_pressed.emit(Vector2(80, -90))
 	await wait(0.9)
-	GameSettings.edge_scroll = true
 	check(Vector2(c._camera.position.x, c._camera.position.z).distance_to(Vector2(80, -90)) < 1.0, "the camera has gone there")
 
 
@@ -379,7 +376,7 @@ func test_scout_and_camp() -> void:
 	camp["found"] = true
 	c._camera.position = c._view.pos3(camp["at"])
 	await frames(6)
-	check(c._hud._mark_of.has(String(camp["id"])), "a found camp has its name over it")
+	check(c._hud._tags.shown.has(String(camp["id"])), "a found camp has its name over it")
 	c.click(camp["at"])
 	await frames()
 	check(c._hud.sheet_open(), "a click on it opens a sheet")

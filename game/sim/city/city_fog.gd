@@ -64,3 +64,19 @@ func picture() -> PackedByteArray:
 	for i in n * n:
 		out[i] = 255 if _known[i] == 1 else 0
 	return out
+
+
+func to_text() -> String:
+	## All that is known, small enough for a save.
+	return Marshalls.raw_to_base64(_known.compress(FileAccess.COMPRESSION_DEFLATE))
+
+
+func load_text(t: String) -> void:
+	## Adds what a save knew. Another size of map is passed over.
+	var was := Marshalls.base64_to_raw(t).decompress(_known.size(), FileAccess.COMPRESSION_DEFLATE)
+	if was.size() != _known.size():
+		return
+	for i in was.size():
+		if was[i] == 1:
+			_known[i] = 1
+	version += 1

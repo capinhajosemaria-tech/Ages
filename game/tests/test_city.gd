@@ -417,3 +417,15 @@ func test_the_scout_and_the_camps_come_back_from_a_save() -> void:
 	check(back.sites.get_site("camp_north")["found"], "the camp stays found")
 	check_eq(back.attacking, "camp_north", "the camp that is out is still out")
 	check(back.fog.seen(camp["at"]), "the ground round the scout is known")
+
+
+func test_land_the_scout_has_walked_over_stays_known_in_a_save() -> void:
+	## Until 0.2.5.9 only the ground round the houses and where he stood came back.
+	var c := CitySim.load_new()
+	var p := _dry_point(c, 190.0)
+	c.scout.at = p
+	c.step(0.1)
+	c.scout.at = c.map.centre
+	var back := CitySave.from_dict(JSON.parse_string(JSON.stringify(CitySave.to_dict(c), "", true, true)))
+	check(back.fog.seen(p), "he has gone home, and the land he saw is still known")
+	check_eq(back.fog.picture(), c.fog.picture(), "all of it")

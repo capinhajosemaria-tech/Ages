@@ -168,7 +168,7 @@ func _on_event(e: Dictionary) -> void:
 			_hud.say("The food has run out! Build a Gatherers' Camp among trees", true)
 		"found":
 			if String(e["kind"]) == "ruins":
-				_hud.say("Your scout found %s: %s" % [String(e["name"]).to_lower(), CityHud.goods(e["loot"])], false, sim.scout.at)
+				_hud.say("Your scout found %s: %s" % [String(e["name"]).to_lower(), CitySheets.goods(e["loot"])], false, sim.scout.at)
 			else:
 				_hud.say("Your scout found a %s guarding a stone deposit. Click the camp to send your warriors." % String(e["name"]).to_lower(), true, sim.scout.at)
 		"raid":

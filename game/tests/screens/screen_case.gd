@@ -30,6 +30,10 @@ func until(what: Callable, seconds: float, message: String) -> bool:
 
 
 func open(path: String) -> Node:
+	# The veil of the change of screen the check before ended with would take the first clicks.
+	var flow := tree.root.get_node_or_null("Screens") as Flow
+	if flow != null and flow._busy:
+		await until(func() -> bool: return not flow._busy, 20.0, "the last change of screen to end")
 	tree.change_scene_to_file(path)
 	await tree.scene_changed
 	await frames(3)
