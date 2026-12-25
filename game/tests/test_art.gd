@@ -171,3 +171,22 @@ func test_a_cliff_goes_on_past_the_edge_of_the_map() -> void:
 			rock = maxf(rock, BattleScenery.cliff(t, p))
 	check(rock > 0.9, "bare rock past the edge (%.2f)" % rock)
 	check(BattleScenery.cliff(t, Vector2(0, t.half() + 90.0)) < 0.1, "and none on the flat land far away")
+
+
+func test_trees_have_leaves_and_a_light_model_for_far_away() -> void:
+	for kind: String in Plants.all_trees() + Plants.BUSHES + Plants.TURNED_BUSHES:
+		var near := Painted.mesh("nature/" + kind, true)
+		check(_leaves(near) > 0, kind + " has leaves cut out of the picture")
+		if Plants.is_tree(kind):
+			var far := Painted.mesh("nature/" + kind + "_far", true)
+			check(_leaves(far) > 0 and _leaves(far) * 3 < _leaves(near), kind + " is light from afar")
+			check(absf(far.get_aabb().size.y / near.get_aabb().size.y - 1.0) < 0.2, kind + " keeps its height from afar")
+
+
+func _leaves(m: Mesh) -> int:
+	## Corners drawn with the shader of the leaves.
+	var n := 0
+	for i in m.get_surface_count():
+		if (m.surface_get_material(i) as ShaderMaterial).shader == preload("res://nature/foliage.gdshader"):
+			n += (m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	return n

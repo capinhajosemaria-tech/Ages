@@ -76,7 +76,7 @@ func autumn(p: Vector2) -> float:
 func kind_of(i: int) -> String:
 	## The model of a tree of the rules. Where the season is far on, leafy trees stand among the pines.
 	var a := autumn(map.trees[i])
-	return Plants.tree(map.tree_kinds[i] == 1 or chance(i, 5.3) < (a - 0.5) * 1.6, a, chance(i, 3.1))
+	return Plants.tree(map.tree_kinds[i] == 1 or chance(i, 5.3) < (a - 0.44) * 1.7, a, chance(i, 3.1))
 
 
 func _shed() -> Array:
@@ -114,7 +114,7 @@ func refresh_trees() -> void:
 			var kind := kind_of(i)
 			if not kinds.has(kind):
 				kinds[kind] = []
-			var big := 0.78 + 0.5 * chance(i, 0.0)
+			var big := 0.66 + 0.66 * chance(i, 0.0)
 			(kinds[kind] as Array).append(_spot(map.trees[i], i * 2.4, Vector3(big, big * (0.92 + 0.2 * chance(i, 7.0)), big), 0.1))
 		var nodes: Array = []
 		for kind: String in kinds:
