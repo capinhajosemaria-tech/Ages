@@ -38,7 +38,7 @@ static func _off(p: Vector2, b: CityBuilding) -> float:
 
 func set_fire(b: CityBuilding) -> void:
 	if b.fire <= 0.0:
-		b.fire = 0.01
+		b.fire = float(rules["fire"]["begins"])
 		events.append({"type": "fire", "building": b, "water": has_water(b)})
 
 
@@ -49,15 +49,15 @@ func _burn(dt: float) -> bool:
 	if now.is_empty():
 		all_hands = false
 		if fire_due == 0.0:
-			fire_due = float(f["first"])
+			fire_due = float(f["first"]) + hash([people, layout]) % int(f["spread_out"])
 		if time < fire_due:
 			return false
 		# Never while raiders are near: one trouble at a time.
 		var may := buildings.filter(func(b: CityBuilding) -> bool: return b.done() and not b.kind["id"] in ["chief_hut", "well", "quarry"])
-		if raid == "warning" or may.size() < int(f["houses"]):
+		if raid == "warning" or (raids_past > 0 and time < raid_ended + float(f["after_raid"])) or may.size() < int(f["houses"]):
 			fire_due = time + 60.0
 			return false
-		fire_due = time + float(f["every"])
+		fire_due = time + float(f["every"]) + hash([int(time), people]) % int(f["spread_out"])
 		set_fire(may[hash([int(time), may.size(), people]) % may.size()])
 		return true
 	var changed := false
@@ -73,7 +73,7 @@ func _burn(dt: float) -> bool:
 			continue
 		var before := b.fire
 		b.fire += dt / float(f["burns_down"])
-		if before < 0.5 and b.fire >= 0.5:
+		if before < float(f["leaps_at"]) and b.fire >= float(f["leaps_at"]):
 			for x in buildings:
 				if x.fire <= 0.0 and x.done() and x.kind["id"] != "chief_hut" and gap(b, x) <= float(f["spreads"]):
 					set_fire(x)

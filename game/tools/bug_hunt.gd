@@ -8,7 +8,7 @@ extends SceneTree
 ## The player's side is the AI, or a restless player who gives random orders. One line per finding:
 ##   BUG <kind> #<battle> <map> <t> s: <what>
 
-const MAPS := ["first_blood", "vale_defense", "over_the_river", "war", "siege", "siege", "siege", "river_crossing", "hill_fort", "valley", "farmstead", "old_bridge", "outskirts"]
+const MAPS := ["first_blood", "vale_defense", "over_the_river", "war", "siege", "siege", "siege", "river_crossing", "hill_fort", "valley", "farmstead", "old_bridge", "outskirts", "red_village"]
 const TRIBAL := ["spear_warrior", "spear_warrior", "spear_warrior", "slinger", "hunter"]
 const BRONZE := ["bronze_spearman", "axeman", "archer", "chariot"]
 const MAX_S := 300.0

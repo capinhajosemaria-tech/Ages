@@ -167,7 +167,7 @@ static func flames(at: Vector3, room: Vector3, amount: int) -> CPUParticles3D:
 	shape.add_point(Vector2(1, 0.12))
 	s.scale_amount_curve = shape
 	var fade := Gradient.new()
-	fade.colors = PackedColorArray([Color(2.6, 1.7, 0.5, 0.0), Color(2.6, 1.35, 0.32, 0.8), Color(1.9, 0.5, 0.08, 0.65), Color(0.45, 0.08, 0.03, 0.0)])
+	fade.colors = PackedColorArray([Color(2.4, 1.3, 0.3, 0.0), Color(2.3, 0.95, 0.16, 0.95), Color(1.7, 0.36, 0.05, 0.85), Color(0.3, 0.06, 0.03, 0.0)])
 	fade.offsets = PackedFloat32Array([0.0, 0.15, 0.55, 1.0])
 	s.color_ramp = fade
 	var tongue := QuadMesh.new()

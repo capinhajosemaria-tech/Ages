@@ -105,9 +105,14 @@ func _in_battle(side: VBoxContainer) -> void:
 			_fill())
 		row.add_child(b)
 		var name := HudArt.ink(Label.new(), 21)
-		name.text = ("✓  " if chosen else "") + String(ABILITIES[id][0])
+		name.text = String(ABILITIES[id][0])
 		name.position = Vector2(14, 10)
 		b.add_child(name)
+		if chosen:
+			var tick := HudArt.ink(Label.new(), 21, CityHud.GREEN)
+			tick.text = "✓"
+			tick.position = Vector2(CARD.x - 34, 8)
+			b.add_child(tick)
 		var l := _words(ABILITIES[id][1], 17, HudArt.INK_SOFT)
 		l.position = Vector2(14, 40)
 		l.size = Vector2(CARD.x - 28, 60)

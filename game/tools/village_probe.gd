@@ -40,6 +40,7 @@ func _play(style: String, how: Dictionary, minutes: float) -> void:
 	var short := {}
 	var idle := 0.0
 	var unasked := 0.0
+	var orders := 0
 	var hungry := 0.0
 	var lost := {}
 	var line := ""
@@ -54,6 +55,8 @@ func _play(style: String, how: Dictionary, minutes: float) -> void:
 			story.append("%d:%02d %s: %d against %d, %s" % [int(c.time / 60.0), int(c.time) % 60, c.raid_report["id"], men, foes, "won" if won else "LOST"])
 		c.run(1.0)
 		for e in c.events:
+			if e["type"] in ["fire", "fire_out", "burned"]:
+				story.append("%d:%02d %s left or nothing" % [int(c.time / 60.0), int(c.time) % 60, e["type"]])
 			if e["type"] in ["left", "hunger"]:
 				story.append("%d:%02d %s" % [int(c.time / 60.0), int(c.time) % 60, e.get("why", "the food ran out")])
 		c.events.clear()
@@ -75,6 +78,13 @@ func _play(style: String, how: Dictionary, minutes: float) -> void:
 			h["done"] = true
 			c.refresh()
 			story.append("%d:%02d hunting camp" % [int(c.time / 60.0), int(c.time) % 60])
+		# Orders: food when it runs short, warriors before the great raid, houses otherwise.
+		if c.edict == "" and c.edict_rest <= 0.0 and c.time > 420.0 and style != "careless":
+			var word := "great_hunt" if c.balance("food") < 5.0 else ("call_to_arms" if "spears" in c.known and c.raids_past < 2 else "all_hands")
+			if c.give_edict(word) == "":
+				orders += 1
+		if not c.burning().is_empty() and not c.all_hands and style != "careless" and not c.has_water(c.burning()[0]):
+			c.call_hands()
 		if todo.is_empty():
 			if c.balance("food") < 4.0 and c.stock["food"] < 250.0 and not c.buildings.any(func(b: CityBuilding) -> bool: return not b.done()):
 				todo = ["gatherers"]
@@ -112,7 +122,7 @@ func _play(style: String, how: Dictionary, minutes: float) -> void:
 			line += "\n  %2d min  %2d/%2d people %2d idle  morale %2d  food %3d (%+d)  wood %3d (%+d)  stone %3d (%+d)  hides %3d (%+.1f)  %d warriors" % [int(c.time / 60.0), c.people, c.homes(), c.idle(), c.morale,
 				c.stock["food"], c.balance("food"), c.stock["wood"], c.balance("wood"), c.stock["stone"], c.balance("stone"), c.stock["hides"], c.balance("hides"), c.warriors()]
 	print("=== ", style, line)
-	print("  waited for goods (s): ", short, "   idle hands: %.1f on average   without food: %d s" % [idle / c.time, hungry], "   elders idle: %d s, know %d" % [unasked, c.known.size()], "   lost: ", lost.keys().map(func(g: String) -> String: return "%s %d" % [g, lost[g]]))
+	print("  waited for goods (s): ", short, "   idle hands: %.1f on average   without food: %d s" % [idle / c.time, hungry], "   elders idle: %d s, know %d" % [unasked, c.known.size()], "   orders: ", orders, "   lost: ", lost.keys().map(func(g: String) -> String: return "%s %d" % [g, lost[g]]))
 	if _loud:
 		print("  ", "\n  ".join(story))
 	else:

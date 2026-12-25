@@ -46,7 +46,7 @@ static func camp(sim: CitySim, site: Dictionary, march: Callable) -> CitySheet:
 	var why := sim.attack_problem(site)
 	var s := CitySheet.make(site["name"], String(site.get("words", "They guard a deposit of stone.")) + " The village waits while your warriors are away.", "", String(site.get("picture", "")))
 	s.figures([[str(men), "Your warriors", CityHud.BLUE if men > 0 else CityHud.RED], [str(foes), String(site.get("foes", "Bandits")), CityHud.RED]])
-	s.words("In the camp: %s." % goods(site["loot"]), 19, HudArt.INK_SOFT)
+	s.words("To win: %s." % goods(site["loot"]), 19, HudArt.INK_SOFT)
 	if why != "":
 		s.words(why + ".", 20, CityHud.RED)
 		s.button("Not now", "", func() -> void: pass)

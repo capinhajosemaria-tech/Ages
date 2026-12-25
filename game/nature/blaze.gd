@@ -2,7 +2,7 @@ class_name Blaze
 extends Node3D
 ## A house on fire: flames over its roof that grow with the fire, their light, sparks and black smoke.
 
-const FLAMES := 46
+const FLAMES := 90
 
 var _flames: CPUParticles3D
 var _smoke: CPUParticles3D
@@ -14,8 +14,9 @@ func spread(size: Vector2, top: float) -> void:
 	## Over a house of this size whose roof ends at top. Call it once, before it is added.
 	_flames = Hearth.flames(Vector3(0, top * 0.5, 0), Vector3(size.x * 0.32, top * 0.3, size.y * 0.32), FLAMES)
 	add_child(_flames)
-	_smoke = Hearth.smoke(Vector3(0, top * 0.9, 0), 3.4)
-	_smoke.color = Color(0.2, 0.18, 0.17)
+	_smoke = Hearth.smoke(Vector3(0, top * 0.9, 0), 4.5)
+	_smoke.amount = 34
+	_smoke.color = Color(0.1, 0.09, 0.085, 1.6)
 	add_child(_smoke)
 	for x: float in [-0.25, 0.25]:
 		add_child(Hearth.sparks(Vector3(size.x * x, top * 0.9, 0)))

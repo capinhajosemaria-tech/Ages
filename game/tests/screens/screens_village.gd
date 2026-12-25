@@ -433,6 +433,96 @@ func test_the_bands_are_looked_over() -> void:
 	check(c._hud.sheet_open(), "[V] opens them")
 
 
+func test_the_chieftain_and_his_orders() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await _build(c)
+	await key(KEY_C)
+	check(c._hud.sheet_open(), "[C] opens him")
+	await wait(0.4)
+	await fits("the Chieftain")
+	var sheet: ChiefSheet = c._hud.find_children("*", "ChiefSheet", true, false)[0]
+	click(sheet.find_child("chiefs_charge", true, false).get_global_rect().get_center())
+	await frames(3)
+	check_eq(c.sim.chief["ability"], "chiefs_charge", "a click chooses what he does")
+	click(sheet.find_child("Goes", true, false).get_global_rect().get_center())
+	await frames(3)
+	check(not c.sim.chief["goes"], "or keeps him at home")
+	click(sheet.find_child("Order_great_hunt", true, false).get_node("Give").get_global_rect().get_center())
+	await frames(3)
+	check_eq(c.sim.edict, "great_hunt", "he gives the word")
+	check((sheet.find_child("Order_all_hands", true, false).get_node("Give") as Button).disabled, "one at a time")
+	await fits("the Chieftain with an order in force")
+	c.sim.chief["alive"] = false
+	sheet._fill()
+	await fits("the Chieftain gone")
+	await key(KEY_ESCAPE)
+	check(not c._hud.sheet_open(), "Esc closes it")
+
+
+func test_everybody_to_the_fire() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await _build(c)
+	var well: CityBuilding = c.sim.buildings.filter(func(b: CityBuilding) -> bool: return b.kind["id"] == "well")[0]
+	c.sim.buildings.erase(well)
+	c.sim.layout += 1
+	var hut: CityBuilding = c.sim.buildings.filter(func(b: CityBuilding) -> bool: return b.kind["id"] == "hut")[0]
+	c.sim.set_fire(hut)
+	c.picked = hut
+	await frames(4)
+	check(c._hud._fire.visible, "the plate tells of it")
+	await fits("a fire")
+	for k: float in [1.0, 1.2]:
+		GameSettings.ui_size = k
+		GameSettings.apply_graphics(tree.root)
+		var parts := _panels(c)
+		parts["the fire"] = c._hud._fire
+		await apart("a fire at %.1f" % k, parts)
+	GameSettings.ui_size = 1.0
+	GameSettings.apply_graphics(tree.root)
+	await frames(3)
+	click(c._hud._fire.call_button().get_global_rect().get_center())
+	await frames(3)
+	check(c.sim.all_hands and c.sim.bucket_men() > 0, "the button calls everybody")
+	c.sim.run(40)
+	await frames(4)
+	check(hut.fire == 0.0 and not c._hud._fire.visible, "and it is put out")
+
+
+func test_the_age_ends() -> void:
+	## The last battle is won: the report, the Shaman's paintings, and back to the same village.
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await _build(c)
+	c.sim._muster("spear_warrior", 16)
+	var site := c.sim.sites.get_site("red_village")
+	site["found"] = true
+	c._hud.show_camp(c.sim, site)
+	await wait(0.4)
+	await fits("before the last battle")
+	c._hud._drop()
+	c.sim.attacking = "red_village"
+	CitySave.write(c.sim, CitySave.AUTO)
+	BattleScene.outcome = {"won": true, "survivors": 10, "chief_fell": true}
+	var was := c.get_instance_id()
+	c.reopen(CitySave.AUTO)
+	await until(func() -> bool: return tree.current_scene != null and tree.current_scene.get_instance_id() != was, 30.0, "the warriors home")
+	await frames(4)
+	c = tree.current_scene as CityScene
+	await wait(0.5)
+	await fits("the shore is ours")
+	await press(c._hud, "The Shaman speaks")
+	await scene_is(StoryScene.SCENE)
+	var s := tree.current_scene as StoryScene
+	check_eq(StoryScene.chapter, "age_end", "she tells how it ended")
+	s.leave()
+	await scene_is(StoryScene.VILLAGE)
+	await frames(6)
+	c = tree.current_scene as CityScene
+	check(c.sim.sites.get_site("red_village")["done"] and c.sim.warriors() == 10, "and the village goes on")
+
+
 func test_a_building_goes_at_the_second_press() -> void:
 	var c := await _open()
 	await key(KEY_ESCAPE)

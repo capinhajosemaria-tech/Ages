@@ -520,7 +520,7 @@ func _refresh_abilities(sim: BattleSim, selected: Array[BattleGroup], armed_key:
 		elif why != "":
 			tip += "\n" + why
 		b.tooltip_text = tip
-		b.set_label(String(best["name"]).get_slice(" ", 0))
+		b.set_label(String(best.get("label", String(best["name"]).get_slice(" ", 0))))
 		b.set_state(clampf(left / cd, 0.0, 1.0), "%d" % ceili(left) if left > 0.0 else "", on, blocked, not unlocked)
 	_ability_box.visible = any
 	_ability_sep.visible = any

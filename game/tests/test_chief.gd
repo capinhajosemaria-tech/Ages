@@ -147,10 +147,10 @@ func test_fire_and_water() -> void:
 	c.set_fire(a)
 	check_eq(c.problem(a), "On fire!", "it burns")
 	c.run(20)
-	check(a.fire > 0.2, "and grows")
+	check(a.fire > 0.35, "and grows")
 	c.call_hands()
 	check(c.bucket_men() > 0 and c.idle() == 0, "everybody to the water")
-	c.run(30)
+	c.run(35)
 	check(a.fire == 0.0 and c.buildings.has(a) and c.bucket_men() == 0, "out, and back to work")
 	c.set_fire(a)
 	c.run(80)
@@ -182,14 +182,19 @@ func test_fires_begin_by_themselves_but_not_in_a_raid() -> void:
 	var c := _village()
 	for i in 8:
 		_place(c, "hut", Vector2(36, -48))
+	c.fire_due = 1001.0
 	c.time = 1001.0
 	c.raids_past = 1
-	c.raid_ended = 1000.0
+	c.raid_ended = 700.0
 	c.raid = "warning"
 	c._burn(0.1)
 	check(c.burning().is_empty(), "one trouble at a time")
 	c.raid = "quiet"
+	c.raid_ended = 1060.0
 	c.time = 1070.0
+	c._burn(0.1)
+	check(c.burning().is_empty(), "nor right after one")
+	c.time = 1300.0
 	c._burn(0.1)
 	check_eq(c.burning().size(), 1, "then one breaks out")
 	check(c.burning()[0].kind["id"] != "chief_hut", "never in the Chieftain's own")
