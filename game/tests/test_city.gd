@@ -320,3 +320,100 @@ func test_the_unknown_is_told_by_area() -> void:
 	check(f.any_seen(Rect2(60, 60, 45, 45)), "a corner of it is known")
 	check(not f.any_seen(Rect2(-100, -100, 45, 45)), "nothing of it is known")
 	check(not f.any_seen(Rect2(440, 440, 45, 45)), "past the edge of the map")
+
+
+func _dry_point(c: CitySim, r: float) -> Vector2:
+	## A point of dry land r metres from the village, or INF.
+	for i in 24:
+		var p: Vector2 = c.map.centre + Vector2.RIGHT.rotated(TAU * i / 24.0) * r
+		if c.map.to_water(p) > CityMap.SHORE and absf(p.x) < c.map.half() - 10.0 and absf(p.y) < c.map.half() - 10.0:
+			return p
+	return Vector2.INF
+
+
+func _sea_point(c: CitySim) -> Vector2:
+	## A point in the sea within 440 m of the village, or INF.
+	for r in range(100, 440, 10):
+		for i in 24:
+			var p: Vector2 = c.map.centre + Vector2.RIGHT.rotated(TAU * i / 24.0) * float(r)
+			if c.map.to_water(p) < 0.0 and absf(p.x) < c.map.half() and absf(p.y) < c.map.half():
+				return p
+	return Vector2.INF
+
+
+func test_the_scout_walks_and_shows_the_fog_as_he_goes() -> void:
+	var c := CitySim.load_new()
+	var p := _dry_point(c, 170.0)
+	check(p != Vector2.INF, "there is dry land 170 m out")
+	check_eq(c.scout_to(p), "", "the scout is sent")
+	check(not c.fog.seen(p), "the place is not known before he gets there")
+	c.run(30.0)
+	check(c.scout.at.distance_to(p) < 0.01, "he has arrived")
+	check(c.fog.seen(p), "the place is known once he has walked there")
+
+
+func test_the_scout_cannot_walk_on_water() -> void:
+	var c := CitySim.load_new()
+	var wet := _sea_point(c)
+	check(wet != Vector2.INF, "there is sea within 440 m")
+	check(c.scout_to(wet) != "", "he is not sent into the sea")
+	check_eq(c.scout.moving, false, "and he does not move")
+
+
+func test_every_site_is_on_dry_land_and_still_unknown() -> void:
+	var c := CitySim.load_new()
+	check(c.sites.list.size() >= 2, "there are sites to find")
+	for s: Dictionary in c.sites.list:
+		check(c.map.to_water(s["at"]) > CityMap.SHORE, "%s is on dry land" % s["id"])
+		check(not c.fog.seen(s["at"]), "%s is in the unknown" % s["id"])
+
+
+func test_a_ruin_gives_its_treasure_as_the_scout_finds_it() -> void:
+	var c := CitySim.load_new()
+	var ruin := c.sites.get_site("ruins_east")
+	var wood: float = c.stock["wood"]
+	c.scout.at = ruin["at"]
+	c.step(0.1)
+	check(ruin["found"], "the scout found the ruin")
+	check(ruin["done"], "the ruin is looted")
+	check_eq(c.stock["wood"] - wood, 120.0, "its wood came home")
+	check(c.events.any(func(e: Dictionary) -> bool: return e["type"] == "found"), "the village is told")
+
+
+func test_a_camp_guards_stone_until_our_warriors_beat_it() -> void:
+	var c := CitySim.load_new()
+	var camp := c.sites.get_site("camp_north")
+	c.scout.at = camp["at"]
+	c.step(0.1)
+	check(camp["found"] and not camp["done"], "the camp is found and not yet cleared")
+	check(not c.camp_at(camp["at"]).is_empty(), "the player can point at it")
+	check(c.attack_problem(camp) != "", "with no warriors it is not attacked")
+	c.groups.append({"id": 9, "unit": "spear_warrior", "size": 4})
+	check_eq(c.attack_problem(camp), "", "with warriors it is attacked")
+	var enc := c.site_encounter(camp)
+	check_eq(enc["attacker"], "player", "our warriors are the attackers")
+	check_eq(c.attacking, "camp_north", "the camp is the one out")
+	check_eq(c.attack_problem(camp), "Your warriors are already out", "and no second attack starts")
+	var wood: float = c.stock["wood"]
+	var r := c.site_over(true, 3)
+	check(camp["done"], "a won camp is cleared")
+	check_eq(c.attacking, "", "nothing is out any more")
+	check_eq(int(r["dead"]), 1, "one of the four fell")
+	check_eq(c.stock["wood"] - wood, 40.0, "the camp's wood came home")
+
+
+func test_the_scout_and_the_camps_come_back_from_a_save() -> void:
+	var c := CitySim.load_new()
+	var ruin := c.sites.get_site("ruins_east")
+	c.scout.at = ruin["at"]
+	c.step(0.1)
+	c.groups.append({"id": 9, "unit": "spear_warrior", "size": 4})
+	var camp := c.sites.get_site("camp_north")
+	c.scout.at = camp["at"]
+	c.step(0.1)
+	c.site_encounter(camp)
+	var back := CitySave.from_dict(CitySave.to_dict(c))
+	check(back.sites.get_site("ruins_east")["done"], "the ruin stays looted")
+	check(back.sites.get_site("camp_north")["found"], "the camp stays found")
+	check_eq(back.attacking, "camp_north", "the camp that is out is still out")
+	check(back.fog.seen(camp["at"]), "the ground round the scout is known")

@@ -24,7 +24,9 @@ static func to_dict(c: CitySim) -> Dictionary:
 		"groups": c.groups.duplicate(true), "raid": c.raid, "raid_report": c.raid_report.duplicate(true), "next_id": c._next_id,
 		"grow": c._grow, "hunger": c._hunger, "slow": c._slow, "buildings": b, "trees": trees,
 		"points": c.roads.points.map(func(p: Vector2) -> Array: return [p.x, p.y]),
-		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y])}
+		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y]),
+		"scout": {"at": [c.scout.at.x, c.scout.at.y], "to": [c.scout.to.x, c.scout.to.y], "moving": c.scout.moving},
+		"sites": c.sites.to_dict(), "attacking": c.attacking}
 
 
 static func from_dict(d: Dictionary) -> CitySim:
@@ -67,6 +69,15 @@ static func from_dict(d: Dictionary) -> CitySim:
 	for l: Array in d["links"]:
 		c.roads.links.append(Vector2i(int(l[0]), int(l[1])))
 	c._next_id = int(d["next_id"])
+	# Saves before the scout (0.2.5.3) have none of this: he starts at the village, and nothing is found yet.
+	var sc: Dictionary = d.get("scout", {})
+	if not sc.is_empty():
+		c.scout.at = Vector2(float(sc["at"][0]), float(sc["at"][1]))
+		c.scout.to = Vector2(float(sc["to"][0]), float(sc["to"][1]))
+		c.scout.moving = bool(sc["moving"])
+	c.sites.load_dict(d.get("sites", {}))
+	c.attacking = String(d.get("attacking", ""))
+	c.scout.walk(0.0, c.fog)
 	c.trees_changed = true
 	c.refresh()
 	return c
