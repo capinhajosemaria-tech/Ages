@@ -18,6 +18,7 @@ const PARTS := {
 	"thatch": ["thatch.jpg", Color(1.12, 1.12, 1.05), 0.45, false],
 	"hide": ["hide.jpg", Color.WHITE, 0.6, false],
 	"cloth": ["", Color.WHITE, 0.6, false],
+	"banner": ["", Color.WHITE, 0.0, false],
 	"leaf": ["", Color.WHITE, 0.55, false],
 	"pane": ["", Color.WHITE, 0.0, false],
 }
@@ -127,6 +128,13 @@ static func _dress(part: String, path: String, plant: bool) -> Material:
 		m.shader = preload("res://nature/flame.gdshader")
 		_mats[key] = m
 		return m
+	if part == "banner":
+		key += " tower" if path.contains("tower") else ""
+		if not _mats.has(key):
+			m.shader = preload("res://nature/banner.gdshader")
+			m.set_shader_parameter("reach", 0.42 if path.contains("tower") else 0.15)
+			_mats[key] = m
+		return _mats[key]
 	var p: Array = PARTS[part]
 	m.shader = preload("res://nature/painted.gdshader")
 	if p[0] != "":

@@ -39,11 +39,15 @@ def oak(k, h, low, high, near):
             leaves(k, c, r, 34, h * .088, lo, hi, heart=0)
 
 
-def pine(k, h, low, high, near):
+def pine(k, h, low, high, near, bare=.2, n=None):
+    """bare: the share of the trunk without boughs."""
     k.pole([V(0, -.3, 0), V(0, h * .9, 0)], h * .036, h * .008, 7 if near else 5, 'bark', ends=False)
-    n = 9 if near else 7
+    if near and bare > .3:  # roots, and stumps of boughs long gone
+        for i in range(5): a = TAU * i / 5 + .3; k.pole([V(math.cos(a) * h * .075, -.12, math.sin(a) * h * .075), V(0, h * .09, 0)], h * .012, h * .026, 5, 'bark', ends=False)
+        for i in range(6): a = i * 2.4; y = h * (.16 + .05 * i); d = V(math.cos(a), .25, math.sin(a)); k.pole([V(0, y, 0), V(0, y, 0) + d * h * k.r(.05, .09)], h * .009, h * .004, 4, 'bark', ends=False)
+    n = n or (9 if near else 7)
     for i in range(n):
-        t = i / (n - 1); y = h * (.2 + .7 * t); r = h * (.24 * (1 - t) ** .85 + .035); dr = h * (.12 if near else .17) * (1 - .4 * t)
+        t = i / (n - 1); y = h * (bare + (.9 - bare) * t); r = h * (.24 * (1 - t) ** .85 + .035); dr = h * (.12 if near else .17) * (1 - .4 * t)
         e = np.array(low) * (1 - t) + np.array(high) * t
         s = 9 if near else 12; j = np.arange(s); a = TAU * j / s + i * .4; rr = r * (.8 if near else 1.)
         v = [V(0, y + dr * .95, 0)] + [V(math.cos(x) * rr * k.r(.88, 1.1), y - dr * .3, math.sin(x) * rr * k.r(.88, 1.1)) for x in a]
@@ -81,18 +85,33 @@ def main():
     def make(name, fn, seed=1, rays=32, reach=1.6):
         if len(sys.argv) > 1 and name not in sys.argv[1:]: return
         k = Kit(seed); fn(k); k.write(os.path.join(OUT, name + '.glb'), rays, reach)
-    G = ((.19, .34, .12), (.41, .56, .20)), ((.24, .37, .12), (.49, .59, .22)); N = ((.09, .23, .13), (.25, .43, .21)), ((.12, .26, .12), (.33, .47, .20))
+    G = ((.19, .34, .12), (.41, .56, .20)), ((.24, .37, .12), (.49, .59, .22)); N = ((.10, .20, .095), (.27, .39, .17)), ((.13, .23, .09), (.34, .43, .17))
     for i in range(2):
         for near in (True, False):
             e = '' if near else '_far'
             make('oak_%d%s' % (i, e), lambda k: oak(k, 6.6 + i * .8, *G[i], near), 5 + i)
             make('pine_%d%s' % (i, e), lambda k: pine(k, 8.2 - i * 1.4, *N[i], near), 9 + i)
+    # The tall pine with a bare trunk, and the trees that have already turned (reference: design/estilo).
+    for near in (True, False):
+        e = '' if near else '_far'
+        make('pine_2' + e, lambda k: pine(k, 10.2, (.13, .21, .09), (.35, .42, .17), near, .42, 8 if near else 6), 13)
+        make('oak_gold' + e, lambda k: oak(k, 6.4, (.40, .18, .06), (.82, .52, .16), near), 21)
+        make('oak_rust' + e, lambda k: oak(k, 7.0, (.27, .10, .05), (.66, .31, .12), near), 22)
+        make('birch_gold' + e, lambda k: birch(k, 7.8, (.50, .26, .07), (.90, .63, .21), near), 23)
     for near in (True, False): make('birch' + ('' if near else '_far'), lambda k: birch(k, 7.4, (.36, .47, .16), (.62, .69, .28), near), 3)
-    def bush(k, berries=None):
-        for c, r in (((0, .32, 0), .55), ((.45, .25, .2), .4), ((-.35, .24, .28), .42), ((.05, .22, -.42), .4)): leaves(k, c, r, 34, .15, (.17, .31, .10), (.42, .57, .20))
+    def bush(k, berries=None, low=(.17, .31, .10), high=(.42, .57, .20)):
+        for c, r in (((0, .32, 0), .55), ((.45, .25, .2), .4), ((-.35, .24, .28), .42), ((.05, .22, -.42), .4)): leaves(k, c, r, 46, .13, low, high)
         if berries is not None:
             for i in range(22): a, y = k.r(0, TAU), k.r(.25, .8); q = .62 * math.sqrt(1 - (y - .2) ** 2); k.stone((math.cos(a) * q, y, math.sin(a) * q), .055, berries, 0, 1)
     make('bush', bush); make('bush_berries', lambda k: bush(k, (.75, .12, .12)), 2)
+    make('bush_gold', lambda k: bush(k, None, (.42, .22, .07), (.82, .55, .19)), 4); make('bush_rust', lambda k: bush(k, None, (.30, .12, .05), (.66, .34, .13)), 5)
+    def litter(k):
+        # Fallen leaves, flat on the ground; the game turns each patch along the slope.
+        for i in range(26):
+            a, d = k.r(0, TAU), 1.0 * math.sqrt(k.r(0, 1)); c = V(math.cos(a) * d, .035 + k.r(0, .03), math.sin(a) * d); e = k.r(0, TAU); o = V(math.cos(e), k.r(-.25, .25), math.sin(e)) * k.r(.05, .095); w = V(-math.sin(e), k.r(-.25, .25), math.cos(e)) * k.r(.035, .06)
+            t = np.array([(.92, .52, .12), (.80, .32, .08), (.62, .24, .08), (.95, .68, .22)][k.rng.integers(4)]) * k.r(.8, 1.1)
+            k.add('leaf', [c - o, c + w, c + o * 1.2, c - w], np.zeros((4, 2)), [(0, 1, 2), (0, 2, 3)], [t * .85, t, t * 1.1, t], nrm=[V(0, 1, 0)] * 4)
+    make('leaves_fallen', litter, 6, 1)
     def fern(k):
         for i in range(9):
             a = TAU * i / 9 + k.r(-.2, .2); o = V(math.cos(a), 0, math.sin(a)); w = V(-o[2], 0, o[0]); L = k.r(.55, .8); t = np.array((.27, .45, .15)) * k.r(.8, 1.2)
@@ -109,6 +128,11 @@ def main():
             # UV.y: 0 at the root, 1 at the tip; the game colours it from the ground under it.
             k.add('grass', [b - w, b + w, m + w * .8, m - w * .8, b + o * s + V(0, y, 0)], [(0, 0), (0, 0), (0, .62), (0, .62), (0, 1)], [(0, 1, 2), (0, 2, 3), (3, 2, 4)], WHITE)
     make('grass', lambda k: grass(k, 11, .42, .3), 4, 1); make('grass_tall', lambda k: grass(k, 14, .78, .34), 6, 1)
+    def grass_dry(k):
+        # Beach grass: pale and stiff.
+        for i in range(24):
+            a, d = k.r(0, TAU), k.r(0, .22); o = V(math.cos(a), 0, math.sin(a)); b = o * d; y = k.r(.45, .85); s = k.r(.15, .45); w = V(-o[2], 0, o[0]) * .017
+            k.add('leaf', [b - w, b + w, b + o * s * .4 + V(0, y * .65, 0) + w * .8, b + o * s * .4 + V(0, y * .65, 0) - w * .8, b + o * s + V(0, y, 0)], np.zeros((5, 2)), [(0, 1, 2), (0, 2, 3), (3, 2, 4)], np.array([.6, .6, 1, 1, 1.2])[:, None] * np.array((.66, .60, .34)) * k.r(.85, 1.15))
     def flower(k, c):
         for i in range(5):
             a, d = k.r(0, TAU), k.r(.05, .35); b = V(math.cos(a) * d, 0, math.sin(a) * d); y = k.r(.32, .55); t = b + V(k.r(-.05, .05), y, k.r(-.05, .05))
@@ -127,6 +151,22 @@ def main():
         for i in range(n): a = k.r(0, TAU); d = big * k.r(.75, 1.3); r = big * k.r(.18, .5); k.stone((math.cos(a) * d, r * .3, math.sin(a) * d), r, (.58, .57, .54), 1, .75, 'rock')
         for i in range(5): a = k.r(0, TAU); d = big * k.r(1.0, 1.6); k.stone((math.cos(a) * d, .02, math.sin(a) * d), .09, (.6, .58, .54), 0, .7, 'rock')
     make('rock_0', lambda k: rocks(k, 1.0, 5), 8); make('rock_1', lambda k: rocks(k, .55, 4), 12); make('rock_2', lambda k: rocks(k, 1.6, 7), 15, 32, 2.5)
+    # Big smooth boulders, flat facets with moss on their backs.
+    def boulder(k, r, n):
+        k.stone((0, r * .42, 0), r, (.63, .62, .59), 2, .72, 'rock', .045)
+        for i in range(n): a = k.r(0, TAU); d = r * k.r(.95, 1.25); q = r * k.r(.12, .3); k.stone((math.cos(a) * d, q * .4, math.sin(a) * d), q, (.60, .59, .55), 1, .8, 'rock', .07)
+        for i in range(4): a = k.r(0, TAU); k.tuft((math.cos(a) * r * 1.02, 0, math.sin(a) * r * 1.02), .42)
+    make('boulder_0', lambda k: boulder(k, 1.5, 5), 31, 32, 2.5); make('boulder_1', lambda k: boulder(k, 2.3, 7), 37, 32, 3.)
+    def driftwood(k):
+        k.pole([V(-1.3, .1, 0), V(-.4, .16, .1), V(.5, .12, 0), V(1.4, .3, -.2)], .13, .05, 8, 'plain', (.70, .66, .58)); k.pole([V(.3, .12, .02), V(.8, .4, .35), V(1.0, .62, .4)], .05, .02, 5, 'plain', (.68, .64, .56)); k.pole([V(-.6, .14, .06), V(-.8, .3, -.4)], .04, .02, 5, 'plain', (.66, .62, .55))
+    make('driftwood', driftwood, 7)
+    def shells(k):
+        for i in range(9):
+            c = V(k.r(-.8, .8), .02, k.r(-.8, .8)); t = np.array([(.95, .90, .82), (.92, .74, .64), (.80, .76, .72)][i % 3]); e = k.r(0, TAU); r = k.r(.05, .09)
+            v = [c + V(0, .05, 0)] + [c + V(math.cos(e + (j / 5 - .5) * 2.6) * r, 0, math.sin(e + (j / 5 - .5) * 2.6) * r) for j in range(6)] + [c - V(math.cos(e), 0, math.sin(e)) * r * .5]
+            k.add('plain', v, np.zeros((8, 2)), [(0, 1 + j, 2 + j) for j in range(5)] + [(0, 6, 7), (0, 7, 1)], [t] + [t * (.8 if j % 2 else 1.05) for j in range(6)] + [t * .7], c - V(0, .1, 0))
+    make('shells', shells, 8, 8)
+    make('grass_dry', lambda k: grass_dry(k), 9, 8)
     make('pebbles', lambda k: [k.stone((k.r(-.8, .8), .02, k.r(-.8, .8)), k.r(.05, .16), np.array((.62, .59, .53)) * k.r(.8, 1.15), 0, .6, 'plain') for i in range(13)], 2)
     def fallen(k):
         k.pole([V(-1.7, .2, 0), V(-.3, .24, .08), V(1.6, .2, -.05)], .24, .17, 9, 'bark'); k.pole([V(.5, .3, 0), V(.8, .85, .3)], .06, .03, 5, 'bark')

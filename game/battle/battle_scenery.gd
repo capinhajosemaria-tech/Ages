@@ -16,6 +16,7 @@ const EDGE_COLOR := Color(1.0, 0.95, 0.75, 0.3)
 
 var terrain: BattleTerrain
 var _mats: Dictionary = {}
+var _land: ShaderMaterial
 
 
 static func prepare(t: BattleTerrain) -> Dictionary:
@@ -149,7 +150,7 @@ static func meadow(t: BattleTerrain, p: Vector2) -> float:
 
 static func land_color(t: BattleTerrain, p: Vector2) -> Color:
 	## Meadow in patches, paler and drier higher up, darker in the woods, lost in mist far beyond the map.
-	var c := Color(0.36, 0.49, 0.20).lerp(Color(0.52, 0.58, 0.26), t._value_noise(p / 9.0 + Vector2(40, 40)))
+	var c := Color(0.355, 0.455, 0.20).lerp(Color(0.545, 0.545, 0.275), t._value_noise(p / 9.0 + Vector2(40, 40)))
 	c = c.lerp(Color(0.60, 0.59, 0.33), clampf((land_height(t, p) - 2.0) / 12.0, 0.0, 0.5))
 	c = c.lerp(Color(0.3, 0.42, 0.19), wood(t, p) * 0.7)
 	return c.lerp(MIST, smoothstep(-2.0, BEYOND, maxf(absf(p.x), absf(p.y)) - t.half()))
@@ -172,6 +173,8 @@ func build(t: BattleTerrain, ground: Dictionary) -> void:
 	flora.name = "Flora"
 	add_child(flora)
 	flora.build(t, ground["grass"], worn)
+	_land.set_shader_parameter("litter", Plants.litter_map(flora.litter, t.size))
+	_land.set_shader_parameter("litter_size", t.size)
 	Painted.set_for_all("ground_color", ImageTexture.create_from_image(ground["tint"]))
 	Painted.set_for_all("ground_size", t.size + BEYOND * 2.0)
 	Painted.set_for_all("worn", worn.texture)
@@ -179,16 +182,16 @@ func build(t: BattleTerrain, ground: Dictionary) -> void:
 
 
 func _build_ground(ground: Dictionary, worn: WornMap) -> void:
-	var land := Painted.land(worn.texture, terrain.size)
-	land.set_shader_parameter("battle", true)
-	land.set_shader_parameter("water_level", BattleTerrain.WATER_LEVEL)
+	_land = Painted.land(worn.texture, terrain.size)
+	_land.set_shader_parameter("battle", true)
+	_land.set_shader_parameter("water_level", BattleTerrain.WATER_LEVEL)
 	for part: String in ["near", "far"]:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ground[part])
 		var mi := MeshInstance3D.new()
 		mi.name = "Terrain" if part == "near" else "Beyond"
 		mi.mesh = mesh
-		mi.material_override = land
+		mi.material_override = _land
 		if part == "far":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)

@@ -10,6 +10,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
 	var args := OS.get_cmdline_user_args()
 	var b: BattleScene = (load("res://battle/battle.tscn") as PackedScene).instantiate()
 	GameSettings.motion = false

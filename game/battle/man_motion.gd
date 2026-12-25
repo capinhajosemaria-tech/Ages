@@ -18,6 +18,8 @@ const RUN_FROM := 2.3
 var kind := ""
 var big := 1.0
 var turn := 0.0
+## How fast he goes (m/s).
+var speed := 0.0
 var fall := 0.0
 ## 1 at the moment he is struck, going down to 0; the way he reels (1 back, -1 forward).
 var reel := 0.0
@@ -87,7 +89,7 @@ func update(s: BattleSoldier, tick: float, delta: float, sim_dt: float, won: boo
 			down -= sin((fall - 0.8) * 5.0 * PI) * 0.05
 		return Men.doing(_step, _walk, 0.0, 0.0, clampf(down, 0.001, 1.0), 0.0, _fall)
 	var moved := Vector2.ZERO if s.prev_pos == Vector2.INF else s.pos - s.prev_pos
-	var speed := minf(moved.length() / tick, 8.0)
+	speed = minf(moved.length() / tick, 8.0)
 	turn = lerp_angle(turn, atan2(-s.facing.x, -s.facing.y), clampf(delta * 10.0, 0.0, 1.0))
 	var troop := s.group
 	_walk = move_toward(_walk, clampf((speed - 0.15) / 1.0, 0.0, 1.0), sim_dt * 5.0)

@@ -21,6 +21,8 @@ var _missiles: Missiles
 var _scenery: BattleScenery
 var _sel: TorusMesh
 var _clock := 0.0
+var _puffs: BattlePuffs
+static var _standards: Dictionary = {}
 
 
 func setup(battle: BattleSim, scenery: BattleScenery) -> void:
@@ -40,6 +42,8 @@ func setup(battle: BattleSim, scenery: BattleScenery) -> void:
 	rings.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
 	rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rings)
+	_puffs = BattlePuffs.new()
+	add_child(_puffs)
 	_engines = BattleEngines.new()
 	add_child(_engines)
 	_engines.setup(sim)
@@ -59,7 +63,13 @@ func hit(e: Dictionary) -> void:
 	var body: ManMotion = soldiers[s].get("motion")
 	if body == null:
 		soldiers[s]["flash"] = 0.12 if e["type"] == "hit" else 0.0
-	elif e["type"] == "hit":
+	if e["type"] == "block":
+		_puffs.puff(BattlePuffs.SPARK, pos3(s.pos + s.facing * 0.4, 1.1), 0.4)
+	else:
+		_puffs.puff(BattlePuffs.BLOW, pos3(s.pos, 1.15), 0.55)
+	if body == null:
+		return
+	if e["type"] == "hit":
 		body.struck(s, e["from"])
 	elif e["type"] == "block":
 		body.guard()
@@ -111,23 +121,10 @@ func add_group(g: BattleGroup) -> void:
 	ring.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
 	ring.visible = false
 	add_child(ring)
-	var banner := Node3D.new()
-	var pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.04
-	pole_mesh.bottom_radius = 0.04
-	pole_mesh.height = 3.0
-	pole.mesh = pole_mesh
-	pole.material_override = _scenery.mat_of("wood", Color(0.45, 0.32, 0.2))
-	pole.position.y = 1.5
-	banner.add_child(pole)
-	var flag := MeshInstance3D.new()
-	var flag_mesh := BoxMesh.new()
-	flag_mesh.size = Vector3(0.8, 0.55, 0.04)
-	flag.mesh = flag_mesh
-	flag.material_override = _scenery.mat_of("flag%d" % g.team, team_col.lightened(0.15))
-	flag.position = Vector3(0.4, 2.7, 0)
-	banner.add_child(flag)
+	var banner := MeshInstance3D.new()
+	banner.mesh = _standard(g.team)
+	banner.rotation.y = 0.35
+	banner.scale = Vector3.ONE * 0.88
 	add_child(banner)
 	var dest := MeshInstance3D.new()
 	var dest_mesh := TorusMesh.new()
@@ -152,9 +149,25 @@ func add_group(g: BattleGroup) -> void:
 	groups[g] = {"ring": ring, "banner": banner, "dest": dest, "range": range_ring}
 
 
+static func _standard(team: int) -> Mesh:
+	## The banner a group stands by, its cloth in the colour of its army.
+	if not _standards.has(team):
+		var m := Painted.mesh("battle/standard").duplicate() as Mesh
+		for i in m.get_surface_count():
+			var paint: ShaderMaterial = m.surface_get_material(i)
+			if paint.shader == preload("res://nature/banner.gdshader"):
+				paint = paint.duplicate()
+				var c := (TEAM_COLORS[team] as Color).srgb_to_linear()
+				paint.set_shader_parameter("dye", Vector3(c.r, c.g, c.b))
+				m.surface_set_material(i, paint)
+		_standards[team] = m
+	return _standards[team]
+
+
 func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, shown: Array[BattleGroup], both: bool) -> void:
 	## between: how far (0..1) the clock is from the last rules step to the next.
 	_clock += sim_dt
+	_puffs.go_on(sim_dt)
 	var dead_mat := _scenery.mat_of("dead", Color(0.3, 0.27, 0.25))
 	var flash_mat := _scenery.mat_of("flash", Color(1, 0.95, 0.85), true)
 	_men.begin()
@@ -213,7 +226,7 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 	for g: BattleGroup in groups:
 		var gv: Dictionary = groups[g]
 		var c := g.centroid()
-		var banner: Node3D = gv["banner"]
+		var banner: MeshInstance3D = gv["banner"]
 		banner.visible = g.on_field()
 		banner.position = pos3(c - g.facing * 1.6)
 		var is_shown := g in shown and g.on_field()
@@ -229,7 +242,10 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		if dest.visible:
 			dest.position = pos3(g.anchor if g.order == "form" else g.waypoints[-1], 0.15)
 	_engines.refresh(sim_dt)
-	_missiles.fly(sim_dt)
+	for p in _missiles.fly(sim_dt):
+		var down: Vector3 = p["to"]
+		var spot := Vector2(down.x, down.z)
+		_puffs.land(pos3(spot), down - (p["from"] as Vector3), not p["stone"], sim.terrain.in_river(spot))
 
 
 static func between_steps(s: BattleSoldier, part: float) -> Vector2:
@@ -241,8 +257,12 @@ func _draw_man(s: BattleSoldier, body: ManMotion, delta: float, sim_dt: float, b
 	if s.left or body.lies():
 		return
 	var won := s.team == _winner()
-	_men.place(body.kind, TEAM_COLORS[s.team], pos3(between_steps(s, between)), body.turn, body.big, body.update(s, sim.tick, delta, sim_dt, won))
+	var at := between_steps(s, between)
+	_men.place(body.kind, TEAM_COLORS[s.team], pos3(at), body.turn, body.big, body.update(s, sim.tick, delta, sim_dt, won))
+	if s.alive:
+		_puffs.feet(pos3(at), body.speed, sim.terrain.in_river(at), sim_dt)
 	if body.lies():
+		_puffs.puff(BattlePuffs.SPLASH if sim.terrain.in_river(at) else BattlePuffs.DUST, pos3(at, 0.2), 0.8)
 		_lying.append(s)
 		_look_again = 0.0
 

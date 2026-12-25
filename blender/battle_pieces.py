@@ -66,7 +66,7 @@ def house(k, w, d, h, rise, stone=False):
         k.torch((-1.15, 0, z + .5), 2.1, 1.35)
         for x in (-2.35, 2.55):
             v = [V(x + (j / 3 - .5) * .8, h - .1 - i * .36 - (.22 if i == 5 and j in (1, 2) else 0), z + .2 + .03 * math.sin(i + j)) for i in range(6) for j in range(4)]
-            k.add('cloth', v, np.zeros((24, 2)), [t for i in range(5) for j in range(3) for t in ((i * 4 + j, i * 4 + j + 4, i * 4 + j + 1), (i * 4 + j + 1, i * 4 + j + 4, i * 4 + j + 5))], (.62, .15, .12)); k.pole([V(x - .5, h - .08, z + .2), V(x + .5, h - .08, z + .2)], .04, seg=5)
+            k.add('banner', v, [(j / 3, i / 5) for i in range(6) for j in range(4)], [t for i in range(5) for j in range(3) for t in ((i * 4 + j, i * 4 + j + 4, i * 4 + j + 1), (i * 4 + j + 1, i * 4 + j + 4, i * 4 + j + 5))], (.62, .15, .12)); k.pole([V(x - .5, h - .08, z + .2), V(x + .5, h - .08, z + .2)], .04, seg=5)
         for g in (-1, 1): k.antlers(V(g * (w / 2 + .3), h + rise + .35, 0), 1.1, math.pi / 2)
         for x in (-3.4, 3.6): k.pole([V(x - .7, .2, z + .75), V(x + .7, .2, z + .8)], .17, .15, 9, 'bark')
 
@@ -133,10 +133,23 @@ def wall_banner(k):
         for j in range(m): v.append(at(j / (m - 1), i / (n - 1))); t.append(np.array((.60, .14, .11)) * (1.0 if 0 < j < m - 1 else .72))
     for i in range(n - 1):
         for j in range(m - 1): q = i * m + j; f += [(q, q + m, q + 1), (q + 1, q + m, q + m + 1)]
-    k.add('cloth', v, np.zeros((len(v), 2)), f, np.array(t)); k.pole([V(-.1, .02, -.7), V(-.1, .02, .7)], .05, seg=6)
-    c = V(-.2, -1.0, 0); ring = [c + V(0, math.sin(TAU * i / 12), math.cos(TAU * i / 12)) * .24 for i in range(12)]
-    k.add('cloth', [c] + ring, np.zeros((13, 2)), [(0, 1 + i, 1 + (i + 1) % 12) for i in range(12)], BONE)
-    for i in range(12): a = TAU * (i + .5) / 12; o, w = V(0, math.sin(a), math.cos(a)), V(0, math.cos(a), -math.sin(a)) * .045; k.add('cloth', [c + o * .28 - w, c + o * .28 + w, c + o * .42], np.zeros((3, 2)), [(0, 1, 2)], BONE)
+    k.add('banner', v, [(j / (m - 1), i / (n - 1)) for i in range(n) for j in range(m)], f, np.array(t)); k.pole([V(-.1, .02, -.7), V(-.1, .02, .7)], .05, seg=6)
+
+
+def standard(k):
+    """What a group carries: a cloth in its army's colour (the game dyes it) under a skull and feathers."""
+    k.pole([V(0, -.3, 0), V(0, 3.62, 0)], .045, .036, 7, wob=.008); k.pole([V(-.56, 3.3, -.05), V(.56, 3.32, -.05)], .032, seg=6); k.lash(V(0, 3.3, 0), V(0, 1, 0), .055, 3); k.lash(V(0, 1.25, 0), V(0, 1, 0), .05, 5)
+    n, m = 9, 7; v, uv, f, t = [], [], [], []
+    for i in range(n):
+        y = i / (n - 1)
+        for j in range(m):
+            x = j / (m - 1); v.append(V(-.47 + .94 * x * (1 - .06 * y) + .03 * y, 3.29 - y * 1.12 - (.24 * abs(2 * x - 1) if i == n - 1 else 0), -.09)); uv.append((x, y)); t.append(WHITE)
+    for i in range(n - 1):
+        for j in range(m - 1): q = i * m + j; f += [(q, q + m, q + 1), (q + 1, q + m, q + m + 1)]
+    k.add('banner', v, uv, f, np.array(t)); k.skull(V(0, 3.66, -.03), .42, 0)
+    for g in (-1, 1):
+        for i in range(3): k.feather(V(g * (.56 - .05 * i), 3.28, -.05), V(g * (.25 - .16 * i), -1, 0), .4)
+    for i in range(3): k.ring(V(0, 0, 0), .05, 2.0 + i * .5, .014, 8, 'plain', 0)
 
 
 def rampart_kerb(k):
@@ -244,7 +257,7 @@ def tower(k):
     for i in range(16): a = TAU * (i + .5) / 16; k.pole([V(math.cos(a) * 2.7, 6.62, math.sin(a) * 2.7), V(math.cos(a) * 3.42, 6.72, math.sin(a) * 3.42)], .09, seg=6)
     b = V(0, 6.9, 0); k.pole([b, b + V(0, 3.6, 0)], .09, .06)
     v = [b + V(j * .4, 3.4 - i * .3 - .05 * j, .1 * math.sin(j + i * .5)) for i in range(5) for j in range(5)]
-    k.add('cloth', v, np.zeros((25, 2)), [t for i in range(4) for j in range(4) for t in ((i * 5 + j, i * 5 + j + 5, i * 5 + j + 1), (i * 5 + j + 1, i * 5 + j + 5, i * 5 + j + 6))], (.62, .15, .12))
+    k.add('banner', v, [(i / 4, j / 4) for i in range(5) for j in range(5)], [t for i in range(4) for j in range(4) for t in ((i * 5 + j, i * 5 + j + 5, i * 5 + j + 1), (i * 5 + j + 1, i * 5 + j + 5, i * 5 + j + 6))], (.62, .15, .12))
 
 
 def bridge_deck(k):
@@ -267,6 +280,6 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     made = dict(hut=lambda k: house(k, 4.5, 3.2, 1.95, 1.75), hall=lambda k: house(k, 9, 6, 2.9, 3.0, True), field_wall=field_wall, palisade=palisade,
         rampart=rampart, rampart_kerb=rampart_kerb, wall_torch=wall_torch, wall_banner=wall_banner, rampart_end=rampart_end, stairs=stairs,
-        gate_frame=gate_frame, gate_leaf=gate_leaf, ram=ram, ram_beam=ram_beam, tower=tower, bridge_deck=bridge_deck, bridge_post=bridge_post, bridge_rail=bridge_rail)
+        gate_frame=gate_frame, gate_leaf=gate_leaf, ram=ram, ram_beam=ram_beam, tower=tower, standard=standard, bridge_deck=bridge_deck, bridge_post=bridge_post, bridge_rail=bridge_rail)
     for i, (n, fn) in enumerate(made.items()):
         if len(sys.argv) < 2 or n in sys.argv[1:]: k = Kit(40 + i); fn(k); k.write(os.path.join(OUT, n + '.glb'))

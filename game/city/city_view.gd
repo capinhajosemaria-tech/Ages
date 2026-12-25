@@ -1,6 +1,6 @@
 class_name CityView
 extends Node3D
-## What stands on the land: the buildings going up and at work, the warriors by the war camp, and the
+## What stands on the land: the buildings going up and at work, the people (CityPeople), and the
 ## ghosts of what the player is about to build. Reads CitySim, never changes it.
 
 const GOOD := Color(0.35, 0.85, 0.35, 0.55)
@@ -10,21 +10,24 @@ var sim: CitySim
 var _ground: CityGround
 ## Building id -> {"node", "body", "poles"}.
 var _shown: Dictionary = {}
-var _men: Array[Node3D] = []
-var _men_key := ""
+var people: CityPeople
 var _ghost: Node3D
 var _ghost_kind := ""
 var _ghost_mat: StandardMaterial3D
 var _way: MeshInstance3D
 var _ring: MeshInstance3D
-## The scout, drawn as a hunter; and a marker for each site found: site id -> Node3D.
-var _scout_node: Node3D
-var _site_nodes: Dictionary = {}
+var _sites: CitySitesView
 
 
 func setup(city: CitySim, ground: CityGround) -> void:
 	sim = city
 	_ground = ground
+	people = CityPeople.new()
+	people.setup(sim, ground)
+	add_child(people)
+	_sites = CitySitesView.new()
+	_sites.setup(sim, ground)
+	add_child(_sites)
 	_ghost_mat = StandardMaterial3D.new()
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -66,9 +69,8 @@ func refresh() -> void:
 		if not here.has(id):
 			(_shown[id]["node"] as Node3D).queue_free()
 			_shown.erase(id)
-	_refresh_men()
-	_refresh_scout()
-	_refresh_sites()
+	people.refresh()
+	_sites.refresh()
 
 
 func _raise(b: CityBuilding) -> Dictionary:
@@ -88,102 +90,6 @@ func _raise(b: CityBuilding) -> Dictionary:
 	else:
 		Hearth.light_up(body, CityModels.model(b.kind["id"], b.id))
 	return {"node": node, "body": body, "poles": poles}
-
-
-func _refresh_men() -> void:
-	## Each group of warriors stands by the war camp's yard (or the chief's hut without one).
-	var camp := sim.buildings[0]
-	for b in sim.buildings:
-		if b.kind.has("trains") and b.done():
-			camp = b
-			break
-	var key := "%d %s" % [camp.id, sim.groups]
-	if key == _men_key:
-		return
-	_men_key = key
-	for m in _men:
-		m.queue_free()
-	_men.clear()
-	var units := {}
-	for u: Dictionary in GameData.read_json("res://data/era1_tribal/units.json")["units"]:
-		units[u["id"]] = u
-	for i in sim.groups.size():
-		for k in int(sim.groups[i]["size"]):
-			var spot := camp.at + Vector2((i - 1) * 3.0 + (k % 2) * 1.0 - 0.5, -camp.size().y * 0.5 + 2.2 + int(k / 2.0) * 1.1).rotated(camp.angle)
-			var man := Node3D.new()
-			var fig := TroopModels.build(units[sim.groups[i]["unit"]], Color(0.25, 0.45, 0.8))
-			(fig["weapon"] as Node3D).rotation.x = 1.35  # spears up: at ease
-			man.add_child(fig["pivot"])
-			man.position = pos3(spot, 0.1)
-			man.position.y = CityGround.stand(sim.map, camp) + 0.03
-			man.rotation.y = -camp.angle
-			add_child(man)
-			_men.append(man)
-
-
-func _refresh_scout() -> void:
-	## The scout walks where he is sent; his hunter faces the way he goes.
-	if _scout_node == null:
-		_scout_node = Node3D.new()
-		for u: Dictionary in GameData.read_json("res://data/era1_tribal/units.json")["units"]:
-			if u["id"] == "hunter":
-				_scout_node.add_child(TroopModels.build(u, Color(0.85, 0.6, 0.2))["pivot"])
-		add_child(_scout_node)
-	_scout_node.position = pos3(sim.scout.at, 0.1)
-	if sim.scout.moving:
-		var d: Vector2 = sim.scout.to - sim.scout.at
-		_scout_node.rotation.y = atan2(-d.x, -d.y)
-
-
-func _refresh_sites() -> void:
-	## A found site gets a marker: a heap of stones for ruins, a red flag for a bandit camp (grey once cleared).
-	for s: Dictionary in sim.sites.list:
-		if not s["found"]:
-			continue
-		if not _site_nodes.has(s["id"]):
-			var n := Node3D.new()
-			n.position = pos3(s["at"])
-			if s["kind"] == "ruins":
-				for k in 3:
-					var stone := MeshInstance3D.new()
-					var box := BoxMesh.new()
-					box.size = Vector3(2.2 - k * 0.5, 1.0, 1.8 - k * 0.4)
-					stone.mesh = box
-					stone.material_override = _solid(Color(0.55, 0.52, 0.46))
-					stone.position = Vector3((k % 2) * 0.8, 0.5 + k * 1.0, (k % 2) * -0.3)
-					n.add_child(stone)
-			else:
-				var pole := MeshInstance3D.new()
-				var cyl := CylinderMesh.new()
-				cyl.top_radius = 0.22
-				cyl.bottom_radius = 0.28
-				cyl.height = 7.0
-				pole.mesh = cyl
-				pole.material_override = _solid(Color(0.36, 0.26, 0.16))
-				pole.position.y = 3.5
-				n.add_child(pole)
-				var flag := MeshInstance3D.new()
-				var cloth := BoxMesh.new()
-				cloth.size = Vector3(3.0, 1.8, 0.1)
-				flag.mesh = cloth
-				flag.position = Vector3(1.6, 6.0, 0.0)
-				n.add_child(flag)
-				n.set_meta("flag", flag)
-			add_child(n)
-			_site_nodes[s["id"]] = n
-		var node: Node3D = _site_nodes[s["id"]]
-		if s["kind"] != "ruins" and s["done"] and not node.has_meta("grey"):
-			node.set_meta("grey", true)
-			(node.get_meta("flag") as MeshInstance3D).material_override = _solid(Color(0.55, 0.55, 0.55))
-		elif s["kind"] != "ruins" and not node.has_meta("red"):
-			node.set_meta("red", true)
-			(node.get_meta("flag") as MeshInstance3D).material_override = _solid(Color(0.75, 0.16, 0.12))
-
-
-static func _solid(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	return m
 
 
 # --- Ghosts -------------------------------------------------------------------

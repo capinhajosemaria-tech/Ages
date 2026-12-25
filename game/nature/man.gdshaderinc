@@ -1,4 +1,5 @@
-// Moves the limbs of a man made by blender/troops.py. INSTANCE_CUSTOM, from Men.doing():
+// Moves the limbs of a man made by blender/troops.py. UV: the limb a corner belongs to, and what it is
+// (1 his army's colour, 2 skin, 3 hair, 4 fur, 5 plain cloth). INSTANCE_CUSTOM, from Men.doing():
 // x  how far through two paces (0..1) + the kind of blow or fall (0, 1, 2)
 // y  how much he walks (0..0.99) + 2 x how closed his shield wall is (eighths) + 32 x how much he runs (eighths)
 // z  below 0 how far he has fallen; 0..1 the time since his blow landed; 1..2 how far he has drawn back
@@ -6,7 +7,7 @@
 // w  readiness (0..0.99) + 2 x (8 + how hard he was just struck in eighths, below 8 from behind)
 uniform vec3 off_hand = vec3(-0.29, 0.97, -0.27);
 uniform vec3 hand = vec3(0.34, 0.99, -0.22);
-uniform int trade = 0;   // 0 spear and shield, 1 sling, 2 bow
+uniform int trade = 0;   // 0 spear and shield, 1 sling, 2 bow, 3 a villager: his arms swing, and he bends to his work
 
 vec3 tip(vec3 v, float a) { float s = sin(a), c = cos(a); return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
 vec3 spin(vec3 v, float a) { float s = sin(a), c = cos(a); return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
@@ -30,6 +31,7 @@ void move_man(inout vec3 v, inout vec3 n, vec2 uv, vec4 how) {
 	float ready = max(mod(how.w, 2.0), wall) * (1.0 - down) * (1.0 - cheer);
 	// The blow lands at once, is held a moment (that is what gives it weight) and is slowly taken back.
 	float blow = k > 0.0 ? smoothstep(0.0, 0.07, k) * (1.0 - smoothstep(0.3, 1.0, k)) : 0.0;
+	if (trade == 3) blow = sin(min(k * 1.35, 1.0) * 3.14159);   // a villager bends to his work
 	back = back * back * (3.0 - 2.0 * back);
 	walk *= 1.0 - down;
 	const vec3 HIPS = vec3(0.0, 0.8, 0.0), NECK = vec3(0.0, 1.4, 0.0);
@@ -62,6 +64,7 @@ void move_man(inout vec3 v, inout vec3 n, vec2 uv, vec4 how) {
 		if (limb == 6 || shield) {
 			float a = (trade == 2 ? 0.72 * ready : 0.12 * ready) + 0.32 * wall + 0.12 * gait * walk + 1.6 * over * (kind == 1.0 ? 1.4 : 0.7)
 				+ (trade == 1 ? 0.5 * ready - 0.6 * blow : 0.0) + 0.45 * abs(hurt) + 0.9 * cheer + 0.2 * back;
+			if (trade == 3) a = 0.5 * gait * walk + 0.9 * blow + 0.9 * down;
 			vec3 shoulder = vec3(-0.27, 1.27, 0.0);
 			vec3 moved = tip(off_hand - shoulder, a) + shoulder - off_hand;
 			if (limb == 6) { v = tip(v - shoulder, a) + shoulder; n = tip(n, a); }
@@ -70,6 +73,7 @@ void move_man(inout vec3 v, inout vec3 n, vec2 uv, vec4 how) {
 		if (limb == 7 || weapon) {
 			float a = -0.12 * gait * walk * (1.0 + run) + 1.4 * over + 0.3 * abs(hurt);
 			if (trade == 0) a += 0.15 * ready + (0.75 * blow - 0.5 * back) * (1.0 - over_arm) + 2.0 * over_arm - 0.45 * blow * over_arm + 2.55 * cheer;
+			else if (trade == 3) a += -0.38 * gait * walk + 0.9 * blow;
 			else if (trade == 1) a += 2.3 * ready + 0.45 * back - 1.25 * blow + 2.5 * cheer;
 			else a += 0.7 * ready + 0.12 * back + 2.4 * cheer;
 			vec3 shoulder = vec3(0.27, 1.27, 0.0);
@@ -108,9 +112,9 @@ void move_man(inout vec3 v, inout vec3 n, vec2 uv, vec4 how) {
 		}
 		// The trunk carries head and arms: leans into the walk and the blow, draws back before it, turns
 		// with each pace and gives way when he is struck.
-		float lean = -(0.09 + 0.24 * run) * walk - 0.07 * stand - 0.3 * blow + 0.13 * back + 0.42 * hurt + 0.1 * cheer - 0.35 * buckle * (1.0 - over);
+		float lean = -(0.09 + 0.24 * run) * walk - 0.07 * stand - (trade == 3 ? 0.75 : 0.3) * blow + 0.13 * back + 0.42 * hurt + 0.1 * cheer - 0.35 * buckle * (1.0 - over);
 		float turn = 0.13 * gait * walk * (1.0 + 0.7 * run)
-			+ (trade == 0 ? -0.25 * stand - 0.5 * back + 0.65 * blow : trade == 2 ? -0.35 * ready - 0.2 * back : -0.45 * back + 0.5 * blow);
+			+ (trade == 0 ? -0.25 * stand - 0.5 * back + 0.65 * blow : trade == 2 ? -0.35 * ready - 0.2 * back : -0.45 * back + (trade == 3 ? 0.3 : 0.5) * blow);
 		v = spin(v - HIPS, turn) + HIPS; n = spin(n, turn);
 		v = tip(v - HIPS, lean) + HIPS; n = tip(n, lean);
 		v.y -= sink;

@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
 	(root.get_node("Screens") as CanvasLayer).visible = false
 	var args := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(args[0])

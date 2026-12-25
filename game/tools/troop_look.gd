@@ -32,6 +32,8 @@ static func pose(what: String, t: float) -> Array:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
+	Graphics.for_photo(root)
 	var args := OS.get_cmdline_user_args()
 	var turned := float(args[1]) if args.size() > 1 else 1.57
 	var b: BattleScene = (load("res://battle/battle.tscn") as PackedScene).instantiate()

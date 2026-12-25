@@ -29,7 +29,10 @@ void vertex() {
 	} else {
 		VERTEX *= vec3(1.0, grown, 1.0);
 		float up = VERTEX.y * VERTEX.y;
-		float gust = sin(TIME * 1.1 + root.x * 0.11 + root.z * 0.07) * 0.5 + 0.7;
+		// Gusts run over the meadow as waves: the grass bends, and shows its paler side.
+		float wave = textureLod(cloud_map, (root.xz - TIME * vec2(5.5, 2.6)) / 85.0, 2.0).r;
+		float gust = 0.35 + 1.5 * smoothstep(0.42, 0.66, wave);
+		tone *= 0.93 + 0.20 * smoothstep(0.42, 0.66, wave);
 		VERTEX.xz += (vec2(0.7, 0.35) * gust + 0.25 * vec2(sin(TIME * 3.1 + h * 20.0), cos(TIME * 2.7 + h * 17.0))) * up * 0.42;
 	}
 	NORMAL = normalize(vec3(0.0, 1.0, 0.0) + NORMAL * 0.25);

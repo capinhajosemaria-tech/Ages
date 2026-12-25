@@ -10,8 +10,6 @@ const GRASS_FAR := 300.0
 ## Beyond this the plain model of a tree is drawn.
 const NEAR := 120.0
 const GRASS_REACH := 120.0
-const LEAFY := ["oak_0", "oak_1", "oak_0", "birch", "oak_1"]
-const PINES := ["pine_0", "pine_1", "pine_0"]
 
 var map: CityMap
 var _ground: CityGround
@@ -24,6 +22,7 @@ var _fog: CityFog
 ## Pieces of grass, and the share of all the tufts they were made with.
 var _grass: Array[MultiMeshInstance3D] = []
 var _grass_made := 1.0
+var _falling: MultiMeshInstance3D
 
 
 func build(m: CityMap, ground: CityGround) -> void:
@@ -36,10 +35,13 @@ func build(m: CityMap, ground: CityGround) -> void:
 	refresh_trees()
 	_plant_small()
 	_plant_grass()
+	_falling = Plants.falling(_shed(), map.height)
+	add_child(_falling)
 	Graphics.follow(self)
 
 
 func apply_quality() -> void:
+	_falling.visible = Graphics.of("falling_leaves")
 	for s: Vector2i in _woods:
 		_tree_reach(_woods[s]["nodes"])
 	for s: Vector2i in _small:
@@ -66,6 +68,31 @@ static func chance(i: int, salt: float) -> float:
 	return fposmod(sin(i * 12.9898 + salt) * 43758.5453, 1.0)
 
 
+func autumn(p: Vector2) -> float:
+	## How far the season is on in this part of the land, 0..1.
+	return map.patch(p * 0.55 + Vector2(-140, 60))
+
+
+func kind_of(i: int) -> String:
+	## The model of a tree of the rules. Where the season is far on, leafy trees stand among the pines.
+	var a := autumn(map.trees[i])
+	return Plants.tree(map.tree_kinds[i] == 1 or chance(i, 5.3) < (a - 0.5) * 1.6, a, chance(i, 3.1))
+
+
+func _shed() -> Array:
+	## The trees that lose their leaves: [place, how many, radius].
+	var out: Array = []
+	for i in map.trees.size():
+		var many := Plants.sheds(kind_of(i))
+		if many > 0.0:
+			out.append([map.trees[i], many, 5.2])
+	return out
+
+
+func litter() -> ImageTexture:
+	return Plants.litter_map(_shed(), map.size)
+
+
 func _spot(p: Vector2, turn: float, big: Vector3, sink := 0.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, turn).scaled(big), Vector3(p.x, map.height(p) - sink, p.y))
 
@@ -84,8 +111,7 @@ func refresh_trees() -> void:
 				n.queue_free()
 		var kinds := {}
 		for i in up:
-			var list: Array = LEAFY if map.tree_kinds[i] == 1 else PINES
-			var kind: String = list[int(chance(i, 3.1) * list.size())]
+			var kind := kind_of(i)
 			if not kinds.has(kind):
 				kinds[kind] = []
 			var big := 0.78 + 0.5 * chance(i, 0.0)
@@ -149,34 +175,48 @@ func _plant_small() -> void:
 			elif r > 0.9:
 				put.call("rock_1", p, 0.6, 1.6, 0.1)
 		elif sand > 0.5:
-			if r < 0.2:
+			if sand < 0.85 and r > 0.45:
+				for k in 2:
+					put.call("grass_dry", p + Vector2(rng.randf_range(-1.1, 1.1), rng.randf_range(-1.1, 1.1)), 0.7, 1.25)
+			elif r < 0.17:
 				put.call("pebbles", p, 0.7, 1.6)
+			elif r > 0.93 and d < 9.0:
+				put.call("shells", p, 0.8, 1.3)
+			elif r > 0.912 and d < 11.0:
+				put.call("driftwood", p, 0.8, 1.5, 0.05)
 			elif r < 0.225:
 				put.call("rock_%d" % rng.randi_range(0, 1), p, 0.5, 1.0, 0.1)
 		elif wood > 0.5:
 			if r < 0.4:
 				put.call("fern", p, 0.8, 1.5)
 			elif r < 0.5:
-				put.call("bush", p, 0.7, 1.3)
+				put.call(Plants.bush(autumn(p), rng.randf()), p, 0.7, 1.3)
 			elif r < 0.52:
 				put.call("rock_%d" % rng.randi_range(0, 2), p, 0.5, 0.9, 0.15)
-			elif r < 0.535:
+			elif r < 0.528:
+				put.call("boulder_%d" % rng.randi_range(0, 1), p, 0.6, 1.1, 0.3)
+			elif r < 0.543:
 				put.call("fallen_log", p, 0.9, 1.4)
 		elif patch > 0.55 and r < 0.75:
 			for k in 2:
 				put.call(["flower_white", "flower_yellow", "flower_violet"][int(map.patch(p * 0.7) * 11.0 + rng.randf() * 0.4) % 3], p + Vector2(rng.randf_range(-1.3, 1.3), rng.randf_range(-1.3, 1.3)), 0.8, 1.4)
-		elif r > 0.95:
-			put.call("bush" if r > 0.968 else "bush_berries", p, 0.7, 1.35)
-			if rng.randf() < 0.5:
-				put.call("bush", p + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2)), 0.6, 1.0)
-		elif r > 0.92:
+		elif r > 0.94:
+			var a := autumn(p)
+			put.call(Plants.bush(a, rng.randf()), p, 0.7, 1.35)
+			if rng.randf() < 0.6:
+				put.call(Plants.bush(a, rng.randf()), p + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2)), 0.6, 1.0)
+		elif r > 0.918:
 			put.call("fern", p, 0.6, 1.0)
 		elif r > 0.905:
 			put.call("rock_%d" % [0, 0, 1, 1, 1, 2][rng.randi_range(0, 5)], p, 0.5, 1.2, 0.15)
+		elif r > 0.8985:
+			put.call("boulder_%d" % rng.randi_range(0, 1), p, 0.55, 1.05, 0.3)
+			for k in 2:
+				put.call(Plants.bush(autumn(p), rng.randf()), p + Vector2.from_angle(rng.randf() * TAU) * 2.3, 0.6, 1.1)
 	for key: Array in sets:
 		var kind: String = key[0]
 		var mi := _many("nature/" + kind, sets[key])
-		var large: bool = kind.begins_with("bush") or kind.begins_with("rock") or kind == "fallen_log"
+		var large: bool = kind.begins_with("bush") or kind.begins_with("rock") or kind.begins_with("boulder") or kind == "fallen_log"
 		(_small.get_or_add(key[1], []) as Array).append(mi)
 		mi.set_meta("far", 260.0 if large else 130.0)
 		if not large:

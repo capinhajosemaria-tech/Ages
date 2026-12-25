@@ -27,11 +27,14 @@ var _since_save := 0.0
 var _day: DayCycle
 var _dial: SunDial
 var _hours: Dictionary
+var _weather := Weather.new()
+var _showers := Weather.rules()
 
 
 func _ready() -> void:
 	_day = DayCycle.new("village")
 	add_child(_day)
+	add_child(_weather)
 	# The unknown land fades into mist until there is real fog of war (0.2.5).
 	_day.mist(190.0, 620.0)
 	_hours = DayCycle.rules()["village"]
@@ -127,6 +130,7 @@ func _process(delta: float) -> void:
 	_ground.refresh_roads(sim)
 	if picked != null and not sim.buildings.has(picked):
 		picked = null
+	_weather.show_rain(Weather.rain_at(sim.time, _showers) if GameSettings.day_cycle else 0.0, _camera.position, _camera.distance, _day)
 	_day.set_hour(DayCycle.village_hour(sim.time, _hours))
 	_dial.visible = GameSettings.day_cycle
 	_dial.hour = _day.hour
