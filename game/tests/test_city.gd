@@ -4,7 +4,10 @@ extends TestCase
 
 func _rich() -> CitySim:
 	var c := CitySim.load_new()
-	c.stock = {"food": 5000.0, "wood": 5000.0}
+	# With room for all of it: what the stores can't hold would be lost.
+	c.buildings[0].kind = c.buildings[0].kind.duplicate()
+	c.buildings[0].kind["stores"] = {"food": 1e5, "wood": 1e5, "stone": 1e5, "hides": 1e5}
+	c.stock.merge({"food": 5000.0, "wood": 5000.0, "stone": 500.0, "hides": 500.0}, true)
 	return c
 
 
@@ -114,7 +117,7 @@ func test_work_needs_road_people_and_trees() -> void:
 			c.remove_road(l)
 	check_eq(c.hint(camp), "No road: half the work", "cut off")
 	check_eq(c.problem(camp), "", "but the work goes on")
-	check(absf(c.makes(camp)["food"] - 20.0 * camp.woods) < 0.1, "at half")
+	check(absf(c.makes(camp)["food"] - 20.0 * camp.woods * c.spirit()) < 0.1, "at half")
 
 
 func test_food_comes_before_wood() -> void:
@@ -125,8 +128,28 @@ func test_food_comes_before_wood() -> void:
 	c.run(40)
 	check_eq([camp.workers, wood.workers], [4, 3], "hands enough for both")
 	c.people = 4
+	c.stock["food"] = 20.0
 	c.refresh()
 	check(camp.workers >= 2 and wood.workers >= 1 and camp.workers + wood.workers == 4, "few people: fed first, then wood (%d, %d)" % [camp.workers, wood.workers])
+
+
+func test_a_village_of_warriors_still_cuts_wood() -> void:
+	## Found by tools/village_probe.gd: with most men under arms everybody else gathered food for ever.
+	var c := _rich()
+	c.build_road(Vector2(62, -48.5), Vector2(80, -95))
+	var wood := _place(c, "woodcutter", Vector2(78, -90))
+	var camp := _place(c, "gatherers", Vector2(80, -80))
+	var other := _place(c, "gatherers", Vector2(70, -110))
+	for b: CityBuilding in [wood, camp, other]:
+		b.built = 999.0
+	c.people = 18
+	c.groups.assign([{"id": 90, "unit": "spear_warrior", "size": 6}, {"id": 91, "unit": "spear_warrior", "size": 6}])
+	c.stock["food"] = 50.0
+	c.refresh()
+	check_eq(wood.workers, 0, "little food: everybody gathers")
+	c.stock["food"] = 320.0
+	c.refresh()
+	check(wood.workers >= 1, "food put by: somebody cuts wood (%d)" % wood.workers)
 
 
 func test_woodcutters_fell_trees_that_grow_back() -> void:
@@ -139,8 +162,6 @@ func test_woodcutters_fell_trees_that_grow_back() -> void:
 	var left := c.map.trees_near(w.at, 34)
 	check(left <= trees - 5, "trees fell (%d -> %d)" % [trees, left])
 	w.open = false
-	c.rules = c.rules.duplicate(true)
-	c.rules["raid"]["arrives"] = 1e9
 	c.run(440)
 	check_eq(c.map.trees_near(w.at, 34), trees, "and grew back")
 
@@ -167,16 +188,21 @@ func test_training_takes_people() -> void:
 	c.run(31)
 	check_eq(c.groups.size(), 1, "one group")
 	check_eq(c.warriors(), 4, "of four")
-	c.people = 30
+	c.people = 14
+	check_eq(c.train(camp), "Too few would be left to work", "somebody has to feed them")
+	c.people = 60
 	for i in 2:
 		check_eq(c.train(camp), "", "another")
 		c.run(31)
-	check(c.train(camp).contains("can keep 3 groups"), "three is all the tribe keeps")
+	check_eq(c.groups.map(func(g: Dictionary) -> int: return g["size"]), [4, 4, 4], "three bands")
+	for i in 3:
+		check_eq(c.train(camp), "", "more men for them")
+		c.run(31)
+	check_eq(c.groups.map(func(g: Dictionary) -> int: return g["size"]), [8, 8, 8], "eight in each")
+	check(c.train(camp).contains("can keep 3 bands of 8"), "which is all the tribe keeps")
 	c.groups[1]["size"] = 1
-	c.people -= 3
+	c.people -= 7
 	check_eq(c.train(camp), "", "but gaps can be filled")
-	c.run(31)
-	check_eq(c.warriors(), 12, "to four each")
 
 
 func test_raid_comes_with_warning_and_goes_home() -> void:
@@ -184,13 +210,15 @@ func test_raid_comes_with_warning_and_goes_home() -> void:
 	c.groups.assign([{"id": 90, "unit": "spear_warrior", "size": 4}, {"id": 91, "unit": "spear_warrior", "size": 4}])
 	c.people = 20
 	var seen: Array = []
-	for i in 600:
+	for i in 920:
 		c.run(1)
 		for e in c.events:
 			if e["type"] == "raid":
 				seen.append(e["stage"])
+				check(e["words"] != "" or e["stage"] == "arrived", "words for " + String(e["stage"]))
 		c.events.clear()
 	check_eq(seen, ["rumour", "warning", "arrived"], "a sign, a warning, then they are here")
+	check_eq(c.raiders(), 5, "a small band first")
 	var at := c.time
 	c.run(10)
 	check_eq(c.time, at, "the village waits for the battle")
@@ -201,12 +229,14 @@ func test_raid_comes_with_warning_and_goes_home() -> void:
 	var rep := c.raid_over(true, 5)
 	check_eq(rep["dead"], 3, "three dead")
 	check_eq(c.people, people - 3, "gone from the village")
-	check_eq([c.groups[0]["size"], c.groups[1]["size"]], [4, 1], "survivors close ranks")
-	check_eq(c.stock["food"], food + 60.0, "loot")
+	check_eq(c.groups.map(func(g: Dictionary) -> int: return g["size"]), [5], "survivors close ranks")
+	check_eq(c.stock["food"], food + 40.0, "loot")
 	c.raid_over(true, 5)
-	check_eq(c.stock["food"], food + 60.0, "only once")
+	check_eq(c.stock["food"], food + 40.0, "only once")
 	c.run(1)
 	check(c.time > at, "life goes on")
+	check_eq([c.raid, c.raids_past], ["quiet", 1], "and the next raid is still to come")
+	check(c.raiders() >= 20 and absf(c.raid_in() - (1800.0 - c.time)) < 1.0, "the great one, at half an hour (%d men)" % c.raiders())
 
 
 func test_in_a_raid_only_your_own_can_be_placed() -> void:
@@ -220,7 +250,7 @@ func test_in_a_raid_only_your_own_can_be_placed() -> void:
 	check(b.can_command(BattleSim.ENEMY), "the simulator lets you place both")
 	b.raid = true
 	check(b.can_command(BattleSim.PLAYER) and not b.can_command(BattleSim.ENEMY), "a raid only your own")
-	check_eq(b.sim.groups_of(BattleSim.ENEMY).size(), 3, "three groups of raiders")
+	check_eq(b.sim.groups_of(BattleSim.ENEMY).size(), 2, "two groups of raiders")
 	b.free()
 
 
@@ -228,9 +258,10 @@ func test_a_lost_raid_costs() -> void:
 	var c := _rich()
 	_place(c, "hut")
 	c.run(13)
+	c.raids_past = 1  # the great raid
 	c.raid = "arrived"
 	c.groups.assign([{"id": 90, "unit": "spear_warrior", "size": 4}])
-	c.stock = {"food": 100.0, "wood": 50.0}
+	c.stock.merge({"food": 100.0, "wood": 50.0}, true)
 	c.raid_over(false, 0)
 	check_eq([c.stock["food"], c.stock["wood"]], [60.0, 30.0], "40% carried off")
 	check_eq(c.buildings.size(), 1, "a hut burned")
@@ -246,6 +277,8 @@ func test_save_brings_it_all_back() -> void:
 	c.run(90)
 	c.train(camp)
 	c.run(10)
+	c.buildings[0].kind = c.kinds["chief_hut"]
+	c.stock.merge({"food": 300.0, "wood": 300.0, "stone": 100.0, "hides": 80.0}, true)
 	var path := "user://villages/test.json"
 	check_eq(CitySave.write(c, path), "", "written")
 	var back := CitySave.from_dict(CitySave.read(path))
@@ -515,13 +548,70 @@ func test_without_a_road_everything_takes_twice_as_long() -> void:
 
 func test_the_player_says_who_gets_hands_first() -> void:
 	var c := _rich()
+	c.stock["food"] = 60.0
 	c.build_road(Vector2(62, -48.5), Vector2(80, -95))
 	var camp := _place(c, "gatherers", Vector2(80, -80))
 	var wood := _place(c, "woodcutter", Vector2(78, -90))
 	c.run(35)
 	c.people = 3
+	c.stock["food"] = 10.0
 	c.refresh()
 	check(camp.workers > wood.workers, "food first")
 	c.toggle_first(wood)
 	check_eq([camp.workers, wood.workers], [0, 3], "unless he says otherwise")
 	check(CitySave.from_dict(CitySave.to_dict(c)).buildings[2].first, "a save keeps it")
+
+
+func test_full_stores_lose_what_nobody_can_keep() -> void:
+	## José, 2026-12-25: with full stores people live on what has just been brought in, and the rest is lost.
+	var c := CitySim.load_new()
+	c.build_road(Vector2(62, -48.5), Vector2(80, -95))
+	var camp := _place(c, "gatherers", Vector2(78, -90))
+	camp.built = 999.0
+	c.stock["food"] = c.limit("food")
+	c.refresh()
+	check(c.made("food") > c.used("food") and c.lost("food") >= 0.0, "more comes in than is eaten")
+	c.run(10)
+	check_eq(c.stock["food"], c.limit("food"), "still full")
+	camp.kind = camp.kind.duplicate(true)
+	camp.kind["makes"]["food"] = 5.0
+	c.run(30)
+	check(c.stock["food"] < c.limit("food"), "when less comes in than is eaten the stores go down")
+
+
+func test_morale_follows_how_people_live() -> void:
+	var c := CitySim.load_new()
+	c.run(60)
+	check(c.morale > 60.0, "fed and warm they are content (%.0f)" % c.morale)
+	var good := c.spirit()
+	c.stock["food"] = 0.0
+	c.stock["hides"] = 0.0
+	c.run(400)
+	check(c.morale < 25.0 and c.spirit() < good, "hungry and cold they are not (%.0f)" % c.morale)
+	check(not c.content(), "and nobody new wants to come")
+
+
+func test_a_quarry_stands_beside_stone_that_was_found() -> void:
+	var c := _rich()
+	var rock := c.sites.get_site("stone_north")
+	c.fog.reveal(rock["at"], 60.0)
+	check_eq(_spot(c, "quarry", rock["at"]), Vector2.INF, "nobody knows of the stone yet")
+	rock["found"] = true
+	var q := _place(c, "quarry", rock["at"])
+	check(q != null and q.at.distance_to(rock["at"]) <= 20.0, "beside the outcrop")
+	q.built = 999.0
+	c.people = 20
+	var had: float = c.stock["stone"]
+	c.run(60)
+	check(c.stock["stone"] > had, "it brings stone")
+	check(c.lot_at("quarry", Vector2(40, -60))["why"] != "", "none in the village")
+
+
+func test_raids_after_the_great_one_keep_coming() -> void:
+	var c := _rich()
+	c.raids_past = 2
+	c.raid_ended = c.time
+	var first := c.raiders()
+	check_eq(c.raid_in(), 780.0, "after a rest")
+	c.raids_past = 5
+	check(c.raiders() > first, "and each is a little stronger (%d, %d)" % [first, c.raiders()])

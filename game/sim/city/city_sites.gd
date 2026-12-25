@@ -1,18 +1,17 @@
 class_name CitySites
 extends RefCounted
-## Places the scout can find in the unknown land: ruins with a treasure (taken at once) and bandit camps
-## that guard a stone deposit (beaten in a battle). A site is found when the scout comes within reach of it.
+## Places the scout can find in the unknown land: ruins with a treasure (taken at once), deposits of stone
+## to dig, and bandit camps that guard one (beaten in a battle). A site is found when the scout comes within reach of it.
 ## Pure rules; the data is in data/common/city/sites.json.
 
 var list: Array[Dictionary] = []
 
 
-static func from_data(ruins: Array, camps: Array) -> CitySites:
+static func from_data(data: Dictionary) -> CitySites:
 	var s := CitySites.new()
-	for d: Dictionary in ruins:
-		s.list.append(_entry(d, "ruins"))
-	for d: Dictionary in camps:
-		s.list.append(_entry(d, "camp"))
+	for kind: Array in [["ruins", "ruins"], ["camps", "camp"], ["deposits", "deposit"]]:
+		for d: Dictionary in data.get(kind[0], []):
+			s.list.append(_entry(d, kind[1]))
 	return s
 
 
@@ -48,6 +47,15 @@ func camp_at(p: Vector2, reach: float) -> Dictionary:
 		if s["kind"] == "camp" and s["found"] and not s["done"] and p.distance_to(s["at"]) <= reach:
 			return s
 	return {}
+
+
+func deposits(what: String) -> Array[Dictionary]:
+	## Where it can be dug: deposits found, and those whose camp is cleared.
+	var out: Array[Dictionary] = []
+	for s in list:
+		if s.get("deposit", "") == what and (s["done"] if s["kind"] == "camp" else s["found"]):
+			out.append(s)
+	return out
 
 
 func to_dict() -> Dictionary:

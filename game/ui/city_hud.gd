@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal tool_pressed(id: String)
 signal speed_pressed(s: int)
+## The player wants to see how the stores are doing.
+signal stores_pressed
 signal train_pressed
 signal work_pressed
 ## Hands are wanted at the picked building before the others.
@@ -29,10 +31,8 @@ const GREEN := Color(0.16, 0.42, 0.12)
 const BLUE := Color(0.13, 0.27, 0.6)
 
 var _root: Control
-var _top: PanelContainer
+var _top: CityTop
 var _bottom: PanelContainer
-var _values: Dictionary = {}
-var _speeds: Array[RoundButton] = []
 var _tools: Dictionary = {}
 var _music_btn: RoundButton
 var _raid_label: Label
@@ -108,38 +108,11 @@ func _bar() -> PanelContainer:
 
 
 func _build_top() -> void:
-	_top = _bar()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	_top.add_child(row)
-	for spec: Array in [["food", "city/food", "Food", 160], ["wood", "city/wood", "Wood", 160], ["people", "hud2/icons/people", "People and homes", 150], ["warriors", "hud/icons/spear", "Spear Warriors", 120]]:
-		var cell := HBoxContainer.new()
-		cell.add_theme_constant_override("separation", 6)
-		cell.custom_minimum_size.x = spec[3]
-		cell.tooltip_text = spec[2]
-		var pic := HudArt.tex(spec[1])
-		cell.add_child(HudArt.icon_rect(pic if pic != null else HudArt.unit_icon("spear_warrior"), 44))
-		var two := VBoxContainer.new()
-		two.alignment = BoxContainer.ALIGNMENT_CENTER
-		two.add_theme_constant_override("separation", -4)
-		two.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var big := HudArt.ink(Label.new(), 27)
-		var small := HudArt.ink(Label.new(), 17, HudArt.INK_SOFT)
-		two.add_child(big)
-		two.add_child(small)
-		cell.add_child(two)
-		row.add_child(cell)
-		_values[spec[0]] = [big, small, cell]
-	for i in 4:
-		var b := _round(["pause", "normal", "fast", "fastest"][i], ["Spc", "F1", "F2", "F3"][i], ["Pause  [Space]", "Normal speed  [F1]", "Twice as fast  [F2]", "Three times as fast  [F3]"][i], 50, "" if i == 0 else "%d×" % i)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.pressed.connect(func() -> void: speed_pressed.emit(i))
-		row.add_child(b)
-		_speeds.append(b)
-	var menu := _round("menu", "Esc", "Menu: save, load, settings, leave  [Esc]", 50)
-	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	menu.pressed.connect(show_menu)
-	row.add_child(menu)
+	_top = CityTop.new()
+	_top.speed_pressed.connect(speed_pressed.emit)
+	_top.menu_pressed.connect(show_menu)
+	_top.stores_pressed.connect(stores_pressed.emit)
+	_root.add_child(_top)
 	_raid_plate = PanelContainer.new()
 	_raid_plate.add_theme_stylebox_override("panel", HudArt.plate("red"))
 	_raid_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -172,15 +145,19 @@ func setup(sim: CitySim) -> void:
 	for t: Array in list:
 		var b := _round(t[1], t[2], t[4], 84, t[3])
 		if sim.kinds.has(t[0]):
-			# What it costs, always in sight (all of it is wood in this age).
-			b.set_price("city/wood", str(int(sim.kinds[t[0]]["cost"].get("wood", 0))))
+			# What it costs, always in sight.
+			b.set_price(prices(sim.kinds[t[0]]["cost"]))
 		else:
-			b.set_price("", {"road": "Free", "pull": "Half back"}.get(t[0], "Waiting"))
+			b.set_price([["", {"road": "Free", "pull": "Half back"}.get(t[0], "Waiting")]])
 		b.pressed.connect(func() -> void: tool_pressed.emit(t[0]))
 		row.add_child(b)
 		_tools[t[0]] = b
 	Motion.rise(_top, 0.25, Vector2(0, -110), 0.55)
 	Motion.rise(_bottom, 0.35, Vector2(0, 130), 0.55)
+
+
+static func prices(cost: Dictionary) -> Array:
+	return cost.keys().map(func(g: String) -> Array: return ["city/" + g, str(int(cost[g]))])
 
 
 static func _cost(cost: Dictionary) -> String:
@@ -196,31 +173,12 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 	var size := _root.size
 	_fps.visible = GameSettings.show_fps
 	_fps.text = "%d fps" % Engine.get_frames_per_second()
-	for g: String in CitySim.GOODS:
-		var a := sim.balance(g)
-		_values[g][0].text = str(int(sim.stock[g]))
-		_values[g][1].text = "%+d a minute" % roundi(a) if roundi(a) != 0 else "steady"
-		_values[g][2].tooltip_text = _account(sim, g, a)
-		_values[g][1].add_theme_color_override("font_color", RED if a < -0.5 else HudArt.INK_SOFT)
-		_values[g][0].add_theme_color_override("font_color", RED if g == "food" and sim.stock[g] < 10.0 else HudArt.INK)
-	_values["people"][0].text = "%d / %d" % [sim.people, sim.homes()]
-	_values["people"][1].text = "%d idle" % sim.idle() if sim.idle() > 0 else "all at work"
-	_values["people"][2].tooltip_text = "%d people, homes for %d.\nFamilies come while a home is free and there is food to spare." % [sim.people, sim.homes()]
-	_values["warriors"][0].text = str(sim.warriors())
-	# Those in training eat like the others but can't fight yet: say how many they are.
-	var ready := 0
-	for g in sim.groups:
-		ready += int(g["size"])
-	var learning := sim.warriors() - ready
-	_values["warriors"][1].text = "none yet" if sim.warriors() == 0 else ("%d in training" % learning if learning > 0 else "%d group%s" % [sim.groups.size(), "" if sim.groups.size() == 1 else "s"])
-	_values["warriors"][2].tooltip_text = "Spear Warriors\nA War Camp trains them, %d at a time; the tribe can keep %d groups." % [int(sim.rules["group_size"]), int(sim.rules["max_groups"])]
-	for i in _speeds.size():
-		_light(_speeds[i], i == speed, false)
+	_top.refresh(sim, speed)
 	for id: String in _tools:
 		var short := sim.kinds.has(id) and sim.missing(sim.kinds[id]["cost"]) != ""
 		if id == "scout":
-			(_tools[id] as RoundButton).set_price("", "On his way" if sim.scout.moving else "Waiting")
-		_light(_tools[id], id == tool, short)
+			(_tools[id] as RoundButton).set_price([["", "On his way" if sim.scout.moving else "Waiting"]])
+		CityTop.light(_tools[id], id == tool, short)
 		(_tools[id] as RoundButton).set_short(short)
 	_top.reset_size()
 	_top.position = Vector2((size.x - _top.size.x) * 0.5, 8)
@@ -231,7 +189,7 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 	if _raid_plate.visible:
 		var left := int(ceil(sim.raid_in()))
 		_raid_label.text = "Raiders in %d:%02d" % [int(left / 60.0), left % 60]
-		var r: Dictionary = sim.rules["raid"]
+		var r := sim.plan()
 		_raid_time.size = Vector2(maxf(220.0, (_raid_time.get_parent() as Control).size.x) * clampf(sim.raid_in() / (float(r["arrives"]) - float(r["warning"])), 0.0, 1.0), 9)
 		# Every half minute it draws the eye, and in the last ten seconds each second.
 		if left != _raid_beat and (left % 30 == 0 or left <= 10):
@@ -252,26 +210,6 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 	_note.position = Vector2(at.x, minf(at.y, size.y - _note.size.y - 8.0))
 	_tags.refresh(sim, camera, view, [_top.get_rect(), _bottom.get_rect()])
 	_messages.refresh()
-
-
-static func _account(sim: CitySim, good: String, balance: float) -> String:
-	## Where a good comes from and goes to, and how long the stores last if it goes on like this.
-	var made := 0.0
-	for b in sim.buildings:
-		made += float(sim.makes(b).get(good, 0.0))
-	var out := "%s\n%+d a minute brought in" % [good.capitalize(), roundi(made)]
-	if good == "food":
-		out += "\n%d a minute eaten by %d people" % [roundi(sim.people * float(sim.rules["food_per_person"])), sim.people]
-		if balance < -0.5:
-			out += "\nThe stores last about %d min. Build a Gatherers' Camp among trees." % maxi(1, roundi(float(sim.stock[good]) / -balance)) if sim.stock[good] > 0.0 else "\nThe stores are empty!"
-	return out
-
-
-func _light(b: RoundButton, active: bool, disabled: bool) -> void:
-	if b.active != active or b.disabled != disabled:
-		b.active = active
-		b.disabled = disabled
-		b.queue_redraw()
 
 
 func note(text: String, bad := false) -> void:
@@ -300,7 +238,7 @@ func spot(what: String) -> Control:
 		"tool":
 			return _tools.get(id)
 		"speed":
-			return _speeds[int(id)]
+			return _top.speeds[int(id)]
 		"train":
 			return _panel.train_button()
 	return null
@@ -400,6 +338,10 @@ func show_settings() -> void:
 func _leave_settings() -> void:
 	_music_icon()
 	show_menu()
+
+
+func show_stores(sim: CitySim) -> void:
+	_show(CitySheets.stores(sim))
 
 
 func show_raid(sim: CitySim) -> void:

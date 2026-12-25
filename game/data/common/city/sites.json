@@ -1,7 +1,10 @@
 {
-	"_note": "Places in the unknown land that the scout finds (0.2.5, Claude's first guesses, for zé to judge). x east, z south, metres, from the middle of the 900 m map. A ruin gives its treasure at once when the scout reaches it. A bandit camp guards a stone deposit: the player's warriors must beat its group in a battle (the camp's map, its groups and how the AI plays), then the camp is cleared and the loot comes home. Stone is not a good yet: the deposit is only marked as cleared.",
+	"_note": "Places in the unknown land that the scout finds (0.2.5, Claude's first guesses, for zé to judge). x east, z south, metres, from the middle of the 900 m map. A ruin gives its treasure at once when the scout reaches it. A bandit camp guards a stone deposit: the player's warriors must beat its group in a battle (the camp's map, its groups and how the AI plays), then the camp is cleared and the loot comes home. A cleared camp's deposit can be dug. deposits: stone in the open (the first within a short walk, José 2026-12-25).",
 	"ruins": [
-		{"id": "ruins_east", "name": "Old ruins", "x": 200, "z": 40, "loot": {"wood": 120, "food": 60}}
+		{"id": "ruins_east", "name": "Old ruins", "x": 200, "z": 40, "loot": {"wood": 120, "food": 60, "hides": 20}}
+	],
+	"deposits": [
+		{"id": "stone_north", "name": "Stone outcrop", "x": -45, "z": -186, "deposit": "stone"}
 	],
 	"camps": [
 		{
@@ -11,7 +14,7 @@
 				{"unit": "spear_warrior", "size": 3, "x": -6, "z": -34},
 				{"unit": "hunter", "size": 2, "x": 4, "z": -40}
 			],
-			"loot": {"wood": 40, "food": 40}, "deposit": "stone"
+			"loot": {"wood": 40, "food": 40, "stone": 60}, "deposit": "stone"
 		}
 	]
 }

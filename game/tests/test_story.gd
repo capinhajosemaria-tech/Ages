@@ -374,7 +374,7 @@ func test_tips_of_the_village_tell_the_truth() -> void:
 	sim.stock["food"] = 20.0
 	check(w.says("food:1.5"), "food for less than a minute")
 	check(w.says("idle:4") and not w.says("cut_off") and not w.says("bare"), "eight people without work")
-	sim.stock = {"food": 500.0, "wood": 900.0}
+	sim.stock.merge({"food": 500.0, "wood": 900.0}, true)
 	check(w.says("crowded"), "every home is full")
 	sim.roads.add(Vector2(10, -100), Vector2(40, -100))
 	check_eq(sim.place("hut", Vector2(25, -94)), "", "a hut by a road of its own")

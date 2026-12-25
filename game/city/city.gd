@@ -3,7 +3,7 @@ extends Node3D
 ## The village on screen (0.2.1, first slice): runs a CitySim, turns the mouse and keys into building,
 ## and hands a raid to the battle scene and takes its outcome back.
 
-const SPEEDS := [0.0, 1.0, 2.0, 3.0]
+const SPEEDS := [0.0, 1.0, 2.0, 4.0]
 const MENU := "res://ui/main_menu.tscn"
 const BATTLE := "res://battle/battle.tscn"
 const AUTOSAVE_EVERY := 120.0
@@ -57,6 +57,7 @@ func _ready() -> void:
 	_hud.add_child(_dial)
 	_hud.tool_pressed.connect(take_tool)
 	_hud.speed_pressed.connect(set_speed)
+	_hud.stores_pressed.connect(func() -> void: _hud.show_stores(sim))
 	_hud.train_pressed.connect(func() -> void: _tell(sim.train(picked)))
 	_hud.work_pressed.connect(func() -> void: sim.toggle_work(picked))
 	_hud.first_pressed.connect(func() -> void: sim.toggle_first(picked))
@@ -171,20 +172,23 @@ func _on_event(e: Dictionary) -> void:
 		"arrived":
 			_hud.say("%d people joined the village" % e["people"], false, sim.map.centre)
 		"left":
-			_hud.say("Someone left: there is nothing to eat", true)
+			_hud.say("Someone left. %s" % e["why"], true, sim.map.centre)
 		"hunger":
 			_hud.say("The food has run out! Build a Gatherers' Camp among trees", true)
 		"found":
 			if String(e["kind"]) == "ruins":
 				_hud.say("Your scout found %s: %s" % [String(e["name"]).to_lower(), CitySheets.goods(e["loot"])], false, sim.scout.at)
+			elif String(e["kind"]) == "deposit":
+				_hud.say("Your scout found stone! A Quarry can stand beside it", false, sim.scout.at)
 			else:
 				_hud.say("Your scout found a %s guarding a stone deposit. Click the camp to send your warriors." % String(e["name"]).to_lower(), true, sim.scout.at)
 		"raid":
 			match String(e["stage"]):
-				"rumour":
-					_hud.say("Smoke rises on the islands. Someone is out there. Train warriors!", true)
-				"warning":
-					_hud.say("Raiders! Their boats are on the way", true)
+				"rumour", "warning":
+					_hud.say(e["words"], true)
+					var music := get_node_or_null("/root/Music") as MusicPlayer
+					if music != null and e["stage"] == "warning":
+						music.threat()
 				"arrived":
 					take_tool("")
 					# Kept here, so nothing is lost whatever happens in the battle.
@@ -412,6 +416,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				take_tool("scout")
 			KEY_T:
 				turn_it(-1 if (event as InputEventKey).shift_pressed else 1)
+			KEY_G:
+				_hud.show_stores(sim)
 			KEY_N:
 				_hud.toggle_music()
 			KEY_F1, KEY_F2, KEY_F3:

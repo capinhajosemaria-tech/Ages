@@ -1,16 +1,23 @@
 {
- "_note": "Rules of the village (Alpha 0.2.1, first slice; Claude's first guesses, for zé to judge). Time in seconds at speed 1x. A person eats food_per_person food a minute. A family of family people comes every grow_time s while a house is free and there is food for grow_food_minutes. Hungry for hunger_time s, one person leaves. Trees: a woodcutter fells one for every tree_wood of wood; the stump grows back after tree_regrow s. no_road: how well a house without a road works. builders_most: the share of the people who may build at once (always two).",
+ "_note": "Rules of the village (0.2.7; Claude's first guesses, for zé to judge). Time in seconds at speed 1x. A person eats food_per_person food a minute. A family of family people comes every grow_time s while a house is free and there is food for grow_food_minutes. Hungry for hunger_time s, one person leaves. Trees: a woodcutter fells one for every tree_wood of wood; the stump grows back after tree_regrow s. no_road: how well a house without a road works. builders_most: the share of the people who may build at once (always two). hides_per_person: worn out a minute. spoils_a_year: share of the food that goes bad in a year of `year` s (José, 2026-12-08). Below morale leaving one person goes every gloom_time s. recruits men are trained at a time; a band holds up to group_size and the tribe keeps max_groups. under_arms: the most of the people who may be warriors. dig_reach: how near its deposit a quarry must be; dig_most quarries fit at one. morale: points each thing gives (CityLife.moods), a_minute how fast it moves, forgets how fast a battle wears off, welcome what new families ask for, work_low and work_high how well people work at 0 and at 100.",
  "tick": 0.1,
  "start": {
   "people": 8,
   "food": 120,
-  "wood": 150
+  "wood": 150,
+  "stone": 0,
+  "hides": 20,
+  "morale": 60
  },
  "food_per_person": 3.0,
+ "hides_per_person": 0.12,
+ "spoils_a_year": 0.1,
+ "year": 300,
  "grow_time": 26,
  "family": 2,
  "grow_food_minutes": 1.5,
  "hunger_time": 20,
+ "gloom_time": 40,
  "tree_wood": 8,
  "tree_regrow": 420,
  "refund": 0.5,
@@ -22,53 +29,40 @@
  "lot_reach": 18.0,
  "lot_gap": 0.6,
  "road_reach": 3.5,
- "group_size": 4,
+ "dig_reach": 20.0,
+ "dig_most": 2,
+ "group_size": 8,
+ "recruits": 4,
  "train_time": 30,
  "train_cost": {
   "food": 24,
   "wood": 16
  },
- "raid": {
-  "_note": "One raid in this slice. Seconds from the start of the village: at rumour a first sign, at warning the countdown shows, at arrives they are at the edge of the village. Measured 2026-12-23 over 4 seeds: 3 groups of ours win about 3 in 4 just standing on Hold (6 lost) and always when they attack (2 lost); 2 groups win about 3 in 4 when they attack.",
-  "rumour": 270,
-  "warning": 390,
-  "arrives": 540,
-  "map": "common/maps/outskirts.json",
-  "ai_style": "balanced",
-  "difficulty": "easier",
-  "groups": [
-   {
-    "unit": "spear_warrior",
-    "size": 4,
-    "x": -9,
-    "z": -34
-   },
-   {
-    "unit": "spear_warrior",
-    "size": 3,
-    "x": 3,
-    "z": -36
-   },
-   {
-    "unit": "slinger",
-    "size": 2,
-    "x": -3,
-    "z": -43
-   }
-  ],
-  "loot": {
-   "food": 60,
-   "wood": 60
-  },
-  "plunder": 0.4,
-  "burns": 1
- },
  "max_groups": 3,
+ "under_arms": 0.55,
  "scout": {
   "_note": "The scout: one man the player walks over the land. Metres a second; see = the fog he shows round him; reach = how near a site must be for him to find it.",
   "speed": 7.0,
   "see": 35.0,
   "reach": 22.0,
   "camp_reach": 16.0
+ },
+ "morale": {
+  "fed": 10,
+  "hungry": -45,
+  "plenty": 10,
+  "plenty_minutes": 4.0,
+  "warm": 15,
+  "cold": -15,
+  "no_road": -10,
+  "homeless": -10,
+  "victory": 15,
+  "defeat": -20,
+  "a_minute": 8.0,
+  "forgets": 2.5,
+  "welcome": 50,
+  "leaving": 25,
+  "work_low": 0.6,
+  "work_high": 1.15
  }
 }

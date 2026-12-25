@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func welcome() -> CitySheet:
-	var s := CitySheet.make("A new shore", "Your people have landed. Draw a road from the Chieftain's Hut to the woods, then build a Gatherers' Camp and a Woodcutter among the trees. Huts bring more people, and a War Camp turns some of them into warriors.")
+	var s := CitySheet.make("A new shore", "Your people have landed. Draw a road from the Chieftain's Hut to the woods, then build a Gatherers' Camp and a Woodcutter among the trees. Huts bring more people, and a War Camp turns some of them into warriors. Your scout looks for stone.")
 	s.words("You may not be alone here.", 20, HudArt.INK_SOFT)
 	s.button("Begin", "", func() -> void: pass)
 	return s
@@ -22,15 +22,13 @@ static func raid(sim: CitySim, on: Callable) -> CitySheet:
 	var men := 0
 	for g in sim.groups:
 		men += int(g["size"])
-	var foes := 0
-	for g: Dictionary in sim.rules["raid"]["groups"]:
-		foes += int(g["size"])
+	var foes := sim.raiders()
 	var s: CitySheet
 	if sim.groups.is_empty():
 		s = CitySheet.make("The raiders are here", "%d raiders walk in, and there are no warriors to stop them. The people hide in the woods." % foes)
 		s.button("Let them pass", "", on)
 	else:
-		s = CitySheet.make("The raiders are here", "They come over the fields, and your warriors take up their spears. The village waits for the outcome.")
+		s = CitySheet.make("The raiders are here", "They come over the fields, and your warriors take up their weapons. The village waits for the outcome.")
 		s.figures([[str(men), "Your warriors", CityHud.BLUE], [str(foes), "Raiders", CityHud.RED]])
 		s.button("Lead the defence", "To the battle", on)
 	s.can_close = false
@@ -62,7 +60,7 @@ static func camp_report(r: Dictionary) -> CitySheet:
 	var won := bool(r["won"])
 	var s := CitySheet.make("The camp is cleared" if won else "Beaten back", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
 	s.figures(_figures(r))
-	s.words("The stone is yours for the days to come." if won else "The bandits keep their camp. Train more warriors and try again.", 19, HudArt.INK_SOFT)
+	s.words("The stone it guarded is yours: a Quarry can stand there now." if won else "The bandits keep their camp. Train more warriors and try again.", 19, HudArt.INK_SOFT)
 	s.button("Back to work", "", func() -> void: pass)
 	return s
 
@@ -75,7 +73,42 @@ static func raid_report(r: Dictionary) -> CitySheet:
 		s.figures(list)
 	if r["burned"] != "":
 		s.words("The raiders burned down a hut.")
-	s.words("The village is safe for now. This is as far as the story goes in this version; keep building as long as you like." if won else "The village lives on. This is as far as the story goes in this version; keep building, or start again and be ready next time.", 19, HudArt.INK_SOFT)
+	s.words(_after(String(r.get("id", "")), won), 19, HudArt.INK_SOFT)
+	s.button("Back to work", "", func() -> void: pass)
+	return s
+
+
+static func _after(id: String, won: bool) -> String:
+	## What a raid means for the days to come.
+	match id:
+		"scouts":
+			return "They were only sent to look. The rest of them will have heard by now: in a while they come in earnest." if won \
+				else "They were only sent to look, and they saw a village nobody defends. In a while they come in earnest: train warriors."
+		"great":
+			return "The great raid is broken, and this shore is ours. Smaller bands will still try their luck from time to time." if won \
+				else "They took what they could carry. The village lives on: build again, train more warriors, and be ready when they return."
+	return "The village is safe for now. They will be back." if won else "The village lives on. They will be back, so be ready next time."
+
+
+static func stores(sim: CitySim) -> CitySheet:
+	## The ledger: what comes in, what goes out, and where hands are missing.
+	var s := CitySheet.make("The stores", "")
+	var rows: Array = []
+	for g: String in CitySim.GOODS:
+		var n := sim.balance(g)
+		var out := sim.used(g) + sim.spoiled(g)
+		rows.append(["city/" + g, g.capitalize(), ["%d / %d" % [int(sim.stock[g]), int(sim.limit(g))], CityTop.SOFT if sim.is_full(g) else HudArt.INK], "+%d" % roundi(sim.made(g)), "-%.1f" % out if out > 0.05 else "0",
+			[("%+.1f" % n if absf(n) < 10.0 else "%+d" % roundi(n)), CityHud.RED if n < -0.05 else CityHud.GREEN], ["%d" % roundi(sim.lost(g)), CityHud.RED if sim.lost(g) >= 0.5 else HudArt.INK_SOFT]])
+	s.table(["", "In store", "Comes in", "Goes out", "In all", "Lost"], rows)
+	s.words("Goods a minute. People eat food and wear out hides, and a little of the food goes bad. What finds no room in full stores is lost.", 18, HudArt.INK_SOFT)
+	var wanting := 0
+	for b in sim.buildings:
+		if b.done() and b.open and b.woods > 0.0:
+			wanting += int(b.kind.get("posts", 0)) - b.workers
+	if wanting > 0:
+		s.words("%d places of work stand empty: more people would bring home more." % wanting, 19)
+	elif sim.idle() > 0:
+		s.words("%d people have nothing to do: there is no work left for them." % sim.idle(), 19)
 	s.button("Back to work", "", func() -> void: pass)
 	return s
 
@@ -86,6 +119,8 @@ static func goods(loot: Dictionary) -> String:
 	for g: String in loot:
 		if int(loot[g]) != 0:
 			parts.append("%d %s" % [absi(int(loot[g])), g])
+	if parts.size() > 2:
+		parts = [", ".join(parts.slice(0, -1)), parts[-1]]
 	return " and ".join(parts) if not parts.is_empty() else "nothing"
 
 

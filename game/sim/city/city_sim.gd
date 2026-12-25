@@ -1,5 +1,5 @@
 class_name CitySim
-extends CityArmy
+extends CityRaids
 ## The village as pure rules, like BattleSim: step(dt) moves time on and the scene shows what is there.
 ## Whatever the player asks for is a function that returns "" when done, or the reason why not.
 ## A raid is handed to the battle as a description (encounter) and its outcome comes back (raid_over).
@@ -19,9 +19,10 @@ static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds:
 	c.scout.see = float(sc.get("see", 35.0))
 	c.scout.reach = float(sc.get("reach", 22.0))
 	c.scout.at = c.map.centre
-	c.sites = CitySites.from_data(site_data.get("ruins", []), site_data.get("camps", []))
+	c.sites = CitySites.from_data(site_data)
 	var start: Dictionary = c.rules["start"]
 	c.people = int(start["people"])
+	c.morale = float(start["morale"])
 	for g: String in GOODS:
 		c.stock[g] = float(start.get(g, 0))
 	for r: Array in c.map.first_roads:
@@ -33,7 +34,9 @@ static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds:
 
 static func load_new() -> CitySim:
 	## The village of the game's own data.
-	return create(GameData.read_json("res://data/common/city/landing.json"), GameData.read_json("res://data/common/city/rules.json"),
+	var its_rules: Dictionary = GameData.read_json("res://data/common/city/rules.json").duplicate()
+	its_rules["raids"] = GameData.read_json("res://data/common/city/raids.json")
+	return create(GameData.read_json("res://data/common/city/landing.json"), its_rules,
 		GameData.read_json("res://data/era1_tribal/buildings.json")["buildings"], GameData.read_json("res://data/common/city/sites.json"))
 
 
@@ -71,8 +74,7 @@ func _scout_step(dt: float) -> void:
 	scout.walk(dt, fog)
 	for s: Dictionary in sites.newly_found(scout.at, scout.reach):
 		if s["kind"] == "ruins":
-			for g: String in s["loot"]:
-				stock[g] += float(s["loot"][g])
+			gain(s["loot"])
 			s["done"] = true
 		events.append({"type": "found", "kind": s["kind"], "name": s["name"], "loot": s.get("loot", {})})
 
@@ -90,11 +92,8 @@ func attack_problem(site: Dictionary) -> String:
 
 func site_encounter(site: Dictionary) -> Dictionary:
 	## The camp's battle: our warriors attack, the camp's group holds the ground. Marks the camp as the one out.
-	var foes: Array = []
-	for g: Dictionary in site["groups"]:
-		foes.append({"unit": g["unit"], "size": int(g["size"]), "x": float(g["x"]), "z": float(g["z"]), "files": 4, "face": [0, 1], "rank": "recruit", "era": "tribal"})
 	attacking = String(site["id"])
-	return {"name": String(site["name"]), "map_file": site["map"], "teams": [_our_groups(), foes], "attacker": "player",
+	return {"name": String(site["name"]), "map_file": site["map"], "teams": [_our_groups(), _foes(site["groups"])], "attacker": "player",
 		"ai_style": site["ai_style"], "difficulty": site["difficulty"]}
 
 
@@ -106,11 +105,13 @@ func site_over(won: bool, survivors: int) -> Dictionary:
 		return {}
 	var fell := _close_ranks(survivors)
 	var report := {"won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": ""}
+	cheer = float(rules["morale"]["victory" if won else "defeat"])
 	if won:
 		site["done"] = true
+		var had := stock.duplicate()
+		gain(site["loot"])
 		for g: String in site["loot"]:
-			stock[g] += float(site["loot"][g])
-			report["goods"][g] = int(site["loot"][g])
+			report["goods"][g] = roundi(stock[g] - float(had[g]))
 	refresh()
 	return report
 

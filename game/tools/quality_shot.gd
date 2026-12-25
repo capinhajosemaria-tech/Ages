@@ -44,7 +44,7 @@ func _village(hour: float) -> void:
 	city._hud.close_sheet()
 	city._hud.visible = false
 	var s := city.sim
-	s.stock = {"food": 900.0, "wood": 2000.0}
+	s.stock.merge({"food": 900.0, "wood": 2000.0}, true)
 	s.build_road(Vector2(62, -48.5), Vector2(80, -70))
 	for x: Array in [["hut", Vector2(24, -43)], ["woodcutter", Vector2(54, -42)], ["hut", Vector2(46, -34)], ["gatherers", Vector2(56, -55)], ["war_camp", Vector2(16, -62)]]:
 		s.place(x[0], x[1])

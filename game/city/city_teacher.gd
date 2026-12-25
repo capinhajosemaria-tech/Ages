@@ -20,7 +20,7 @@ static func of(city: CityScene, hud: CityHud) -> CityTeacher:
 	t._hud = hud
 	var lessons: Dictionary = GameData.read_json(GameData.DATA_DIR + "/" + LESSONS).duplicate()
 	t.witness = CityWitness.new(city.sim, lessons["places"])
-	t._first_steps = not GameSettings.village_known and city.sim.raid in ["quiet", "rumour", "warning"]
+	t._first_steps = not GameSettings.village_known and city.sim.raids_past == 0 and city.sim.raid != "arrived"
 	if not t._first_steps:
 		lessons["steps"] = []
 	t._prepare(lessons, t.witness.says, city.sim.time > 0.0)
