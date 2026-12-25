@@ -1,19 +1,24 @@
 {
-  "_note": "Battle sound effects, from Kenney's CC0 packs (see assets/audio/sfx/CREDITS.md). Each event picks one kind at random, then one file of that kind at random, with a little random pitch. A kind plays at most max_at_once times at once. db is the level of the kind before the music's own level; tune by ear.",
+  "_note": "Sound effects from Kenney's CC0 packs (assets/audio/sfx/CREDITS.md). An event plays one kind, chosen by what happened; the kind picks one file at random, with a little random pitch. A kind plays at most max_at_once times at once. db is its level before the Sound effects volume setting. Metal kinds (clash, draw) are for units that carry metal (later ages), not the Tribal ones.",
   "kinds": {
     "hit_body": {"folder": "hit_body", "db": -10, "max_at_once": 8},
-    "clash": {"folder": "clash", "db": -12, "max_at_once": 6},
     "shield": {"folder": "shield", "db": -12, "max_at_once": 6},
     "wood": {"folder": "wood", "db": -14, "max_at_once": 4},
+    "gate": {"folder": "gate", "db": -8, "max_at_once": 2},
     "stone": {"folder": "stone", "db": -14, "max_at_once": 3},
-    "step": {"folder": "step", "db": -22, "max_at_once": 4},
-    "ui": {"folder": "ui", "db": -14, "max_at_once": 2},
-    "draw": {"folder": "draw", "db": -16, "max_at_once": 2}
+    "ui": {"folder": "ui", "db": -20, "max_at_once": 2},
+    "clash": {"folder": "clash", "db": -12, "max_at_once": 6},
+    "draw": {"folder": "draw", "db": -16, "max_at_once": 2},
+    "step": {"folder": "step", "db": -22, "max_at_once": 4}
   },
   "events": {
-    "hit": ["hit_body", "clash", "wood"],
+    "hit": ["hit_body"],
     "death": ["hit_body"],
-    "block": ["shield"]
+    "block": ["shield"],
+    "gate_hit": ["gate", "wood"],
+    "gate_ram": ["gate"],
+    "gate_broken": ["gate"],
+    "click": ["ui"]
   },
   "pitch": [0.92, 1.08]
 }

@@ -46,7 +46,6 @@ var _ai_player: BattleAI = null
 var _aiming := false
 var _scenery: BattleScenery
 var _views: BattleViews
-var _sfx: SfxPlayer
 var _overlay: BattleOverlay
 ## Making a battle ready in the background, while the loading screen shows.
 var _thread: Thread
