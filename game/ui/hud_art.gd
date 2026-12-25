@@ -10,6 +10,8 @@ const INK := Color(0.2, 0.11, 0.06)
 const INK_SOFT := Color(0.36, 0.22, 0.13)
 const INK_RED := Color(0.5, 0.16, 0.08)
 const CREAM := Color(1.0, 0.94, 0.82)
+const CREAM_SOFT := Color(0.87, 0.77, 0.65)
+const GOLD := Color(1.0, 0.76, 0.4)
 const OUTLINE := Color(0.13, 0.06, 0.03, 0.95)
 ## Order and ability ids -> icon file (under assets/ui/). Ids without one keep a drawn icon.
 const ICONS := {
@@ -22,6 +24,7 @@ const ICONS := {
 	"split": "hud2/icons/split", "join": "hud2/icons/join", "rank": "hud2/icons/rank", "stats": "hud2/icons/stats",
 	"armies": "hud2/icons/armies", "advance_all": "hud2/icons/advance_all", "fast": "hud2/icons/fast",
 	"music_on": "hud2/icons/music_on", "music_off": "hud2/icons/music_off",
+	"fastest": "hud2/icons/fastest", "road": "hud2/icons/road", "pull_down": "hud2/icons/pull_down", "people": "hud2/icons/people", "scout": "hud2/icons/scout",
 	"settings": "hud2/icons/settings", "menu": "hud2/icons/menu",
 	"gate_open": "hud2/icons/gate_open", "gate_shut": "hud2/icons/gate_shut",
 	"b_hut": "city/hut", "b_gatherers": "city/gatherers", "b_woodcutter": "city/woodcutter", "b_war_camp": "city/war_camp",
@@ -80,9 +83,24 @@ static func portrait(unit_id: String) -> Texture2D:
 
 
 static func font(bold := true) -> Font:
-	var key := "font_b" if bold else "font_r"
+	## Text: Alegreya Sans, with figures all of one width so numbers don't jump about.
+	return _font("font_b" if bold else "font_r", "AlegreyaSans-Bold" if bold else "AlegreyaSans-Medium", 0)
+
+
+static func title_font() -> Font:
+	## Titles and the big buttons: Cinzel, letters cut in stone.
+	return _font("font_t", "Cinzel-Bold", 1)
+
+
+static func _font(key: String, file: String, spacing: int) -> Font:
 	if not _cache.has(key):
-		_cache[key] = load("res://assets/fonts/LiberationSerif-%s.ttf" % ("Bold" if bold else "Regular"))
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/fonts/%s.ttf" % file)
+		f.spacing_glyph = spacing
+		f.spacing_space = 2
+		var tags := TextServerManager.get_primary_interface()
+		f.opentype_features = {tags.name_to_tag("lnum"): 1, tags.name_to_tag("tnum"): 1}
+		_cache[key] = f
 	return _cache[key]
 
 
@@ -164,6 +182,12 @@ static func ink(l: Label, size := 14, col := INK) -> Label:
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_constant_override("outline_size", 0)
 	return l
+
+
+static func title(l: Label, size := 30, col := INK_RED) -> Label:
+	## A heading: Cinzel, in red ink on parchment (or cream on the dark).
+	l.add_theme_font_override("font", title_font())
+	return ink(l, size, col)
 
 
 static func fit(t: Texture2D) -> Texture2D:

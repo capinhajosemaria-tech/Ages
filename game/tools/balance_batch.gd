@@ -6,6 +6,7 @@ extends SceneTree
 ## godot --headless --path game -s res://tools/balance_batch.gd -- <suite> <seeds> [max_seconds] [filter]
 ##   suite: open (mirror armies on open ground, roles swapped every other seed), scenarios (the
 ##   built-in scenarios as they are), maps (mirror armies on every sandbox map), all.
+##   maps: every map twice, the south attacking and then the north.
 ## Prints one line per case: attacker wins / defender wins / draws, mean length, losses, and the
 ## crowd numbers (men overlapping, men far from their place while not fighting, men ever in deep water).
 
@@ -62,11 +63,16 @@ func _initialize() -> void:
 			if filter != "" and not String(m["id"]).contains(filter):
 				continue
 			var base := GameData.read_json(GameData.DATA_DIR + "/" + String(m["file"]))
-			# The side the map is made for defends (team 0 on defend maps, team 1 on attack maps).
-			var att := 1 if String(m["mode"]) != "attack" else 0
-			if String(m["mode"]) == "open":
-				att = -1
-			_case("map/" + String(m["id"]), base, [ARMIES["mixed"], ARMIES["mixed"]], seeds, att)
+			# Each side attacks in turn: the player's (south), then the enemy's. The attackers of a fort
+			# bring a battering ram, and the fort is always the defender's (0.2.4).
+			for att in 2:
+				var ground := base
+				var armies: Array = [ARMIES["mixed"], ARMIES["mixed"]]
+				if base["map"].has("ramparts"):
+					if att == 1:
+						ground = BattleSetup.turned(base)
+					armies[att] = [{"unit": "battering_ram", "groups": 1, "size": 8}] + ARMIES["mixed"]
+				_case("map/%s/%s attacks" % [m["id"], "south" if att == 0 else "north"], ground, armies, seeds, att)
 	if suite in ["scenarios", "all"]:
 		var sc: Dictionary = GameData.read_json(GameData.DATA_DIR + "/common/scenarios.json")
 		var maps: Dictionary = GameData.read_json(GameData.DATA_DIR + "/common/battle_maps.json")
@@ -78,6 +84,8 @@ func _initialize() -> void:
 				if m["id"] == s["map"]:
 					file = String(m["file"])
 			var base := GameData.read_json(GameData.DATA_DIR + "/" + file)
+			if s.get("turned", false):
+				base = BattleSetup.turned(base)
 			base["teams"] = [{"groups": s["teams"][0]}, {"groups": s["teams"][1]}]
 			var att := 1 if String(s.get("attacker", "enemy")) == "enemy" else 0
 			_case("scenario/" + String(s["id"]), base, [], seeds, att)
@@ -108,7 +116,7 @@ func _case(label: String, base: Dictionary, armies: Array, seeds: int, attacker:
 		astray += float(r["astray"])
 		wet += int(r["wet"])
 	var n := float(seeds)
-	print("%-28s att %3d%%  def %3d%%  draw %3d%%  | %4.0fs  lost att %4.1f def %4.1f | overlap %.2f astray %.2f wet %d  (%.0fs)" % [
+	print("%-34s att %3d%%  def %3d%%  draw %3d%%  | %4.0fs  lost att %4.1f def %4.1f | overlap %.2f astray %.2f wet %d  (%.0fs)" % [
 		label, 100.0 * tally["att"] / n, 100.0 * tally["def"] / n, 100.0 * tally["draw"] / n, length / n,
 		lost[0] / n, lost[1] / n, overlap / n, astray / n, wet, (Time.get_ticks_msec() - t0) / 1000.0])
 

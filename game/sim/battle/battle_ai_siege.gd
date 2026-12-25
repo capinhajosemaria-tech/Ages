@@ -175,7 +175,9 @@ func _think_siege_attack(sim: BattleSim, mine: Array[BattleGroup], foes: Array[B
 			_stormed = true
 			plan = "engage"
 			plan_since = sim.time
+		_storming = true
 		_think_attack(sim, men, foes, ratio)
+		_storming = false
 		return
 	_stormed = false
 	var met: Array[BattleGroup] = []

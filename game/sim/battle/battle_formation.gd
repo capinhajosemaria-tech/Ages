@@ -122,7 +122,8 @@ func _about_face_anchor(g: BattleGroup) -> Vector2:
 		return g.anchor
 	var depth := _half_depth(g, _r("spacing", 1.4)) * 2.0
 	var p := g.anchor - g.facing * depth
-	return p if terrain.walkable(p) else g.anchor
+	# (not over a wall: a long column turning about at the gate got its places up on the walk)
+	return p if terrain.walkable(p) and terrain.clear_line(g.anchor, p) else g.anchor
 
 
 func _reform(g: BattleGroup) -> void:
@@ -149,7 +150,7 @@ func _reform(g: BattleGroup) -> void:
 		return
 	var front := c + face * _half_depth(g, _r("spacing", 1.4))
 	front = terrain.out_of_deep(terrain.clamp_to_map(front, 1.0), c)
-	if not terrain.walkable(front):
+	if not terrain.walkable(front) or not terrain.clear_line(c, front):
 		front = c
 	front = terrain.firm_toward(front, c)
 	if front.distance_to(g.anchor) < _r("reform_min_shift", 1.0) and absf(face.angle_to(g.facing)) < 0.3:
@@ -243,7 +244,17 @@ func _compute_slots(g: BattleGroup) -> void:
 	var on_wall := g.waypoints.is_empty() and terrain.on_walk(g.anchor)
 	if on_wall:
 		spots = _wall_places(g, alive.size(), spacing)
-	for i in (0 if on_wall else alive.size()):
+	# All of it on plain ground: every place is where the ranks put it.
+	var plain := false
+	if not on_wall:
+		var reach := 0.0
+		for o in offs:
+			reach = maxf(reach, o.length_squared())
+		plain = terrain.room_at(g.anchor) >= sqrt(reach) + 0.5
+	if plain:
+		for o in offs:
+			spots.append(g.anchor + right * o.x - g.facing * o.y)
+	for i in (0 if on_wall or plain else alive.size()):
 		var p := terrain.reachable_toward(g.anchor + right * offs[i].x - g.facing * offs[i].y, g.anchor)
 		p = terrain.firm_toward(terrain.clamp_to_map(p, 0.5), g.anchor)
 		# Places pulled back from a cliff or wall can land on top of each other: then the man can't get

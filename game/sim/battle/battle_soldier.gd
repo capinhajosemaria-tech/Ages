@@ -15,6 +15,8 @@ var _group: WeakRef
 ## Copies of group.team and group.id: hot loops read these instead of the weak link.
 var team := 0
 var gid := -1
+## His own number (his instance id, kept so the hot loops need no call).
+var iid := get_instance_id()
 var pos := Vector2.ZERO
 ## Where he stood before the last sim step (the scene draws him between the two, so motion is
 ## smooth at any speed, slow motion too).

@@ -12,14 +12,16 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	add_child(box)
-	var t := HudArt.ink(Label.new(), 32, HudArt.INK_RED)
+	theme = HudTheme.make()
+	var t := HudArt.title(Label.new(), 38)
 	t.text = "The Village"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	var l := HudArt.ink(Label.new(), 19)
+	box.add_child(HudTheme.rule(0, HudArt.INK_RED))
+	var l := HudArt.ink(Label.new(), 21)
 	l.text = "The first piece of the city: roads, huts, food and wood, warriors, and one raid."
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 460
+	l.custom_minimum_size.x = 520
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(l)
 	var save := CitySave.newest()
@@ -31,12 +33,11 @@ func _ready() -> void:
 
 
 func _button(box: Control, text: String, tip: String, what: Callable) -> void:
-	var b := Button.new()
+	var b := HudTheme.primary(Button.new())
 	b.text = text
 	b.tooltip_text = tip
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(320, 60)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	b.add_theme_font_size_override("font_size", 24)
 	b.pressed.connect(what)
 	box.add_child(b)

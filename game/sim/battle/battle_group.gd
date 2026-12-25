@@ -32,6 +32,8 @@ var goal := Vector2.ZERO
 ## The gate this group is breaking down (order "breach", -1 none), and the time in this swing of a ram.
 var gate := -1
 var ram_swing := 0.0
+## Attacking: when it last had ground to cover to its foe.
+var near_since := 0.0
 ## Weak, because two groups often target each other.
 var target_group: BattleGroup:
 	get:
@@ -100,11 +102,17 @@ var kills := 0
 ## Enemy AI notes.
 var ai_state := ""
 var ai_flanked := false
+## Charges whatever stands in its way, even a line set to meet it (the first wave of the story's battle).
+var reckless := false
 var hold_until := 0.0
 
 ## Centroid and soldiers on the field, cached once per step by BattleSim (for cheap neighbour checks).
 var center := Vector2.ZERO
 var count := 0
+## How far the outermost man was from the centre, and clear ground (at least) between this group and
+## the nearest enemy one, at the start of the step: nobody looks for a foe nearer than that.
+var spread := 0.0
+var foe_gap := -INF
 ## Slot of each soldier on the field, recomputed every step.
 var slots: Dictionary = {}
 ## Men in place order, and the facing and shape they were matched to their places for.

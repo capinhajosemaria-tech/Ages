@@ -24,6 +24,7 @@ func setup(battle: BattleSim) -> void:
 		root.basis = Basis(Vector3(-out.x, 0, -out.y), Vector3.UP, Vector3(-out.x, 0, -out.y).cross(Vector3.UP))
 		add_child(root)
 		root.add_child(_piece("gate_frame", along.length() / 5.0))
+		Hearth.light_up(root, DIR + "gate_frame")
 		var leaves: Array = []
 		for side: float in [-1.0, 1.0]:
 			var hinge := Node3D.new()

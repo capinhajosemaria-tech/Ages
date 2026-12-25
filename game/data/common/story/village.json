@@ -1,0 +1,110 @@
+{
+ "_note": "What the Shaman teaches in a new village (Alpha 0.2.5.9): the first steps, in place of the sheet full of words the village used to open with. How a step works: sim/story/guide.gd; the words of the conditions: sim/story/city_witness.gd; where the lights and rings go: city/city_teacher.gd. places: x east, z south, r metres. The whole guided start of the village with its big raid is a later round (BACKLOG).",
+ "places": {
+  "shore": {"x": 62, "z": -48.5, "r": 4},
+  "bend": {"x": 101, "z": -62, "r": 5},
+  "pines": {"x": 96, "z": -97, "r": 6},
+  "mist": {"x": 181, "z": 30, "r": 9}
+ },
+ "steps": [
+  {
+   "id": "land", "first": true,
+   "say": "No tracks here but our own. This shore can feed us, Chieftain, if we learn to know it.",
+   "tasks": [{"when": "look:move", "text": "Look over the land", "keys": ["W", "A", "S", "D"]}],
+   "hint": "The wheel comes closer. Q and E turn the view.", "patience": 8, "gives_up": 40
+  },
+  {
+   "id": "road",
+   "say": "Nobody finds a house without a **road**. Let one run from your hut to the pines.",
+   "tasks": [
+    {"when": "tool:road|road:pines|woods", "text": "Take up the **Road**", "keys": ["R"], "glow": ["tool:road"]},
+    {"when": "road:pines|woods", "text": "Lay it from **ring** to **ring**", "keys": ["Click"], "glow": ["tool:road"], "marks": ["way:shore:bend:pines"]}
+   ],
+   "hint": "Each click lays a stretch. A right click puts the road down.", "patience": 14, "gives_up": 120
+  },
+  {
+   "id": "gatherers",
+   "say": "Our stores won't last. Berries and game live where many **trees stand**.",
+   "tasks": [{"when": "has:gatherers", "text": "Set a **Gatherers' Camp** among them", "keys": ["2", "Click"], "glow": ["tool:gatherers"], "marks": ["lot:gatherers"]}],
+   "hint": "The words beside the mouse tell how much food the place gives.", "patience": 14, "gives_up": 120
+  },
+  {
+   "id": "woodcutter",
+   "say": "Huts and spears are made of wood. But he **fells** his trees: give him a wood of his own.",
+   "tasks": [{"when": "has:woodcutter", "text": "Set a **Woodcutter** in the other wood", "keys": ["3", "Click"], "glow": ["tool:woodcutter"], "marks": ["lot:woodcutter"]}],
+   "hint": "Fewer standing trees, less food. That is why the two keep apart.", "patience": 14, "gives_up": 120
+  },
+  {
+   "id": "faster", "first": true,
+   "say": "Walls take time to rise. Let the days run **faster** when you wait, and slowly when you think.",
+   "tasks": [{"when": "fast", "text": "Twice as fast", "keys": ["F2"], "glow": ["speed:2"]}],
+   "hint": "F1 is the common pace. Space stops time.", "patience": 8, "gives_up": 25
+  },
+  {
+   "id": "hut",
+   "say": "Others wander these shores without a home. They stay where a **hut** stands free and there is food to share.",
+   "tasks": [{"when": "has:hut", "text": "Build a **Hut**", "keys": ["1", "Click"], "glow": ["tool:hut"], "marks": ["lot:hut"]}],
+   "hint": "Two come at a time, as long as there is a free home.", "patience": 14, "gives_up": 120
+  },
+  {
+   "id": "scout",
+   "say": "What we don't know lies in the **mist**. Somebody has to walk into it.",
+   "tasks": [{"when": "scouting", "text": "Send the **Scout**", "keys": ["B", "Click"], "glow": ["tool:scout"], "marks": ["mist:mist"]}],
+   "hint": "He finds old ruins with their stores, and those who hide out there.", "patience": 14, "gives_up": 90
+  },
+  {
+   "id": "war_camp", "only": "!has:war_camp", "when": "can:war_camp|has:war_camp", "tips": true,
+   "say": "We lost one home because we were too few with spears. Not this one.",
+   "tasks": [{"when": "has:war_camp", "text": "Build a **War Camp**", "keys": ["4", "Click"], "glow": ["tool:war_camp"], "marks": ["lot:war_camp"]}],
+   "gives_up": 120
+  },
+  {
+   "id": "train", "only": "!bands:1", "when": "built:war_camp&can:train|bands:1", "tips": true,
+   "say": "Four of us will put down their baskets and take up the **spear**. They still eat, so mind the stores.",
+   "tasks": [
+    {"when": "picked:war_camp|bands:1", "text": "Click the **War Camp**", "keys": ["Click"], "marks": ["house:war_camp"]},
+    {"when": "bands:1", "text": "**Train** them", "keys": ["Click"], "glow": ["train"], "marks": ["house:war_camp"]}
+   ],
+   "gives_up": 120
+  },
+  {
+   "id": "yours", "first": true, "time": 10,
+   "say": "You know what I know. Feed them, house them, keep the spears sharp: we are **not alone** on this shore."
+  }
+ ],
+ "tips": [
+  {
+   "id": "no_spears", "when": "raid:warning&!has:war_camp", "until": "has:war_camp|!raid:warning", "times": 1, "stay": 14, "after": 1.0,
+   "say": "Boats on the water, and not one spear in the village!",
+   "tasks": [{"text": "A **War Camp**, quickly", "keys": ["4", "Click"], "glow": ["tool:war_camp"], "marks": ["lot:war_camp"]}]
+  },
+  {
+   "id": "one_band", "when": "raid:warning&built:war_camp&!bands:2&can:train", "until": "bands:2|!raid:warning", "times": 1, "stay": 14, "after": 1.0,
+   "say": "Boats on the water. One band alone won't hold them.",
+   "tasks": [{"text": "**Train** another", "keys": ["Click"], "glow": ["train"], "marks": ["house:war_camp"]}]
+  },
+  {
+   "id": "hungry", "when": "food:1.5&!rising:gatherers", "until": "!food:2.5|rising:gatherers", "times": 2, "stay": 12, "after": 3.0,
+   "say": "We eat more than we bring home, and the stores are nearly bare.",
+   "tasks": [{"text": "Another **Gatherers' Camp**", "keys": ["2", "Click"], "glow": ["tool:gatherers"], "marks": ["lot:gatherers"]}]
+  },
+  {
+   "id": "cut_off", "when": "cut_off", "until": "!cut_off", "times": 2, "stay": 9, "after": 4.0,
+   "say": "One of our houses has no **road** to your hut. Nobody goes there.",
+   "glow": ["tool:road"]
+  },
+  {
+   "id": "bare", "when": "bare", "until": "!bare", "times": 1, "stay": 9, "after": 6.0,
+   "say": "Where the trees are gone, so is the work. Raise a new camp in another wood."
+  },
+  {
+   "id": "crowded", "when": "crowded&can:hut&!rising:hut", "until": "!crowded|rising:hut", "times": 2, "stay": 9, "after": 25.0,
+   "say": "Every home is full, and people still come asking.",
+   "tasks": [{"text": "Another **Hut**", "keys": ["1", "Click"], "glow": ["tool:hut"], "marks": ["lot:hut"]}]
+  },
+  {
+   "id": "idle", "when": "idle:4", "until": "!idle:4", "times": 1, "stay": 9, "after": 25.0,
+   "say": "Many hands lie idle, Chieftain. One more camp would put them to work."
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Ages quick check.
-# Imports the project in game/, fails on script or parse errors, runs the headless tests.
+# Imports the project in game/, fails on script or parse errors, runs the headless tests, then opens every
+# screen of the game (tests/run_screens.gd). About eight minutes. ONLY=text: some tests; ONLY=screens: only the screens.
 # Usage (from the repo root):  sh tools/check_godot.sh      (GODOT=/path/to/godot to choose the binary)
 cd "$(dirname "$0")/.." || exit 1
 if [ -z "$GODOT" ]; then
@@ -13,6 +14,8 @@ LOG=$(mktemp)
 ERR='SCRIPT ERROR|Parse Error|Compile Error|^ERROR:'
 fail=0
 
+# The very first import of a fresh copy complains about pictures it has not made yet: that one doesn't count.
+[ -d game/.godot/imported ] || "$GODOT" --headless --path game --import >/dev/null 2>&1
 "$GODOT" --headless --path game --import >"$LOG" 2>&1
 if grep -qE "$ERR" "$LOG"; then
   echo "FAIL import:"; grep -E -A2 "$ERR" "$LOG" | head -20; fail=1
@@ -43,7 +46,35 @@ for pid in $pids; do
   i=$((i + 1))
 done
 }
-run_parts
+run_row() {
+  # run_row <number> <part>…: these parts of the screens one after the other, with a player's folder of their own.
+  mkdir -p "$HOMES/strata-test$1"; home="$HOMES/strata-test$1"; shift
+  for part in "$@"; do
+    out="$HOMES/$(echo "$part" | tr ' /' '__')"
+    XDG_DATA_HOME="$home" "$GODOT" --headless --path game -s res://tests/run_screens.gd -- $part >"$out" 2>&1
+    echo $? >"$out.rc"
+  done
+}
+run_screens() {
+  # Saves and settings go to a folder of their own, never to the player's.
+  HOMES=$(mktemp -d)
+  # Four side by side; each takes a row of parts, one after the other, so that all end at about the same time.
+  run_row 1 "menus" "battles 1/2" &
+  run_row 2 "battles 2/2" "story 2/2" &
+  run_row 3 "village 1/2" &
+  run_row 4 "village 2/2" "story 1/2" &
+  wait
+  for part in "menus" "battles 1/2" "battles 2/2" "story 1/2" "story 2/2" "village 1/2" "village 2/2"; do
+    out="$HOMES/$(echo "$part" | tr ' /' '__')"
+    grep -E '^(PASS|FAIL)' "$out"
+    if [ "$(cat "$out.rc")" != 0 ] || ! grep -q '^TESTS OK' "$out" || grep -qE "$ERR" "$out"; then
+      echo "FAIL screens, $part (exit code $(cat "$out.rc")):"; grep -E -A2 "$ERR|^TESTS FAILED" "$out" | head -20; fail=1
+    fi
+  done
+  rm -rf "$HOMES"
+}
+[ "$ONLY" = "screens" ] || run_parts
+if [ -z "$ONLY" ] || [ "$ONLY" = "screens" ]; then run_screens; fi
 # The speed budget last, alone, so the parts above don't slow it down.
 if [ -z "$ONLY" ]; then PARTS=1; ONLY=test_perf; run_parts; fi
 rm -f "$LOG"

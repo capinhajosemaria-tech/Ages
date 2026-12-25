@@ -6,16 +6,26 @@ extends BattleCommands
 
 
 const VILLAGE_SCENE := "res://city/city.tscn"
-## A battle the village asks for (CitySim.encounter()), set before this scene opens; empty = the simulator.
+## A battle the village asks for (CitySim.encounter()) or the story ("story": the lessons to teach in it),
+## set before this scene opens; empty = the simulator.
 static var encounter: Dictionary = {}
 ## What came of it, for the village to read: {"won", "survivors"}.
 static var outcome: Dictionary = {}
+
+## Only in the battle that opens the story.
+var _teacher: BattleTeacher
+var _story: FordStory
+var _last_number := -1
+var _last_number_at := 0
 
 
 func _ready() -> void:
 	GameData.use_user_stats = true
 	data = GameData.load_all()
-	Daylight.golden(Daylight.add_to(self))
+	_day = DayCycle.new()
+	_day.night_help = 0.35
+	add_child(_day)
+	_hours_per_minute = float(DayCycle.rules()["battle"]["hours_per_minute"])
 	_camera = BattleCamera.new()
 	_camera.name = "CameraRig"
 	add_child(_camera)
@@ -26,11 +36,12 @@ func _ready() -> void:
 	_hud.minimap_clicked.connect(func(w: Vector2) -> void:
 		_camera.position.x = w.x
 		_camera.position.z = w.y)
+	_hud.group_sought.connect(_go_to_group)
 	_hud.order_pressed.connect(_on_order)
 	_hud.gate_toggled.connect(_work_gate)
 	_hud.gate_attacked.connect(_attack_gate)
 	_hud.speed_pressed.connect(_on_speed)
-	_hud.restart_pressed.connect(func() -> void: load_battle(_armies, _map_file, _options))
+	_hud.restart_pressed.connect(_again)
 	_hud.armies_chosen.connect(load_battle)
 	_hud.start_pressed.connect(_start_fight)
 	_hud.save_requested.connect(func(title: String) -> void:
@@ -47,18 +58,37 @@ func _ready() -> void:
 		_hud.show_setup()
 	else:
 		raid = true
-		_hud.set_encounter(true)
+		_hud.set_encounter("story" if encounter.has("story") else "camp" if encounter.get("attacker", "") == "player" else "village")
 		load_battle.call_deferred([], String(encounter["map_file"]), encounter)
+
+
+func _go_to_group(g: BattleGroup) -> void:
+	_camera.go_to(g.centroid())
 
 
 func _go_home() -> void:
 	## A battle that came from the village ends (or was given up): the outcome goes back with it.
+	if encounter.is_empty():
+		return
+	if encounter.has("story"):
+		# Given up counts as held: he skips it, and the tale goes on from the good end.
+		encounter = {}
+		StoryScene.tell(self, "landing", sim == null or sim.result != "defeat")
+		return
 	var men := 0
 	for g: Dictionary in encounter["teams"][0]:
 		men += int(g["size"])
 	outcome = {"won": sim != null and sim.result == "victory", "survivors": men - (sim.losses[BattleSim.PLAYER] if sim != null else 0)}
 	encounter = {}
-	get_tree().change_scene_to_file(VILLAGE_SCENE)
+	Flow.go(self, VILLAGE_SCENE, "The Village")
+
+
+func _again() -> void:
+	## The same battle from the start. The story's is a little easier each time it has been lost.
+	if _options.has("story"):
+		_options["again"] = true
+		_options["difficulty"] = "story_again"
+	load_battle(_armies, _map_file, _options)
 
 
 func _exit_tree() -> void:
@@ -105,9 +135,7 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	var screen := LoadingScreen.new()
 	add_child(screen)
 	var setup := _new_battle(armies, map_file, options)
-	if options.has("name") and not encounter.is_empty():
-		setup["name"] = options["name"]
-	screen.open(String(setup.get("name", _map_name())))
+	screen.open(_title_of(setup), String(_options.get("painting", "")))
 	screen.progress(0.05, "Reading the map…")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -131,7 +159,20 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	# One frame drawn behind the screen first, so the battle appears whole.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	screen.queue_free()
+	screen.close()
+	_hud.arrive()
+	if _story != null and not _options.get("again", false):
+		_camera.sweep(Vector2(1, 45), 17.0, 0.45, 4.6)
+	else:
+		_camera.glide_in()
+
+
+func _title_of(setup: Dictionary) -> String:
+	## What the battle is called: the scenario's own name, else the map's.
+	for name: Variant in [_options.get("scenario", ""), _options.get("name", ""), setup.get("name", "")]:
+		if String(name) != "":
+			return String(name)
+	return _map_name()
 
 
 func _map_name() -> String:
@@ -148,6 +189,8 @@ func _new_battle(armies: Array, map_file: String, options: Dictionary) -> Dictio
 	if map_file != "":
 		_map_file = map_file
 	sim = null
+	_teacher = null
+	_story = null
 	if _world != null:
 		_world.free()
 		_world = null
@@ -187,6 +230,7 @@ func _new_battle(armies: Array, map_file: String, options: Dictionary) -> Dictio
 func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	## Puts a battle that is ready on the screen.
 	sim = battle
+	_day.set_hour(float(_options.get("hour", setup.get("hour", DayCycle.rules()["battle"]["hour"]))))
 	control = String(_options.get("control", "player"))
 	_ai_player = null
 	_aiming = false
@@ -203,6 +247,9 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	_scenery.name = "Scenery"
 	_world.add_child(_scenery)
 	_scenery.build(sim.terrain, ground)
+	var life := Wildlife.new()
+	_world.add_child(life)
+	life.setup(sim.terrain.half(), sim.terrain.ground_height)
 	_views = BattleViews.new()
 	_world.add_child(_views)
 	_views.setup(sim, _scenery)
@@ -216,7 +263,13 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	_look_at_armies()
 	if _music() != null:
 		_music().deploy()
-	_hud.setup(sim)
+	_hud.setup(sim, _title_of(setup))
+	if _options.has("story"):
+		_story = FordStory.new()
+		_world.add_child(_story)
+		_story.setup(self, _hud)
+		_teacher = BattleTeacher.of(self, _hud, String(_options["story"]), setup["zones"], _options.get("again", false))
+		_world.add_child(_teacher)
 
 
 func _look_at_armies() -> void:
@@ -256,6 +309,8 @@ func save_battle(title: String) -> String:
 		rec["turned"] = true
 	if _options.has("deploy_line"):
 		rec["deploy_line"] = _options["deploy_line"]
+	if _options.has("hour"):
+		rec["hour"] = _options["hour"]
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return ""
@@ -268,7 +323,7 @@ func save_battle(title: String) -> String:
 func _start_fight() -> void:
 	if sim.phase == "deploy":
 		sim.start_battle()
-		_hud.flash("The battle begins!")
+		_hud.announce("The battle begins")
 		if _music() != null:
 			_music().battle_start()
 
@@ -279,10 +334,12 @@ func _process(delta: float) -> void:
 	var before := sim.result
 	# The battle waits while the battle menu is open (zé 0.1.25: Esc opens it mid-battle).
 	var rate := float(SPEEDS[speed_mode])
-	if (_aiming or armed_key != "" or draw_mode != "") and sim.phase == "battle" and speed_mode == "normal":
+	if (_aiming or armed_key != "" or draw_mode != "" or (_teacher != null and _teacher.slows())) and sim.phase == "battle" and speed_mode == "normal":
 		rate = float(SPEEDS["slow"])
 	var sim_dt := 0.0 if _hud.battle_waits() else delta * rate
 	_acc += sim_dt
+	if sim.phase == "battle":
+		_day.set_hour(fposmod(_day.asked + sim_dt / 60.0 * _hours_per_minute, 24.0))
 	var steps := 0
 	while _acc >= sim.tick and steps < 8:
 		for g in sim.groups:
@@ -311,11 +368,17 @@ func _process(delta: float) -> void:
 	_hud.refresh(sim, selected_groups(), speed_mode, _camera.camera, draw_mode, draw_from != null, armed_key, holds_fort())
 
 
+func _input(event: InputEvent) -> void:
+	if Flow.escape(self, event):
+		_unhandled_input(event)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if sim == null:
-		# Nothing on the field yet: Esc leaves the battle list.
+		# Nothing on the field yet: Esc closes what lies over the battle list, then leaves it.
 		if event.is_action_pressed("ui_cancel") and _thread == null:
-			_hud.leave()
+			if not _hud.close_pause():
+				_hud.hide_setup()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
@@ -377,7 +440,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				var i := int(key.keycode - KEY_1)
 				var mine := _player_groups()
 				if i < mine.size():
-					_select_group(mine[i], key.shift_pressed)
+					# The same number twice in a moment: go there, as in every game of this kind.
+					var now := Time.get_ticks_msec()
+					if _last_number == i and now - _last_number_at < 400:
+						_go_to_group(mine[i])
+					else:
+						_select_group(mine[i], key.shift_pressed)
+					_last_number = i
+					_last_number_at = now
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		mouse_ground = _camera.ground_point(mm.position, sim.terrain.height)
@@ -403,22 +473,31 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_event(e: Dictionary) -> void:
+	if _teacher != null:
+		_teacher.heard(e)
+	if e["type"] == "wave":
+		for g: BattleGroup in e["groups"]:
+			_views.add_group(g)
+			_hud.markers.add_group(g)
+		return
 	if e["type"] == "split":
 		var ng: BattleGroup = e["new"]
 		_views.add_group(ng)
-		_hud.add_group(ng)
-		_hud.rebuild_group(e["group"])
+		_hud.markers.add_group(ng)
+		_hud.markers.rebuild(e["group"])
 		return
 	if e["type"] == "regroup":
 		var rg: BattleGroup = e["group"]
 		_views.add_group(rg)
-		_hud.add_group(rg)
+		_hud.markers.add_group(rg)
 		for old: BattleGroup in e["from"]:
-			_hud.rebuild_group(old)
+			_hud.markers.rebuild(old)
 		return
 	match String(e["type"]):
 		"hit":
-			_views.hit(e["soldier"])
+			_views.hit(e)
+		"block", "death":
+			_views.hit(e)
 		"shot":
 			_views.shoot(e)
 		"gate_hit":

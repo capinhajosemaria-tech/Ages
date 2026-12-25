@@ -1,6 +1,6 @@
 extends SceneTree
 ## Photographs a siege scenario as the player sees it (run like ui_shot.gd):
-## -- <folder> <scenario id> <seconds>:<distance>:<yaw>:<x,z>:<pitch>[:hud] ...   The AI commands both sides.
+## -- <folder> <scenario id> <seconds>:<distance>:<yaw>:<x,z|fight>:<pitch>[:hud] ...   The AI commands both sides.
 
 
 func _initialize() -> void:
@@ -8,7 +8,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
 	var args := OS.get_cmdline_user_args()
+	(root.get_node("Screens") as CanvasLayer).visible = false
 	var b: BattleScene = (load("res://battle/battle.tscn") as PackedScene).instantiate()
 	root.add_child(b)
 	await process_frame
@@ -42,11 +44,18 @@ func _run() -> void:
 		b._camera.distance = float(a[1])
 		b._camera.yaw = float(a[2])
 		var at := a[3].split_floats(",")
+		if a[3] == "fight":
+			at = PackedFloat64Array([b.sim.groups[0].centroid().x, b.sim.groups[0].centroid().y])
+			# Wherever men are at each other's throats.
+			for g in b.sim.groups:
+				for s in g.soldiers:
+					if s.alive and s.swing < 0.6 and not g.is_ranged():
+						at = PackedFloat64Array([s.pos.x, s.pos.y])
 		b._camera.position = Vector3(at[0], 0, at[1])
 		b._camera.pitch = deg_to_rad(float(a[4]))
 		for k in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0].path_join("%s_%d.png" % [args[1], i - 1]))
-		print(args[i], " at ", b.sim.time, " gate ", b.sim.terrain.gates[0]["hp"])
+		print(args[i], " at ", b.sim.time, " gate ", "none" if b.sim.terrain.gates.is_empty() else b.sim.terrain.gates[0]["hp"])
 	quit()

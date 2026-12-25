@@ -1,0 +1,17 @@
+{
+	"_note": "Places in the unknown land that the scout finds (0.2.5, Claude's first guesses, for zé to judge). x east, z south, metres, from the middle of the 900 m map. A ruin gives its treasure at once when the scout reaches it. A bandit camp guards a stone deposit: the player's warriors must beat its group in a battle (the camp's map, its groups and how the AI plays), then the camp is cleared and the loot comes home. Stone is not a good yet: the deposit is only marked as cleared.",
+	"ruins": [
+		{"id": "ruins_east", "name": "Old ruins", "x": 200, "z": 40, "loot": {"wood": 120, "food": 60}}
+	],
+	"camps": [
+		{
+			"id": "camp_north", "name": "Bandit camp", "x": 150, "z": -250,
+			"map": "common/maps/outskirts.json", "ai_style": "balanced", "difficulty": "easier",
+			"groups": [
+				{"unit": "spear_warrior", "size": 3, "x": -6, "z": -34},
+				{"unit": "hunter", "size": 2, "x": 4, "z": -40}
+			],
+			"loot": {"wood": 40, "food": 40}, "deposit": "stone"
+		}
+	]
+}

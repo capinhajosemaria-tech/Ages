@@ -55,6 +55,30 @@ func test_join_makes_one_group_per_troop() -> void:
 		check(s.pos.distance_to(c0) < 14.0, "they formed up together (%s)" % s.pos)
 
 
+func test_a_band_the_ai_pulls_out_leaves_the_field() -> void:
+	## Two men left of ten and no heart: they were called back every second and walked to and fro (0.1.15 to 0.2.5.8).
+	var setup := GameData.read_json("res://data/common/test_battle.json")
+	setup["map"] = {"size": 100}
+	setup["teams"] = [{"groups": [{"unit": "spear_warrior", "size": 10, "x": 0, "z": 30}]},
+		{"groups": [{"unit": "spear_warrior", "size": 10, "x": 0, "z": -10}, {"unit": "spear_warrior", "size": 10, "x": 20, "z": -20}, {"unit": "spear_warrior", "size": 10, "x": -20, "z": -20}]}]
+	setup.erase("deploy_line")
+	var sim := BattleSim.create(GameData.load_all(), setup)
+	sim.start_battle()
+	var g := sim.groups[1]
+	for i in range(2, g.soldiers.size()):
+		g.soldiers[i].alive = false
+	g.morale = 0.1 * g.max_morale
+	sim.run(1)
+	check_eq(g.order, "retreat", "the AI pulls them out")
+	var back := 0
+	for i in int(35.0 / sim.tick):
+		sim.step(sim.tick)
+		back += int(g.on_field() and g.order != "retreat")
+	check_eq(back, 0, "and never calls them back")
+	check_eq(g.soldiers.filter(func(s: BattleSoldier) -> bool: return s.left).size(), 2, "both got away")
+	check(sim.groups[2].order != "retreat", "the others fight on")
+
+
 func test_drawn_line_takes_the_short_way() -> void:
 	## zé 0.1.27: men wandered on long odd paths into a line drawn beside or behind them.
 	var sim := _sim()

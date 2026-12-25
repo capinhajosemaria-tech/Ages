@@ -16,6 +16,7 @@ const EDGE_COLOR := Color(1.0, 0.95, 0.75, 0.3)
 
 var terrain: BattleTerrain
 var _mats: Dictionary = {}
+var _land: ShaderMaterial
 
 
 static func prepare(t: BattleTerrain) -> Dictionary:
@@ -112,6 +113,8 @@ static func land_height(t: BattleTerrain, p: Vector2) -> float:
 		return t.ground_height(p)
 	var low := 0.4 + 2.2 * t._value_noise(p / 37.0 + Vector2(9, 71))
 	var h := lerpf(t.ground_height(p), low, smoothstep(0.0, BEYOND * 0.7, out))
+	if p.y > t.sea - BattleTerrain.BEACH:
+		return lerpf(minf(h, 0.05 + maxf(0.0, t.sea - p.y) * 0.1), BattleTerrain.DEEP_BED * 1.6, smoothstep(t.sea, t.sea + 16.0, p.y))
 	if t.has_river:
 		var dz := absf(p.y - t.river_center(p.x))
 		h = lerpf(maxf(h, 0.2), BattleTerrain.DEEP_BED, 1.0 - smoothstep(t.river_hw, t.river_hw + BattleTerrain.BANK, dz)) if dz < t.river_hw + BattleTerrain.BANK else maxf(h, 0.2)
@@ -127,18 +130,26 @@ static func wood(t: BattleTerrain, p: Vector2) -> float:
 
 
 static func sand(t: BattleTerrain, p: Vector2) -> float:
+	var beach := smoothstep(t.sea - BattleTerrain.BEACH, t.sea - BattleTerrain.BEACH * 0.5, p.y)
 	if not t.has_river:
-		return 0.0
-	return 1.0 - smoothstep(BattleTerrain.BANK * 0.7, BattleTerrain.BANK + 1.4, absf(p.y - t.river_center(p.x)) - t.river_hw)
+		return beach
+	return maxf(beach, 1.0 - smoothstep(BattleTerrain.BANK * 0.7, BattleTerrain.BANK + 1.4, absf(p.y - t.river_center(p.x)) - t.river_hw))
 
 
 static func cliff(t: BattleTerrain, p: Vector2) -> float:
-	if maxf(absf(p.x), absf(p.y)) > t.half():
-		return 0.0
+	## 1 on bare rock. Past the edge of the map nobody walks, so there the steepness alone tells.
+	var from_edge := maxf(absf(p.x), absf(p.y)) - t.half()
+	var bare := 0.0
+	if from_edge > -1.5:
+		var gx := land_height(t, p + Vector2(1, 0)) - land_height(t, p - Vector2(1, 0))
+		var gz := land_height(t, p + Vector2(0, 1)) - land_height(t, p - Vector2(0, 1))
+		bare = smoothstep(0.75, 1.15, Vector2(gx, gz).length() * 0.5)
+		if from_edge > 0.0:
+			return bare
 	var sum := 0.0
 	for q: Vector2 in [Vector2.ZERO, Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(0.5, -0.5), Vector2(-0.5, -0.5)]:
 		sum += 0.2 if t.is_cliff(p + q) else 0.0
-	return sum
+	return maxf(sum, bare)
 
 
 static func meadow(t: BattleTerrain, p: Vector2) -> float:
@@ -149,7 +160,7 @@ static func meadow(t: BattleTerrain, p: Vector2) -> float:
 
 static func land_color(t: BattleTerrain, p: Vector2) -> Color:
 	## Meadow in patches, paler and drier higher up, darker in the woods, lost in mist far beyond the map.
-	var c := Color(0.36, 0.49, 0.20).lerp(Color(0.52, 0.58, 0.26), t._value_noise(p / 9.0 + Vector2(40, 40)))
+	var c := Color(0.355, 0.455, 0.20).lerp(Color(0.545, 0.545, 0.275), t._value_noise(p / 9.0 + Vector2(40, 40)))
 	c = c.lerp(Color(0.60, 0.59, 0.33), clampf((land_height(t, p) - 2.0) / 12.0, 0.0, 0.5))
 	c = c.lerp(Color(0.3, 0.42, 0.19), wood(t, p) * 0.7)
 	return c.lerp(MIST, smoothstep(-2.0, BEYOND, maxf(absf(p.x), absf(p.y)) - t.half()))
@@ -172,24 +183,25 @@ func build(t: BattleTerrain, ground: Dictionary) -> void:
 	flora.name = "Flora"
 	add_child(flora)
 	flora.build(t, ground["grass"], worn)
+	_land.set_shader_parameter("litter", Plants.litter_map(flora.litter, t.size))
+	_land.set_shader_parameter("litter_size", t.size)
 	Painted.set_for_all("ground_color", ImageTexture.create_from_image(ground["tint"]))
 	Painted.set_for_all("ground_size", t.size + BEYOND * 2.0)
 	Painted.set_for_all("worn", worn.texture)
 	Painted.set_for_all("worn_size", t.size)
-	Painted.set_for_all("reach", BattleFlora.GRASS_REACH)
 
 
 func _build_ground(ground: Dictionary, worn: WornMap) -> void:
-	var land := Painted.land(worn.texture, terrain.size)
-	land.set_shader_parameter("battle", true)
-	land.set_shader_parameter("water_level", BattleTerrain.WATER_LEVEL)
+	_land = Painted.land(worn.texture, terrain.size)
+	_land.set_shader_parameter("battle", true)
+	_land.set_shader_parameter("water_level", BattleTerrain.WATER_LEVEL)
 	for part: String in ["near", "far"]:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ground[part])
 		var mi := MeshInstance3D.new()
 		mi.name = "Terrain" if part == "near" else "Beyond"
 		mi.mesh = mesh
-		mi.material_override = land
+		mi.material_override = _land
 		if part == "far":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
@@ -216,7 +228,7 @@ func _build_ground(ground: Dictionary, worn: WornMap) -> void:
 
 
 func _build_edge() -> void:
-	## A pale line round the map: the armies stay inside it.
+	## A pale line round the map: the armies stay inside it. None on a beach, the sea tells it well enough.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var h := terrain.half()
@@ -224,6 +236,8 @@ func _build_edge() -> void:
 		var turn := side * PI * 0.5
 		for i in int(terrain.size):
 			var a := i - h
+			if Vector2(a, -h).rotated(turn).y > terrain.sea - BattleTerrain.BEACH:
+				continue
 			for q: Vector2 in [Vector2(a, -h), Vector2(a + 1.0, -h), Vector2(a, -h + 0.22), Vector2(a + 1.0, -h), Vector2(a + 1.0, -h + 0.22), Vector2(a, -h + 0.22)]:
 				var p := q.rotated(turn)
 				st.add_vertex(Vector3(p.x, maxf(terrain.ground_height(p), BattleTerrain.WATER_LEVEL) + 0.12, p.y))
