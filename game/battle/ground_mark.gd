@@ -7,6 +7,8 @@ const SIDES := 56
 const RINGS := 7
 const TALL := 4.5
 const LIFT := 0.2
+## Drawn after the water, the smoke and the mist over the unknown land, so it shows through them.
+const OVER := 20
 
 var at := Vector2.ZERO
 ## Height of the land in the middle of it.
@@ -53,6 +55,7 @@ static func make(place: Vector2, radius: float, height: Callable) -> GroundMark:
 	m._mat = ShaderMaterial.new()
 	m._mat.shader = load("res://battle/ground_mark.gdshader")
 	m._mat.set_shader_parameter("seen", 0.0)
+	m._mat.render_priority = OVER
 	var ring := MeshInstance3D.new()
 	ring.mesh = mesh
 	ring.material_override = m._mat
@@ -71,6 +74,9 @@ static func make(place: Vector2, radius: float, height: Callable) -> GroundMark:
 	gold.emission_enabled = true
 	gold.emission = Color(0.9, 0.5, 0.08)
 	gold.emission_energy_multiplier = 0.6
+	gold.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gold.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	gold.render_priority = OVER + 1
 	m._arrow.material_override = gold
 	m._arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.ground = float(height.call(place))

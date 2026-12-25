@@ -10,6 +10,7 @@ const VILLAGE := "res://city/city.tscn"
 const FORD := {"story": "common/story/ford.json", "map_file": "common/maps/the_ford.json", "name": "The Ford",
 	"difficulty": "story", "painting": "story/beach"}
 const DRIFT := 15.0
+const WORDS := 35
 
 ## Set before the scene opens: which part is told, and how the battle went.
 static var chapter := "flight"
@@ -18,6 +19,7 @@ static var held := true
 var page := -1
 var _panels: Array = []
 var _go_text := ""
+var _said := ""
 var _picture: StoryPicture
 var _shown := ""
 var _move: Tween
@@ -79,11 +81,15 @@ func _ready() -> void:
 	var name := HudArt.title(Label.new(), 25, HudArt.GOLD)
 	name.text = AdvisorCard.SPEAKER
 	text.add_child(name)
-	_words = AdvisorCard.rich(35)
+	var room := MarginContainer.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.resized.connect(_break_well)
+	text.add_child(room)
+	_words = AdvisorCard.rich(WORDS)
 	_words.add_theme_color_override("default_color", HudArt.CREAM)
 	_words.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	_words.add_theme_constant_override("shadow_offset_y", 2)
-	text.add_child(_words)
+	room.add_child(_words)
 	var side_box := VBoxContainer.new()
 	side_box.size_flags_vertical = Control.SIZE_SHRINK_END
 	side_box.add_theme_constant_override("separation", 12)
@@ -130,7 +136,9 @@ func turn() -> void:
 	page += 1
 	var p: Dictionary = _panels[page]
 	_look(p)
-	_words.text = AdvisorCard.lit(String(p["lost"] if not held and p.has("lost") else p["say"]), HudArt.GOLD.lightened(0.15))
+	_said = String(p["lost"] if not held and p.has("lost") else p["say"])
+	_words.text = AdvisorCard.lit(_said, HudArt.GOLD.lightened(0.15))
+	_break_well()
 	_on.text = _go_text if page == _panels.size() - 1 else "Go on"
 	_dots.queue_redraw()
 	_embers.emitting = p.get("embers", false) and not Motion.still()
@@ -139,6 +147,24 @@ func turn() -> void:
 	_words.visible_ratio = 0.0
 	_writing = create_tween()
 	_writing.tween_property(_words, "visible_ratio", 1.0, 0.016 * _words.get_total_character_count()).set_delay(0.9 if page == 0 else 0.45)
+
+
+func _break_well() -> void:
+	## The words as narrow as they can be without taking another line: no word stands alone on the last one.
+	var room := _words.get_parent() as MarginContainer
+	var wide := room.size.x
+	if wide < 100.0 or _said == "":
+		return
+	var lines := TextParagraph.new()
+	var parts := _said.split("**")
+	for i in parts.size():
+		lines.add_string(parts[i], HudArt.font(i % 2 == 1), WORDS)
+	lines.width = wide
+	var n := lines.get_line_count()
+	while lines.width > 200.0 and lines.get_line_count() == n:
+		wide = lines.width
+		lines.width -= 16.0
+	room.add_theme_constant_override("margin_right", int(room.size.x - wide))
 
 
 func _look(p: Dictionary) -> void:

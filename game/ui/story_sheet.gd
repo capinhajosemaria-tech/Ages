@@ -7,7 +7,7 @@ signal begun
 
 const WIDE := 620.0
 ## What of the painting is shown over it: middle and closeness (StoryPicture).
-const VIEW := Vector3(0.40, 0.70, 1.55)
+const VIEW := Vector3(0.42, 0.60, 1.5)
 
 
 func _ready() -> void:

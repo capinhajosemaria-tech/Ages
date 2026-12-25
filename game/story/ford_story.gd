@@ -61,8 +61,7 @@ func _process(delta: float) -> void:
 		due = 3
 	if due > gone:
 		_rafts[gone]["since"] = 0.0
-		if GameSettings.tips or gone == 2:
-			_hud.announce(WORDS[gone][0], WORDS[gone][1])
+		_hud.announce(WORDS[gone][0], WORDS[gone][1])
 		gone += 1
 	for r in _rafts:
 		_float(r, dt)

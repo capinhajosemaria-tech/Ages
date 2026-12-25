@@ -27,6 +27,7 @@ var _since_save := 0.0
 var _day: DayCycle
 var _dial: SunDial
 var _hours: Dictionary
+var _teacher: CityTeacher
 var _weather := Weather.new()
 var _showers := Weather.rules()
 
@@ -91,6 +92,8 @@ func _open() -> void:
 	_camera.bounds = sim.map.half() - 10.0
 	_camera.position = _view.pos3(sim.map.centre + Vector2(0, 14))
 	_hud.setup(sim)
+	_teacher = CityTeacher.of(self, _hud)
+	add_child(_teacher)
 	if lost:
 		_hud.say("That village was saved by another version and can't be opened. This is a new one.")
 	if not BattleScene.outcome.is_empty():
@@ -109,7 +112,7 @@ func _open() -> void:
 		# (Without this they counted as out for ever.)
 		sim.attacking = ""
 		_hud.say("Your warriors are back from the camp. The bandits are still there.")
-	elif sim.time == 0.0:
+	elif sim.time == 0.0 and not _teacher.teaches():
 		_hud.show_welcome()
 	var music := get_node_or_null("/root/Music") as MusicPlayer
 	if music != null:
@@ -249,6 +252,15 @@ func _show_tool() -> void:
 				var woods := minf(1.0, sim.map.trees_near(lot["at"], float(kind["reach"])) / float(kind["trees"]))
 				note = "Trees around: %d%% of a full yield" % int(woods * 100.0)
 	_hud.note(note, bad)
+
+
+func road_from() -> Variant:
+	## Where the road in hand begins, null before its first click.
+	return _road_from
+
+
+func view() -> CityCamera:
+	return _camera
 
 
 func snap(p: Vector2) -> Vector2:

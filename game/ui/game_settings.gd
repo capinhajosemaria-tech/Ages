@@ -15,6 +15,8 @@ static var motion := true
 static var day_cycle := true
 ## The advisor's cards, in the story's first battle and in a new village.
 static var tips := true
+## The Shaman has taught the first steps of a village once: a new one begins without them.
+static var village_known := false
 ## How large the interface is drawn, over everything (1 = as designed).
 static var ui_size := 1.0
 ## Panning and turning the camera, in village and battle.
@@ -36,6 +38,7 @@ static func load_saved(path := FILE) -> void:
 	motion = bool(cfg.get_value("graphics", "motion", motion))
 	day_cycle = bool(cfg.get_value("graphics", "day_cycle", day_cycle))
 	tips = bool(cfg.get_value("game", "tips", tips))
+	village_known = bool(cfg.get_value("game", "village_known", village_known))
 	show_fps = bool(cfg.get_value("graphics", "show_fps", show_fps))
 	camera_speed = clampf(float(cfg.get_value("game", "camera_speed", camera_speed)), 0.5, 2.0)
 	edge_scroll = bool(cfg.get_value("game", "edge_scroll", edge_scroll))
@@ -61,6 +64,7 @@ static func save(path := FILE) -> void:
 	cfg.set_value("graphics", "motion", motion)
 	cfg.set_value("graphics", "day_cycle", day_cycle)
 	cfg.set_value("game", "tips", tips)
+	cfg.set_value("game", "village_known", village_known)
 	cfg.set_value("graphics", "quality", quality)
 	cfg.set_value("graphics", "show_fps", show_fps)
 	cfg.set_value("game", "camera_speed", camera_speed)

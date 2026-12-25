@@ -83,7 +83,7 @@ func _do(task: Dictionary, card: Dictionary) -> void:
 		witness.picked = [spears[0]]
 	elif when.begins_with("at:") and not when.contains("&"):
 		var troop := witness.mine(when.get_slice(":", 2))
-		for m: String in card["marks"]:
+		for m: String in task.get("marks", card.get("marks", [])):
 			var spot := Vector2(witness.zones[m]["x"], witness.zones[m]["z"])
 			if troop.any(func(g: BattleGroup) -> bool: return g.centroid().distance_to(spot) < 3.0 or (g.order == "move" and g.goal.distance_to(spot) < 1.0)):
 				continue

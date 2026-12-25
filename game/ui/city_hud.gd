@@ -336,6 +336,42 @@ func say(text: String, bad := false, at := Vector2.INF) -> void:
 	_messages.say(text, bad, at)
 
 
+# --- For the advisor ----------------------------------------------------------
+
+func add_beside(c: Control) -> void:
+	## Over the bars and the panel, under the sheets.
+	_root.add_child(c)
+
+
+func spot(what: String) -> Control:
+	## Something to press, by name: "tool:road", "tool:hut", "speed:2", "train".
+	var id := what.get_slice(":", 1)
+	match what.get_slice(":", 0):
+		"tool":
+			return _tools.get(id)
+		"speed":
+			return _speeds[int(id)]
+		"train":
+			return _panel.train_button()
+	return null
+
+
+func top_bar() -> Rect2:
+	return _top.get_global_rect()
+
+
+func panel_rect() -> Rect2:
+	## The picked building's panel, empty while there is none.
+	return _panel.get_rect() if _panel.visible else Rect2()
+
+
+func lies_over(r: Rect2) -> bool:
+	for c: Control in [_top, _bottom, _panel, _raid_plate]:
+		if c.is_visible_in_tree() and c.get_global_rect().intersects(r):
+			return true
+	return false
+
+
 func toggle_music() -> void:
 	var m := get_node_or_null("/root/Music") as MusicPlayer
 	if m != null:

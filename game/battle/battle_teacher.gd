@@ -1,32 +1,13 @@
 class_name BattleTeacher
-extends Node
-## The advisor at work in a battle: asks the Guide what comes next, shows her card, lights the button,
-## the men or the place she speaks of, and calls the next wave when the lesson is ready for it. What is
-## taught is data (common/story/ford.json); a battle whose options name such a file has a teacher.
+extends Teacher
+## The advisor in a battle: also slows time down, lights the men she speaks of, and calls the next wave when
+## the lesson is ready for it. A battle whose options name a file of lessons has one (common/story/ford.json).
 ## Turned off in Settings (also in the middle of a battle) she is silent and the waves come by their own clock.
 
-var guide: Guide
 var witness: BattleWitness
 var _battle: BattleScene
 var _hud: BattleHud
-var _card: AdvisorCard
-var _beacon: Beacon
-## Zone -> the ring on the ground there.
-var _marks: Dictionary = {}
-var _waited := 0.0
 var _was_paused := false
-## Seconds that what she speaks of has been out of sight, and since he last moved the view himself.
-var _lost := 0.0
-var _hands_off := 99.0
-var _view_was: Array = []
-var _moved := {"move": 0.0, "turn": 0.0, "zoom": 0.0}
-## The view goes to what he is told of when he can't see it for so long (s), unless he moved it himself lately.
-const FOLLOW := 0.5
-const PATIENCE := 2.5
-## Height (px) of the card's place: just under the music button.
-const CORNER := 98.0
-## How much of each it takes: metres, radians, metres nearer or farther.
-const ENOUGH := {"move": 6.0, "turn": 0.4, "zoom": 5.0}
 
 
 static func of(battle: BattleScene, hud: BattleHud, lessons: String, zones: Dictionary, again: bool) -> BattleTeacher:
@@ -35,18 +16,10 @@ static func of(battle: BattleScene, hud: BattleHud, lessons: String, zones: Dict
 	t._battle = battle
 	t._hud = hud
 	t.witness = BattleWitness.new(battle.sim, zones)
-	t.guide = Guide.new(GameData.read_json(GameData.DATA_DIR + "/" + lessons), t.witness.says, again)
-	t._beacon = Beacon.new()
-	t._card = AdvisorCard.new()
-	t._card.waved.connect(t.guide.pass_on)
+	t._prepare(GameData.read_json(GameData.DATA_DIR + "/" + lessons), t.witness.says, again)
 	hud.add_beside(t._beacon)
 	hud.add_beside(t._card)
 	return t
-
-
-func _exit_tree() -> void:
-	_card.queue_free()
-	_beacon.queue_free()
 
 
 func heard(e: Dictionary) -> void:
@@ -65,34 +38,13 @@ func _process(delta: float) -> void:
 	if sim.waves != null:
 		sim.waves.held = GameSettings.tips and not guide.finished()
 	_watch(delta)
-	# The battle has just come up: a breath before the first word.
+	# The battle has just come up.
 	_waited += 0.0 if _battle.view().gliding() else delta
-	if not quiet and _waited > 1.0 and sim.result == "":
+	if not quiet and _waited > BREATH and sim.result == "":
 		guide.step(delta, _battle.speed_mode != "pause")
 		while sim.waves != null and sim.waves.came < guide.called - 1:
 			sim.waves.call_next(sim)
-	quiet = quiet or sim.result != ""
-	_card.refresh(guide, quiet)
-	_place_card()
-	var gone: Variant = _point({} if quiet else guide.pointer())
-	_lost = _lost + delta if gone != null else 0.0
-	if gone != null and _lost > FOLLOW and _hands_off > PATIENCE:
-		# He would be looking for it: the view glides there (before the battle, back to where it showed him
-		# everything). His own hand on it comes first.
-		if sim.phase == "deploy":
-			_battle.view().go_back()
-		else:
-			_battle.view().go_to(gone)
-		_lost = -1.0
-
-
-func _place_card() -> void:
-	## In the corner, under the music button; lower where the bar at the top reaches that far.
-	var view := _card.get_viewport_rect().size
-	var top := _hud.top_bar()
-	_card.position = Vector2(view.x - _card.size.x - 12, CORNER)
-	if top.end.x > _card.position.x - 8:
-		_card.position.y = maxf(CORNER, top.end.y + 8)
+	_show(delta, quiet or sim.result != "")
 
 
 func _watch(delta: float) -> void:
@@ -102,60 +54,53 @@ func _watch(delta: float) -> void:
 	if _was_paused and not witness.paused:
 		witness.did["resumed"] = true
 	_was_paused = witness.paused
-	var cam := _battle.view()
-	var now := [Vector2(cam.position.x, cam.position.z), cam.yaw, cam.distance]
-	if not _view_was.is_empty() and _waited > 1.0 and delta > 0.0:
-		_moved["move"] += (now[0] as Vector2).distance_to(_view_was[0])
-		_moved["turn"] += absf(now[1] - _view_was[1])
-		_moved["zoom"] += absf(now[2] - _view_was[2])
-	_hands_off = 0.0 if cam.hand_on() else _hands_off + delta
-	_view_was = now
-	for k: String in ENOUGH:
-		if float(_moved[k]) >= float(ENOUGH[k]):
-			witness.did[k] = true
+	for k in _watch_view(delta):
+		witness.did[k] = true
 
 
-# --- Where to look --------------------------------------------------------------
+# --- Where things are -------------------------------------------------------------
 
-func _point(s: Dictionary) -> Variant:
-	## Lights the first thing on the list that is still to be done, so he is led by one light at a time.
-	## Returns the middle of what can't be seen now (Vector2), null when there is no such thing.
-	var rects: Array[Rect2] = []
-	var gone: Array[Vector2] = []
-	for what: String in s.get("glow", []):
-		var c := _spot(what)
-		if c != null and c.is_visible_in_tree():
-			var r := c.get_global_rect()
-			if c is RoundButton:
-				var b := c as RoundButton
-				r = Rect2(r.position + Vector2((r.size.x - b.diameter) * 0.5, 0), Vector2(b.diameter, b.diameter))
-			rects.append(r)
-			break
-		if what.begins_with("foe:") and c == null and not _after_them(what.get_slice(":", 1)):
-			for g in _foes(what.get_slice(":", 1)):
-				if gone.is_empty() and _out_of_sight(g.centroid()) != null:
-					gone.append(g.centroid())
-	var wanted: Array = s.get("marks", [])
-	for z: String in _marks.keys():
-		if not z in wanted or _taken(z):
-			(_marks[z] as Node).queue_free()
-			_marks.erase(z)
-	for z: String in wanted:
-		if _taken(z):
-			continue
-		if not _marks.has(z):
-			var zone: Dictionary = witness.zones[z]
-			_marks[z] = GroundMark.make(Vector2(zone["x"], zone["z"]), float(zone["r"]), _battle.sim.terrain.height)
-			_battle.on_the_field(_marks[z])
-		if _out_of_sight((_marks[z] as GroundMark).at) != null:
-			gone.append((_marks[z] as GroundMark).at)
-	var far: Array[Vector2] = []
-	var middle := Vector2.ZERO
-	for p in gone:
-		far.append(_out_of_sight(p))
-		middle += p / gone.size()
-	_beacon.light(rects, far)
-	return null if gone.is_empty() else middle
+func _view() -> BattleCamera:
+	return _battle.view()
+
+
+func _height(p: Vector2) -> float:
+	return _battle.sim.terrain.height(p)
+
+
+func _lay(mark: GroundMark) -> void:
+	_battle.on_the_field(mark)
+
+
+func _glide(to: Vector2) -> void:
+	# Before the battle, back to where it showed him everything.
+	if _battle.sim.phase == "deploy":
+		_view().go_back()
+	else:
+		_view().go_to(to)
+
+
+func _top_bar() -> Rect2:
+	return _hud.top_bar()
+
+
+func _lies_over(r: Rect2) -> bool:
+	return _hud.lies_over(r)
+
+
+func _place(zone: String) -> Dictionary:
+	if _taken(zone):
+		return {}
+	var z: Dictionary = witness.zones[zone]
+	return {"at": Vector2(z["x"], z["z"]), "r": float(z["r"])}
+
+
+func _nearest_unseen(what: String) -> Variant:
+	if what.begins_with("foe:") and not _after_them(what.get_slice(":", 1)):
+		for g in _foes(what.get_slice(":", 1)):
+			if _out_of_sight(g.centroid()) != null:
+				return g.centroid()
+	return null
 
 
 func _spot(what: String) -> Control:
@@ -236,20 +181,3 @@ func _taken(zone: String) -> bool:
 	var spot := Vector2(z["x"], z["z"])
 	return witness.mine("any").any(func(g: BattleGroup) -> bool:
 		return (g.goal if g.order == "move" else g.centroid()).distance_to(spot) < float(z["r"]) * 0.8)
-
-
-func _out_of_sight(p: Vector2) -> Variant:
-	## Where on the screen a place that can't be seen would be, null when it is in view.
-	var cam := _battle.view().camera
-	var at := Vector3(p.x, _battle.sim.terrain.height(p), p.y)
-	var view := _card.get_viewport_rect().size
-	var on := cam.unproject_position(at)
-	if cam.is_position_behind(at):
-		return view - on
-	var clear := Rect2(Vector2(40, 60), view - Vector2(80, 180)).has_point(on) and not _covered(Rect2(on - Vector2(20, 20), Vector2(40, 40)))
-	return null if clear else on
-
-
-func _covered(r: Rect2) -> bool:
-	## Something of the interface lies over it: it can't be seen well, nor clicked.
-	return _hud.lies_over(r) or (_card.visible and _card.get_global_rect().intersects(r))

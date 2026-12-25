@@ -181,6 +181,11 @@ func gliding() -> bool:
 	return _glide != null and _glide.is_valid() and _glide.is_running()
 
 
+func led() -> bool:
+	## The view moves by itself: the opening, or on its way to a place.
+	return gliding() or (_going != null and _going.is_valid() and _going.is_running())
+
+
 func stop_glide() -> void:
 	for t: Tween in [_glide, _going]:
 		if t != null:

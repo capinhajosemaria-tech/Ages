@@ -100,6 +100,11 @@ func _button(box: Control, what: Callable) -> Button:
 	return b
 
 
+func train_button() -> Button:
+	## Null while there is nobody to train here.
+	return _train if visible and _train.visible and not _train.disabled else null
+
+
 func _ask_pull() -> void:
 	## A building goes only at the second press: one slip of the mouse does not cost a hut.
 	var now := Time.get_ticks_msec() / 1000.0

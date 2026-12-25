@@ -120,7 +120,11 @@ func _on_pressed(id: String) -> void:
 			Flow.go(self, VILLAGE_SCENE, "The Village")
 		"story":
 			var s := StorySheet.new()
-			s.begun.connect(func() -> void: StoryScene.tell(self, "flight"))
+			s.begun.connect(func() -> void:
+				# A new story shows the way from the first step, also in the village.
+				GameSettings.village_known = false
+				GameSettings.save()
+				StoryScene.tell(self, "flight"))
 			_open(s)
 		"village":
 			_open(_village_sheet())

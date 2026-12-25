@@ -1,8 +1,10 @@
 extends SceneTree
-## Photographs the story (run like ui_shot.gd): -- <folder> [panels] [lost] [menu] [ford:<card>[@<s>][:<card> ...]]
-## The battle is played by the Apprentice of the tests, who does what the cards say; a picture is taken when
-## that card (its id in common/story/ford.json, or a number: seconds of battle) has been on the screen for so
-## many seconds (1). The land is not drawn in between, so it doesn't take long.
+## Photographs the story (run like ui_shot.gd): -- <folder> [panels] [lost] [menu] [sail] [ford:<card>[@<s>][:<card> ...]] [village:<card> ...]
+## The battle and the village's first steps are played by the Apprentice of the tests, who does what the cards
+## say; a picture is taken when that card (its id in common/story/ford.json or village.json, or a number:
+## seconds of battle) has been on the screen for so many seconds (1). "+tool" after a card of the village: the
+## picture waits until he has what the card speaks of in hand. sail: the opening of the battle, and the
+## first raft leaving. The land is not drawn in between, so it doesn't take long.
 
 var out := ""
 
@@ -19,10 +21,17 @@ func _run() -> void:
 	(root.get_node("Screens") as CanvasLayer).visible = false
 	for i in range(1, args.size()):
 		var a := args[i].split(":")
-		if a[0] == "ford":
-			await _ford(a.slice(1))
-		else:
-			await _panels(a[0] == "lost")
+		match a[0]:
+			"ford":
+				await _ford(a.slice(1))
+			"village":
+				await _village(a.slice(1))
+			"sail":
+				await _sail()
+			"menu":
+				await _menu()
+			_:
+				await _panels(a[0] == "lost")
 	quit()
 
 
@@ -72,6 +81,78 @@ func _ford(cards: PackedStringArray) -> void:
 	Engine.time_scale = 1.0
 	root.disable_3d = false
 	b.queue_free()
+	await process_frame
+
+
+func _village(cards: PackedStringArray) -> void:
+	CityScene.open_save = ""
+	GameSettings.edge_scroll = false
+	var c: CityScene = (load("res://city/city.tscn") as PackedScene).instantiate()
+	root.add_child(c)
+	await process_frame
+	var hand := Apprentice.at(c)
+	root.disable_3d = true
+	Engine.time_scale = 4.0
+	for card in cards:
+		var id := card.get_slice("@", 0).get_slice("+", 0)
+		var hold := float(card.get_slice("@", 1)) if "@" in card else 1.0
+		var in_hand := "+tool" in card
+		var seen := 0.0
+		while not c._teacher.guide.finished():
+			var dt := c.get_process_delta_time()
+			var on := c._teacher._card.shows() == id and (not in_hand or c.tool == id or c.picked != null)
+			seen += dt if on else 0.0
+			if on and seen >= hold:
+				break
+			if not on:
+				hand.act(dt)
+			await process_frame
+		Engine.time_scale = 1.0
+		root.disable_3d = false
+		await _shot("village_" + card.replace("@", "_").replace("+", "_"))
+		root.disable_3d = true
+		Engine.time_scale = 4.0
+	Engine.time_scale = 1.0
+	root.disable_3d = false
+	c.queue_free()
+	await process_frame
+
+
+func _sail() -> void:
+	## The sweep that opens the battle, over the rafts, and the first of them on its way.
+	BattleScene.encounter = StoryScene.FORD.duplicate()
+	var b: BattleScene = (load("res://battle/battle.tscn") as PackedScene).instantiate()
+	root.add_child(b)
+	while b.sim == null or b._thread != null:
+		await process_frame
+	await _shot("sail_open")
+	b.view().end_sweep()
+	b.view().position = Vector3(0, 0, FordStory.SHORE - 6.0)
+	b.view().distance = 30.0
+	b.view().pitch = deg_to_rad(-24.0)
+	b.view().yaw = PI * 0.12
+	b._story._rafts[0]["since"] = 0.0
+	b._story.gone = 1
+	root.disable_3d = true
+	Engine.time_scale = 4.0
+	await create_timer(9.0).timeout
+	Engine.time_scale = 1.0
+	root.disable_3d = false
+	b._hud.visible = false
+	await _shot("sail_first_raft")
+	b.queue_free()
+	await process_frame
+
+
+func _menu() -> void:
+	var m: MainMenu = (load("res://ui/main_menu.tscn") as PackedScene).instantiate()
+	root.add_child(m)
+	await create_timer(2.5).timeout
+	await _shot("menu")
+	m.buttons["story"].emit_signal("pressed")
+	await create_timer(1.0).timeout
+	await _shot("menu_story")
+	m.queue_free()
 	await process_frame
 
 

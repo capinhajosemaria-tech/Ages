@@ -158,7 +158,7 @@ func within_reach(where: String) -> void:
 		var over := tree.root.gui_get_hovered_control()
 		if over == null:
 			check(false, "%s: the mouse does not find the button \"%s\"" % [where, name_of(b)])
-		elif over != b and not b.is_ancestor_of(over) and _unseen(over):
+		elif over != b and not b.is_ancestor_of(over) and _unseen(over) and not _painted_over(b, at):
 			check(false, "%s: %s, which nobody sees, lies over the button \"%s\"" % [where, over.get_path(), name_of(b)])
 
 
@@ -172,6 +172,30 @@ static func _unseen(c: Control) -> bool:
 		bare = bare and p.get_script() == null and p.get_class() in ["Control", "MarginContainer", "CenterContainer", "VBoxContainer", "HBoxContainer", "GridContainer"]
 		p = p.get_parent()
 	return a < 0.02 or bare
+
+
+func _painted_over(b: Control, at: Vector2) -> bool:
+	## A picture, a colour or a plate hides the button there (the loading screen over the menu).
+	for n: Node in tree.root.find_children("*", "Control", true, false):
+		var c := n as Control
+		if (c is ColorRect or c is TextureRect or c is Panel or c is PanelContainer) and c.is_visible_in_tree() \
+				and not b.is_ancestor_of(c) and not c.is_ancestor_of(b) and _above(c, b) and c.get_global_rect().has_point(at):
+			var a := c.self_modulate.a
+			var p: Node = c
+			while p is CanvasItem:
+				a *= (p as CanvasItem).modulate.a
+				p = p.get_parent()
+			if a > 0.3:
+				return true
+	return false
+
+
+static func _above(c: Control, b: Control) -> bool:
+	var of_c := c.get_canvas_layer_node()
+	var of_b := b.get_canvas_layer_node()
+	var one := of_c.layer if of_c != null else 0
+	var other := of_b.layer if of_b != null else 0
+	return one > other if one != other else b.is_greater_than(c)
 
 
 static func _hidden(c: Control) -> bool:

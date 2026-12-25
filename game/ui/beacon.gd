@@ -59,7 +59,7 @@ func _draw() -> void:
 	var view := size
 	for r in _rects:
 		# It closes in on the thing as it appears, then stays round it.
-		var out := 5.0 + 3.0 * breath + 26.0 * (1.0 - _seen) * (1.0 - _seen)
+		var out := 3.5 + 3.0 * breath + 26.0 * (1.0 - _seen) * (1.0 - _seen)
 		var box := r.grow(out)
 		_glow.border_color = Color(GOLD, 0.35 * _seen)
 		_glow.shadow_color = Color(GOLD, (0.22 + 0.2 * breath) * _seen)

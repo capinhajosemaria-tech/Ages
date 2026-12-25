@@ -228,7 +228,7 @@ func _build_ground(ground: Dictionary, worn: WornMap) -> void:
 
 
 func _build_edge() -> void:
-	## A pale line round the map: the armies stay inside it.
+	## A pale line round the map: the armies stay inside it. None on a beach, the sea tells it well enough.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var h := terrain.half()
@@ -236,6 +236,8 @@ func _build_edge() -> void:
 		var turn := side * PI * 0.5
 		for i in int(terrain.size):
 			var a := i - h
+			if Vector2(a, -h).rotated(turn).y > terrain.sea - BattleTerrain.BEACH:
+				continue
 			for q: Vector2 in [Vector2(a, -h), Vector2(a + 1.0, -h), Vector2(a, -h + 0.22), Vector2(a + 1.0, -h), Vector2(a + 1.0, -h + 0.22), Vector2(a, -h + 0.22)]:
 				var p := q.rotated(turn)
 				st.add_vertex(Vector3(p.x, maxf(terrain.ground_height(p), BattleTerrain.WATER_LEVEL) + 0.12, p.y))
