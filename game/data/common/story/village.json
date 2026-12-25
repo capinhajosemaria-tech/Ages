@@ -121,7 +121,7 @@
   },
   {
    "id": "sad", "when": "sad:40", "until": "!sad:45", "times": 2, "stay": 10, "after": 5.0,
-   "say": "I hear them grumble by the fires. Unhappy people work slowly, and some will go. Rest your eye on the **sun** above to see what troubles them."
+   "say": "They grumble by the fires, and work slowly. Rest your eye on the **sun** above to see what troubles them."
   }
  ]
 }
