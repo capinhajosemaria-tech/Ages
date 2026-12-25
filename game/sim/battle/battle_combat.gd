@@ -400,7 +400,7 @@ func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier, bonus := 0.
 	_pending_hits.append({"time": time + flight, "target": target, "group": g, "from": s.pos,
 		"hit": hit, "damage": float(g.unit.get("damage", 8)) * rng.randf_range(0.85, 1.15) * rank_damage(g)
 			* (float(_ability("aimed_shot").get("damage_mult", 1.5)) if aimed else 1.0)})
-	events.append({"type": "shot", "unit": String(g.unit.get("id", "")),
+	events.append({"type": "shot", "unit": String(g.unit.get("id", "")), "team": g.team,
 		"from": Vector3(s.pos.x, terrain.height(s.pos) + 1.5, s.pos.y),
 		"to": Vector3(land.x, terrain.height(land) + (1.0 if hit else 0.0), land.y), "flight": flight})
 
@@ -428,7 +428,7 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 		mult *= _r("defensive_missile", 0.7) if missile else _r("defensive_melee", 0.85)
 	if missile and tg.unit.get("roof", false) and rng.randf() < _r("roof_block", 0.85):
 		tg.last_hit = time
-		events.append({"type": "block", "soldier": t, "side": side})
+		events.append({"type": "block", "soldier": t, "side": side, "from": from})
 		return
 	# Blocks and critical blows (0.1.23, zé): a blow either lands in full, is blocked or is a critical.
 	# Only a man facing the blow can block it: melee men parry some frontal blows, shields catch more
@@ -444,7 +444,7 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 			block = _r("melee_block", 0.2)
 	if block > 0.0 and rng.randf() < block:
 		tg.last_hit = time
-		events.append({"type": "block", "soldier": t, "side": side})
+		events.append({"type": "block", "soldier": t, "side": side, "from": from})
 		return
 	if rng.randf() < _r("crit_chance", 0.1):
 		mult *= _r("crit_missile", 3.0) if missile else _r("crit_melee", 2.6)
@@ -479,7 +479,7 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 			var np := t.pos + push.normalized() * _r("knockback", 0.25)
 			if terrain.walkable(np):
 				t.pos = np
-		events.append({"type": "hit", "soldier": t, "side": side})
+		events.append({"type": "hit", "soldier": t, "side": side, "from": from})
 	if t.hp <= 0.0:
 		t.alive = false
 		t.hp = 0.0
@@ -487,7 +487,7 @@ func _apply_damage(from: Vector2, attacker: BattleGroup, t: BattleSoldier, base:
 		attacker.kills += 1
 		if tg.state == "ready":
 			tg.morale -= _r("morale_per_death", 8)
-		events.append({"type": "death", "group": tg, "soldier": t, "side": side})
+		events.append({"type": "death", "group": tg, "soldier": t, "side": side, "from": from})
 
 
 func _separate() -> void:

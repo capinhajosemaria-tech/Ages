@@ -75,21 +75,21 @@ func _ready() -> void:
 	for k in ["units", "abilities", "rules"]:
 		if not stats.has(k):
 			stats[k] = {}
-	add_theme_stylebox_override("panel", HudArt.sheet(0))
+	add_theme_stylebox_override("panel", HudArt.sheet(6))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Unit stats"
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", HudArt.INK_RED)
+	var title := HudArt.title(Label.new(), 38)
+	title.text = "Troop stats"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var tip := Label.new()
 	tip.text = "These numbers count for the whole game: every battle, your troops and the enemy's. Numbers you changed show in red, beside the game's own; saved changes apply from the next battle."
-	tip.add_theme_font_size_override("font_size", 13)
+	tip.add_theme_font_size_override("font_size", 18)
 	tip.add_theme_color_override("font_color", HudArt.INK_SOFT)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.custom_minimum_size.x = 1240
 	box.add_child(tip)
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -121,12 +121,12 @@ func _ready() -> void:
 	_filter.text_changed.connect(func(_t: String) -> void: _fill())
 	row.add_child(_filter)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(980, 520)
+	scroll.custom_minimum_size = Vector2(1240, 560)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	_scroll = scroll
 	_compare = VBoxContainer.new()
-	_compare.custom_minimum_size = Vector2(980, 520)
+	_compare.custom_minimum_size = Vector2(1240, 560)
 	_compare.add_theme_constant_override("separation", 10)
 	box.add_child(_compare)
 	_grid = GridContainer.new()
@@ -135,7 +135,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", 4)
 	scroll.add_child(_grid)
 	_note = Label.new()
-	_note.add_theme_font_size_override("font_size", 13)
+	_note.add_theme_font_size_override("font_size", 18)
 	_note.add_theme_color_override("font_color", HudArt.INK_RED)
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_note)
@@ -158,7 +158,14 @@ func _ready() -> void:
 	set_tab("compare")
 
 
+func _height() -> float:
+	## What is left for the table when the window, or a large interface, leaves less.
+	return clampf(get_viewport_rect().size.y - 420.0, 260.0, 560.0)
+
+
 func open() -> void:
+	for table: Control in [_scroll, _compare]:
+		table.custom_minimum_size.y = _height()
 	stats = GameData.user_stats()
 	for k in ["units", "abilities", "rules"]:
 		if not stats.has(k):
@@ -208,14 +215,14 @@ func _fill_compare() -> void:
 	var rules := _base_rules.duplicate()
 	rules.merge(stats["rules"], true)
 	for era: String in ["tribal", "bronze"]:
-		_compare.add_child(_label(era.capitalize(), 18, HudArt.INK_RED))
+		_compare.add_child(_label(era.capitalize(), 24, HudArt.INK_RED))
 		var rows: Array = []
 		for u: Dictionary in _base.rosters.get(era, []):
 			var rec := u.duplicate()
 			rec.merge(stats["units"].get(u["id"], {}), true)
 			rows.append([rec, "Missile" if UnitTable.shoots(u) else "Melee"])
 		_compare.add_child(UnitTable.make(rows, rules, "Kind"))
-	_compare.add_child(_label("DPS is damage per second when every blow lands. The best number of each column is in red.", 14, HudArt.INK_SOFT))
+	_compare.add_child(_label("DPS is damage per second when every blow lands. The best number of each column is in green.", 18, HudArt.INK_SOFT))
 
 
 func _fill() -> void:
@@ -225,7 +232,7 @@ func _fill() -> void:
 	for c in _grid.get_children():
 		c.queue_free()
 	for t in ["Number", "Yours", "Game's", "What it does"]:
-		_grid.add_child(_label(t, 12, HudArt.INK_SOFT))
+		_grid.add_child(_label(t, 17, HudArt.INK_SOFT))
 	if _tab == "rules":
 		var shown := {}
 		var keys: Array = []
@@ -267,8 +274,8 @@ static func _is_number(v: Variant) -> bool:
 func _row(section: String, id: String, key: String, base: float, help: String, flag := false) -> void:
 	var store: Dictionary = stats[section] if section == "rules" else stats[section].get(id, {})
 	var mine: float = float(store.get(key, base)) if not flag else (1.0 if store.get(key, base > 0.5) else 0.0)
-	var name := _label(key, 15, HudArt.INK)
-	name.custom_minimum_size.x = 200
+	var name := _label(key, 19, HudArt.INK)
+	name.custom_minimum_size.x = 240
 	_grid.add_child(name)
 	var spin := SpinBox.new()
 	spin.min_value = 0.0
@@ -279,11 +286,11 @@ func _row(section: String, id: String, key: String, base: float, help: String, f
 	spin.value = mine
 	spin.get_line_edit().focus_mode = Control.FOCUS_CLICK
 	_grid.add_child(spin)
-	var game := _label(_num(base), 15, HudArt.INK_SOFT)
+	var game := _label(_num(base), 19, HudArt.INK_SOFT)
 	game.custom_minimum_size.x = 70
 	_grid.add_child(game)
-	var h := _label(help, 13, HudArt.INK_SOFT)
-	h.custom_minimum_size.x = 520
+	var h := _label(help, 18, HudArt.INK_SOFT)
+	h.custom_minimum_size.x = 700
 	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_grid.add_child(h)
 	_mark(name, spin, base)

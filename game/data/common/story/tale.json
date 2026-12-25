@@ -1,0 +1,20 @@
+{
+  "_note": "The story told in paintings (game/story/story_scene.gd). A panel: picture (assets/ui/story/), the view it moves from and to ([x, y, zoom], x and y 0..1 of the painting), what the Shaman says, and what she says instead when the ford was lost. The same picture twice in a row: the view moves on. Names of the tribe, the land and the enemy are José's to choose: only the texts change.",
+  "chapters": {
+    "flight": {"go": "To the ford", "panels": [
+      {"picture": "night", "from": [0.52, 0.5, 1.06], "to": [0.33, 0.40, 1.34], "embers": true,
+        "say": "They came in the night, the men with the **red shields**. What they could not carry, they burned."},
+      {"picture": "forest", "from": [0.5, 0.42, 1.36], "to": [0.5, 0.56, 1.05],
+        "say": "Kneel, they said, or leave. We did not kneel. Three days we walked to the sea, and their spears were never far behind."},
+      {"picture": "beach", "from": [0.60, 0.42, 1.30], "to": [0.46, 0.55, 1.05],
+        "say": "Three rafts wait on the beach for our families. One **ford** lies between them and the red shields. Hold it, Chieftain, until the last raft is away."}]},
+    "landing": {"go": "To the village", "panels": [
+      {"picture": "shore", "from": [0.17, 0.60, 2.0], "to": [0.21, 0.62, 1.85],
+        "say": "The ford **held**. Three rafts left that shore. After a night and a day on open water, three rafts came in.",
+        "lost": "The ford **fell**. But the rafts were on the water by then, and the sea keeps no tracks. A night and a day later, we came in."},
+      {"picture": "shore", "to": [0.5, 0.5, 1.04],
+        "say": "A new shore. No huts, and no footprints in the sand but our own. Behind us, across the water, our old home still smokes."},
+      {"picture": "village", "from": [0.46, 0.42, 1.04], "to": [0.62, 0.60, 1.24],
+        "say": "Here we raise our roofs again. The red shields will come one day. By then this must be **more** than a camp."}]}
+  }
+}

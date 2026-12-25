@@ -102,6 +102,8 @@ var kills := 0
 ## Enemy AI notes.
 var ai_state := ""
 var ai_flanked := false
+## Charges whatever stands in its way, even a line set to meet it (the first wave of the story's battle).
+var reckless := false
 var hold_until := 0.0
 
 ## Centroid and soldiers on the field, cached once per step by BattleSim (for cheap neighbour checks).

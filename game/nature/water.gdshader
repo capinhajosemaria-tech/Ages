@@ -3,6 +3,9 @@ render_mode cull_disabled, shadows_disabled;
 // Clear over the shallows, dark over the deep, with small waves, foam on the shore and glints of sun.
 uniform sampler2D bed : filter_linear, repeat_disable;   // height of the ground, metres
 uniform float bed_size = 540.0;
+#include "air.gdshaderinc"
+global uniform vec3 sky_low;    // the sky it mirrors: at the horizon, and overhead
+global uniform vec3 sky_high;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 
 varying vec3 at;
@@ -46,6 +49,15 @@ void fragment() {
 
 	ALBEDO = mix(col, vec3(0.80, 0.86, 0.84), foam);
 	ALPHA = max(mix(0.30, 0.95, smoothstep(0.0, 1.5, depth)), foam) * smoothstep(-0.03, 0.05, depth);
-	ROUGHNESS = mix(0.13, 0.8, foam);
-	SPECULAR = 0.55;
+	// The sky in it, stronger the flatter one looks over it.
+	vec3 n3 = NORMAL;
+	float fresnel = 0.03 + 0.72 * pow(1.0 - clamp(dot(n3, VIEW), 0.0, 1.0), 4.0);
+	vec3 mirrored = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n3), 0.0)).xyz;
+	EMISSION = mix(sky_low, sky_high, pow(clamp(mirrored.y, 0.0, 1.0), 0.55)) * fresnel * (1.0 - foam);
+	float plain = known(p);
+	EMISSION *= plain;
+	ALBEDO = mix(mist_colour(), ALBEDO * (1.0 - fresnel), plain);
+	ALPHA = max(ALPHA, (1.0 - plain) * step(0.0, depth));
+	ROUGHNESS = mix(0.16, 0.8, max(foam, 1.0 - plain));
+	SPECULAR = 0.55 * plain;
 }

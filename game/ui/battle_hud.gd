@@ -14,6 +14,8 @@ signal armies_chosen(armies: Array, map_file: String, options: Dictionary)
 signal save_requested(title: String)
 signal gate_toggled(gate: int)
 signal gate_attacked(gate: int)
+## A card was clicked twice: the player wants to see that group.
+signal group_sought(group: BattleGroup)
 signal minimap_clicked(world: Vector2)
 signal stats_saved
 ## The battle of a village raid is done with (won, lost or given up).
@@ -30,14 +32,13 @@ const ORDERS := [
 	["join", "J", "Join", "The groups you picked become one group and form up together. Different troops stay apart, melee in front, missile troops behind."],
 	["defend", "H", "Hold", "Defensive stance: stand firm and wait for the enemy to reach you; harder to hurt and much stronger against charges. Without Hold, melee troops go for any enemy within 3 m."],
 ]
+## Height kept free for the order bar, so the cards end above it.
+const ORDER_ROOM := 190.0
 const ABILITY_KEYS := ["F", "G", "V"]
 
 var _root: Control
-var _top: PanelContainer
+var _top: BattleTop
 var _help: Label
-var _clock: Label
-var _phase_label: Label
-var _speed_buttons: Dictionary = {}
 var _bar: PanelContainer
 var _unit_name: Label
 var _unit_info: Label
@@ -49,33 +50,33 @@ var _ability_buttons: Dictionary = {}
 var _ability_box: HBoxContainer
 var _ability_sep: Control
 var _hint: Label
-var _deploy: PanelContainer
-var _result: PanelContainer
-var _result_text: Label
-var _result_banner: TextureRect
-## Result buttons of the simulator, and the one that leads back to the village after a raid.
-var _simulator_only: Array = []
-var _home: Button
+var _deploy: DeploySheet
+var _result: ResultSheet
 var _pause: PauseSheet
-var _encounter := false
+## "" in the simulator, "village" for a raid, "story" for the battle that opens the story.
+var _encounter := ""
 var _title: Label
-var _deploy_text: Label
-var _markers: HudMarkers
+## The tags over the groups on the field.
+var markers: HudMarkers
 var _box: Panel
 var _stats: PanelContainer
 var _flash: Label
 var _flash_until := 0.0
+var _announcer: Announcer
 var _setup: SetupScreen
 var _unit_stats: StatsScreen
+## The Settings while they are open, over whatever menu they were opened from.
+var _settings: SettingsScreen
 var music: MusicPlayer
 var _music_btn: RoundButton
 var _backdrop: TextureRect
-var _advance_all: RoundButton
-var _men: Label
+## Darkens what is behind the Unit stats or the Settings.
+var _stats_shade: ColorRect
 var _roster: HudRoster
 var _minimap: Minimap
 ## A battle is on the field (behind the menus, if any is open).
 var _in_battle := false
+var _battle_name := ""
 
 
 func _ready() -> void:
@@ -88,61 +89,25 @@ func _ready() -> void:
 		Input.set_custom_mouse_cursor(HudArt.tex("hud2/cursors/arrow"), Input.CURSOR_POINTING_HAND, Vector2(3, 2))
 	add_child(_root)
 	var root := _root
-	_markers = HudMarkers.new()
-	_markers.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
-	_markers.gate_toggled.connect(gate_toggled.emit)
-	_markers.gate_attacked.connect(gate_attacked.emit)
-	root.add_child(_markers)
+	markers = HudMarkers.new()
+	markers.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
+	markers.gate_toggled.connect(gate_toggled.emit)
+	markers.gate_attacked.connect(gate_attacked.emit)
+	root.add_child(markers)
 
-	_title = _outlined_label("Strata %s · Battle simulator" % ProjectSettings.get_setting("application/config/version"), 16)
+	_title = _outlined_label("", 16)
+	_title.modulate.a = 0.7
 	_title.position = Vector2(14, 10)
 	root.add_child(_title)
-	_help = _outlined_label("Click a soldier or banner to pick his group\nDrag a box to pick soldiers (Shift adds) · 1-8 pick groups\nWASD pan · Q/E or middle mouse rotate · wheel zoom", 15)
+	_help = _outlined_label("Click a soldier or a tag to pick his group\nDrag a box for loose soldiers · 1-8 for groups\nWASD moves · Q/E turns · the wheel zooms", 18)
 	root.add_child(_help)
 
-	# Top: the time bar.
-	_top = _panel(root, 26)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_top.add_child(row)
-	var clock_box := VBoxContainer.new()
-	clock_box.add_theme_constant_override("separation", -2)
-	clock_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	clock_box.custom_minimum_size.x = 92
-	row.add_child(clock_box)
-	_clock = Label.new()
-	_clock.add_theme_font_size_override("font_size", 26)
-	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_box.add_child(_clock)
-	_phase_label = Label.new()
-	_phase_label.add_theme_font_size_override("font_size", 14)
-	_phase_label.add_theme_color_override("font_color", HudArt.INK_SOFT)
-	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_box.add_child(_phase_label)
-	row.add_child(_vsep())
-	for spec in [["pause", "pause", "Spc", "Pause (Space bar)"], ["slow", "slow", "T", "Slow motion"], ["normal", "normal", "", "Normal speed"]]:
-		var b := _round(spec[1], spec[2], "%s%s" % [spec[3], "  [%s]" % spec[2] if spec[2] != "" else ""], 52)
-		var m: String = spec[0]
-		b.pressed.connect(func() -> void: speed_pressed.emit(m))
-		row.add_child(b)
-		_speed_buttons[m] = b
-	row.add_child(_vsep())
-	var stats := _round("stats", "I", "Troop stats  [I]", 52)
-	stats.pressed.connect(toggle_stats)
-	row.add_child(stats)
-	_advance_all = _round("advance_all", "Z", "General advance  [Z]\nEvery group of yours marches on the nearest enemy and attacks it.", 52)
-	_advance_all.pressed.connect(func() -> void: order_pressed.emit("advance_all"))
-	row.add_child(_advance_all)
-	var armies := _round("armies", "Esc", "Battle menu  [Esc]\nPick another battle, map or armies. The battle waits while it is open.", 52)
-	armies.pressed.connect(open_menu)
-	row.add_child(armies)
-	row.add_child(_vsep())
-	_men = Label.new()
-	_men.add_theme_font_size_override("font_size", 22)
-	_men.custom_minimum_size.x = 120
-	_men.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(_men)
+	_top = BattleTop.new()
+	_top.speed_pressed.connect(speed_pressed.emit)
+	_top.stats_pressed.connect(toggle_stats)
+	_top.advance_pressed.connect(func() -> void: order_pressed.emit("advance_all"))
+	_top.menu_pressed.connect(open_menu)
+	root.add_child(_top)
 
 	# Bottom: the order bar.
 	_bar = _panel(root, 30)
@@ -161,13 +126,13 @@ func _ready() -> void:
 	card.add_theme_constant_override("separation", 3)
 	brow.add_child(card)
 	_unit_name = Label.new()
-	_unit_name.add_theme_font_size_override("font_size", 20)
+	_unit_name.add_theme_font_size_override("font_size", 23)
 	_unit_name.add_theme_color_override("font_color", HudArt.INK_RED)
 	_unit_name.clip_text = true
 	_unit_name.custom_minimum_size.x = 190
 	card.add_child(_unit_name)
 	_unit_info = Label.new()
-	_unit_info.add_theme_font_size_override("font_size", 16)
+	_unit_info.add_theme_font_size_override("font_size", 18)
 	card.add_child(_unit_info)
 	var mrow := HBoxContainer.new()
 	mrow.add_theme_constant_override("separation", 6)
@@ -179,14 +144,14 @@ func _ready() -> void:
 	mbg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mrow.add_child(mbg)
 	_unit_morale = mbg.get_child(0) as Control
-	brow.add_child(_vsep())
+	brow.add_child(BattleTop.divider())
 	for o in ORDERS:
 		var b := _round(o[0], o[1], "%s  [%s]\n%s" % [o[2], o[1], o[3]], 64.0, String(o[2]).get_slice(" ", 0))
 		var id: String = o[0]
 		b.pressed.connect(func() -> void: order_pressed.emit(id))
 		brow.add_child(b)
 		_order_buttons[id] = b
-	_ability_sep = _vsep()
+	_ability_sep = BattleTop.divider()
 	brow.add_child(_ability_sep)
 	_ability_box = HBoxContainer.new()
 	_ability_box.add_theme_constant_override("separation", 10)
@@ -199,12 +164,13 @@ func _ready() -> void:
 		_ability_buttons[k] = b
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_font_size_override("font_size", 16)
+	_hint.add_theme_font_size_override("font_size", 18)
 	bar_box.add_child(_hint)
 
 	# Left: one card per group of yours (click or 1-8 to pick it).
 	_roster = HudRoster.new()
 	_roster.pressed.connect(func(g: BattleGroup, add: bool) -> void: banner_pressed.emit(g, add))
+	_roster.sought.connect(group_sought.emit)
 	root.add_child(_roster)
 
 	# Bottom right: the round map in the stone ring.
@@ -213,53 +179,13 @@ func _ready() -> void:
 	root.add_child(_minimap)
 
 	# Deployment: Start battle.
-	_deploy = _sheet(root, 4)
-	var dbox := VBoxContainer.new()
-	dbox.add_theme_constant_override("separation", 6)
-	_deploy.add_child(dbox)
-	var dtitle := Label.new()
-	dtitle.text = "DEPLOYMENT"
-	HudArt.ink(dtitle, 20, HudArt.INK_RED)
-	dtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dbox.add_child(dtitle)
-	var dtext := Label.new()
-	_deploy_text = dtext
-	dtext.text = "Form up south of the blue line. You can also pick and place the enemy, north of the red line."
-	HudArt.ink(dtext, 14)
-	dtext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dbox.add_child(dtext)
-	var start := Button.new()
-	start.text = "Start battle   [Enter]"
-	start.focus_mode = Control.FOCUS_NONE
-	start.custom_minimum_size = Vector2(260, 46)
-	start.add_theme_font_size_override("font_size", 19)
-	start.pressed.connect(func() -> void: start_pressed.emit())
-	dbox.add_child(start)
-	# Sandbox: keep this set-up (both armies as placed) as a scenario of your own.
-	var srow := HBoxContainer.new()
-	srow.alignment = BoxContainer.ALIGNMENT_CENTER
-	srow.add_theme_constant_override("separation", 6)
-	dbox.add_child(srow)
-	_simulator_only.append(srow)
-	var sname := LineEdit.new()
-	sname.placeholder_text = "Name this battle…"
-	sname.custom_minimum_size = Vector2(200, 30)
-	sname.max_length = 40
-	srow.add_child(sname)
-	var save := Button.new()
-	save.text = "Save battle"
-	save.custom_minimum_size = Vector2(120, 34)
-	save.focus_mode = Control.FOCUS_NONE
-	save.tooltip_text = "Keep both armies as they stand now, with this map and enemy behaviour.\nIt appears under Scenarios > Your battles."
-	var do_save := func() -> void:
-		if sname.text.strip_edges() != "":
-			save_requested.emit(sname.text.strip_edges())
-			sname.release_focus()
-	save.pressed.connect(do_save)
-	sname.text_submitted.connect(func(_t: String) -> void: do_save.call())
-	srow.add_child(save)
+	_deploy = DeploySheet.new()
+	_deploy.start.connect(func() -> void: start_pressed.emit())
+	_deploy.skip.connect(func() -> void: home_pressed.emit())
+	_deploy.save.connect(func(title: String) -> void: save_requested.emit(title))
+	root.add_child(_deploy)
 
-	_flash = _outlined_label("", 18)
+	_flash = _outlined_label("", 24)
 	_flash.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
 	_flash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_flash)
@@ -277,42 +203,17 @@ func _ready() -> void:
 	_box.visible = false
 	root.add_child(_box)
 
-	_result = _sheet(root, 16)
-	_result.visible = false
-	var rbox := VBoxContainer.new()
-	rbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	rbox.add_theme_constant_override("separation", 10)
-	_result.add_child(rbox)
-	_result_banner = HudArt.icon_rect(null, 120)
-	_result_banner.custom_minimum_size = Vector2(460, 150)
-	rbox.add_child(_result_banner)
-	_result_text = Label.new()
-	_result_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	HudArt.ink(_result_text, 28)
-	rbox.add_child(_result_text)
-	var rrow := HBoxContainer.new()
-	rrow.alignment = BoxContainer.ALIGNMENT_CENTER
-	rrow.add_theme_constant_override("separation", 10)
-	rbox.add_child(rrow)
-	var again := Button.new()
-	again.text = "Play again"
-	again.custom_minimum_size = Vector2(150, 40)
-	again.pressed.connect(func() -> void: restart_pressed.emit())
-	rrow.add_child(again)
-	var change := Button.new()
-	change.text = "Change armies"
-	change.custom_minimum_size = Vector2(150, 40)
-	change.pressed.connect(show_setup)
-	rrow.add_child(change)
-	_simulator_only.append_array([again, change])
-	_home = Button.new()
-	_home.text = "Return to the village"
-	_home.custom_minimum_size = Vector2(240, 40)
-	_home.visible = false
-	_home.pressed.connect(func() -> void: home_pressed.emit())
-	rrow.add_child(_home)
+	_announcer = Announcer.new()
+	root.add_child(_announcer)
+	_result = ResultSheet.new()
+	_result.again.connect(func() -> void: restart_pressed.emit())
+	_result.change.connect(show_setup)
+	_result.home.connect(func() -> void: home_pressed.emit())
+	root.add_child(_result)
 	_pause = PauseSheet.new()
 	_pause.gave_up.connect(func() -> void: home_pressed.emit())
+	_pause.settings.connect(open_settings)
+	_pause.left.connect(leave)
 	root.add_child(_pause)
 
 	# Behind the setup screen: the sunset banner, dimmed, over the whole window.
@@ -321,7 +222,7 @@ func _ready() -> void:
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_backdrop.modulate = Color(0.92, 0.92, 0.92)
+	_backdrop.modulate = Color(0.62, 0.55, 0.52)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_backdrop.visible = false
 	root.add_child(_backdrop)
@@ -329,16 +230,25 @@ func _ready() -> void:
 	_setup.visible = false
 	root.add_child(_setup)
 	_setup.fight.connect(func(a: Array, m: String, o: Dictionary) -> void:
-		_setup.visible = false
-		armies_chosen.emit(a, m, o))
+		armies_chosen.emit(a, m, o)
+		# The loading screen comes up over the menu as it goes.
+		Motion.leave(_setup, func() -> void:
+			_setup.visible = false
+			_backdrop.visible = false, false))
 	_setup.closed.connect(hide_setup)
 	# Unit stats (0.1.26 test mode): over the setup screen.
+	_stats_shade = ColorRect.new()
+	_stats_shade.color = Color(0.05, 0.025, 0.02, 0.6)
+	_stats_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stats_shade.visible = false
+	root.add_child(_stats_shade)
 	_unit_stats = StatsScreen.new()
-	_unit_stats.theme = _setup.theme
+	_unit_stats.theme = HudTheme.make()
 	_unit_stats.visible = false
 	root.add_child(_unit_stats)
-	_setup.stats_pressed.connect(func() -> void: _unit_stats.open())
-	_unit_stats.closed.connect(func() -> void: _unit_stats.visible = false)
+	_setup.stats_pressed.connect(_open_unit_stats)
+	_setup.settings_pressed.connect(open_settings)
+	_unit_stats.closed.connect(_close_unit_stats)
 	_unit_stats.saved.connect(func() -> void: stats_saved.emit())
 	_setup.main_menu.connect(leave)
 
@@ -376,27 +286,70 @@ var _menu_pause := false
 
 
 func battle_waits() -> bool:
-	return (_setup.visible and _menu_pause) or _unit_stats.visible or _pause.visible
+	return (_setup.visible and _menu_pause) or _unit_stats.visible or _pause.visible or _settings != null
 
 
-func set_encounter(on: bool) -> void:
-	## A raid on the village, not a battle of the simulator: no other armies to pick, and one way home.
-	_encounter = on
-	_title.text = _title.text.replace("Battle simulator", "Raid on the village")
-	_deploy_text.text = "Form up south of the blue line. The raiders come from the north."
-	_home.visible = on
-	for b: Control in _simulator_only:
-		b.visible = not on
+func set_encounter(kind: String) -> void:
+	## "village" (a raid), "camp" (our own attack on one) or "story": not a battle of the simulator, so there
+	## are no other armies to pick, and one way home.
+	_encounter = kind
+	_deploy.dress(kind)
+	_result.dress(kind)
+	_pause.dress(kind)
+
+
+func add_beside(c: Control) -> void:
+	## Something the battle adds itself (the advisor): over the bars, under the sheets.
+	_root.add_child(c)
+	_root.move_child(c, _announcer.get_index())
+
+
+func spot(what: String) -> Control:
+	## A button by name: "order:defend", "ability:F", "speed:pause", "start". The advisor lights it.
+	var id := what.get_slice(":", 1)
+	match what.get_slice(":", 0):
+		"order":
+			return _order_buttons.get(id)
+		"ability":
+			return _ability_buttons.get(id)
+		"speed":
+			return _top.speed_button(id)
+		"start":
+			return _deploy.start_button
+	return null
+
+
+func top_bar() -> Rect2:
+	return _top.get_global_rect()
+
+
+func lies_over(r: Rect2) -> bool:
+	for c: Control in [_top, _bar, _roster, _minimap, _deploy]:
+		if c.is_visible_in_tree() and c.get_global_rect().intersects(r):
+			return true
+	return false
+
+
+func card_of(g: BattleGroup) -> Control:
+	return _roster.card_of(g)
+
+
+func stats_open() -> bool:
+	return _stats.visible
 
 
 func open_menu() -> void:
-	if not _encounter:
+	if _encounter == "":
 		show_setup(true)
 	elif not _result.visible:
 		_pause.visible = true
+		Motion.pop(_pause)
 
 
 func close_pause() -> bool:
+	if _settings != null:
+		close_settings()
+		return true
 	var was := _pause.visible
 	_pause.visible = false
 	return was
@@ -406,19 +359,66 @@ func show_setup(pause := false) -> void:
 	_menu_pause = pause
 	_result.visible = false
 	_setup.load_user_battles()
+	_setup.can_go_back(pause)
+	_setup.modulate.a = 1.0
 	_setup.visible = true
 	_backdrop.visible = true
+	_setup.arrive()
+
+
+func _open_unit_stats() -> void:
+	_unit_stats.open()
+	_stats_shade.visible = true
+	Motion.rise(_stats_shade, 0.0, Vector2.ZERO, 0.2)
+	Motion.pop(_unit_stats)
+
+
+func _close_unit_stats() -> void:
+	_unit_stats.visible = false
+	_stats_shade.visible = false
+
+
+func open_settings() -> void:
+	if _settings != null:
+		return
+	_settings = SettingsScreen.new()
+	_settings.closed.connect(close_settings)
+	_stats_shade.visible = true
+	_root.add_child(_settings)
+	Motion.rise(_stats_shade, 0.0, Vector2.ZERO, 0.2)
+	Motion.pop(_settings)
+
+
+func close_settings() -> void:
+	_settings.queue_free()
+	_settings = null
+	_stats_shade.visible = _unit_stats.visible
+	_music_label()
+
+
+func arrive() -> void:
+	## The battle has just appeared: its name across the field, and the interface slides in from the edges.
+	Motion.rise(_top, 0.25, Vector2(0, -110), 0.55)
+	Motion.rise_all(_roster.get_children(), 0.06, 0.35, Vector2(-120, 0))
+	Motion.rise(_minimap, 0.4, Vector2(140, 60), 0.6)
+	Motion.rise(_deploy, 0.55, Vector2(0, 120), 0.55)
+	_announcer.say(_battle_name, "Place your men, then start the battle", 0.35, 2.2)
+
+
+func announce(title: String, sub := "") -> void:
+	_announcer.say(title, sub)
 
 
 func leave() -> void:
-	## Back to the main menu.
+	## Back to the main menu. The next battle is none of the story's or the village's.
+	BattleScene.encounter = {}
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://ui/main_menu.tscn")
+	Flow.go(self, "res://ui/main_menu.tscn", "Strata")
 
 
 func hide_setup() -> void:
 	if _unit_stats.visible:
-		_unit_stats.visible = false
+		_close_unit_stats()
 		return
 	if not _in_battle:
 		leave()
@@ -438,14 +438,6 @@ func _round(icon: String, key: String, tip: String, diameter := 56.0, label := "
 	b.diameter = diameter
 	b.tooltip_text = tip
 	return b
-
-
-func _vsep() -> Control:
-	var c := HudArt.icon_rect(HudArt.tex("hud2/divider"), 56)
-	c.custom_minimum_size = Vector2(10, 58)
-	c.stretch_mode = TextureRect.STRETCH_SCALE
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return c
 
 
 func _outlined_label(text: String, size: int) -> Label:
@@ -478,6 +470,7 @@ func _sheet(parent: Control, pad := 10.0) -> PanelContainer:
 func flash(text: String) -> void:
 	## A short message above the order bar (why an ability cannot be used, and so on).
 	_flash.text = text
+	Motion.rise(_flash, 0.0, Vector2(0, 12), 0.18)
 	_flash_until = Time.get_ticks_msec() / 1000.0 + 2.5
 
 
@@ -537,7 +530,7 @@ const RANKS_ORDER := ["recruit", "veteran", "elite"]
 
 
 func toggle_stats() -> void:
-	_stats.visible = not _stats.visible
+	Motion.present(_stats, not _stats.visible, Vector2(60, 0))
 
 
 func _fill_stats(sim: BattleSim) -> void:
@@ -547,7 +540,7 @@ func _fill_stats(sim: BattleSim) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_stats.add_child(box)
-	box.add_child(HudArt.ink(Label.new(), 18, HudArt.INK_RED))
+	box.add_child(HudArt.title(Label.new(), 24))
 	(box.get_child(0) as Label).text = "Troops in this battle"
 	var rows: Array = []
 	var seen := {}
@@ -562,14 +555,15 @@ func _fill_stats(sim: BattleSim) -> void:
 	more.focus_mode = Control.FOCUS_NONE
 	more.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	more.tooltip_text = "Compare every troop of the game and change any number. The battle waits."
-	more.pressed.connect(func() -> void: _unit_stats.open())
+	more.pressed.connect(_open_unit_stats)
 	box.add_child(more)
 
 
-func setup(sim: BattleSim) -> void:
+func setup(sim: BattleSim, title := "") -> void:
+	_battle_name = title
 	_in_battle = true
 	_result.visible = false
-	_markers.setup(sim)
+	markers.setup(sim)
 	_fill_stats(sim)
 	_minimap.set_sim(sim)
 	_roster.rebuild(sim)
@@ -597,12 +591,26 @@ func _process(_delta: float) -> void:
 	var view := get_viewport().get_visible_rect().size
 	_music_btn.position = Vector2(view.x - _music_btn.size.x - 12, 12)
 	_top.position = Vector2((view.x - _top.size.x) * 0.5, 10)
-	_bar.position = Vector2(minf((view.x - _bar.size.x) * 0.5, view.x - _minimap.diameter - 24 - _bar.size.x), view.y - _bar.size.y - 10)
+	# Beside the map; drawn a little smaller when the window has not the room.
+	var room := view.x - _minimap.diameter - 34.0
+	var fit := minf(1.0, room / maxf(1.0, _bar.size.x))
+	_bar.scale = Vector2(fit, fit)
+	var bar := _bar.size * fit
+	_bar.position = Vector2(minf((view.x - bar.x) * 0.5, room + 10.0 - bar.x), view.y - bar.y - 10)
 	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
-	_result.position = (view - _result.size) * 0.5
-	_setup.position = (view - _setup.size) * 0.5
+	# The simulator needs the whole width it was drawn for: with a large interface it stays as it is.
+	var k := minf(1.0, minf(view.x / 1880.0, view.y / 1060.0))
+	_setup.scale = Vector2(k, k)
+	_setup.position = Vector2.ZERO
+	_setup.size = view / k
+	if _unit_stats.visible:
+		_unit_stats.reset_size()
 	_unit_stats.position = (view - _unit_stats.size) * 0.5
-	_flash.visible = Time.get_ticks_msec() / 1000.0 < _flash_until
+	if _settings != null:
+		_settings.position = (view - _settings.size) * 0.5
+	var left := _flash_until - Time.get_ticks_msec() / 1000.0
+	_flash.visible = left > 0.0
+	_flash.self_modulate.a = clampf(left / 0.4, 0.0, 1.0)
 	var above := _deploy.position.y if _deploy.visible else (_bar.position.y if _bar.visible else view.y - 20)
 	_flash.position = Vector2((view.x - _flash.size.x) * 0.5, above - 34)
 	_help.position = Vector2(14, 34)
@@ -610,30 +618,26 @@ func _process(_delta: float) -> void:
 	_minimap.position = Vector2(view.x - md - 10, view.y - md - 10)
 	_minimap.visible = not _setup.visible
 	_roster.position = Vector2(12, 104)
+	_roster.fit(view.y - 104 - ORDER_ROOM)
 	_roster.visible = not _setup.visible
 	_stats.position = Vector2(view.x - _stats.size.x - 12, _top.position.y + _top.size.y + 8)
 
 
 func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, camera: Camera3D, draw_mode := "", second_point := false, armed_key := "", holds_fort := false) -> void:
 	var deploying := sim.phase == "deploy"
-	_clock.text = "--:--" if deploying else "%d:%02d" % [int(sim.time) / 60, int(sim.time) % 60]
-	_phase_label.text = ("Deployment" if deploying else "Battle") + "  ·  %d fps" % Engine.get_frames_per_second()
-	for m: String in _speed_buttons:
-		(_speed_buttons[m] as RoundButton).set_state(0.0, "", m == speed_mode, false)
-	_advance_all.set_state(0.0, "", false, deploying)
+	_top.refresh(sim, speed_mode)
+	_title.visible = GameSettings.show_fps
+	_title.text = "%s  ·  %d fps" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second()]
+	# In the story the Shaman says it.
+	Motion.present(_help, deploying and _encounter != "story", Vector2.ZERO)
 	_backdrop.visible = _setup.visible or _unit_stats.visible
-	var men := [0, 0]
-	for g in sim.groups:
-		if g.on_field():
-			men[g.team] += g.alive_count()
-	_men.text = "%d  vs  %d" % [men[0], men[1]]
 	if camera != null:
 		var rig := camera.get_parent() as Node3D
 		if rig != null:
 			_minimap.set_view(Vector2(rig.position.x, rig.position.z), rig.rotation.y)
 	_roster.refresh(sim, selected)
-	_deploy.visible = deploying and not _setup.visible
-	_bar.visible = not selected.is_empty() and sim.result == "" and not _setup.visible
+	Motion.present(_deploy, deploying and not _setup.visible, Vector2(0, 60))
+	Motion.present(_bar, not selected.is_empty() and sim.result == "" and not _setup.visible, Vector2(0, 70))
 	if _bar.visible:
 		_refresh_card(sim, selected)
 		var all_def := true
@@ -656,13 +660,9 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			_hint.text = "Click the ground to place them  ·  L / C to draw a line or column  ·  right click deselects"
 		else:
 			_hint.text = "Click the ground to move  ·  click an enemy to attack  ·  right click deselects"
-	_markers.refresh(sim, selected, camera, holds_fort)
+	markers.refresh(sim, selected, camera, holds_fort)
 	if sim.result != "" and not _result.visible and not _setup.visible:
-		_result.visible = true
-		var lost: int = sim.losses[BattleSim.PLAYER]
-		var killed: int = sim.losses[BattleSim.ENEMY]
-		_result_text.text = "%s\nEnemies killed: %d   Your losses: %d" % [sim.result.capitalize(), killed, lost]
-		_result_banner.texture = HudArt.tex("hud2/banner_defeat" if sim.result == "defeat" else "hud2/banner_victory")
+		_result.open(sim.result != "defeat", sim.result.capitalize(), _battle_name, sim.losses[BattleSim.ENEMY], sim.losses[BattleSim.PLAYER], sim.time)
 
 
 func _refresh_card(sim: BattleSim, selected: Array[BattleGroup]) -> void:

@@ -6,14 +6,21 @@ extends Node3D
 const CELL := CityMap.CELL
 const BEYOND := CityMap.BEYOND
 const MIST := Color(0.66, 0.72, 0.74)
+## Squares of land on a side of one piece of it: what is out of sight is not drawn.
+const PIECE := 30
+## Heights (m) of the banks of mist over the unknown land.
+const BANKS := [7.0, 10.5, 13.5, 16.5]
 
 var map: CityMap
 var flora: CityFlora
 var _laid := ""
 var _n := 0
 var _worn: WornMap
+## What the player has seen: a small picture of CityFog, read by the land, the grass and the trees.
+var _known: ImageTexture
 var _land: ShaderMaterial
 var _mounds: MeshInstance3D
+var _banks: Array[MeshInstance3D] = []
 
 
 func build(m: CityMap) -> void:
@@ -25,12 +32,38 @@ func build(m: CityMap) -> void:
 	flora.name = "Flora"
 	add_child(flora)
 	flora.build(map, self)
+	_land.set_shader_parameter("litter", flora.litter())
+	_land.set_shader_parameter("litter_size", map.size)
 	Painted.set_for_all("worn", _worn.texture)
 	Painted.set_for_all("worn_size", map.size)
-	Painted.set_for_all("reach", CityFlora.GRASS_REACH)
 	_mounds = MeshInstance3D.new()
 	_mounds.material_override = _land
 	add_child(_mounds)
+	for i in BANKS.size():
+		var bank := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE * (map.size + BEYOND * 4.0)
+		bank.mesh = plane
+		var mist := ShaderMaterial.new()
+		mist.shader = preload("res://nature/mist.gdshader")
+		mist.set_shader_parameter("turn", float(i))
+		mist.render_priority = i + 1
+		bank.material_override = mist
+		bank.position.y = BANKS[i]
+		bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(bank)
+		_banks.append(bank)
+	Graphics.follow(self)
+
+
+func apply_quality() -> void:
+	# The highest bank lies over the tops of the trees; the ones under it give it depth.
+	for i in _banks.size():
+		var few := int(Graphics.of("mist_banks"))
+		_banks[i].visible = i >= _banks.size() - few
+		# A bank alone must hide the land by itself.
+		(_banks[i].material_override as ShaderMaterial).set_shader_parameter("thick", 1.0 if few == 1 else 0.86)
+		(_banks[i].material_override as ShaderMaterial).set_shader_parameter("thin", 0.93 if few == 1 else (0.6 if few == 2 else 0.28))
 
 
 func _build_land() -> void:
@@ -51,26 +84,12 @@ func _build_land() -> void:
 		normals.append_array(r[1])
 		colors.append_array(r[2])
 		kinds.append_array(r[3])
-	var index := PackedInt32Array()
-	for iz in _n - 1:
-		for ix in _n - 1:
-			var i := iz * _n + ix
-			# Clockwise seen from above.
-			index.append_array([i, i + 1, i + _n, i + 1, i + _n + 1, i + _n])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV2] = kinds
-	arrays[Mesh.ARRAY_INDEX] = index
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mi := MeshInstance3D.new()
-	mi.name = "Land"
-	mi.mesh = mesh
-	mi.material_override = _land
-	add_child(mi)
+	var land := Node3D.new()
+	land.name = "Land"
+	add_child(land)
+	for pz in range(0, _n - 1, PIECE):
+		for px in range(0, _n - 1, PIECE):
+			land.add_child(_piece(Vector2i(px, pz), verts, normals, colors, kinds))
 	# The same colours as a picture for the grass (alpha: how much of a meadow it is), and the heights for the water.
 	var tint := Image.create_empty(_n, _n, false, Image.FORMAT_RGBA8)
 	var bed := Image.create_empty(_n, _n, false, Image.FORMAT_RF)
@@ -93,6 +112,41 @@ func _build_land() -> void:
 	water.position.y = CityMap.WATER_LEVEL
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
+
+
+func _piece(from: Vector2i, verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, kinds: PackedVector2Array) -> MeshInstance3D:
+	## One piece of the land, PIECE squares on a side.
+	var nx := mini(PIECE, _n - 1 - from.x) + 1
+	var nz := mini(PIECE, _n - 1 - from.y) + 1
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var k := PackedVector2Array()
+	for iz in nz:
+		var i := (from.y + iz) * _n + from.x
+		v.append_array(verts.slice(i, i + nx))
+		n.append_array(normals.slice(i, i + nx))
+		c.append_array(colors.slice(i, i + nx))
+		k.append_array(kinds.slice(i, i + nx))
+	var index := PackedInt32Array()
+	for iz in nz - 1:
+		for ix in nx - 1:
+			var i := iz * nx + ix
+			# Clockwise seen from above.
+			index.append_array([i, i + 1, i + nx, i + 1, i + nx + 1, i + nx])
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_TEX_UV2] = k
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _land
+	return mi
 
 
 func _row(h0: float, iz: int) -> Array:
@@ -128,7 +182,7 @@ func meadow(p: Vector2) -> float:
 
 
 func _color(p: Vector2) -> Color:
-	var c := Color(0.36, 0.49, 0.20).lerp(Color(0.52, 0.58, 0.26), map.patch(p))
+	var c := Color(0.355, 0.455, 0.20).lerp(Color(0.545, 0.545, 0.275), map.patch(p))
 	c = c.lerp(Color(0.3, 0.42, 0.19), wood(p) * 0.7)
 	var past := maxf(absf(p.x), absf(p.y)) - map.half()
 	return c.lerp(MIST, smoothstep(-6.0, 60.0, past))
@@ -136,6 +190,18 @@ func _color(p: Vector2) -> Color:
 
 func height(p: Vector2) -> float:
 	return map.height(p)
+
+
+func _exit_tree() -> void:
+	# A battle has no unknown land.
+	RenderingServer.global_shader_parameter_set("seen_size", 0.0)
+
+
+static func _known_image(fog: CityFog) -> Image:
+	var picture := Image.create_from_data(fog.n, fog.n, false, Image.FORMAT_R8, fog.picture())
+	# Made smaller, so the edge runs softly over some fifteen metres instead of along the cells.
+	picture.resize(int(fog.n / 3.0), int(fog.n / 3.0), Image.INTERPOLATE_TRILINEAR)
+	return picture
 
 
 func refresh_trees() -> void:
@@ -156,10 +222,14 @@ static func stand(m: CityMap, b: CityBuilding) -> float:
 func refresh_roads(sim: CitySim) -> void:
 	## Painted again when a road or a building came or went.
 	var roads := sim.roads
-	var now := str(roads.points, roads.links, sim.buildings.map(func(b: CityBuilding) -> int: return b.id))
+	var now := str(roads.points, roads.links, sim.buildings.map(func(b: CityBuilding) -> int: return b.id), sim.fog.version)
 	if now == _laid:
 		return
 	_laid = now
+	_known = ImageTexture.create_from_image(_known_image(sim.fog))
+	RenderingServer.global_shader_parameter_set("seen_map", _known)
+	RenderingServer.global_shader_parameter_set("seen_size", map.size)
+	flora.show_known(sim.fog)
 	_worn.clear()
 	var hw := float(sim.rules["road_width"]) * 0.5
 	for l in roads.links:

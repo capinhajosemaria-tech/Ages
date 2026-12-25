@@ -16,6 +16,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Graphics.for_photo(root)
 	var b: Node = (load("res://battle/battle.tscn") as PackedScene).instantiate()
 	root.add_child(b)
 	await process_frame

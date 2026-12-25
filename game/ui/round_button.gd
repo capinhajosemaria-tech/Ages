@@ -11,9 +11,10 @@ const IVORY := Color(0.98, 0.91, 0.82)
 ## The tile's frame is ~19% of its side on every edge (kit 2); nothing is drawn over it.
 const FRAME := 0.19
 const BADGE := 19.0
-const LABEL_SIZE := 15
+const LABEL_SIZE := 17
 ## Room under the tile for the key badge and the name.
 const LABEL_ROW := 24.0
+const PRICE_ROW := 21.0
 
 @export var icon := "defend"
 @export var key := ""
@@ -30,6 +31,10 @@ var active := false
 var disabled := false
 ## Not yet unlocked at this rank: drawn faded with a small lock.
 var locked := false
+## What it costs, in a line of its own under the name: a small icon and a number (red when short of it).
+var price_icon := ""
+var price := ""
+var _short := false
 var _hover := false
 var _down := false
 
@@ -41,8 +46,16 @@ func _init() -> void:
 
 func _ready() -> void:
 	_fit_size()
-	mouse_entered.connect(func() -> void: _hover = true; queue_redraw())
-	mouse_exited.connect(func() -> void: _hover = false; _down = false; queue_redraw())
+	mouse_entered.connect(func() -> void:
+		_hover = true
+		if not disabled and not locked:
+			Motion.grow(self, 1.08)
+		queue_redraw())
+	mouse_exited.connect(func() -> void:
+		_hover = false
+		_down = false
+		Motion.grow(self, 1.0)
+		queue_redraw())
 
 
 func set_label(text: String) -> void:
@@ -53,17 +66,37 @@ func set_label(text: String) -> void:
 	queue_redraw()
 
 
+func set_price(icon_name: String, text: String) -> void:
+	if price == text and price_icon == icon_name:
+		return
+	price_icon = icon_name
+	price = text
+	_fit_size()
+	queue_redraw()
+
+
+func set_short(on: bool) -> void:
+	if on != _short:
+		_short = on
+		queue_redraw()
+
+
 func _fit_size() -> void:
 	var w := diameter
 	if label != "":
 		var font := HudArt.font()
 		w = maxf(w, font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x + (BADGE + 4.0 if key != "" else 0.0) + 2.0)
-	custom_minimum_size = Vector2(w, diameter + (LABEL_ROW if label != "" or key != "" else 4.0))
+	if price != "":
+		w = maxf(w, HudArt.font().get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x + (24.0 if price_icon != "" else 0.0) + 2.0)
+	custom_minimum_size = Vector2(w, diameter + (LABEL_ROW if label != "" or key != "" else 4.0) + (PRICE_ROW if price != "" else 0.0))
 
 
 func set_state(cd: float, cd_text: String, is_active: bool, is_disabled: bool, is_locked := false) -> void:
 	if cd == cooldown and cd_text == cooldown_text and is_active == active and is_disabled == disabled and is_locked == locked:
 		return
+	# A beat when an ability is ready again, and when something is switched on.
+	if is_visible_in_tree() and ((cooldown > 0.0 and cd <= 0.0) or (is_active and not active)):
+		Motion.beat(self)
 	cooldown = cd
 	cooldown_text = cd_text
 	active = is_active
@@ -161,6 +194,13 @@ func _draw() -> void:
 		x += kw + 4.0
 	if label != "":
 		draw_string(font, Vector2(x, ty + 15.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, HudArt.INK if not faded else Color(0.45, 0.38, 0.32))
+	if price != "":
+		var pw := font.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+		var iw := 24.0 if price_icon != "" else 0.0
+		var px := (size.x - pw - iw) * 0.5
+		if price_icon != "":
+			HudArt.draw_fitted(self, HudArt.tex(price_icon), Rect2(px, ty + LABEL_ROW - 3.0, 20, 20))
+		draw_string(font, Vector2(px + iw, ty + LABEL_ROW + 13.0), price, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, Color(0.72, 0.13, 0.07) if _short else HudArt.INK_SOFT)
 
 
 func _draw_lock(p: Vector2) -> void:

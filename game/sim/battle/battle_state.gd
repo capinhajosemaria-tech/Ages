@@ -19,6 +19,8 @@ var walled := false
 var groups: Array[BattleGroup] = []
 var team_names: Array[String] = ["Player", "Enemy"]
 var ai: BattleAI
+## Men who come to the field while the battle is on; null in battles where everyone is there from the start.
+var waves: BattleWaves
 var time := 0.0
 var tick := 1.0 / 30.0
 var rng := RandomNumberGenerator.new()
