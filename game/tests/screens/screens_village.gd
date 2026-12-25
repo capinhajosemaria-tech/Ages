@@ -584,7 +584,7 @@ func test_scout_and_camp() -> void:
 	if not await until(func() -> bool: return b.sim != null and b._thread == null, 60.0, "the camp to load"):
 		return
 	await wait(1.0)
-	check(b._hud._deploy._text.text.contains("bandits"), "the words are those of a camp")
+	check(b._hud._deploy._text.text.contains("They wait in the north"), "the words are those of a camp")
 	await key(KEY_ENTER)
 	b.sim.result = "victory"
 	await wait(1.9)
