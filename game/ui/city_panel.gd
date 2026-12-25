@@ -171,7 +171,7 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 	if _train.visible:
 		var why := sim.train_problem(b)
 		_train.disabled = why != ""
-		_train.text = "Train %d Spear Warriors" % int(sim.rules["group_size"])
+		_train.text = "Train %d Spear Warriors" % int(sim.rules["recruits"])
 		_train.tooltip_text = why if why != "" else "They leave their work for good, but still eat"
 		if why != "" and trouble == "" and b.training == 0.0:
 			s.append(why)
@@ -206,7 +206,7 @@ func _show_posts(b: CityBuilding) -> void:
 
 func _show_cost(sim: CitySim) -> void:
 	var cost: Dictionary = sim.rules["train_cost"]
-	var men := int(sim.rules["group_size"])
+	var men := int(sim.rules["recruits"])
 	var free := sim.people - sim.warriors()
 	for part: Array in [["food", int(cost["food"]), int(sim.stock["food"])], ["wood", int(cost["wood"]), int(sim.stock["wood"])], ["people", men, free]]:
 		var l := _cost.get_node(String(part[0])) as Label

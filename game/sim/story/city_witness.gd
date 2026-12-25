@@ -11,6 +11,9 @@ extends RefCounted
 ##  food:1.5                       at this pace the stores last less than so many minutes
 ##  cut_off  bare  crowded  idle:4    a house without a road; work without trees; every home is full while
 ##                                 there is food for more; so many have nothing to do
+##  full:wood  gone:hides          the stores can hold no more of it; there is none left
+##  sad:40                         the morale is under so much
+##  stone                          a deposit is known where a quarry may stand
 ##  raid:warning                   how near the raiders are
 ##  fast  look:move|turn|zoom      what the player did with time and with the view
 
@@ -77,6 +80,14 @@ func says(words: String) -> bool:
 			return sim.people >= sim.homes() and float(sim.stock["food"]) >= sim.people * float(sim.rules["food_per_person"]) * float(sim.rules["grow_food_minutes"])
 		"idle":
 			return sim.idle() >= int(about)
+		"full":
+			return sim.is_full(about)
+		"gone":
+			return float(sim.stock[about]) <= 0.0
+		"sad":
+			return sim.morale < float(about)
+		"stone":
+			return not sim.sites.deposits("stone").is_empty()
 		"raid":
 			return sim.raid == about
 		"fast", "look":

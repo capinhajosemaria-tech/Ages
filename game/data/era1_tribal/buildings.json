@@ -1,5 +1,5 @@
 {
- "_note": "Tribal buildings of the first slice (0.2.1). size [front width, depth] in m; build: seconds of work for a full crew of builders; posts: workers; makes: what a full crew makes a minute; near: needs trees within reach m, and at full strength from trees of them; clears: fells them. icon: assets/ui/city/.",
+ "_note": "Tribal buildings. size [front width, depth] in m; build: seconds of work for a full crew of builders; posts: workers; makes: what a full crew makes a minute; near: needs trees within reach m, and at full strength from trees of them; clears: fells them. icon: assets/ui/city/. stores: how much it holds. digs: must stand beside such a deposit. crew: builders.",
  "buildings": [
   {
    "id": "chief_hut",
@@ -11,7 +11,13 @@
    "cost": {},
    "build": 0,
    "houses": 8,
-   "text": "The heart of the village. Work goes twice as fast where a road leads here."
+   "text": "The heart of the village. Work goes twice as fast where a road leads here.",
+   "stores": {
+    "food": 400,
+    "wood": 400,
+    "stone": 200,
+    "hides": 100
+   }
   },
   {
    "id": "hut",
@@ -44,11 +50,12 @@
    "crew": 2,
    "posts": 4,
    "makes": {
-    "food": 40
+    "food": 40,
+    "hides": 3
    },
    "reach": 38,
    "trees": 45,
-   "text": "Berries and game. The more standing trees around it, the more food."
+   "text": "Berries and game, and the hides of the game. The more standing trees around it, the more it brings."
   },
   {
    "id": "woodcutter",
@@ -65,12 +72,32 @@
    "crew": 2,
    "posts": 3,
    "makes": {
-    "wood": 26
+    "wood": 32
    },
    "reach": 34,
    "trees": 20,
    "fells": true,
    "text": "Fells the trees around it. They grow back slowly, so give each woodcutter his own wood, away from the gatherers."
+  },
+  {
+   "id": "quarry",
+   "name": "Quarry",
+   "key": "5",
+   "size": [
+    9,
+    8
+   ],
+   "cost": {
+    "wood": 50
+   },
+   "build": 24,
+   "crew": 3,
+   "posts": 4,
+   "makes": {
+    "stone": 14
+   },
+   "digs": "stone",
+   "text": "Breaks stone out of a deposit the scout has found. Give it a road: it lies far out."
   },
   {
    "id": "war_camp",
@@ -86,7 +113,7 @@
    "build": 25,
    "crew": 4,
    "trains": "spear_warrior",
-   "text": "Trains Spear Warriors, 4 at a time. They leave their work, but still eat."
+   "text": "Turns 4 people at a time into warriors. They leave their work for good, but still eat."
   }
  ]
 }

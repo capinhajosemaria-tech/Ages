@@ -111,6 +111,11 @@ func lot_at(id: String, p: Vector2, turn := 0) -> Dictionary:
 		var deep := (absf(sin(turn * TAU / 8.0)) * size.x + absf(cos(turn * TAU / 8.0)) * size.y) * 0.5
 		out["at"] = near["at"] + side * (_r("road_width") * 0.5 + _r("lot_gap") + deep)
 		out["road"] = true
+	elif kind.has("digs"):
+		# Its cut face to the rock, its yard to the open.
+		var rock := deposit_at(p, String(kind["digs"]))
+		if not rock.is_empty():
+			out["angle"] = Vector2(0, -1).angle_to(p - (rock["at"] as Vector2)) + turn * TAU / 8.0
 	out["why"] = place_problem(id, out["at"], out["angle"])
 	return out
 
@@ -135,6 +140,12 @@ func _room_problem(id: String, at: Vector2, angle: float, but: CityBuilding = nu
 	for x in buildings:
 		if x != but and not Geometry2D.intersect_polygons(area, x.corners(_r("lot_gap") * 0.5)).is_empty():
 			return "%s is in the way" % x.kind["name"]
+	if kinds[id].has("digs"):
+		var place_of := deposit_at(at, String(kinds[id]["digs"]))
+		if place_of.is_empty():
+			return "Build it beside a %s deposit" % kinds[id]["digs"]
+		if buildings.filter(func(x: CityBuilding) -> bool: return x != but and x.kind.has("digs") and x.at.distance_to(place_of["at"]) <= _r("dig_reach")).size() >= int(_r("dig_most")):
+			return "No more room at this deposit"
 	var w := _r("road_width") * 0.5
 	for l in roads.links:
 		var a := roads.points[l.x]
@@ -144,6 +155,13 @@ func _room_problem(id: String, at: Vector2, angle: float, but: CityBuilding = nu
 		if not Geometry2D.intersect_polygons(area, PackedVector2Array([a - n, a + n, e + n, e - n])).is_empty():
 			return "A road is in the way"
 	return ""
+
+
+func deposit_at(p: Vector2, what: String) -> Dictionary:
+	for s in sites.deposits(what):
+		if p.distance_to(s["at"]) <= _r("dig_reach"):
+			return s
+	return {}
 
 
 func place(id: String, p: Vector2, turn := 0) -> String:

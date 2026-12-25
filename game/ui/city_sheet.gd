@@ -91,6 +91,32 @@ func figures(list: Array) -> void:
 		col.add_child(l)
 
 
+func table(heads: Array, rows: Array) -> void:
+	## Rows of [icon, name, value, ...] under their heads; a value is words, or [words, colour].
+	var grid := GridContainer.new()
+	grid.columns = heads.size() + 1
+	grid.add_theme_constant_override("h_separation", 26)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_box.add_child(grid)
+	grid.add_child(Control.new())
+	for h: String in heads:
+		_field(grid, h, HudArt.INK_SOFT, 18, h == heads[0])
+	for r: Array in rows:
+		grid.add_child(HudArt.icon_rect(HudArt.tex(r[0]), 40))
+		for i in range(1, r.size()):
+			_field(grid, r[i][0] if r[i] is Array else r[i], r[i][1] if r[i] is Array else HudArt.INK, 22, i == 1)
+
+
+func _field(grid: Control, text: String, col: Color, size: int, first: bool) -> void:
+	var l := HudArt.ink(Label.new(), size, col)
+	l.text = text
+	l.custom_minimum_size.x = 84
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if first else HORIZONTAL_ALIGNMENT_RIGHT
+	grid.add_child(l)
+
+
 func button(text: String, tip: String, what: Callable) -> void:
 	## Each closes the sheet, then does its own. The first is the one the sheet is there for.
 	var b := Button.new()

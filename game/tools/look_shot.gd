@@ -26,7 +26,7 @@ func _run() -> void:
 	city._hud.close_sheet()
 	city._hud.visible = false
 	var s := city.sim
-	s.stock = {"food": 900.0, "wood": 2000.0}
+	s.stock.merge({"food": 900.0, "wood": 2000.0}, true)
 	s.build_road(Vector2(62, -48.5), Vector2(80, -70))
 	s.build_road(Vector2(14, -48.5), Vector2(8, -80))
 	s.build_road(Vector2(36, -48.5), Vector2(42, -10))
