@@ -38,7 +38,13 @@ func play(event: String) -> void:
 	var kinds: Array = _score["events"].get(event, [])
 	if kinds.is_empty():
 		return
-	var kind := String(kinds[randi() % kinds.size()])
+	play_kind(String(kinds[randi() % kinds.size()]))
+
+
+## One sound of a kind (steps ask for it directly). extra_db: a level change for this one sound.
+func play_kind(kind: String, extra_db := 0.0) -> void:
+	if _silent or GameSettings.sfx_volume <= 0.0 or not _score.has("kinds"):
+		return
 	var k: Dictionary = _score["kinds"].get(kind, {})
 	if k.is_empty() or int(_playing.get(kind, 0)) >= int(k.get("max_at_once", 4)):
 		return
@@ -49,7 +55,7 @@ func play(event: String) -> void:
 	free.stream = list[randi() % list.size()]
 	var pitch: Array = _score.get("pitch", [1.0, 1.0])
 	free.pitch_scale = randf_range(float(pitch[0]), float(pitch[1]))
-	free.volume_db = float(k.get("db", -12.0)) + linear_to_db(maxf(0.0001, GameSettings.sfx_volume))
+	free.volume_db = float(k.get("db", -12.0)) + extra_db + linear_to_db(maxf(0.0001, GameSettings.sfx_volume))
 	free.set_meta("kind", kind)
 	_playing[kind] = int(_playing.get(kind, 0)) + 1
 	free.play()

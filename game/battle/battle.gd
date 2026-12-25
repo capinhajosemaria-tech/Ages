@@ -258,6 +258,9 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	_world.add_child(_views)
 
 	_views.setup(sim, _scenery)
+	_steps = BattleSteps.new()
+	add_child(_steps)
+	_steps.setup(sim, _views)
 	_overlay = BattleOverlay.new()
 	_world.add_child(_overlay)
 	_overlay.setup(self, _scenery)
