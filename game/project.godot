@@ -14,6 +14,7 @@ config/icon="res://assets/ui/strata_icon.png"
 [autoload]
 
 Music="*res://ui/music_player.gd"
+Sfx="*res://ui/sfx_player.gd"
 Screens="*res://ui/flow.gd"
 
 [display]

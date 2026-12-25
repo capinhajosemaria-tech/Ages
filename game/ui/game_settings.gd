@@ -6,6 +6,7 @@ const FILE := "user://settings.cfg"
 
 static var music_muted := false
 static var music_volume := 0.8
+static var sfx_volume := 0.8
 ## "low", "medium" or "high": how much is drawn (Graphics).
 static var quality := "medium"
 static var fullscreen := false
@@ -35,6 +36,7 @@ static func load_saved(path := FILE) -> void:
 		return
 	music_muted = bool(cfg.get_value("audio", "music_muted", music_muted))
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", music_volume)), 0.0, 1.0)
+	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", sfx_volume)), 0.0, 1.0)
 	motion = bool(cfg.get_value("graphics", "motion", motion))
 	day_cycle = bool(cfg.get_value("graphics", "day_cycle", day_cycle))
 	tips = bool(cfg.get_value("game", "tips", tips))
@@ -61,6 +63,7 @@ static func save(path := FILE) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "music_muted", music_muted)
 	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("graphics", "motion", motion)
 	cfg.set_value("graphics", "day_cycle", day_cycle)
 	cfg.set_value("game", "tips", tips)
