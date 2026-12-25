@@ -53,7 +53,7 @@ func _ready() -> void:
 	_icon.texture = load("res://assets/ui/strata_icon.png")
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_icon.custom_minimum_size = Vector2(150, 150)
+	_icon.custom_minimum_size = Vector2(200, 200)
 	_icon.modulate.a = 0.0
 	# Unseen it still lies over the middle of every screen: it must not take the clicks of what is there.
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -10,6 +10,7 @@ const LINES := [
 	["Paintings, icons and music", "made with Google Gemini"],
 	["Ground textures", "made with ChatGPT"],
 	["Engine and models", "Godot Engine · Blender"],
+	["Sounds", "Kenney (CC0)\nWildfire Games, 0 A.D. (CC BY-SA 3.0)\nwildfiregames.com · creativecommons.org/licenses/by-sa/3.0"],
 	["Letters", "Cinzel (The Cinzel Project Authors)\nAlegreya Sans (The Alegreya Sans Project Authors)\nboth under the SIL Open Font License 1.1"],
 ]
 
@@ -18,7 +19,7 @@ func _ready() -> void:
 	theme = HudTheme.make()
 	add_theme_stylebox_override("panel", HudArt.sheet(16))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 11)
 	box.custom_minimum_size.x = 620
 	add_child(box)
 	var t := HudArt.title(Label.new(), 38)

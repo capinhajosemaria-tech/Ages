@@ -122,7 +122,7 @@ static func stores(sim: CitySim) -> CitySheet:
 	if wanting > 0:
 		s.words("%d places of work stand empty: more people would bring home more." % wanting, 19)
 	elif sim.idle() > 0:
-		s.words("%d people have nothing to do: there is no work left for them." % sim.idle(), 19)
+		s.words(("%d people have" % sim.idle() if sim.idle() > 1 else "Somebody has") + " nothing to do: there is no work left.", 19)
 	s.button("Back to work", "", func() -> void: pass)
 	return s
 

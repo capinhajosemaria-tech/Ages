@@ -662,6 +662,7 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup], speed_mode: String, c
 			_hint.text = "Click the ground to move  ·  click an enemy to attack  ·  right click deselects"
 	markers.refresh(sim, selected, camera, holds_fort)
 	if sim.result != "" and not _result.visible and not _setup.visible:
+		_announcer.hush()
 		_result.open(sim.result != "defeat", sim.result.capitalize(), _battle_name, sim.losses[BattleSim.ENEMY], sim.losses[BattleSim.PLAYER], sim.time)
 
 

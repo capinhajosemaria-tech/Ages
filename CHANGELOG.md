@@ -1,5 +1,28 @@
 # Changelog
 
+## Alpha 0.2.10 — 2026-12-25
+The whole game looked over before José plays it: sounds, logo, fire, and the small silly things. The rules and numbers of battle and village are the same, and saves of 0.2.9 open.
+
+Sounds
+- **No sound effect was ever heard in the .exe**, in any version: the finished game could not find the files. Now it can, and a test watches over it.
+- The effects are real recordings, from the free game 0 A.D. and from Kenney (see Credits): bows, slings, spears, arrows in shields and in the ground, men falling, the ram, a gate breaking, war horns.
+- The village has its own: birds, wind, waves, rain, a fire, the hearth, axes, hammers and picks, and a sound when something is built, trained or learned. The farther from the camera, the quieter.
+- Blows no longer drown under the music, and many at once never crackle. Moving the Sound effects slider plays one, to judge by.
+- The music of the threat goes round without a click or a gap. It stops when the raiders have gone, and plays in a village loaded while they are on their way.
+
+Look
+- José's logo on the main menu, on the loading screens, between screens, when the game starts and on the .exe.
+- Flames have tongues instead of round soft blobs.
+- The game opens in a maximised window; before, it could be larger than a laptop's screen.
+
+Fixed
+- After "Play again", the footsteps of the battle before went on under the new one.
+- A War Camp with every button grey did not say why. Now it does.
+- New village did not say that it takes the place of the one that saved itself.
+- The Shaman's card was as tall as the window for its first moments.
+- "The last raft waits for you" stayed behind the result of the battle.
+- "1 people joined the village", and other words that were wrong or out of date.
+
 ## Alpha 0.2.9 — 2026-12-25
 The Chieftain, his orders, fire, and the last battle of the Tribal age. Village saves from before don't open.
 

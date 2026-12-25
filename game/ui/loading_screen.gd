@@ -75,6 +75,15 @@ func open(title: String, painting := "") -> void:
 	_last_tip = _other(_last_tip, TIPS.size())
 	var tip := _line(TIPS[_last_tip], 25, HudArt.CREAM)
 	box.add_child(tip)
+	var logo := _picture(load("res://assets/ui/strata_logo.png"))
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	logo.offset_left = -268
+	logo.offset_top = -96
+	logo.offset_right = -36
+	logo.offset_bottom = -28
+	logo.modulate.a = 0.85
+	_all.add_child(logo)
 	Motion.rise_all([name, frame, tip], 0.08, 0.0, Vector2(0, 16))
 
 

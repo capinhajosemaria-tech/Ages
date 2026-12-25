@@ -12,7 +12,7 @@
     "village_05": {"file": "village_05_night.ogg", "bpm": 85, "enter": 0.0},
     "village_07": {"file": "extra_07_pendente.ogg", "bpm": 80, "enter": 0.0},
     "story_01": {"file": "story_01_exile.ogg", "bpm": 80, "enter": 0.0},
-    "threat_01": {"file": "threat_01_raiders.ogg", "bpm": 100, "enter": 0.0, "loop": true}
+    "threat_01": {"file": "threat_01_raiders.ogg", "bpm": 100, "enter": 0.0, "loop": true, "loop_from": 9.85}
   },
   "combat_first": "combat_01",
   "village": ["village_01", "village_02", "village_03", "village_04", "village_05", "village_07"],

@@ -228,8 +228,6 @@ func _hand_over() -> void:
 			_village_at = 0.0
 			current = ""
 			_after(randf_range(float(gap[0]), float(gap[1])), _next_village)
-		elif mode == "threat" and t.get("loop", false):
-			_cross_to(current, 0.05)
 		elif mode == "menu":
 			current = ""
 			_after(float(t.get("rest", 6.0)), func() -> void: _cross_to("menu_theme", 0.1))
@@ -275,7 +273,9 @@ func _cross_to(id: String, fade: float, offset := 0.0, full_at_once := false) ->
 	var s := load(DIR + String(t["file"])) as AudioStreamOggVorbis
 	if s == null:
 		return
-	s.loop = false
+	# A loop goes back by itself, to the sample: from its end to loop_from, where the two sound the same.
+	s.loop = bool(t.get("loop", false))
+	s.loop_offset = float(t.get("loop_from", 0.0))
 	_players[_on].stream = s
 	_goal[_on] = 1.0
 	_level[_on] = 1.0 if full_at_once or fade < 0.1 else 0.0

@@ -8,6 +8,9 @@ const TEAM_COLORS := [Color(0.22, 0.4, 0.85), Color(0.78, 0.2, 0.14)]
 ## The Chieftain's own body.
 const CHIEF := "chieftain"
 
+## A missile came down on the ground.
+signal landed(at: Vector3, stone: bool)
+
 var sim: BattleSim
 ## Soldier -> the nodes that draw him; group -> its banner and range circle.
 var soldiers: Dictionary = {}
@@ -179,6 +182,9 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		var down: Vector3 = p["to"]
 		var spot := Vector2(down.x, down.z)
 		_puffs.land(pos3(spot), down - (p["from"] as Vector3), not p["stone"], sim.terrain.in_river(spot))
+		# Aimed at the breast it found a man, and he has a sound of his own.
+		if down.y - pos3(spot).y < 0.5:
+			landed.emit(down, p["stone"])
 
 
 static func between_steps(s: BattleSoldier, part: float) -> Vector2:

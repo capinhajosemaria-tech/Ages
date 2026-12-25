@@ -8,6 +8,8 @@ func test_main_menu_fits() -> void:
 	await open(MENU)
 	await wait(2.6)
 	await fits("main menu")
+	var logo := tree.current_scene.find_child("Logo", true, false) as TextureRect
+	check(logo != null and logo.texture != null, "his logo stands on the menu")
 
 
 func test_every_sheet_of_the_menu() -> void:

@@ -58,6 +58,8 @@ func _init() -> void:
 	_dots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_dots)
 	_say = rich(TEXT)
+	# As wide as it will be: measured at no width, the first frames showed a card as tall as the window.
+	_say.custom_minimum_size.x = WIDTH - 54.0 - 88.0 - 14.0
 	words.add_child(_say)
 	_tasks = VBoxContainer.new()
 	_tasks.add_theme_constant_override("separation", 5)
@@ -179,6 +181,7 @@ func _write(s: Dictionary) -> void:
 		var l := rich(TEXT)
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		l.text = lit(String(t["text"]))
+		l.custom_minimum_size.x = 200.0
 		row.add_child(l)
 		row.add_child(KeyCap.row(t.get("keys", [])))
 		_tasks.add_child(row)
