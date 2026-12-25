@@ -4,7 +4,7 @@
 Trees (José: "As árvores estão uma merda"):
 - Every oak, pine, birch and bush made again, close to his reference picture: real leaves in loose sprays on branches, firs with drooping boughs and a trunk that shows, white birches with dark marks and often two trunks.
 - They are lit by the round shape of the whole crown, and each spray moves in the wind. The woods of the village have more trees that turned and more difference in size.
-- Fewer triangles in each tree than before.
+- Leafy trees and bushes have as many triangles as before or fewer, pines about a third more. On Low the village took about a fifth longer to draw in the cloud test.
 
 ## Alpha 0.2.5.5 — 2026-12-25
 Everything there is to see, made over (José: "melhorar os gráficos em tudo. TUDO").
