@@ -5,10 +5,20 @@ extends RefCounted
 ## A raid is handed to the battle as a description (encounter) and its outcome comes back (raid_over).
 
 const GOODS := ["food", "wood"]
+## Metres known round the village at the start, and round each building as it is raised.
+const START_KNOWN := 130.0
+const BUILDING_KNOWN := 70.0
 
 var rules: Dictionary = {}
 var kinds: Dictionary = {}
 var map: CityMap
+## What the player has seen of the map.
+var fog: CityFog
+## The scout, and the places he finds in the unknown land.
+var scout := CityScout.new()
+var sites := CitySites.new()
+## The camp's id while our warriors are out fighting it ("" when none).
+var attacking := ""
 var roads := CityRoads.new()
 var buildings: Array[CityBuilding] = []
 ## Seconds of village life so far.
@@ -31,12 +41,20 @@ var _hunger := 0.0
 var _slow := 0.0
 
 
-static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds: Array) -> CitySim:
+static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds: Array, site_data := {}) -> CitySim:
 	var c := CitySim.new()
 	c.rules = city_rules
 	for k: Dictionary in building_kinds:
 		c.kinds[k["id"]] = k
 	c.map = CityMap.from_dict(city_map)
+	c.fog = CityFog.new(c.map.size)
+	c.fog.reveal(c.map.centre, START_KNOWN)
+	var sc: Dictionary = city_rules.get("scout", {})
+	c.scout.speed = float(sc.get("speed", 7.0))
+	c.scout.see = float(sc.get("see", 35.0))
+	c.scout.reach = float(sc.get("reach", 22.0))
+	c.scout.at = c.map.centre
+	c.sites = CitySites.from_data(site_data.get("ruins", []), site_data.get("camps", []))
 	var start: Dictionary = c.rules["start"]
 	c.people = int(start["people"])
 	for g: String in GOODS:
@@ -51,7 +69,7 @@ static func create(city_map: Dictionary, city_rules: Dictionary, building_kinds:
 static func load_new() -> CitySim:
 	## The village of the game's own data.
 	return create(GameData.read_json("res://data/common/city/landing.json"), GameData.read_json("res://data/common/city/rules.json"),
-		GameData.read_json("res://data/era1_tribal/buildings.json")["buildings"])
+		GameData.read_json("res://data/era1_tribal/buildings.json")["buildings"], GameData.read_json("res://data/common/city/sites.json"))
 
 
 func _r(key: String) -> float:
@@ -126,8 +144,10 @@ func place_problem(id: String, at: Vector2, angle: float) -> String:
 	b.angle = angle
 	var area := b.corners()
 	for q in area:
+		if not fog.seen(q):
+			return "Beyond the known land"
 		if not map.can_build(q):
-			return "Too close to the water" if map.to_water(q) <= CityMap.SHORE else "Beyond the known land"
+			return "Too close to the water"
 	for x in buildings:
 		if not Geometry2D.intersect_polygons(area, x.corners(_r("lot_gap") * 0.5)).is_empty():
 			return "%s is in the way" % x.kind["name"]
@@ -173,6 +193,7 @@ func _raise(id: String, at: Vector2, angle: float) -> CityBuilding:
 	b.at = at
 	b.angle = angle
 	buildings.append(b)
+	fog.reveal(at, BUILDING_KNOWN)
 	var r := b.size().length() * 0.5 + 1.0
 	for i in map.trees.size():
 		if map.trees[i].distance_to(at) < r:
@@ -361,6 +382,7 @@ func step(dt: float) -> void:
 	if raid == "arrived":
 		return  # the village holds its breath until the battle is fought
 	time += dt
+	_scout_step(dt)
 	var changed := false
 	for b in buildings:
 		if not b.done():
@@ -455,10 +477,7 @@ func _watch_for_raiders() -> void:
 func encounter() -> Dictionary:
 	## What the battle needs to know: the ground, both armies where they start, and how the AI plays.
 	var r: Dictionary = rules["raid"]
-	var mine: Array = []
-	for i in groups.size():
-		mine.append({"unit": groups[i]["unit"], "size": int(groups[i]["size"]), "x": (i - (groups.size() - 1) * 0.5) * 9.0, "z": 24.0,
-			"files": 4, "face": [0, -1], "rank": "recruit", "era": "tribal"})
+	var mine := _our_groups()
 	var foes: Array = []
 	for g: Dictionary in r["groups"]:
 		foes.append({"unit": g["unit"], "size": int(g["size"]), "x": float(g["x"]), "z": float(g["z"]), "files": 4, "face": [0, 1], "rank": "recruit", "era": "tribal"})
@@ -466,12 +485,17 @@ func encounter() -> Dictionary:
 		"ai_style": r["ai_style"], "difficulty": r["difficulty"]}
 
 
-func raid_over(won: bool, survivors: int) -> Dictionary:
-	## The outcome comes home: the dead are gone from the people, the survivors close ranks, and the
-	## stores gain the raiders' loot or lose what they carried off. Returns the report.
-	if raid != "arrived":
-		return raid_report
-	var r: Dictionary = rules["raid"]
+func _our_groups() -> Array:
+	## Our warriors as a battle team, standing in a line on the village's side.
+	var mine: Array = []
+	for i in groups.size():
+		mine.append({"unit": groups[i]["unit"], "size": int(groups[i]["size"]), "x": (i - (groups.size() - 1) * 0.5) * 9.0, "z": 24.0,
+			"files": 4, "face": [0, -1], "rank": "recruit", "era": "tribal"})
+	return mine
+
+
+func _close_ranks(survivors: int) -> Dictionary:
+	## The survivors of a battle close ranks in new groups, and the dead leave the people. Returns {dead, survivors}.
 	var before := 0
 	for g in groups:
 		before += int(g["size"])
@@ -482,7 +506,17 @@ func raid_over(won: bool, survivors: int) -> Dictionary:
 		left -= int(g["size"])
 	groups.assign(groups.filter(func(g: Dictionary) -> bool: return int(g["size"]) > 0))
 	people -= before - survivors
-	raid_report = {"won": won, "dead": before - survivors, "survivors": survivors, "goods": {}, "burned": ""}
+	return {"dead": before - survivors, "survivors": survivors}
+
+
+func raid_over(won: bool, survivors: int) -> Dictionary:
+	## The outcome comes home: the dead are gone from the people, the survivors close ranks, and the
+	## stores gain the raiders' loot or lose what they carried off. Returns the report.
+	if raid != "arrived":
+		return raid_report
+	var r: Dictionary = rules["raid"]
+	var fell := _close_ranks(survivors)
+	raid_report = {"won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": ""}
 	if won:
 		for g: String in r["loot"]:
 			stock[g] += float(r["loot"][g])
@@ -500,3 +534,65 @@ func raid_over(won: bool, survivors: int) -> Dictionary:
 	raid = "over"
 	refresh()
 	return raid_report
+
+
+# --- The scout and the places he finds ----------------------------------------
+
+func scout_to(p: Vector2) -> String:
+	## Sends the scout on the way to p. "" when he goes, or the reason why not.
+	if raid == "arrived":
+		return "The raiders are at the gate"
+	return scout.order(map, p)
+
+
+func _scout_step(dt: float) -> void:
+	scout.walk(dt, fog)
+	for s: Dictionary in sites.newly_found(scout.at, scout.reach):
+		if s["kind"] == "ruins":
+			for g: String in s["loot"]:
+				stock[g] += float(s["loot"][g])
+			s["done"] = true
+		events.append({"type": "found", "kind": s["kind"], "name": s["name"], "loot": s.get("loot", {})})
+
+
+func attack_problem(site: Dictionary) -> String:
+	## "" when our warriors may go and fight the camp, or the reason why not.
+	if raid == "arrived":
+		return "The raiders are at the gate"
+	if attacking != "":
+		return "Your warriors are already out"
+	if groups.is_empty():
+		return "Train warriors first: they must go with you"
+	return ""
+
+
+func site_encounter(site: Dictionary) -> Dictionary:
+	## The camp's battle: our warriors attack, the camp's group holds the ground. Marks the camp as the one out.
+	var foes: Array = []
+	for g: Dictionary in site["groups"]:
+		foes.append({"unit": g["unit"], "size": int(g["size"]), "x": float(g["x"]), "z": float(g["z"]), "files": 4, "face": [0, 1], "rank": "recruit", "era": "tribal"})
+	attacking = String(site["id"])
+	return {"name": String(site["name"]), "map_file": site["map"], "teams": [_our_groups(), foes], "attacker": "player",
+		"ai_style": site["ai_style"], "difficulty": site["difficulty"]}
+
+
+func site_over(won: bool, survivors: int) -> Dictionary:
+	## The camp's battle comes home: the warriors close ranks; a won camp gives its loot and is cleared.
+	var site := sites.get_site(attacking)
+	attacking = ""
+	if site.is_empty():
+		return {}
+	var fell := _close_ranks(survivors)
+	var report := {"won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": ""}
+	if won:
+		site["done"] = true
+		for g: String in site["loot"]:
+			stock[g] += float(site["loot"][g])
+			report["goods"][g] = int(site["loot"][g])
+	refresh()
+	return report
+
+
+func camp_at(p: Vector2) -> Dictionary:
+	## The found bandit camp the player points at, or empty.
+	return sites.camp_at(p, float(rules.get("scout", {}).get("camp_reach", 16.0)))

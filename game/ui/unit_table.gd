@@ -4,6 +4,8 @@ extends RefCounted
 ## and pace. Used by the panel in battle and by the Unit stats screen, so both show the same numbers.
 
 const HEAD := ["Life", "Armour", "Damage", "Seconds", "DPS", "Range", "Hand to hand DPS", "Walk", "Run"]
+## The best of a column (red is for numbers the player has changed).
+const BEST := Color(0.13, 0.42, 0.1)
 const HELP := {
 	"Damage": "Per blow, or per shot for missile troops, before armour and blocks",
 	"Seconds": "Between two blows or shots",
@@ -41,10 +43,12 @@ static func make(rows: Array, rules: Dictionary, second: String) -> GridContaine
 	## rows: [[unit, text of the second column], ...]. The best number of each column stands out.
 	var grid := GridContainer.new()
 	grid.columns = HEAD.size() + 2
-	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("h_separation", 26)
 	grid.add_theme_constant_override("v_separation", 6)
 	for t: String in ["Troop", second] + HEAD:
-		var l := _cell(t, HudArt.INK_SOFT, 14, t in HEAD)
+		var l := _cell(t, HudArt.INK_SOFT, 17, t in HEAD)
+		# The same widths in every table, so one under the other line up.
+		l.custom_minimum_size.x = {"Troop": 190.0, second: 90.0}.get(t, 0.0)
 		l.tooltip_text = String(HELP.get(t, ""))
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		grid.add_child(l)
@@ -55,11 +59,11 @@ static func make(rows: Array, rules: Dictionary, second: String) -> GridContaine
 		var top: float = col.min() if HEAD[c] == "Seconds" else col.max()
 		best.append(top if col.min() != col.max() else INF)
 	for i in rows.size():
-		grid.add_child(_cell(String(rows[i][0].get("name", rows[i][0].get("id", "?"))), HudArt.INK, 16, false))
-		grid.add_child(_cell(String(rows[i][1]), HudArt.INK_SOFT, 16, false))
+		grid.add_child(_cell(String(rows[i][0].get("name", rows[i][0].get("id", "?"))), HudArt.INK, 20, false))
+		grid.add_child(_cell(String(rows[i][1]), HudArt.INK_SOFT, 20, false))
 		for c in HEAD.size():
 			var v: float = all[i][c]
-			grid.add_child(_cell(text_of(v), HudArt.INK_RED if v == best[c] else HudArt.INK, 16, true))
+			grid.add_child(_cell(text_of(v), BEST if v == best[c] else HudArt.INK, 20, true))
 	return grid
 
 

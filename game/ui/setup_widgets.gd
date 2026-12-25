@@ -1,24 +1,19 @@
 class_name SetupWidgets
 extends RefCounted
-## Pieces of the battle setup screen: rows of choices, scenario cards and the army table's fields.
+## Pieces of the battle setup screen: rows of choices and the army table's fields.
 
 
 static func choice_row(title: String, items: Array, store: Dictionary, on_pick: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
-	var l := Label.new()
-	l.text = title
-	l.custom_minimum_size.x = 130 if title.length() > 9 else 70
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", HudArt.INK_SOFT)
-	row.add_child(l)
+	row.add_child(row_title(title))
 	for it: Array in items:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.text = it[1]
-		b.custom_minimum_size.x = 118
+		b.custom_minimum_size.x = 140
 		var ic := HudArt.tex("hud2/icons/ai_" + String(it[0]))
 		if ic != null:
 			b.icon = ic
@@ -32,39 +27,36 @@ static func choice_row(title: String, items: Array, store: Dictionary, on_pick: 
 	return row
 
 
-static func scenario_card(b: Button, thumb: Texture2D, title: String, sub: String) -> void:
-	## A painted scenario card (kit 2): the picture in the frame's window, the name on its parchment.
-	const W := 272.0
-	const H := 170.0
-	b.custom_minimum_size = Vector2(W, H)
-	for st: Array in [["normal", "card"], ["hover", "card_hover"], ["pressed", "card_sel"], ["hover_pressed", "card_sel"]]:
-		var sb := StyleBoxTexture.new()
-		sb.texture = HudArt.tex("hud2/scenarios/" + String(st[1]))
-		b.add_theme_stylebox_override(String(st[0]), sb)
-	var pic := HudArt.icon_rect(thumb, 10)
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	pic.position = Vector2(W * 39.0 / 320.0, H * 40.0 / 200.0)
-	pic.size = Vector2(W * 113.0 / 320.0, H * 121.0 / 200.0)
-	b.add_child(pic)
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	# The parchment right of the picture runs from x 172 to 290 of 320 (frame after that).
-	box.position = Vector2(W * 174.0 / 320.0, H * 0.16)
-	box.size = Vector2(W * 112.0 / 320.0, H * 0.68)
-	b.add_child(box)
-	var t := HudArt.ink(Label.new(), 16, HudArt.INK_RED)
-	t.text = title
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.x = W * 112.0 / 320.0
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(t)
-	var l := HudArt.ink(Label.new(), 13, HudArt.INK_SOFT)
-	l.text = sub
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = W * 112.0 / 320.0
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(l)
+static func row_title(text: String) -> Label:
+	var l := HudArt.ink(Label.new(), 18, HudArt.INK_SOFT)
+	l.text = text
+	l.custom_minimum_size.x = 150
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return l
+
+
+static func choices(title: String, items: Array, store: Dictionary, on_pick: Callable) -> VBoxContainer:
+	## A small heading over a row of joined buttons, one of them lit (for the dark strip at the bottom).
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	var l := HudArt.ink(Label.new(), 17, HudArt.CREAM_SOFT)
+	l.text = title
+	col.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	col.add_child(row)
+	for it: Array in items:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = it[1]
+		b.tooltip_text = it[2]
+		b.custom_minimum_size.y = 40
+		var id: String = it[0]
+		b.pressed.connect(func() -> void: on_pick.call(id))
+		row.add_child(b)
+		store[id] = b
+	return col
 
 
 static func flat_pick(o: OptionButton, field: StyleBoxFlat) -> void:

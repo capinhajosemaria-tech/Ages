@@ -17,6 +17,14 @@ func order_move(g: BattleGroup, to: Vector2, face := Vector2.ZERO) -> void:
 	g.form_up = false
 	g.target_group = null
 	g.end_facing = face.normalized()
+	g.goal = to
+	if terrain.on_walk(to):
+		# Up on the wall each man takes his own way up the stairs, and they line the parapet.
+		to = terrain.walk_spot(to)
+		g.end_facing = terrain.outward(to)
+		g.form_up = true
+	elif terrain.zone(g.anchor) != BattleWalls.GROUND:
+		g.form_up = true
 	if phase == "deploy" and rim_deploy and not terrain.reachable(g.anchor, to) and terrain.walkable(to):
 		# Deployment is placing, not marching: a spot the men can't walk to (a rim above cliffs)
 		# is still a place to put them before the battle.
@@ -63,8 +71,8 @@ func order_encircle(g: BattleGroup, target: BattleGroup) -> void:
 	## replaces the wide flank march for the player). Missile troops just attack.
 	if phase == "deploy" or not g.can_fight() or target == null or not target.on_field() or target.team == g.team:
 		return
-	if g.is_ranged():
-		order_attack(g, target)
+	if g.is_ranged() or gate_in_the_way(g, _reach_point(target)) >= 0:
+		order_attack(g, target)  # (a gate in the way must come down first)
 		return
 	g.order = "encircle"
 	g.target_group = target
@@ -95,10 +103,31 @@ func order_fall_back(g: BattleGroup) -> void:
 func order_attack(g: BattleGroup, target: BattleGroup) -> void:
 	if phase == "deploy" or not g.can_fight() or target == null or target.team == g.team or not target.on_field():
 		return
+	var gate := gate_in_the_way(g, _reach_point(target))
+	if gate >= 0 and not g.is_ranged() and not terrain.is_inside(g.anchor):
+		order_breach(g, gate)
+		g.target_group = target
+		return
 	g.order = "attack"
+	g.near_since = time
 	g.stance = "normal"
 	g.target_group = target
 	g.waypoints.clear()
+
+
+func order_breach(g: BattleGroup, gate: int) -> void:
+	## Go to a shut gate and break it down: quick with a battering ram, slow by hand.
+	if phase == "deploy" or not g.can_fight() or g.is_ranged() or not gate_shut(gate):
+		return
+	g.stance = "normal"
+	if g.order == "breach" and g.gate == gate:
+		return
+	g.order = "breach"
+	g.gate = gate
+	g.ram_swing = 0.0
+	g.target_group = null
+	g.form_up = false
+	g.waypoints = terrain.route(g.anchor, breach_spot(g, gate), _r("route_clearance", 1.0))
 
 
 func order_hold(g: BattleGroup) -> void:
@@ -161,6 +190,14 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 	## J (zé, 0.1.28): the chosen groups become one group per troop, in line where they stand (one
 	## group has one kind of soldier: its weapons, abilities and morale). Several kinds stand together,
 	## melee in front and missile troops behind.
+	if gs.size() > 1 and not gs.all(func(g: BattleGroup) -> bool: return terrain.joined(g.anchor, gs[0].anchor)):
+		# A shut gate between them: those inside join, and those outside.
+		var inside: Array[BattleGroup] = []
+		var outside: Array[BattleGroup] = []
+		for g in gs:
+			(inside if terrain.is_inside(g.anchor) else outside).append(g)
+		if not inside.is_empty() and not outside.is_empty():
+			return join_groups(inside) + join_groups(outside)
 	var by_unit: Dictionary = {}
 	for g in gs:
 		if g.can_fight():
@@ -222,7 +259,7 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 	for g in out:
 		c += g.centroid()
 		look += g.facing
-	c /= maxf(1.0, out.size())
+	c = _where_they_stand(out, c / maxf(1.0, out.size()))
 	look = look.normalized() if look.length() > 0.01 else -edge_dir(out[0].team)
 	var right := Vector2(-look.y, look.x)
 	var back := 0.0
@@ -241,6 +278,8 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 		for g in row:
 			var w := _half_width(g, _r("spacing", 1.4)) * 2.0 + 2.5
 			var at := terrain.firm_toward(terrain.out_of_deep(c + right * (x + w * 0.5) - look * back, c), c)
+			if terrain.on_walk(at) != terrain.on_walk(c):
+				at = c
 			order_move(g, at, look)
 			if g.order == "move":
 				_start_forming(g)
@@ -251,8 +290,20 @@ func join_groups(gs: Array[BattleGroup]) -> Array[BattleGroup]:
 
 
 func _join_spot(g: BattleGroup) -> Vector2:
-	var c := g.centroid()
-	return c if terrain.walkable(c) else terrain.out_of_deep(c, g.anchor)
+	return _where_they_stand([g], g.centroid())
+
+
+func _where_they_stand(gs: Array[BattleGroup], c: Vector2) -> Vector2:
+	## The middle of some men; the man nearest to it when that is rock, water or a fort they stand
+	## around (its walls, or its yard behind a shut gate).
+	var best := c
+	var near := INF
+	for g in gs:
+		for s in g.soldiers:
+			if s.on_field() and s.pos.distance_squared_to(c) < near and terrain.walkable(s.pos):
+				near = s.pos.distance_squared_to(c)
+				best = s.pos
+	return c if terrain.walkable(c) and not terrain.on_walk(c) and terrain.joined(c, best) else best
 
 
 func regroup(chosen: Array[BattleSoldier]) -> Array[BattleGroup]:
@@ -357,7 +408,7 @@ func order_advance(gs: Array[BattleGroup], toward: Vector2) -> void:
 func order_stop(gs: Array[BattleGroup]) -> void:
 	## Halt where they are and stand guard.
 	for g in gs:
-		if g.can_fight() and g.order in ["advance", "move", "form", "attack", "flank", "encircle"]:
+		if g.can_fight() and g.order in ["advance", "move", "form", "attack", "flank", "encircle", "breach"]:
 			order_guard(g)
 
 

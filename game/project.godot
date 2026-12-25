@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="Strata"
-config/version="Alpha 0.2.1"
+config/version="Alpha 0.2.5.9"
 config/description="A city builder with small tactical 3D battles, through seven ages."
 run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
@@ -14,6 +14,7 @@ config/icon="res://assets/ui/strata_icon.png"
 [autoload]
 
 Music="*res://ui/music_player.gd"
+Screens="*res://ui/flow.gd"
 
 [display]
 mouse_cursor/custom_image="res://assets/ui/hud2/cursors/arrow.png"
@@ -25,6 +26,45 @@ window/size/window_width_override=1600
 window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[shader_globals]
+
+ground_detail={
+"type": "float",
+"value": 1.0
+}
+lamp={
+"type": "float",
+"value": 0.0
+}
+cloud_shade={
+"type": "float",
+"value": 0.0
+}
+sky_low={
+"type": "vec3",
+"value": Vector3(0.6, 0.65, 0.7)
+}
+sky_high={
+"type": "vec3",
+"value": Vector3(0.1, 0.2, 0.5)
+}
+cloud_map={
+"type": "sampler2D",
+"value": "res://assets/textures/ground/noise.png"
+}
+rain={
+"type": "float",
+"value": 0.0
+}
+seen_map={
+"type": "sampler2D",
+"value": ""
+}
+seen_size={
+"type": "float",
+"value": 0.0
+}
 
 [rendering]
 

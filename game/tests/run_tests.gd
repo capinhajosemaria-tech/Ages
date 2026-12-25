@@ -84,13 +84,14 @@ func _process(_delta: float) -> bool:
 			print("FAIL main_scene: battle, terrain or camera missing (groups %d, time %.2f, terrain %s)" % [
 				sim.groups.size() if sim != null else -1, sim.time if sim != null else -1.0, _main.get_node_or_null("World/Scenery/Terrain") != null])
 		var btns: Dictionary = _menu.get("buttons")
-		var menu_ok: bool = btns.size() == 7 and btns["story"].disabled and not btns["simulator"].disabled and not btns["settings"].disabled
-		print("PASS main_menu: seven buttons, Story Mode locked" if menu_ok else "FAIL main_menu: buttons missing or wrong")
+		var menu_ok := MainMenu.ITEMS.all(func(i: Array) -> bool: return btns.has(i[1])) and btns.has("continue") == (CitySave.newest() != "")
+		print("PASS main_menu: every button there, Continue only with a village saved" if menu_ok else "FAIL main_menu: buttons missing or wrong")
 		if not menu_ok:
 			_failed += 1
 		var ran: CitySim = _city.get("sim")
 		var city_ok := ran != null and _city.get_node_or_null("Ground/Land") != null and _city.get_node_or_null("CameraRig/Camera") != null
-		city_ok = city_ok and ran.buildings.size() == 1 and _city.get("_hud").call("sheet_open")
+		# A word of welcome: the Shaman's first steps, or the sheet for who knows them.
+		city_ok = city_ok and ran.buildings.size() == 1 and _city.get("_hud").call("sheet_open") != _city.get("_teacher").call("teaches")
 		print("PASS village_scene: opens with land, camera and the chief's hut" if city_ok else "FAIL village_scene: something is missing")
 		if not city_ok:
 			_failed += 1

@@ -1,5 +1,182 @@
 # Changelog
 
+## Alpha 0.2.5.9 — 2026-12-25
+The story begins, and the Shaman teaches (José: "melhoria de tutorial"). This version also holds everything else made on this day: 0.2.5.5, 0.2.5.7, 0.2.5.8 and new trees.
+
+Story Mode is open:
+- Three paintings in which the Shaman tells how the tribe lost its home, a battle at a ford, three paintings of the crossing and the new shore, and then the village begins. All of it can be skipped, and Esc in the battle leads back to the main menu. Who loses the ford may try again or go on: the story then tells it differently.
+- The battle: two bands of spears hold the only ford while the families leave on three rafts. The enemy comes in small waves, one thing to learn in each: a line on Hold, slingers who keep out of reach, and last the whole war band.
+- Continue in the main menu opens the village saved last.
+
+The lessons:
+- Small cards with the Shaman's portrait, one thing at a time: two short sentences, what to do with its key, a tick when it is done. The right button is lit and the right place on the ground has a gold ring. She waits for as long as it takes, explains more to who gets stuck, and leaves out what the player has already done.
+- 17 cards at the ford. In a new village 10 cards take the place of the sheet full of words: looking round, road, food, wood, faster days, hut, scout, war camp, first warriors.
+- After that she speaks only when something goes wrong: an empty store, a house without a road, a felled wood, idle hands, boats on the water and no spears.
+- Tips in Settings turns her off. Whoever knows the first steps is not taught them again.
+
+Trees (José: "As árvores estão uma merda"):
+- Every oak, pine, birch and bush made again, close to his reference picture: real leaves in loose sprays on branches, firs with drooping boughs and a trunk that shows, white birches with dark marks and often two trunks.
+- They are lit by the round shape of the whole crown, and each spray moves in the wind. The woods of the village have more trees that turned and more difference in size.
+- Leafy trees and bushes have as many triangles as before or fewer, pines about a third more. On Low the village took about a fifth longer to draw in the cloud test.
+
+Fixed:
+- Since 0.2.4.2 something unseen lay over the middle of every screen, also of the main menu, and took the clicks on the buttons there.
+- Since 0.1.15 the last men of a beaten enemy group, told to leave the field, were called back a second later and walked to and fro until the end of the battle.
+
+For testing: tests/apprentice.gd plays by doing only what the cards and the light say; tools/story_shot.gd photographs paintings and cards; tests/screens/screens_story.gd goes through the story with the mouse, and every screen now checks that the mouse reaches every button.
+
+## Alpha 0.2.5.8 — 2026-12-25
+The interface polished, and every screen gone through for problems.
+
+Village:
+- Bars, building panel and sheets in the look of the menus. Costs stand under each building and turn red when you can't pay. Resting on a number explains it.
+- The scout has a button (it was key B only). Clicking a bandit camp first shows your warriors, the bandits and the loot, and asks.
+- News comes in a list on the left; one about a place takes you there when clicked. The raid has a clock.
+- A building shows its work or training as a bar and its workers as figures. Pull down and New village ask before they do it.
+
+Battle:
+- A bar at the top compares the men of the two sides, and says when it is paused or slow.
+- A group's card glows red when it is hit. Double click a card, or press its number twice, to go to the group.
+- Tags over groups make room for one another when groups stand close together.
+
+Settings: Interface size (90 to 120%), Camera speed, Move at the window's edge, Frames per second, and a list of all the controls.
+
+Fixed:
+- Closing the game during the battle at a camp left the warriors away for ever.
+- Battles at a camp spoke of raiders and of the village.
+- Esc needed two presses when a tooltip was open.
+- A change of screen asked for during a transition was lost.
+- The morale bar over a picked group looked a third full when it was full.
+- The village counted warriors in training as if they could fight; it now says how many are in training.
+- In Troop stats red meant both "best" and "changed"; the best is now green.
+- 2x and 3x had the same picture; the victory banner had a pink edge.
+
+## Alpha 0.2.5.7 — 2026-12-25
+The men of a battle move like men, for the same cost as before (José: "melhoria de animações nas batalhas", "otimização de jogo"). No rule or number of the battle changed.
+- Blows: a man draws back before he strikes, lands the blow at once, holds it a moment and takes it back slowly. Spears have three blows (at the chest, over the shoulder, low), slingers whirl faster before they let go, hunters draw the string to the cheek.
+- Whoever is struck gives way before the blow, forwards or backwards. Whoever stops one lifts his shield. The whole man no longer blinks white.
+- The dying go down on their knees first, then fall on their back, face or side, away from the blow. Shield and weapon fall beside them, where shields used to float over the bodies.
+- Charging men run, with long strides and their body forward. Men who give ground step backwards. Men who wait shift their weight and look about.
+- The winners cheer, each in his own time.
+- The Bronze Age troops, still of plain pieces, got the same movements in a simpler form.
+- Stones, arrows and their streaks have a new shape and turn with their flight.
+- Order arrows lie on the ground under the men, and show faintly through whatever stands in front. Fix: they were drawn out into tall red spikes where a route crossed a wall or a gate.
+- Fix: the dust of a battle had square edges.
+- Speed (measured in the cloud against 0.2.5.5): the marks on the ground take about 30% less time; the men take the same as before, with far more movement; however many missiles fly, they are three things to draw instead of up to three each. The interface was not touched.
+- For testing: tools/battle_film.gd films a battle frame by frame, tools/troop_look.gd shows every movement phase by phase, tools/scene_profile.gd says what each part of a frame costs, tests/test_motion.gd checks the movements.
+
+## Alpha 0.2.5.5 — 2026-12-25
+Everything there is to see, made over (José: "melhorar os gráficos em tudo. TUDO").
+
+To look at (no rule of the game changed):
+- Woods: groves of gold and rust among the green, tall pines with bare trunks, golden and red bushes, big mossy boulders. Leaves fall and lie under the trees that have turned.
+- Land: warmer, calmer meadow; gusts run over the grass in waves; the beach fades into straw and has ripples, a tide line, shells and driftwood; cliffs are beds of rock with joints and moss instead of one stretched picture, and they go on past the edge of a battle map.
+- Light: warmer sun, deeper and cooler shade, haze that is warm towards the sun. On High the sun shows in the air and light bounces.
+- Banners are cloths that move in the wind, with a sun painted on them: one for each group in battle, and on the village, the hall and the walls.
+- Soldiers: every man has his own skin, hair and fur, and keeps them.
+- Battles: dust under running feet, splashes in the ford, a flash for a blow, sparks when a shield stops it, clods where missiles land, and arrows that stay in the ground.
+- Village: its people walk the roads between huts, camps and trees, carry wood home and sleep at night. The warriors at the war camp are the ones from the battles.
+- Showers now and then in the village: grey light, rain, puddles on the roads (data/common/day.json, "weather"; off with Day and night off).
+- The unknown land lies under soft billows, and no tree sticks out of it.
+- All that is heavy follows Low, Medium and High (data/common/graphics.json).
+- The scout runs like a man, ruins are a ring of old stones, and a bandit camp has tents behind stakes; its fire goes out once it is cleared.
+
+## Alpha 0.2.5.4 — 2026-12-25
+A scout walks the unknown land and finds what is there.
+- Scout (key B, then click where he goes): one hunter who shows the fog as he walks. He can't go on the water, and he needs dry land all the way.
+- Ruins: when the scout reaches them, their treasure comes home at once (wood and food).
+- Bandit camps: the scout finds a camp that guards a stone deposit. Click it to send the warriors you have: a battle at the camp, then the camp is cleared and its loot comes home. Stone is not a good yet: the deposit is only marked as cleared.
+- Saves: the village keeps its format (2). Old saves open, with the scout at the village and no sites found.
+- Not yet: more sites, sectors of the far land, Stone as a good.
+
+## Alpha 0.2.5.2 — 2026-12-25
+A round for José's PC: how much is drawn can be chosen, and every screen is tested by itself.
+- Settings: Graphics has three qualities, Low, Medium and High, in place of the switch Performance graphics. High is the look of 0.2.5.1. Medium looks nearly the same for clearly less work. Low is for a slow PC: the land is drawn at three quarters of the size and sharpened (menus and letters stay sharp), simpler shadows, no lit windows, less grass, one bank of mist.
+- The first time, the game chooses: Low for graphics built into the processor, Medium for a graphics card. Whoever had Performance graphics on gets Low.
+- The quality changes at once, also in the middle of a battle or in the village: Settings is now in the simulator, in the village's menu and in the menu of a raid. Only more grass waits for the next battle or village.
+- Fix: a group split or joined in battle had no tag over it, and an error went by unseen.
+- Fix: Esc with Troop stats open over the simulator threw you out to the main menu.
+- Fix: with a battle waiting, "To the field" hung off the edge of the simulator.
+- Fix: with eight groups the last card was under the order bar and off the screen. Many cards are now smaller.
+- Tests: tests/run_screens.gd opens every screen, battle, map, sheet and the raid there and back, presses the buttons and keys, changes the quality in the middle, and looks whether anything hangs over the edge in three shapes of window.
+
+## Alpha 0.2.5.1 — 2026-12-24
+Everything of the day in one game: the siege, the lighter battles, the new menus, the light of day and night, and the big map with its fog.
+- The unknown land lies under drifting banks of mist with torn edges, pale by day, rosy at sunset and dark blue at night. It covers trees and sea too.
+- The big map costs about as much to draw as the small one did: what is under the mist or out of sight is not drawn.
+- Fix: a loaded village forgot the land round its outer houses.
+- Fix: a battle fought after the village would have had its grass hidden by the village's fog.
+
+## Alpha 0.2.5 — 2026-12-24
+The whole village map is now 900 m a side, and the player only sees the part around the village.
+- Fog: the start and each new house show the ground round them; the rest is mist, on the ground and on the grass. Nothing can be built in the fog ("Beyond the known land").
+- Grass grows only near the village, so the far land stays light to draw.
+- Saves: the village keeps its format (2). A save from 0.2.2 or 0.2.3 still opens, and the new map is the same village on a bigger land.
+- Not yet: scout, encounters in the fog, far sectors.
+
+## Alpha 0.2.4.3 — 2026-12-24
+Light, day and night, and richer buildings (zé, 2026-12-24). No rule of battle or village changed.
+- Day and night. In the village a day lasts 9 minutes at normal speed, a bit over a quarter of it night: the sun rises in the east, shadows turn and grow long, the sky goes gold, violet and blue, then the moon and the stars come out. A sundial at the top left shows the hour. Pausing stops the sun; saves keep the hour.
+- Fires, torches, doorways and windows light up as the day fades, with real light on what stands round them, moving flames, sparks and smoke.
+- A painted sky with drifting clouds, whose shadows cross the land. The water mirrors the sky.
+- Every battle has its hour: First Blood in the morning, Vale Defense and Siege towards sunset, Hold the Fort at night. The Combat Simulator has a new choice, Hour (the map's own, dawn, day, dusk, night). A raid on the village is fought at the hour it comes.
+- The five buildings made again with far more in them: torches, carved posts, painted shields, cooking pots, drying racks, woven fences, gardens, skins over the doors. Huts come in three kinds. A building going up shows its posts first, then its walls and roof.
+- Battle maps: brands and banners on the fort, fires on its towers, richer huts and hall.
+- Meadows with clover, dry patches and bare soil; fuller trees; birds and butterflies by day, fireflies by night.
+- Settings: Day and night can be turned off (then it is always afternoon). Performance graphics also lights fewer lamps.
+- Fix: small trees no longer grow through the walk on the fort's walls.
+
+## Alpha 0.2.4.2 — 2026-12-24
+Menus, transitions and animations made over (zé, 2026-12-24). How battles and the village play is untouched.
+- Main menu: carved names over the painting instead of a stack of plaques, for the mouse or the arrow keys, each with a line on what it is. The painting lives: the sea ripples, clouds drift, the camp fire flickers and throws sparks, and the picture leans a little after the mouse. Credits is open.
+- Between screens, seven layers of earth, one for each age, close over the old screen and part on the new one. No more cuts.
+- Combat Simulator fills the window: a card for each battle with a picture of its real map, a briefing with both armies, and control, difficulty and To the field always at hand. The sandbox table is larger and easier to read.
+- Loading screen: the painting in its frame comes slowly closer, over the same scene out of focus.
+- In battle the interface slides in from the edges while the camera comes down behind your army, and the name of the battle crosses the field. Panels slide in and out, and an ability gives a beat when it is ready again.
+- End of a battle: the field darkens, the banner comes down and the numbers run up, with the time the battle took.
+- Settings: real switches, and Menu animations to turn all the movement off.
+- New lettering everywhere (Cinzel and Alegreya Sans), larger and with figures of one width. Every button answers the mouse. The village gets both too; its own screens are for a later round.
+
+## Alpha 0.2.4.1 — 2026-12-24
+Quality of battles (zé, 2026-12-24): lighter to compute, and rid of what a hunt with random battles found. No number of any troop changed.
+- Big battles cost about 35 to 50% less to compute, and the short stops when the enemy makes its plan went from about 75 to 19 ms on the test machine. This part changes no battle: the eight recorded ones ended the same, man by man (tools/sim_hash.gd).
+- Fix: a man struck twice in the same instant was counted dead twice, in the losses and in the morale of his group.
+- Fix: the fort had a yard behind the hall shut in by the stairs; groups set down there never came out. The stairs and two huts moved a little.
+- Fix: men standing by a field wall or a fence could walk into it for ever.
+- Fix: spears sent at men on the wall stopped at its foot, and deep groups stopped half way up the stairs. Now they go on until they meet.
+- Fix: a group sent up a cliff nobody can climb marched its banner through the rock. It goes as near as it can.
+- Fix: Encircle with a shut gate in the way breaks the gate down first, as Attack does.
+- Fix: the reserve of a fort no longer runs up behind the shut gate to be shot by slingers outside.
+- Fix: a column turning about at the foot of the fort, or groups joined (J) round it, could get their places on the wall or in the yard behind the shut gate, and push against the stones for ever. Men inside and outside a shut gate now join apart.
+- Fix: in the sandbox melee troops really stand in the front row, missile troops behind.
+- The enemy storms a fort with all its melee troops at once when the gate is down, instead of in waves with a reserve (zé, 2026-12-24). On other maps it attacks as before.
+- Tools: tools/bug_hunt.gd (random battles, watched for men stuck, in walls or miscounted) and tools/sim_profile.gd (where a step spends its time).
+
+## Alpha 0.2.4 — 2026-12-24
+Siege rules for the fort (zé, 2026-12-24). The other battle maps play exactly as before.
+- The fort on the Siege map is new: its walls are thick, with a walk about four metres wide behind the parapet where men stand and fight, and four stairs up from the yard.
+- Only the defenders open and shut the gate: the button over it, or [O], with a group of theirs nearby. An open gate lets the enemy in too, and it can't be shut on somebody standing in it.
+- Battering Ram: a crew of 8 under a roof of hides that stops most missiles from the front and above. Click the gate with it picked. A full crew needs about 40 seconds; spears can hack at the gate too, about three times slower. It is in the troop list of the simulator.
+- Men on a wall: click the wall and they climb the stairs and line the parapet, which stops half of the missiles. Hand to hand, only men on the same level reach each other.
+- The enemy knows all this. Defending, it puts missile troops on the walls, keeps melee troops behind the gate, and comes out for a ram that is left alone. Attacking, it brings the ram up under cover of its slingers and storms in when the gate falls.
+- Siege has its ram and a garrison on the walls. New scenario, Hold the Fort: the fort is yours. On the Siege map in the sandbox, choose that the enemy attacks and you get the fort.
+- New models in the painted look: ramparts, stairs, a gate with leaves that swing and fall, the ram.
+
+## Alpha 0.2.3 — 2026-12-23
+The eleven battle maps in the same painted look as the village. The rules of battle are untouched.
+- Painted ground: meadow, wood floor up to the exact edge of each wood, earth on steep slopes, sandy banks, bare rock only on cliffs (where nobody walks). A thin line still follows every metre of height.
+- Flowing water with foam and reeds, grass that moves, near and far trees, flowers and boulders.
+- New models: log bridges with a road leading to them, thatched huts and a stone hall, dry stone walls, palisades, and the fort with its towers and gate.
+- The land goes on past the edge of the map into mist, with a pale line where the battlefield ends. Trees out there step aside when the camera backs into them.
+
+## Alpha 0.2.2 — 2026-12-23
+The village map made again from zé's Gemini pictures. Villages saved in 0.2.1 do not open: the shore changed.
+- Ground, sand, woods, roads and yards painted with his textures; clear water with waves on the shore; the coast curves.
+- Trees, bushes, ferns, flowers, reeds, rocks and thousands of tufts of grass that move in the wind.
+- Chieftain's Hut, Hut, Gatherers' Camp, Woodcutter and War Camp as detailed models, with smoke, props and trodden yards.
+- Warmer light, soft shade in the corners, fires that glow. Performance graphics in Settings makes all of it lighter.
+- The frames per second show in the top left corner of the village.
+
 ## Alpha 0.2.1 — 2026-12-23
 The first piece of the city: The Village, on the main menu. Build, feed, train, fight, and live with what comes of it.
 - The land is the starting area of zé's sketch (the bay and its beaches, the river mouth, the big northern forest, the wooded peninsula), at a smaller size for now.

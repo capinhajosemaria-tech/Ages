@@ -59,6 +59,10 @@ func set_sim(sim: BattleSim) -> void:
 				col = Color(0.55, 0.38, 0.22)
 			if t.is_blocked(p):
 				col = Color(0.35, 0.28, 0.22)
+			if t.zone(p) != BattleWalls.GROUND:
+				col = Color(0.66, 0.63, 0.57) if t.on_walk(p) else Color(0.55, 0.51, 0.45)
+			if not t.gates.is_empty() and t.gate_at(p, 1.2) >= 0:
+				col = Color(0.45, 0.27, 0.13)
 			col.a = 1.0
 			img.set_pixel(i, j, col)
 	_map = ImageTexture.create_from_image(img)

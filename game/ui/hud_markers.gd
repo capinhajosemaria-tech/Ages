@@ -4,12 +4,17 @@ extends Control
 ## wrong. The group's name and what it is doing show when it is picked or under the mouse.
 
 signal pressed(group: BattleGroup, add: bool)
+signal gate_toggled(gate: int)
+signal gate_attacked(gate: int)
 
 const TEAM_COLORS := [Color(0.35, 0.55, 0.95), Color(0.92, 0.35, 0.28)]
 const LIFT := 3.0
 const BAR := 30.0
+## How far (px) a tag may move up to make room.
+const FARTHEST := 64.0
 
 var _markers: Dictionary = {}
+var _gates: Array[GateMarker] = []
 
 
 func _init() -> void:
@@ -21,6 +26,15 @@ func setup(sim: BattleSim) -> void:
 	for b: Dictionary in _markers.values():
 		(b["root"] as Control).queue_free()
 	_markers.clear()
+	for m in _gates:
+		m.queue_free()
+	_gates.clear()
+	for i in sim.terrain.gates.size():
+		var m := GateMarker.make(i)
+		m.toggled.connect(func(gate: int) -> void: gate_toggled.emit(gate))
+		m.attacked.connect(func(gate: int) -> void: gate_attacked.emit(gate))
+		add_child(m)
+		_gates.append(m)
 	for g in sim.groups:
 		add_group(g)
 
@@ -31,6 +45,10 @@ func add_group(g: BattleGroup) -> void:
 		_markers[g] = _make(g)
 
 
+func tag_of(g: BattleGroup) -> Control:
+	return _markers[g]["root"] if _markers.has(g) else null
+
+
 func rebuild(g: BattleGroup) -> void:
 	## A new marker for a group whose size changed.
 	if _markers.has(g):
@@ -38,9 +56,34 @@ func rebuild(g: BattleGroup) -> void:
 	_markers[g] = _make(g)
 
 
-func refresh(sim: BattleSim, selected: Array[BattleGroup], camera: Camera3D) -> void:
+func refresh(sim: BattleSim, selected: Array[BattleGroup], camera: Camera3D, holds_fort := false) -> void:
+	for m in _gates:
+		m.refresh(sim, camera, holds_fort)
 	for g: BattleGroup in _markers:
 		_update(sim, g, _markers[g], g in selected, camera)
+	_spread()
+
+
+func _spread() -> void:
+	## Tags of groups that stand close together don't cover one another: the farther one moves up, but
+	## never so far that it is no longer over its men.
+	var shown: Array[Control] = []
+	for b: Dictionary in _markers.values():
+		if (b["root"] as Control).visible:
+			shown.append(b["root"])
+	shown.sort_custom(func(a: Control, b: Control) -> bool: return a.position.y + a.size.y > b.position.y + b.size.y)
+	for i in shown.size():
+		var home := shown[i].position.y
+		for turn in 3:
+			var moved := false
+			for k in i:
+				var both := shown[i].get_rect().intersection(shown[k].get_rect())
+				if both.size.x > 2.0 and both.size.y > 2.0:
+					shown[i].position.y = shown[k].position.y - shown[i].size.y - 2.0
+					moved = true
+			if not moved:
+				break
+		shown[i].position.y = maxf(shown[i].position.y, home - FARTHEST)
 
 
 func _make(g: BattleGroup) -> Dictionary:
@@ -69,12 +112,12 @@ func _make(g: BattleGroup) -> Dictionary:
 	var rank_name := String(g.rank).capitalize()
 	name_label.text = g.display_name() if g.rank == "recruit" else "%s %s" % [rank_name, g.display_name()]
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.add_theme_font_size_override("font_size", 15)
+	name_label.add_theme_font_size_override("font_size", 17)
 	name_label.add_theme_color_override("font_color", col.darkened(0.45))
 	box.add_child(name_label)
 	var count := Label.new()
 	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count.add_theme_font_size_override("font_size", 16)
+	count.add_theme_font_size_override("font_size", 18)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var crow := HBoxContainer.new()
 	crow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -92,11 +135,11 @@ func _make(g: BattleGroup) -> Dictionary:
 	box.add_child(bar_bg)
 	var bar := ColorRect.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.size = Vector2(BAR, 4)
+	bar.anchor_bottom = 1.0
 	bar_bg.add_child(bar)
 	var state := Label.new()
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	state.add_theme_font_size_override("font_size", 14)
+	state.add_theme_font_size_override("font_size", 17)
 	box.add_child(state)
 	add_child(root)
 	rec.merge({"root": root, "plate": plate, "count": count, "bar": bar, "state": state, "name": name_label, "glyph": glyph, "hover": false})
@@ -121,7 +164,8 @@ func _update(sim: BattleSim, g: BattleGroup, b: Dictionary, is_selected: bool, c
 	var count: Label = b["count"]
 	count.text = str(g.alive_count())
 	var bar: ColorRect = b["bar"]
-	bar.size = Vector2(BAR * clampf(g.morale / g.max_morale, 0.0, 1.0), 4)
+	# A share of the groove, which is as wide as the tag: with the name open a full bar looked a third full.
+	bar.anchor_right = clampf(g.morale / g.max_morale, 0.0, 1.0)
 	bar.color = Color(0.3, 0.62, 0.22)
 	if waver:
 		bar.color = Color(0.85, 0.55, 0.1)
@@ -191,13 +235,17 @@ static func state_text(sim: BattleSim, g: BattleGroup, with_fight := true) -> St
 		parts.append("Flanking")
 	elif g.order == "encircle":
 		parts.append("Encircling")
+	elif g.order == "breach":
+		parts.append("Ramming the gate" if g.ram_swing > 0.0 else "Going for the gate")
 	elif g.order == "attack":
 		parts.append("Attacking")
 	elif g.order == "advance":
 		parts.append("Advancing")
 	if sim.time < g.fury_until:
 		parts.append("Fury")
-	if sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
+	if sim.terrain.on_walk(g.centroid()):
+		parts.append("On the wall")
+	elif sim.terrain.slope_at(g.centroid()) > float(sim.rules.get("climb_exposed_slope", 0.8)):
 		parts.append("Climbing")
 	if sim.time < g.aimed_until:
 		parts.append("Aimed")

@@ -1,0 +1,26 @@
+{
+  "_note": "Siege engines, open to every age for now (zé, 2026-12-24: the attackers of a fort must be able to bring a battering ram). They are groups like any other: the men are the crew. model: the figures that draw the crew; engine: the model they carry (BattleEngines).",
+  "units": [
+    {
+      "id": "battering_ram",
+      "name": "Battering Ram",
+      "role": "siege",
+      "engine": "ram",
+      "model": "slinger",
+      "roof": true,
+      "hp": 100,
+      "damage": 15,
+      "attack_time": 2.0,
+      "range": 1.8,
+      "speed": 2.4,
+      "morale": 100,
+      "armor": 2,
+      "gear": [
+        "wood",
+        "hides"
+      ],
+      "note": "breaks gates; its roof stops most missiles, weak in a fight",
+      "abilities": []
+    }
+  ]
+}

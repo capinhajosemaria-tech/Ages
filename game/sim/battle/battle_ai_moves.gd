@@ -5,6 +5,8 @@ extends RefCounted
 ## between them.
 
 var team := 1
+## Groups before this one are not its own: they ran from an earlier wave (BattleWaves).
+var first_id := 0
 ## "attack": the AI comes at the player (defence maps). "defend": it holds its ground (attack maps).
 var posture := "attack"
 ## balanced, aggressive (no probing, sallies early), cautious (long probing, never sallies),
@@ -96,9 +98,12 @@ func _free_width(t: BattleTerrain, p: Vector2, right: Vector2) -> float:
 	var w := 0.0
 	for side in [-1.0, 1.0]:
 		var k := 1.0
-		while k <= 30.0 and t.walkable(p + right * side * k):
-			k += 1.0
-		w += k - 1.0
+		while k <= 30.0:
+			var q: Vector2 = p + right * side * k
+			if not t.walkable(q):
+				break
+			k += 1.0 + floorf(t.room_at(q))
+		w += minf(k, 31.0) - 1.0
 	return w + 1.0
 
 
@@ -239,10 +244,10 @@ func _firing_spot(sim: BattleSim, g: BattleGroup, target: BattleGroup, dist: flo
 			# Shoot across the water instead of wading over.
 			p.y = t.river_center(p.x) + t.bank_side(g.anchor) * (t.river_hw + 1.5)
 		p = t.out_of_deep(t.clamp_to_map(p, 3.0), g.anchor)
-		if not t.reachable(g.anchor, p) or _too_steep(sim, g.anchor, p):
+		if not t.reachable(g.anchor, p):
 			continue
 		var score := t.height(p) - absf(deg) * 0.05
-		if score > best_score:
+		if score > best_score and not _too_steep(sim, g.anchor, p):
 			best_score = score
 			best = p
 	return t.out_of_deep(t.clamp_to_map(best, 3.0), g.anchor)
@@ -296,7 +301,7 @@ func _attack(sim: BattleSim, g: BattleGroup, target: BattleGroup) -> void:
 		sim.use_ability(g, "fury")
 	# No charging into a line standing braced to meet it (it costs every charger a blow for nothing);
 	# charge what is walking, shooting or open from the side (0.1.22).
-	if sim.can_use(g, "charge", target) == "" and not sim.is_braced(target, g.anchor) and not _braced_front(sim, g, target):
+	if sim.can_use(g, "charge", target) == "" and (g.reckless or not sim.is_braced(target, g.anchor) and not _braced_front(sim, g, target)):
 		sim.use_ability(g, "charge", target)
 		return
 	if g.order != "attack" or g.target_group != target:
