@@ -39,7 +39,7 @@ func _run() -> void:
 			b._on_event(e)
 		b.sim.events.clear()
 		t = _note(parts, "events", t)
-		b._views.refresh(1.0 / 60.0, 1.0 / 60.0, 0.5, {}, [], false)
+		b._views.refresh(1.0 / 60.0, 1.0 / 60.0, 0.5, {}, [])
 		t = _note(parts, "men", t)
 		b._overlay.refresh()
 		t = _note(parts, "marks on the ground", t)

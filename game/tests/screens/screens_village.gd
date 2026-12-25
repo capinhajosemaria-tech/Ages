@@ -160,6 +160,7 @@ func test_cards_of_the_village_cover_nothing() -> void:
 			if k == 1.0:
 				await fits("card " + String(s["id"]))
 			await apart("card %s at %.1f" % [s["id"], k], parts)
+			await arrow_free("card %s at %.1f" % [s["id"], k], c._teacher._beacon)
 	GameSettings.ui_size = 1.0
 	GameSettings.apply_graphics(tree.root)
 

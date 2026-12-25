@@ -11,6 +11,8 @@ const ARROW_ATTACK := Color(1.0, 0.12, 0.06, 0.74)
 const ARROW_WIDTH := 0.95
 const ARROW_LENGTH := 1.45
 const WARN_TIME := 2.5
+## The painted ring where a group is headed -> its width (m).
+const RINGS := {"ring_move": 2.4, "ring_attack": 3.2, "ring_flank": 3.2}
 ## A mark whose corners differ more in height (m) than this lies across a wall.
 const MAX_TILT := 1.6
 
@@ -21,7 +23,8 @@ var _marks: ArrayMesh
 var _corners := PackedVector3Array()
 var _colours := PackedColorArray()
 var _ball: MeshInstance3D
-var _rings: Array[Sprite3D] = []
+var _rings: Array[MeshInstance3D] = []
+var _ring_looks: Dictionary = {}
 ## Group -> [time to look again, way round obstacles] for groups with no waypoints of their own.
 var _routes: Dictionary = {}
 ## Group -> real time (s) until which its flank warning shows.
@@ -205,43 +208,70 @@ func _draw_preview() -> Array[Vector2]:
 
 
 func _draw_rings() -> void:
-	## A ring under where each selected group is headed: blue for a move, red on the enemy it
-	## attacks, the spiked red ring on a flank target. It breathes slowly.
+	## A ring where each group is headed: blue for a move (faint for those not chosen), red on the enemy a
+	## chosen group attacks, the spiked red ring on a flank target. It lies on the ground, under the men, and
+	## breathes slowly.
 	var marks: Array = []
-	for g in battle.selected_groups():
+	var chosen := battle.selected_groups()
+	for g in _sim().groups:
 		if not g.on_field() or not (g.team == BattleSim.PLAYER or battle.control == "both"):
 			continue
-		if g.order == "attack" and g.target_group != null and g.target_group.on_field():
-			marks.append([g.target_group.centroid(), "ring_attack", 3.2])
-		elif g.order in ["flank", "encircle"] and g.target_group != null and g.target_group.on_field():
-			marks.append([g.target_group.centroid(), "ring_flank", 3.2])
+		var mine := g in chosen
+		var hunting := g.target_group != null and g.target_group.on_field()
+		if g.order == "attack" and hunting and mine:
+			marks.append([g.target_group.centroid(), "ring_attack", 0.0])
+		elif g.order in ["flank", "encircle"] and hunting and mine:
+			marks.append([g.target_group.centroid(), "ring_flank", 0.0])
 		elif g.order == "form":
-			marks.append([g.anchor, "ring_move", 2.4])
+			marks.append([g.anchor, "ring_move", 0.0 if mine else 0.45])
 		elif g.order in ["move", "retreat"] and not g.waypoints.is_empty():
-			marks.append([g.waypoints[g.waypoints.size() - 1], "ring_move", 2.4])
+			marks.append([g.waypoints[-1], "ring_move", 0.0 if mine else 0.45])
 	while _rings.size() < marks.size():
-		var sp := Sprite3D.new()
-		sp.rotation_degrees = Vector3(-90, 0, 0)
-		sp.no_depth_test = true
-		sp.shaded = false
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
-		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sp.render_priority = 1
-		add_child(sp)
-		_rings.append(sp)
+		var ring := MeshInstance3D.new()
+		var flat := PlaneMesh.new()
+		flat.size = Vector2.ONE
+		ring.mesh = flat
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ring)
+		_rings.append(ring)
 	var pulse := 1.0 + 0.06 * sin(Time.get_ticks_msec() / 1000.0 * 3.0)
 	for i in _rings.size():
-		var sp := _rings[i]
-		sp.visible = i < marks.size()
-		if not sp.visible:
-			continue
-		var m: Array = marks[i]
-		var p: Vector2 = m[0]
-		sp.texture = HudArt.tex("hud2/" + String(m[1]))
-		sp.pixel_size = float(m[2]) * pulse / float(sp.texture.get_width())
-		sp.modulate = Color(1, 1, 1, 0.8)
-		sp.position = _pos3(p, 0.15)
+		_rings[i].visible = i < marks.size()
+		if i < marks.size():
+			var kind := String(marks[i][1])
+			_rings[i].material_override = _ring_look(kind)
+			_rings[i].transform = _lie(marks[i][0], float(RINGS[kind]) * pulse)
+			_rings[i].transparency = float(marks[i][2])
+
+
+func _ring_look(kind: String) -> StandardMaterial3D:
+	## As the arrows: under the men, and what stands in the way lets it through faintly.
+	if not _ring_looks.has(kind):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = HudArt.tex("hud2/" + kind)
+		m.albedo_color = Color(1, 1, 1, 0.95)
+		m.texture_repeat = false
+		m.render_priority = 1
+		var through: StandardMaterial3D = m.duplicate()
+		through.no_depth_test = true
+		through.albedo_color = Color(1, 1, 1, 0.3)
+		m.next_pass = through
+		_ring_looks[kind] = m
+	return _ring_looks[kind]
+
+
+func _lie(at: Vector2, wide: float) -> Transform3D:
+	## A square of so many metres laid on the ground there, leaning as the ground leans.
+	var land := _sim().terrain
+	var r := wide * 0.5
+	var east := (land.height(at + Vector2(r, 0)) - land.height(at - Vector2(r, 0))) / wide
+	var south := (land.height(at + Vector2(0, r)) - land.height(at - Vector2(0, r))) / wide
+	# Over the edge of a wall or a cliff it lies level.
+	var x := Vector3(1, east if absf(east) < 0.9 else 0.0, 0)
+	var z := Vector3(0, south if absf(south) < 0.9 else 0.0, 1)
+	return Transform3D(Basis(x * wide, z.cross(x), z * wide), _pos3(at, 0.12))
 
 
 func _draw_targets() -> void:
