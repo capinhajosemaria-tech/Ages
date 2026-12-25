@@ -1,10 +1,29 @@
 # Changelog
 
 ## Alpha 0.2.5.9 — 2026-12-25
+The story begins, and the Shaman teaches (José: "melhoria de tutorial"). This version also holds everything else made on this day: 0.2.5.5, 0.2.5.7, 0.2.5.8 and new trees.
+
+Story Mode is open:
+- Three paintings in which the Shaman tells how the tribe lost its home, a battle at a ford, three paintings of the crossing and the new shore, and then the village begins. All of it can be skipped. Who loses the ford may try again or go on: the story then tells it differently.
+- The battle: two bands of spears hold the only ford while the families leave on three rafts. The enemy comes in small waves, one thing to learn in each: a line on Hold, slingers who keep out of reach, and last the whole war band.
+- Continue in the main menu opens the village saved last.
+
+The lessons:
+- Small cards with the Shaman's portrait, one thing at a time: two short sentences, what to do with its key, a tick when it is done. The right button is lit and the right place on the ground has a gold ring. She waits for as long as it takes, explains more to who gets stuck, and leaves out what the player has already done.
+- 17 cards at the ford. In a new village 10 cards take the place of the sheet full of words: looking round, road, food, wood, faster days, hut, scout, war camp, first warriors.
+- After that she speaks only when something goes wrong: an empty store, a house without a road, a felled wood, idle hands, boats on the water and no spears.
+- Tips in Settings turns her off. Whoever knows the first steps is not taught them again.
+
 Trees (José: "As árvores estão uma merda"):
 - Every oak, pine, birch and bush made again, close to his reference picture: real leaves in loose sprays on branches, firs with drooping boughs and a trunk that shows, white birches with dark marks and often two trunks.
 - They are lit by the round shape of the whole crown, and each spray moves in the wind. The woods of the village have more trees that turned and more difference in size.
 - Leafy trees and bushes have as many triangles as before or fewer, pines about a third more. On Low the village took about a fifth longer to draw in the cloud test.
+
+Fixed:
+- Since 0.2.4.2 something unseen lay over the middle of every screen, also of the main menu, and took the clicks on the buttons there.
+- Since 0.1.15 the last men of a beaten enemy group, told to leave the field, were called back a second later and walked to and fro until the end of the battle.
+
+For testing: tests/apprentice.gd plays by doing only what the cards and the light say; tools/story_shot.gd photographs paintings and cards; tests/screens/screens_story.gd goes through the story with the mouse, and every screen now checks that the mouse reaches every button.
 
 ## Alpha 0.2.5.8 — 2026-12-25
 The interface polished, and every screen gone through for problems.

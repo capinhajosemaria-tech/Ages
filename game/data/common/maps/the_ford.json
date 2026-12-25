@@ -1,5 +1,5 @@
 {
-  "_note": "The battle that opens the story and teaches the game (0.2.5.x): a small map, one ford, the beach with the rafts behind you. The families need time; three waves come (sim/battle/battle_waves.gd) and what the Shaman says is in common/story/ford.json. The slingers of wave 3 are yours.",
+  "_note": "The battle that opens the story and teaches the game (Alpha 0.2.5.9): a small map, one ford, the beach with the rafts behind you. The families need time; three waves come (sim/battle/battle_waves.gd) and what the Shaman says is in common/story/ford.json. The slingers of wave 3 are yours.",
   "seed": 12,
   "era": "tribal",
   "group_size": 10,

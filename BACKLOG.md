@@ -149,14 +149,16 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.5.5 DONE 2026-12-25. Graphics of everything: autumn woods, cliffs, light, cloth banners, varied soldiers, battle dust, walking villagers, rain, softer mist (José to judge the look; FPS on his PC still to be measured)
 - [x] 0.2.5.7 DONE 2026-12-25. Battle animations (wind-ups, three spear blows, reactions, falls, running, cheering) at the same cost as before, lighter missiles and ground marks (José to judge the movements; FPS on his PC still to be measured)
 - [x] 0.2.5.8 DONE 2026-12-25. Interface polished and every screen checked: village bars, news and sheets, scout button, camp sheet, balance bar, Settings with interface size and controls (José to judge)
+- [x] 0.2.5.9 DONE 2026-12-25. The story's first part and the lessons (was 0.2.10): Story Mode and Continue in the menu, six paintings with the Shaman telling, the battle at the ford with 17 small cards, first steps of the village with 10 cards, tips after that, Skip and Tips in Settings. New trees (José to judge both)
+  - [ ] José decides the names: the tribe, its lost home and the rival people (now "our people" and "the Red Shields", in data/common/story/*.json and data/common/maps/the_ford.json)
 - [ ] Rain has no sound yet: needs a real recording (no synthesised ones)
   - [ ] zé says which quality his PC started with and the FPS of each (village by night, War)
 - [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
 - [ ] 0.2.7 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load
 - [ ] 0.2.8 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card
 - [ ] 0.2.9 Models and life: the troops as Blender models (they now look plain beside the maps), Git LFS if the repository grows too big, decorative villagers and carts (MultiMesh), the remaining Tribal buildings as their rounds bring them (the first five, smoke and outlines were done in 0.2.2)
-- [ ] 0.2.10 Tutorial battle and story: Story Mode works; escape battle at a ford; guided advisor cards (small, corner, highlight); Skip; story panels
-- [ ] 0.2.11 City tutorial and raid: guided tutorial (~30 min), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Closes M2
+- [x] 0.2.10 Tutorial battle and story: done in 0.2.5.9
+- [ ] 0.2.11 City tutorial and raid: the guided tutorial goes on after the first steps of 0.2.5.9 (~30 min, goals from the tree: stone, quarry, 15 people), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Load Game in the menu once there is more than one save. Closes M2
 - Art: advisor = shaman woman (design/conselheiro/ESCOLHIDO-conselheira-xama.jpg), Chieftain portrait = design/conselheiro/ESCOLHIDO-chieftain.jpg (José, 2026-12-11)
 
 ## Style tests (can run alongside)

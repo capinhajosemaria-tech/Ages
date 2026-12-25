@@ -56,6 +56,8 @@ func _as_designed() -> void:
 	GameSettings.show_fps = true
 	GameSettings.edge_scroll = true
 	GameSettings.camera_speed = 1.0
+	GameSettings.tips = true
+	GameSettings.village_known = false
 	GameSettings.apply_graphics(tree.root)
 
 

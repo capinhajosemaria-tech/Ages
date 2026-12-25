@@ -1,5 +1,5 @@
 {
-  "_note": "What the Shaman teaches at the ford (Alpha 0.2.5.6). How a step works: sim/story/guide.gd; the words of the conditions: sim/story/battle_witness.gd. **Words** between stars are lit; keys are drawn as caps. No text longer than two short sentences: it is read while men are running at him.",
+  "_note": "What the Shaman teaches at the ford (Alpha 0.2.5.9). How a step works: sim/story/guide.gd; the words of the conditions: sim/story/battle_witness.gd. **Words** between stars are lit; keys are drawn as caps. No text longer than two short sentences: it is read while men are running at him.",
   "steps": [
     {"id": "again", "again": true, "only": "deploying", "time": 7,
       "say": "Once more, Chieftain. Hold the bank, and **charge** them while they wade."},

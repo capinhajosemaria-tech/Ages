@@ -50,6 +50,13 @@ func key(code: Key) -> void:
 	await frames()
 
 
+func point_at(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	tree.root.push_input(e, true)
+
+
 func click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -136,6 +143,9 @@ func fits(where: String) -> void:
 			if says and not view.encloses(c.get_global_rect()):
 				check(false, "%s, %d×%d: %s \"%s\" hangs over the edge at %s" % [where, shape.x, shape.y, c.get_class(),
 					(c as Label).text.left(30) if c is Label else name_of(c) if not c is PanelContainer else String(c.name), c.get_global_rect()])
+		# The tooltip of the button the mouse rested on goes one frame after the mouse has left it.
+		point_at(Vector2(-10, -10))
+		await frames()
 		within_reach("%s, %d×%d" % [where, shape.x, shape.y])
 	tree.root.size = SHAPES[0]
 	await frames(2)
@@ -151,10 +161,7 @@ func within_reach(where: String) -> void:
 		var at := b.get_global_rect().get_center()
 		if b is RoundButton:
 			at.y = b.get_global_rect().position.y + (b as RoundButton).diameter * 0.5
-		var e := InputEventMouseMotion.new()
-		e.position = at
-		e.global_position = at
-		tree.root.push_input(e, true)
+		point_at(at)
 		var over := tree.root.gui_get_hovered_control()
 		if over == null:
 			check(false, "%s: the mouse does not find the button \"%s\"" % [where, name_of(b)])
