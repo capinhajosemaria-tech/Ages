@@ -420,7 +420,7 @@ Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar 
 
 ## Cidade e economia
 
-A cidade é o centro do jogo. Cada edifício tem uma função fixa e muda de modelo quando a era avança: o mercado tribal vira fórum, depois praça medieval e depois bolsa. Isto poupa muito trabalho de arte e mantém a cidade reconhecível. Construção (decidido a 2026-12-08): as estradas desenham-se livremente e a grelha de construção ajusta-se a cada estrada, como em Cities: Skylines; os edifícios encaixam nos lotes ao longo das estradas.
+A cidade é o centro do jogo. Cada edifício tem uma função fixa e muda de modelo quando a era avança: o mercado tribal vira fórum, depois praça medieval e depois bolsa. Isto poupa muito trabalho de arte e mantém a cidade reconhecível. Construção (decidido a 2026-12-08): as estradas desenham-se livremente e a grelha de construção ajusta-se a cada estrada, como em Cities: Skylines; os edifícios encaixam nos lotes ao longo das estradas. Um edifício também pode ficar sem estrada, mas constrói-se e trabalha a metade do ritmo (José, 2026-12-25); roda-se com T, na mão ou já feito. Demolir devolve metade do custo.
 
 **População**
 
@@ -632,7 +632,7 @@ Uma crise a cada 20–30 minutos de jogo, nunca duas juntas no início de uma er
 
 ## Edifícios e cadeias (decidido a 2026-12-08)
 
-- **Construção**: o custo sai ao colocar, do depósito mais próximo ligado por estrada. A obra demora conforme o tamanho. Os construtores são automáticos e a prioridade de cada obra ajusta-se.
+- **Construção**: o custo sai ao colocar. A obra demora conforme o tamanho e o número de construtores (automáticos: dois no início, até um terço da aldeia). "Build this first" e "Work here first" passam um sítio à frente dos outros (0.2.6, 2026-12-25).
 - **Trabalhadores** (como em Timberborn): cada edifício tem postos fixos, ocupados automaticamente por prioridade; dá para baixar os postos ou pausar. Meio pessoal, meia produção. Um painel mostra onde falta gente.
 - **Bónus por cadeia**: edifícios da mesma cadeia perto uns dos outros produzem mais (por exemplo +10% cada, até +30%), o que incentiva outposts especializados.
 - **Mudança de era**: o centro, o mercado, as muralhas e os edifícios de produção só mudam com melhoria paga; a melhoria de produção dá +25%. As casas mudam sozinhas, aos poucos, com a riqueza. Quando um recurso sai do jogo, os edifícios que dependiam dele param com aviso, e a melhoria converte-os (o bronzista passa a ferreiro).

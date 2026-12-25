@@ -8,6 +8,8 @@ const BATTLE := "res://battle/battle.tscn"
 func _open(save := "", shaman := false) -> CityScene:
 	## Without the Shaman a new village opens with a sheet that tells the same in words.
 	tree.root.size = SHAPES[0]
+	# The mouse of a headless run lies in the corner, which would push the view on.
+	GameSettings.edge_scroll = false
 	GameSettings.tips = shaman
 	GameSettings.village_known = false
 	CityScene.open_save = save
@@ -61,7 +63,6 @@ func test_interface_of_the_village() -> void:
 
 func test_first_steps_played_by_the_card() -> void:
 	## Whoever only clicks what is lit has a village with everything in it, and is not taught twice.
-	GameSettings.edge_scroll = false
 	var c := await _open("", true)
 	check(not c._hud.sheet_open(), "no sheet of words: the Shaman speaks")
 	var hand := Apprentice.at(c)
@@ -78,7 +79,6 @@ func test_first_steps_played_by_the_card() -> void:
 	check(GameSettings.village_known, "he knows it now")
 	c = await _next(c)
 	check(c._hud.sheet_open() and not c._teacher.teaches(), "the next village begins without lessons")
-	GameSettings.edge_scroll = true
 
 
 func _next(c: CityScene) -> CityScene:
@@ -202,6 +202,46 @@ func test_every_tool_and_key() -> void:
 	await press_all(func() -> Node: return c._hud._bottom, [], Callable(), "the build bar")
 	c.take_tool("") if c.tool == "" else c.take_tool(c.tool)
 	await press_all(func() -> Node: return c._hud._top, ["Menu"], Callable(), "the top bar")
+
+
+func test_roads_by_hand_and_turning_houses() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	c.sim.stock = {"food": 900.0, "wood": 2000.0}
+	var n := c.sim.roads.links.size()
+	await key(KEY_R)
+	await click(Vector2(1000, 640))
+	check(c.road_from() != null, "a click sets where it starts")
+	await click(Vector2(1000, 640), MOUSE_BUTTON_RIGHT)
+	check(c.road_from() == null and c.tool == "road", "a right click takes it back")
+	# A headless mouse does not move, so the way between is given to the village itself.
+	var start: Vector2 = c.sim.roads.points[2]
+	c._held = true
+	for i in 12:
+		c._draw_on(start + Vector2(i * 3.0, -3.0 * sin(i * 0.3)))
+	c._let_go(null)
+	await frames(2)
+	check(c.sim.roads.links.size() > n and c.road_from() == null, "a road drawn with the button held is laid")
+	await key(KEY_ESCAPE)
+	await key(KEY_1)
+	var a := c.sim.lot_at("hut", Vector2(30, -40), c.turned)
+	await key(KEY_T)
+	check_eq(c.turned, 1, "T turns what is in hand")
+	check(absf(angle_difference(a["angle"], c.sim.lot_at("hut", Vector2(30, -40), c.turned)["angle"])) > 0.5, "an eighth of a turn")
+	c.click(Vector2(30, -40))
+	var hut := c.sim.buildings[-1]
+	check_eq(hut.kind["id"], "hut", "and it goes down like that")
+	c.picked = hut
+	await frames(3)
+	var was := hut.angle
+	await press(c._hud._panel, "Turn it")
+	check(hut.angle != was, "one that stands turns too")
+	await key(KEY_T)
+	await frames(2)
+	check(absf(angle_difference((c._view._shown[hut.id]["node"] as Node3D).rotation.y, -hut.angle)) < 0.01, "and is drawn as it stands")
+	await press(c._hud._panel, "Build this first")
+	check(hut.first, "hands come here first")
+	await fits("a house going up")
 
 
 func test_menu_settings_and_quality() -> void:
@@ -359,11 +399,8 @@ func test_news_takes_the_camera_there() -> void:
 		c._hud.say("News %d" % i)
 	check_eq(c._hud._messages.get_child_count(), CityMessages.MOST, "old news makes room")
 	await fits("news of the village")
-	# The mouse of a headless run lies in the corner, which would push the camera on.
-	GameSettings.edge_scroll = false
 	c._hud.place_pressed.emit(Vector2(80, -90))
 	await wait(0.9)
-	GameSettings.edge_scroll = true
 	check(Vector2(c._camera.position.x, c._camera.position.z).distance_to(Vector2(80, -90)) < 1.0, "the camera has gone there")
 
 
@@ -379,7 +416,7 @@ func test_scout_and_camp() -> void:
 	camp["found"] = true
 	c._camera.position = c._view.pos3(camp["at"])
 	await frames(6)
-	check(c._hud._mark_of.has(String(camp["id"])), "a found camp has its name over it")
+	check(c._hud._tags.shown.has(String(camp["id"])), "a found camp has its name over it")
 	c.click(camp["at"])
 	await frames()
 	check(c._hud.sheet_open(), "a click on it opens a sheet")

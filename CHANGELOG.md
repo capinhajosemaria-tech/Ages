@@ -1,5 +1,20 @@
 # Changelog
 
+## Alpha 0.2.6 — 2026-12-25
+Roads and building (José's answers of this night), and a clean-up of the village's code.
+
+- Roads: hold the button and draw one, bends and all. Clicking from point to point still works. No roads into the unknown.
+- Houses turn: T turns the one in hand by an eighth, and also one that stands already (or "Turn it" on its panel). Beside a road they keep to its edge however they are turned.
+- A house may stand without a road, but it goes up and works at half pace.
+- Builders: free people raise the houses, two at first, up to a third of the village. More builders, faster work. "Build this first" and "Work here first" send hands to one place before the others.
+- Pulling down gives back half of what it cost.
+
+Fixed:
+- A loaded village had forgotten the land the scout had walked over; only that round the houses came back.
+- Two screen tests failed now and then because a change of screen was still going on.
+
+Inside: the village's rules are in layers like the battle's (city_state, city_build, city_work, city_army, city_sim), its sheets and tags have files of their own, and roads, land and people are only looked at again when something changed.
+
 ## Alpha 0.2.5.9 — 2026-12-25
 The story begins, and the Shaman teaches (José: "melhoria de tutorial"). This version also holds everything else made on this day: 0.2.5.5, 0.2.5.7, 0.2.5.8 and new trees.
 

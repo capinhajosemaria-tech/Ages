@@ -12,7 +12,7 @@ const AUTO := "user://villages/autosave.json"
 static func to_dict(c: CitySim) -> Dictionary:
 	var b: Array = []
 	for x in c.buildings:
-		b.append({"id": x.id, "kind": x.kind["id"], "x": x.at.x, "z": x.at.y, "angle": x.angle, "built": x.built, "open": x.open,
+		b.append({"id": x.id, "kind": x.kind["id"], "x": x.at.x, "z": x.at.y, "angle": x.angle, "built": x.built, "open": x.open, "first": x.first,
 			"felled": x.felled, "training": x.training})
 	# Trees not standing: index -> when it is back (-1: never, something was built there).
 	var trees := {}
@@ -26,7 +26,7 @@ static func to_dict(c: CitySim) -> Dictionary:
 		"points": c.roads.points.map(func(p: Vector2) -> Array: return [p.x, p.y]),
 		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y]),
 		"scout": {"at": [c.scout.at.x, c.scout.at.y], "to": [c.scout.to.x, c.scout.to.y], "moving": c.scout.moving},
-		"sites": c.sites.to_dict(), "attacking": c.attacking}
+		"sites": c.sites.to_dict(), "attacking": c.attacking, "fog": c.fog.to_text()}
 
 
 static func from_dict(d: Dictionary) -> CitySim:
@@ -56,6 +56,7 @@ static func from_dict(d: Dictionary) -> CitySim:
 		b.angle = float(x["angle"])
 		b.built = float(x["built"])
 		b.open = bool(x["open"])
+		b.first = bool(x.get("first", false))
 		b.felled = float(x["felled"])
 		b.training = float(x["training"])
 		c.buildings.append(b)
@@ -78,7 +79,11 @@ static func from_dict(d: Dictionary) -> CitySim:
 	c.sites.load_dict(d.get("sites", {}))
 	c.attacking = String(d.get("attacking", ""))
 	c.scout.walk(0.0, c.fog)
+	# Until 0.2.5.9 a save forgot the land the scout had walked over.
+	if d.has("fog"):
+		c.fog.load_text(String(d["fog"]))
 	c.trees_changed = true
+	c.layout += 1
 	c.refresh()
 	return c
 

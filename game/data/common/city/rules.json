@@ -1,5 +1,5 @@
 {
- "_note": "Rules of the village (Alpha 0.2.1, first slice; Claude's first guesses, for zé to judge). Time in seconds at speed 1x. A person eats food_per_person food a minute. A family of family people comes every grow_time s while a house is free and there is food for grow_food_minutes. Hungry for hunger_time s, one person leaves. Trees: a woodcutter fells one for every tree_wood of wood; the stump grows back after tree_regrow s.",
+ "_note": "Rules of the village (Alpha 0.2.1, first slice; Claude's first guesses, for zé to judge). Time in seconds at speed 1x. A person eats food_per_person food a minute. A family of family people comes every grow_time s while a house is free and there is food for grow_food_minutes. Hungry for hunger_time s, one person leaves. Trees: a woodcutter fells one for every tree_wood of wood; the stump grows back after tree_regrow s. no_road: how well a house without a road works. builders_most: the share of the people who may build at once (always two).",
  "tick": 0.1,
  "start": {
   "people": 8,
@@ -14,6 +14,8 @@
  "tree_wood": 8,
  "tree_regrow": 420,
  "refund": 0.5,
+ "no_road": 0.5,
+ "builders_most": 0.34,
  "road_width": 3.0,
  "road_snap": 4.0,
  "road_min": 4.0,

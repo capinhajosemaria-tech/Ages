@@ -153,7 +153,7 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
   - [ ] José decides the names: the tribe, its lost home and the rival people (now "our people" and "the Red Shields", in data/common/story/*.json and data/common/maps/the_ford.json)
 - [ ] Rain has no sound yet: needs a real recording (no synthesised ones)
   - [ ] zé says which quality his PC started with and the FPS of each (village by night, War)
-- [ ] 0.2.6 Roads and building: free-drawn dirt roads, lots along roads, cost, builders, build time; the 5 starting buildings
+- [x] 0.2.6 DONE 2026-12-25. Roads and building: roads drawn by hand, houses that turn (T), builders, first in line, half pace without a road (José, 2026-12-25); code of the village in layers
 - [ ] 0.2.7 Economy: 4 resources, production, workers by priority, population growth, depot, icon over each stopped building with the reason, time speeds, full save/load
 - [ ] 0.2.8 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card
 - [ ] 0.2.9 Models and life: the troops as Blender models (they now look plain beside the maps), Git LFS if the repository grows too big, decorative villagers and carts (MultiMesh), the remaining Tribal buildings as their rounds bring them (the first five, smoke and outlines were done in 0.2.2)

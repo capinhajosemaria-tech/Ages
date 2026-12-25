@@ -7,6 +7,9 @@ signal tool_pressed(id: String)
 signal speed_pressed(s: int)
 signal train_pressed
 signal work_pressed
+## Hands are wanted at the picked building before the others.
+signal first_pressed
+signal turn_pressed
 signal pull_pressed
 ## The building's panel was closed.
 signal unpicked
@@ -40,8 +43,7 @@ var _fps: Label
 var _note: PanelContainer
 var _panel: CityPanel
 var _messages: CityMessages
-var _marks: Control
-var _mark_of: Dictionary = {}
+var _tags: CityTags
 var _sheet: CitySheet
 var _in_settings := false
 
@@ -52,14 +54,14 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = HudTheme.make()
 	add_child(_root)
-	_marks = Control.new()
-	_marks.name = "Marks"
-	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_marks)
+	_tags = CityTags.new()
+	_root.add_child(_tags)
 	_build_top()
 	_panel = CityPanel.new()
 	_panel.train.connect(func() -> void: train_pressed.emit())
 	_panel.work.connect(func() -> void: work_pressed.emit())
+	_panel.first.connect(func() -> void: first_pressed.emit())
+	_panel.turn.connect(func() -> void: turn_pressed.emit())
 	_panel.pull.connect(func() -> void: pull_pressed.emit())
 	_panel.closed.connect(func() -> void: unpicked.emit())
 	_root.add_child(_panel)
@@ -160,13 +162,13 @@ func setup(sim: CitySim) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	_bottom.add_child(row)
-	var list: Array = [["road", "road", "R", "Road", "Dirt road, free  [R]\nClick where it starts, then on from point to point. Right click ends it. It joins the roads it touches."]]
+	var list: Array = [["road", "road", "R", "Road", "Dirt road, free  [R]\nHold and draw it, or click from point to point. Right click ends it. It joins the roads it touches."]]
 	for id: String in sim.kinds:
 		var k: Dictionary = sim.kinds[id]
 		if k.has("key"):
 			list.append([id, "b_" + id, k["key"], k["name"], "%s  [%s]\n%s\n%s" % [k["name"], k["key"], _cost(k["cost"]), k["text"]]])
 	list.append(["scout", "scout", "B", "Scout", "Send the scout  [B]\nClick where he goes. He finds what lies in the unknown land."])
-	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of the wood comes back."])
+	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of what it cost comes back."])
 	for t: Array in list:
 		var b := _round(t[1], t[2], t[4], 84, t[3])
 		if sim.kinds.has(t[0]):
@@ -248,7 +250,7 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 	if at.x + _note.size.x > size.x - 8.0:
 		at.x -= _note.size.x + 40.0
 	_note.position = Vector2(at.x, minf(at.y, size.y - _note.size.y - 8.0))
-	_refresh_marks(sim, camera, view)
+	_tags.refresh(sim, camera, view, [_top.get_rect(), _bottom.get_rect()])
 	_messages.refresh()
 
 
@@ -270,58 +272,6 @@ func _light(b: RoundButton, active: bool, disabled: bool) -> void:
 		b.active = active
 		b.disabled = disabled
 		b.queue_redraw()
-
-
-func _refresh_marks(sim: CitySim, camera: Camera3D, view: CityView) -> void:
-	## A small tag over each building that is going up, training or in trouble, saying what.
-	var used := {}
-	for b in sim.buildings:
-		var text := ""
-		var kind := "blue"
-		if not b.done():
-			text = "Building %d%%" % int(b.built / float(b.kind["build"]) * 100.0)
-		elif sim.problem(b) != "":
-			text = sim.problem(b)
-			kind = "red"
-		elif b.training > 0.0:
-			text = "Training  %d s" % int(ceil(b.training))
-		elif sim.hint(b) != "":
-			text = sim.hint(b)
-		if text != "":
-			_tag(str(b.id), text, kind, view.pos3(b.at, 6.5), camera, used)
-	# The bandit camps the scout has found, which a click attacks.
-	for site: Dictionary in sim.sites.list:
-		if site["kind"] == "camp" and site["found"] and not site["done"]:
-			_tag(String(site["id"]), String(site["name"]), "red", view.pos3(site["at"], 9.0), camera, used)
-	for id: Variant in _mark_of.keys():
-		if not used.has(id):
-			_mark_of[id].queue_free()
-			_mark_of.erase(id)
-
-
-func _tag(id: String, text: String, kind: String, at: Vector3, camera: Camera3D, used: Dictionary) -> void:
-	if camera.is_position_behind(at):
-		return
-	# Not half hidden behind one of the bars.
-	var spot := camera.unproject_position(at)
-	var room := Rect2(spot - Vector2(50, 26), Vector2(100, 26))
-	if _top.get_rect().intersects(room) or _bottom.get_rect().intersects(room):
-		return
-	used[id] = true
-	if not _mark_of.has(id):
-		var p := PanelContainer.new()
-		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p.add_child(HudArt.ink(Label.new(), 17))
-		_marks.add_child(p)
-		_mark_of[id] = p
-	var plate: PanelContainer = _mark_of[id]
-	if plate.get_meta("kind", "") != kind:
-		plate.set_meta("kind", kind)
-		plate.add_theme_stylebox_override("panel", HudArt.plate(kind))
-		(plate.get_child(0) as Label).add_theme_color_override("font_color", HudArt.INK_RED if kind == "red" else HudArt.INK)
-	(plate.get_child(0) as Label).text = text
-	plate.reset_size()
-	plate.position = (spot - Vector2(plate.size.x * 0.5, plate.size.y)).round()
 
 
 func note(text: String, bad := false) -> void:
@@ -421,10 +371,7 @@ func _show(s: CitySheet) -> void:
 
 
 func show_welcome() -> void:
-	var s := CitySheet.make("A new shore", "Your people have landed. Draw a road from the Chieftain's Hut to the woods, then build a Gatherers' Camp and a Woodcutter among the trees. Huts bring more people, and a War Camp turns some of them into warriors.")
-	s.words("You may not be alone here.", 20, HudArt.INK_SOFT)
-	s.button("Begin", "", func() -> void: pass)
-	_show(s)
+	_show(CitySheets.welcome())
 
 
 func show_menu() -> void:
@@ -440,10 +387,7 @@ func show_menu() -> void:
 
 
 func _ask_new() -> void:
-	var s := CitySheet.make("Start again?", "A new village begins on the empty shore. This one is lost, unless you saved it.")
-	s.button("Keep this village", "", func() -> void: pass)
-	s.button("Start again", "", func() -> void: new_pressed.emit())
-	_show(s)
+	_show(CitySheets.start_again(new_pressed.emit))
 
 
 func show_settings() -> void:
@@ -459,85 +403,17 @@ func _leave_settings() -> void:
 
 
 func show_raid(sim: CitySim) -> void:
-	# Those still in training don't fight.
-	var men := 0
-	for g in sim.groups:
-		men += int(g["size"])
-	var foes := 0
-	for g: Dictionary in sim.rules["raid"]["groups"]:
-		foes += int(g["size"])
-	var s: CitySheet
-	if sim.groups.is_empty():
-		s = CitySheet.make("The raiders are here", "%d raiders walk in, and there are no warriors to stop them. The people hide in the woods." % foes)
-		s.button("Let them pass", "", func() -> void: battle_pressed.emit())
-	else:
-		s = CitySheet.make("The raiders are here", "They come over the fields, and your warriors take up their spears. The village waits for the outcome.")
-		s.figures([[str(men), "Your warriors", BLUE], [str(foes), "Raiders", RED]])
-		s.button("Lead the defence", "To the battle", func() -> void: battle_pressed.emit())
-	s.can_close = false
-	_show(s)
+	_show(CitySheets.raid(sim, battle_pressed.emit))
 
 
 func show_camp(sim: CitySim, camp: Dictionary) -> void:
 	## Before the march: who waits there, who would go, and what there is to win.
-	var foes := 0
-	for g: Dictionary in camp["groups"]:
-		foes += int(g["size"])
-	var men := 0
-	for g in sim.groups:
-		men += int(g["size"])
-	var why := sim.attack_problem(camp)
-	var s := CitySheet.make(camp["name"], "They guard a deposit of stone. The village waits while your warriors are away.")
-	s.figures([[str(men), "Your warriors", BLUE if men > 0 else RED], [str(foes), "Bandits", RED]])
-	s.words("In the camp: %s." % goods(camp["loot"]), 19, HudArt.INK_SOFT)
-	if why != "":
-		s.words(why + ".", 20, RED)
-		s.button("Not now", "", func() -> void: pass)
-	else:
-		s.button("March on the camp", "To the battle", func() -> void: camp_pressed.emit(camp))
-		s.button("Not now", "", func() -> void: pass)
-	_show(s)
+	_show(CitySheets.camp(sim, camp, camp_pressed.emit.bind(camp)))
 
 
 func show_camp_report(r: Dictionary) -> void:
-	var won := bool(r["won"])
-	var s := CitySheet.make("The camp is cleared" if won else "Beaten back", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
-	s.figures(_figures(r))
-	s.words("The stone is yours for the days to come." if won else "The bandits keep their camp. Train more warriors and try again.", 19, HudArt.INK_SOFT)
-	s.button("Back to work", "", func() -> void: pass)
-	_show(s)
-
-
-static func goods(loot: Dictionary) -> String:
-	## "120 wood and 60 food", or "nothing".
-	var parts: Array = []
-	for g: String in loot:
-		if int(loot[g]) != 0:
-			parts.append("%d %s" % [absi(int(loot[g])), g])
-	return " and ".join(parts) if not parts.is_empty() else "nothing"
-
-
-static func _figures(r: Dictionary) -> Array:
-	## The numbers of a battle's report: men first, then goods won or lost.
-	var list: Array = []
-	if int(r["dead"]) + int(r["survivors"]) > 0:
-		list.append([str(int(r["survivors"])), "Came home", HudArt.INK])
-		list.append([str(int(r["dead"])), "Fell", RED if int(r["dead"]) > 0 else HudArt.INK])
-	for g: String in r["goods"]:
-		var n := int(r["goods"][g])
-		if n != 0:
-			list.append(["%+d" % n, g.capitalize(), GREEN if n > 0 else RED])
-	return list
+	_show(CitySheets.camp_report(r))
 
 
 func show_report(r: Dictionary) -> void:
-	var won := bool(r["won"])
-	var s := CitySheet.make("The village stands!" if won else "Plundered", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
-	var list := _figures(r)
-	if not list.is_empty():
-		s.figures(list)
-	if r["burned"] != "":
-		s.words("The raiders burned down a hut.")
-	s.words("The village is safe for now. This is as far as the story goes in this version; keep building as long as you like." if won else "The village lives on. This is as far as the story goes in this version; keep building, or start again and be ready next time.", 19, HudArt.INK_SOFT)
-	s.button("Back to work", "", func() -> void: pass)
-	_show(s)
+	_show(CitySheets.raid_report(r))

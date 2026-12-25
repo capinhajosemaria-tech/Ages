@@ -70,7 +70,8 @@ func test_lots_face_the_road() -> void:
 	check(near["d"] < 2.5, "door by the road (%.1f m)" % near["d"])
 	check(hut.front().dot(((near["at"] as Vector2) - hut.at).normalized()) > 0.95, "looking at it")
 	check(c.place_problem("hut", hut.at, hut.angle).contains("in the way"), "not on top of another")
-	check_eq(c.lot_at("hut", Vector2(140, 0))["why"], "Build beside a road", "not in the wild")
+	var wild := c.lot_at("hut", Vector2(80, -30))
+	check(not wild["road"] and wild["why"] == "" and wild["at"] == Vector2(80, -30), "away from the roads it stands where it is put (%s)" % wild["why"])
 	c.stock["wood"] = 3.0
 	check(String(c.lot_at("hut", _spot_free(c))["why"]).begins_with("Needs 30 wood"), "wood is asked for")
 
@@ -111,8 +112,9 @@ func test_work_needs_road_people_and_trees() -> void:
 	for l in c.roads.links.duplicate():
 		if c.roads.points[l.x].x > 60 or c.roads.points[l.y].x > 65:
 			c.remove_road(l)
-	check_eq(c.problem(camp), "No road to the Chieftain's Hut", "cut off")
-	check(c.makes(camp)["food"] == 0.0, "makes nothing")
+	check_eq(c.hint(camp), "No road: half the work", "cut off")
+	check_eq(c.problem(camp), "", "but the work goes on")
+	check(absf(c.makes(camp)["food"] - 20.0 * camp.woods) < 0.1, "at half")
 
 
 func test_food_comes_before_wood() -> void:
@@ -120,7 +122,7 @@ func test_food_comes_before_wood() -> void:
 	c.build_road(Vector2(62, -48.5), Vector2(80, -95))
 	var wood := _place(c, "woodcutter", Vector2(78, -90))
 	var camp := _place(c, "gatherers", Vector2(80, -80))
-	c.run(17)
+	c.run(40)
 	check_eq([camp.workers, wood.workers], [4, 3], "hands enough for both")
 	c.people = 4
 	c.refresh()
@@ -158,7 +160,7 @@ func test_training_takes_people() -> void:
 	var c := _rich()
 	var camp := _place(c, "war_camp")
 	check_eq(c.train(camp), "Still being built", "not before it stands")
-	c.run(26)
+	c.run(51)
 	check_eq(c.train(camp), "", "trains")
 	check_eq(c.idle(), 4, "four left their work")
 	check_eq(c.train(camp), "Already training", "one at a time")
@@ -417,3 +419,109 @@ func test_the_scout_and_the_camps_come_back_from_a_save() -> void:
 	check(back.sites.get_site("camp_north")["found"], "the camp stays found")
 	check_eq(back.attacking, "camp_north", "the camp that is out is still out")
 	check(back.fog.seen(camp["at"]), "the ground round the scout is known")
+
+
+func test_land_the_scout_has_walked_over_stays_known_in_a_save() -> void:
+	## Until 0.2.5.9 only the ground round the houses and where he stood came back.
+	var c := CitySim.load_new()
+	var p := _dry_point(c, 190.0)
+	c.scout.at = p
+	c.step(0.1)
+	c.scout.at = c.map.centre
+	var back := CitySave.from_dict(JSON.parse_string(JSON.stringify(CitySave.to_dict(c), "", true, true)))
+	check(back.fog.seen(p), "he has gone home, and the land he saw is still known")
+	check_eq(back.fog.picture(), c.fog.picture(), "all of it")
+
+
+func test_a_house_turns_in_hand_and_where_it_stands() -> void:
+	## José, 2026-12-25: not being able to turn a building is a stupid thing for a game like this.
+	var c := _rich()
+	for id: String in c.kinds:
+		if not c.kinds[id].has("key"):
+			continue
+		for turn in 8:
+			var lot := c.lot_at(id, Vector2(20, -44), turn)
+			lot["why"] = ""
+			var b := CityBuilding.new()
+			b.kind = c.kinds[id]
+			b.at = lot["at"]
+			b.angle = lot["angle"]
+			var gap := b.to_road(Vector2(36, -48.5), Vector2(14, -48.5)) - 1.5
+			check(lot["road"] and gap > 0.3 and gap < 1.0, "%s turned %d stands beside the road, not on it (%.2f m)" % [id, turn, gap])
+	var hut := _place(c, "hut")
+	var was := hut.angle
+	check_eq(c.turn(hut), "", "it turns")
+	check(absf(angle_difference(was, hut.angle)) > 0.1, "to another side")
+	check_eq(c._room_problem("hut", hut.at, hut.angle, hut), "", "and stands on nothing")
+	var back := CitySave.from_dict(CitySave.to_dict(c))
+	check_eq(back.buildings[1].angle, hut.angle, "a save keeps it")
+
+
+func test_a_road_drawn_by_hand() -> void:
+	var c := _rich()
+	var drawn := PackedVector2Array()
+	for i in 41:
+		drawn.append(Vector2(62.0 + i, -48.5 - sin(i / 40.0 * PI) * 9.0 + (0.3 if i % 2 == 1 and i < 40 else 0.0)))
+	var way := CityBuild.eased(drawn)
+	check(way.size() >= 4 and way.size() <= 14, "a bend in few points (%d)" % way.size())
+	for p in drawn:
+		var d := INF
+		for i in range(1, way.size()):
+			d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, way[i - 1], way[i])))
+		check(d <= 1.0, "it follows the hand (%.2f)" % d)
+	var n := c.roads.links.size()
+	check_eq(c.build_path(way), "", "laid")
+	check_eq(c.roads.links.size(), n + way.size() - 1, "stretch by stretch")
+	check_eq(c.roads.reached_from(c.buildings[0].door(), 3.5).size(), c.roads.links.size(), "joined to the first road")
+	n = c.roads.links.size()
+	check(c.build_path(PackedVector2Array([Vector2(62, -48.5), Vector2(50, -60), Vector2(-120, 120)])) != "", "not into the sea")
+	check_eq(c.roads.links.size(), n, "and nothing of it is laid")
+
+
+func test_builders_raise_houses() -> void:
+	var c := _rich()
+	c.people = 6
+	var a := _place(c, "war_camp")
+	var b := _place(c, "hut")
+	check_eq([a.workers, b.workers], [2, 0], "two may build when so few live here; the older site first")
+	c.toggle_first(b)
+	check_eq([a.workers, b.workers], [0, 2], "or the one the player wants")
+	c.people = 30
+	c.refresh()
+	check_eq([a.workers, b.workers], [4, 2], "a third of many")
+	c.run(26)
+	check(a.done() and b.done(), "both stand")
+	c.people = 0
+	var d := _place(c, "hut")
+	c.run(20)
+	check(d.built == 0.0 and c.problem(d) == "Nobody free to build it", "without hands nothing goes up")
+
+
+func test_without_a_road_everything_takes_twice_as_long() -> void:
+	var c := _rich()
+	c.people = 40
+	check_eq(c.place("war_camp", Vector2(80, -30)), "", "a camp in the open")
+	var camp := c.buildings[-1]
+	c.run(26)
+	check(not camp.done(), "half as fast to build")
+	c.run(26)
+	check(camp.done(), "but it stands in the end")
+	check_eq(c.train(camp), "", "it trains")
+	c.run(31)
+	check_eq(c.groups.size(), 0, "slowly")
+	c.run(31)
+	check_eq(c.groups.size(), 1, "too")
+
+
+func test_the_player_says_who_gets_hands_first() -> void:
+	var c := _rich()
+	c.build_road(Vector2(62, -48.5), Vector2(80, -95))
+	var camp := _place(c, "gatherers", Vector2(80, -80))
+	var wood := _place(c, "woodcutter", Vector2(78, -90))
+	c.run(35)
+	c.people = 3
+	c.refresh()
+	check(camp.workers > wood.workers, "food first")
+	c.toggle_first(wood)
+	check_eq([camp.workers, wood.workers], [0, 3], "unless he says otherwise")
+	check(CitySave.from_dict(CitySave.to_dict(c)).buildings[2].first, "a save keeps it")

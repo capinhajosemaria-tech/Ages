@@ -378,7 +378,7 @@ func test_tips_of_the_village_tell_the_truth() -> void:
 	check(w.says("crowded"), "every home is full")
 	sim.roads.add(Vector2(10, -100), Vector2(40, -100))
 	check_eq(sim.place("hut", Vector2(25, -94)), "", "a hut by a road of its own")
-	sim.run(20)
+	sim.run(30)
 	check(w.says("cut_off"), "no road leads there from the Chieftain")
 	sim.raid = "warning"
 	check(w.says("raid:warning") and not w.says("bands:1") and w.says("can:train"), "the raiders come and nobody is trained")

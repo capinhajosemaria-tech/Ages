@@ -15,12 +15,12 @@
   },
   {
    "id": "road",
-   "say": "Nobody finds a house without a **road**. Let one run from your hut to the pines.",
+   "say": "Where a **road** leads, everything goes twice as fast. Let one run from your hut to the pines.",
    "tasks": [
     {"when": "tool:road|road:pines|woods", "text": "Take up the **Road**", "keys": ["R"], "glow": ["tool:road"]},
     {"when": "road:pines|woods", "text": "Lay it from **ring** to **ring**", "keys": ["Click"], "glow": ["tool:road"], "marks": ["way:shore:bend:pines"]}
    ],
-   "hint": "Each click lays a stretch. A right click puts the road down.", "patience": 14, "gives_up": 120
+   "hint": "You can also hold the button and draw it. A right click puts the road down.", "patience": 14, "gives_up": 120
   },
   {
    "id": "gatherers",
@@ -90,7 +90,7 @@
   },
   {
    "id": "cut_off", "when": "cut_off", "until": "!cut_off", "times": 2, "stay": 9, "after": 4.0,
-   "say": "One of our houses has no **road** to your hut. Nobody goes there.",
+   "say": "One of our houses has no **road** to your hut. Work there takes twice as long.",
    "glow": ["tool:road"]
   },
   {

@@ -18,7 +18,7 @@ var folk: Array[Dictionary] = []
 var _ground: CityGround
 var _men: Men
 var _ways := AStar2D.new()
-var _ways_key := ""
+var _ways_key := -1
 var _stands: Dictionary = {}
 var _doors: Dictionary = {}
 var _last := 0.0
@@ -60,10 +60,9 @@ func refresh() -> void:
 
 func _lay_ways() -> void:
 	## Roads and doors as one net to walk on, made again when either changed.
-	var key := str(sim.roads.points, sim.roads.links, sim.buildings.map(func(b: CityBuilding) -> int: return b.id if b.done() else -b.id))
-	if key == _ways_key:
+	if sim.layout == _ways_key:
 		return
-	_ways_key = key
+	_ways_key = sim.layout
 	_ways.clear()
 	_stands.clear()
 	_doors.clear()
