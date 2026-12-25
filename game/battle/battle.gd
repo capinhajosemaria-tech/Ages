@@ -6,10 +6,15 @@ extends BattleCommands
 
 
 const VILLAGE_SCENE := "res://city/city.tscn"
-## A battle the village asks for (CitySim.encounter()), set before this scene opens; empty = the simulator.
+## A battle the village asks for (CitySim.encounter()) or the story ("story": the lessons to teach in it),
+## set before this scene opens; empty = the simulator.
 static var encounter: Dictionary = {}
 ## What came of it, for the village to read: {"won", "survivors"}.
 static var outcome: Dictionary = {}
+
+## Only in the battle that opens the story.
+var _teacher: BattleTeacher
+var _story: FordStory
 
 
 func _ready() -> void:
@@ -33,7 +38,7 @@ func _ready() -> void:
 	_hud.gate_toggled.connect(_work_gate)
 	_hud.gate_attacked.connect(_attack_gate)
 	_hud.speed_pressed.connect(_on_speed)
-	_hud.restart_pressed.connect(func() -> void: load_battle(_armies, _map_file, _options))
+	_hud.restart_pressed.connect(_again)
 	_hud.armies_chosen.connect(load_battle)
 	_hud.start_pressed.connect(_start_fight)
 	_hud.save_requested.connect(func(title: String) -> void:
@@ -50,7 +55,7 @@ func _ready() -> void:
 		_hud.show_setup()
 	else:
 		raid = true
-		_hud.set_encounter(true)
+		_hud.set_encounter("story" if encounter.has("story") else "village")
 		load_battle.call_deferred([], String(encounter["map_file"]), encounter)
 
 
@@ -58,12 +63,25 @@ func _go_home() -> void:
 	## A battle that came from the village ends (or was given up): the outcome goes back with it.
 	if encounter.is_empty():
 		return
+	if encounter.has("story"):
+		# Given up counts as held: he skips it, and the tale goes on from the good end.
+		encounter = {}
+		StoryScene.tell(self, "landing", sim == null or sim.result != "defeat")
+		return
 	var men := 0
 	for g: Dictionary in encounter["teams"][0]:
 		men += int(g["size"])
 	outcome = {"won": sim != null and sim.result == "victory", "survivors": men - (sim.losses[BattleSim.PLAYER] if sim != null else 0)}
 	encounter = {}
 	Flow.go(self, VILLAGE_SCENE, "The Village")
+
+
+func _again() -> void:
+	## The same battle from the start. The story's is a little easier each time it has been lost.
+	if _options.has("story"):
+		_options["again"] = true
+		_options["difficulty"] = "story_again"
+	load_battle(_armies, _map_file, _options)
 
 
 func _exit_tree() -> void:
@@ -110,7 +128,7 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	var screen := LoadingScreen.new()
 	add_child(screen)
 	var setup := _new_battle(armies, map_file, options)
-	screen.open(_title_of(setup))
+	screen.open(_title_of(setup), String(_options.get("painting", "")))
 	screen.progress(0.05, "Reading the map…")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -136,7 +154,10 @@ func load_battle(armies: Array = [], map_file := "", options: Dictionary = {}) -
 	await get_tree().process_frame
 	screen.close()
 	_hud.arrive()
-	_camera.glide_in()
+	if _story != null and not _options.get("again", false):
+		_camera.sweep(Vector2(1, 45), 17.0, 0.45, 4.6)
+	else:
+		_camera.glide_in()
 
 
 func _title_of(setup: Dictionary) -> String:
@@ -161,6 +182,8 @@ func _new_battle(armies: Array, map_file: String, options: Dictionary) -> Dictio
 	if map_file != "":
 		_map_file = map_file
 	sim = null
+	_teacher = null
+	_story = null
 	if _world != null:
 		_world.free()
 		_world = null
@@ -234,6 +257,12 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	if _music() != null:
 		_music().deploy()
 	_hud.setup(sim, _title_of(setup))
+	if _options.has("story"):
+		_story = FordStory.new()
+		_world.add_child(_story)
+		_story.setup(self, _hud)
+		_teacher = BattleTeacher.of(self, _hud, String(_options["story"]), setup["zones"], _options.get("again", false))
+		_world.add_child(_teacher)
 
 
 func _look_at_armies() -> void:
@@ -298,7 +327,7 @@ func _process(delta: float) -> void:
 	var before := sim.result
 	# The battle waits while the battle menu is open (zé 0.1.25: Esc opens it mid-battle).
 	var rate := float(SPEEDS[speed_mode])
-	if (_aiming or armed_key != "" or draw_mode != "") and sim.phase == "battle" and speed_mode == "normal":
+	if (_aiming or armed_key != "" or draw_mode != "" or (_teacher != null and _teacher.slows())) and sim.phase == "battle" and speed_mode == "normal":
 		rate = float(SPEEDS["slow"])
 	var sim_dt := 0.0 if _hud.battle_waits() else delta * rate
 	_acc += sim_dt
@@ -425,6 +454,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_event(e: Dictionary) -> void:
+	if _teacher != null:
+		_teacher.heard(e)
+	if e["type"] == "wave":
+		for g: BattleGroup in e["groups"]:
+			_views.add_group(g)
+			_hud.markers.add_group(g)
+		return
 	if e["type"] == "split":
 		var ng: BattleGroup = e["new"]
 		_views.add_group(ng)

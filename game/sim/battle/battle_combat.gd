@@ -400,7 +400,7 @@ func _shoot(s: BattleSoldier, g: BattleGroup, target: BattleSoldier, bonus := 0.
 	_pending_hits.append({"time": time + flight, "target": target, "group": g, "from": s.pos,
 		"hit": hit, "damage": float(g.unit.get("damage", 8)) * rng.randf_range(0.85, 1.15) * rank_damage(g)
 			* (float(_ability("aimed_shot").get("damage_mult", 1.5)) if aimed else 1.0)})
-	events.append({"type": "shot", "unit": String(g.unit.get("id", "")),
+	events.append({"type": "shot", "unit": String(g.unit.get("id", "")), "team": g.team,
 		"from": Vector3(s.pos.x, terrain.height(s.pos) + 1.5, s.pos.y),
 		"to": Vector3(land.x, terrain.height(land) + (1.0 if hit else 0.0), land.y), "flight": flight})
 

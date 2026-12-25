@@ -67,6 +67,8 @@ func _ready() -> void:
 		_switch(func() -> bool: return GameSettings.day_cycle, func(on: bool) -> void: GameSettings.day_cycle = on))
 	_row(box, "Menu animations", "Moving menus and transitions. Off: every screen simply appears.",
 		_switch(func() -> bool: return GameSettings.motion, func(on: bool) -> void: GameSettings.motion = on))
+	_row(box, "The Shaman's advice", "She shows the way in the first battle and in a new village.",
+		_switch(func() -> bool: return GameSettings.tips, func(on: bool) -> void: GameSettings.tips = on))
 	var close := HudTheme.primary(Button.new(), 22)
 	close.text = "Back"
 	close.focus_mode = Control.FOCUS_NONE

@@ -113,6 +113,8 @@ static func land_height(t: BattleTerrain, p: Vector2) -> float:
 		return t.ground_height(p)
 	var low := 0.4 + 2.2 * t._value_noise(p / 37.0 + Vector2(9, 71))
 	var h := lerpf(t.ground_height(p), low, smoothstep(0.0, BEYOND * 0.7, out))
+	if p.y > t.sea - BattleTerrain.BEACH:
+		return lerpf(minf(h, 0.05 + maxf(0.0, t.sea - p.y) * 0.1), BattleTerrain.DEEP_BED * 1.6, smoothstep(t.sea, t.sea + 16.0, p.y))
 	if t.has_river:
 		var dz := absf(p.y - t.river_center(p.x))
 		h = lerpf(maxf(h, 0.2), BattleTerrain.DEEP_BED, 1.0 - smoothstep(t.river_hw, t.river_hw + BattleTerrain.BANK, dz)) if dz < t.river_hw + BattleTerrain.BANK else maxf(h, 0.2)
@@ -128,9 +130,10 @@ static func wood(t: BattleTerrain, p: Vector2) -> float:
 
 
 static func sand(t: BattleTerrain, p: Vector2) -> float:
+	var beach := smoothstep(t.sea - BattleTerrain.BEACH, t.sea - BattleTerrain.BEACH * 0.5, p.y)
 	if not t.has_river:
-		return 0.0
-	return 1.0 - smoothstep(BattleTerrain.BANK * 0.7, BattleTerrain.BANK + 1.4, absf(p.y - t.river_center(p.x)) - t.river_hw)
+		return beach
+	return maxf(beach, 1.0 - smoothstep(BattleTerrain.BANK * 0.7, BattleTerrain.BANK + 1.4, absf(p.y - t.river_center(p.x)) - t.river_hw))
 
 
 static func cliff(t: BattleTerrain, p: Vector2) -> float:

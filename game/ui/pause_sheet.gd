@@ -5,6 +5,8 @@ extends CenterContainer
 signal gave_up
 signal settings
 
+var _off: Button
+
 
 func _init() -> void:
 	visible = false
@@ -25,9 +27,15 @@ func _init() -> void:
 	var tune := _button("Settings", "Music, screen and graphics.")
 	tune.pressed.connect(func() -> void: settings.emit())
 	box.add_child(tune)
-	var off := _button("Give up", "The warriors still standing run home; the raiders plunder the village.")
-	off.pressed.connect(func() -> void: gave_up.emit())
-	box.add_child(off)
+	_off = _button("Give up", "The warriors still standing run home; the raiders plunder the village.")
+	_off.pressed.connect(func() -> void: gave_up.emit())
+	box.add_child(_off)
+
+
+func dress(kind: String) -> void:
+	if kind == "story":
+		_off.text = "Skip the battle"
+		_off.tooltip_text = "On with the story, as if the ford had held."
 
 
 func _button(text: String, tip: String) -> Button:

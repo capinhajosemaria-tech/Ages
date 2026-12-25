@@ -47,6 +47,9 @@ var plateaus: Array[Dictionary] = []
 var ridges: Array[Dictionary] = []
 ## Valleys: polylines [[x, z, floor_half_width], ...]; ground outside the floor rises by depth over "wall" m.
 var valleys: Array[Dictionary] = []
+## The sea lies south of this z, past the edge of the map (only to look at); the last metres before it are beach.
+var sea := INF
+const BEACH := 12.0
 var max_slope := 1.1
 ## Routes take a straight shortcut only over ground gentler than this.
 var route_steep := 0.5
@@ -74,6 +77,25 @@ var _route_cache: Dictionary = {}
 const CACHE_STEP := 0.5
 var _cache := PackedFloat32Array()
 var _cache_n := 0
+
+
+func read_land(map: Dictionary) -> void:
+	## Rolling ground and everything raised over it, from a map's JSON.
+	var noise: Dictionary = map.get("noise", {})
+	noise_amp = float(noise.get("amp", 0.0))
+	noise_scale = float(noise.get("scale", 20.0))
+	noise_seed = int(noise.get("seed", 1))
+	noise_octaves = int(noise.get("octaves", 3))
+	noise_warp = float(noise.get("warp", 0.0))
+	noise_ridged = float(noise.get("ridged", 0.0))
+	for x: Dictionary in map.get("plateaus", []):
+		plateaus.append(x)
+	for x: Dictionary in map.get("ridges", []):
+		ridges.append(x)
+		_ridge_box(x)
+	for x: Dictionary in map.get("valleys", []):
+		valleys.append(x)
+	sea = float(map.get("sea", INF))
 
 
 func _build_cache() -> void:
@@ -264,6 +286,8 @@ func raw_height(p: Vector2) -> float:
 			var n := 1.0 - absf(2.0 * _value_noise(q) - 1.0)
 			n += 0.5 * _value_noise(q * 2.3)
 			h += rough * up * smoothstep(0.0, 1.0, (float(near[0]) - floor_hw) / 30.0) * n
+	if p.y > sea - BEACH:
+		h = lerpf(h, 0.05, smoothstep(sea - BEACH, sea, p.y))
 	if has_river:
 		var dz := absf(p.y - river_center(p.x))
 		if dz < river_hw + BANK:

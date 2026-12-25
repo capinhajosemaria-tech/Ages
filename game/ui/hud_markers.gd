@@ -43,6 +43,10 @@ func add_group(g: BattleGroup) -> void:
 		_markers[g] = _make(g)
 
 
+func tag_of(g: BattleGroup) -> Control:
+	return _markers[g]["root"] if _markers.has(g) else null
+
+
 func rebuild(g: BattleGroup) -> void:
 	## A new marker for a group whose size changed.
 	if _markers.has(g):

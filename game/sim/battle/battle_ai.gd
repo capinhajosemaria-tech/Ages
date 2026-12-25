@@ -28,7 +28,7 @@ func think(sim: BattleSim) -> void:
 	var my_n := 0
 	var foe_n := 0
 	for g in sim.groups:
-		if not g.on_field():
+		if not g.on_field() or (g.team == team and g.id < first_id):
 			continue
 		if g.team == team:
 			my_n += g.alive_count()
@@ -52,14 +52,14 @@ func think(sim: BattleSim) -> void:
 		return
 	for g in mine:
 		# The enemy set himself on Hold (or raised his shields) while our charge was on its way: walk in.
-		if g.charging and g.target_group != null and _braced_front(sim, g, g.target_group):
+		if g.charging and not g.reckless and g.target_group != null and _braced_front(sim, g, g.target_group):
 			g.charging = false
 	# The whole army leaves only once it has been badly beaten, not because the other army is bigger
 	# from the start (0.1.24 bug, zé: with 3 spear + 6 slinger groups against 3 spear groups the AI
 	# ran as the battle began).
 	var my_start := 0
 	for g in sim.groups:
-		if g.team == team:
+		if g.team == team and g.id >= first_id:
 			my_start += g.start_size
 	var beaten := my_n <= (1.0 - float(sim.rules.get("ai_flee_after_losses", 0.5))) * my_start
 	if (fleeing or beaten) and not sim.terrain.joined(mine[0].anchor, _way_home(sim, mine[0])):

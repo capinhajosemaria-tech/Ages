@@ -15,9 +15,11 @@ var _title: Label
 var _where: Label
 var _numbers: Array[Label] = []
 var _row: HBoxContainer
-## Buttons of the simulator, and the one that leads back to the village after a raid.
-var _simulator_only: Array[Button] = []
+## Buttons of the simulator, and the one that leads back to the village after a raid (or on with the story).
+var _again: Button
+var _change: Button
 var _home: Button
+var _kind := ""
 
 
 func _init() -> void:
@@ -67,8 +69,8 @@ func _init() -> void:
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 14)
 	box.add_child(_row)
-	_simulator_only.append(_button("Play again", func() -> void: again.emit()))
-	_simulator_only.append(_button("Change armies", func() -> void: change.emit()))
+	_again = _button("Play again", func() -> void: again.emit())
+	_change = _button("Change armies", func() -> void: change.emit())
 	_home = _button("Return to the village", func() -> void: home.emit())
 	_home.visible = false
 
@@ -83,14 +85,24 @@ func _button(text: String, what: Callable) -> Button:
 	return b
 
 
-func for_village(on: bool) -> void:
-	_home.visible = on
-	for b in _simulator_only:
-		b.visible = not on
+func dress(kind: String) -> void:
+	## "" for the simulator, "village" for a raid, "story" for the battle that opens the story.
+	_kind = kind
+	_home.visible = kind != ""
+	_again.visible = kind != "village"
+	_change.visible = kind == ""
+	if kind == "story":
+		_again.text = "Try again"
 
 
 func open(won: bool, title: String, where: String, killed: int, lost: int, seconds: float) -> void:
 	visible = true
+	if _kind == "story":
+		# Lost or won the tale goes on, but he may want to do better.
+		title = "The ford is held" if won else "The ford has fallen"
+		where = "The last raft is off the sand." if won else "The rafts left half empty. Hold longer, or go on with what is left."
+		_again.visible = not won
+		_home.text = "Go on"
 	_banner.texture = HudArt.tex("hud2/banner_victory" if won else "hud2/banner_defeat")
 	_title.text = title
 	_where.text = where

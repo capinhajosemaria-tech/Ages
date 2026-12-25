@@ -48,6 +48,7 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		move.x += 1
 	if move != Vector2.ZERO:
+		stop_glide()
 		var v := move.normalized().rotated(-yaw) * pan_speed * distance * real
 		position.x = clampf(position.x + v.x, -bounds, bounds)
 		position.z = clampf(position.z + v.y, -bounds, bounds)
@@ -61,9 +62,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if _glide != null and mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_MIDDLE]:
-			_glide.kill()
-			_glide = null
+		if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_MIDDLE]:
+			stop_glide()
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			distance = maxf(min_distance, distance * 0.9)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
@@ -119,6 +119,32 @@ func glide_in() -> void:
 	_glide = t
 	t.tween_property(self, "distance", goal, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_property(self, "pitch", tilt, 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func sweep(from: Vector2, near: float, aside: float, time: float) -> void:
+	## A longer opening: from a spot the player should see first, low and close, round and over to the place
+	## behind the army. Any key or the wheel ends it.
+	if Motion.still():
+		return
+	var goals := {"position": position, "distance": distance, "pitch": pitch, "yaw": yaw}
+	position = Vector3(from.x, float(height_at.call(from)) if height_at.is_valid() else 0.0, from.y)
+	distance = near
+	pitch = deg_to_rad(-14.0)
+	yaw += aside
+	var t := create_tween().set_parallel().set_ignore_time_scale(true)
+	_glide = t
+	for what: String in goals:
+		t.tween_property(self, what, goals[what], time).set_delay(1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func gliding() -> bool:
+	return _glide != null and _glide.is_valid() and _glide.is_running()
+
+
+func stop_glide() -> void:
+	if _glide != null:
+		_glide.kill()
+		_glide = null
 
 
 func ground_point(screen: Vector2, height_at: Callable) -> Variant:

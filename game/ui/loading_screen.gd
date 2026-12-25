@@ -32,9 +32,10 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func open(title: String) -> void:
+func open(title: String, painting := "") -> void:
+	## painting: a file under assets/ui/ to show; else one of ART.
 	_last_art = _other(_last_art, ART.size())
-	var pic: Texture2D = load("res://assets/ui/loading/%s.jpg" % ART[_last_art])
+	var pic: Texture2D = load("res://assets/ui/%s.jpg" % (painting if painting != "" else "loading/" + ART[_last_art]))
 	_all = Control.new()
 	_all.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_all.theme = HudTheme.make()

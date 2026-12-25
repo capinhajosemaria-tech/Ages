@@ -54,7 +54,8 @@ var _hint: Label
 var _deploy: DeploySheet
 var _result: ResultSheet
 var _pause: PauseSheet
-var _encounter := false
+## "" in the simulator, "village" for a raid, "story" for the battle that opens the story.
+var _encounter := ""
 var _title: Label
 ## The tags over the groups on the field.
 var markers: HudMarkers
@@ -219,6 +220,7 @@ func _ready() -> void:
 	# Deployment: Start battle.
 	_deploy = DeploySheet.new()
 	_deploy.start.connect(func() -> void: start_pressed.emit())
+	_deploy.skip.connect(func() -> void: home_pressed.emit())
 	_deploy.save.connect(func(title: String) -> void: save_requested.emit(title))
 	root.add_child(_deploy)
 
@@ -325,15 +327,32 @@ func battle_waits() -> bool:
 	return (_setup.visible and _menu_pause) or _unit_stats.visible or _pause.visible or _settings != null
 
 
-func set_encounter(on: bool) -> void:
-	## A raid on the village, not a battle of the simulator: no other armies to pick, and one way home.
-	_encounter = on
-	_deploy.for_village(on)
-	_result.for_village(on)
+func set_encounter(kind: String) -> void:
+	## A battle of the village or of the story, not of the simulator: no other armies to pick, one way home.
+	_encounter = kind
+	_deploy.dress(kind)
+	_result.dress(kind)
+	_pause.dress(kind)
+
+
+func add_beside(c: Control) -> void:
+	## Something the battle adds itself (the advisor): over the bars, under the sheets.
+	_root.add_child(c)
+	_root.move_child(c, _announcer.get_index())
+
+
+func spot(what: String) -> Control:
+	## A button by name: "order:defend", "ability:F", "speed:pause", "start". The advisor lights it.
+	var all := {"order": _order_buttons, "ability": _ability_buttons, "speed": _speed_buttons, "start": {"": _deploy.start_button}}
+	return (all[what.get_slice(":", 0)] as Dictionary).get(what.get_slice(":", 1) if ":" in what else "")
+
+
+func stats_open() -> bool:
+	return _stats.visible
 
 
 func open_menu() -> void:
-	if not _encounter:
+	if _encounter == "":
 		show_setup(true)
 	elif not _result.visible:
 		_pause.visible = true
