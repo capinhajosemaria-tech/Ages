@@ -185,6 +185,9 @@ func _on_event(e: Dictionary) -> void:
 					_hud.say("Smoke rises on the islands. Someone is out there. Train warriors!", true)
 				"warning":
 					_hud.say("Raiders! Their boats are on the way", true)
+					var music := get_node_or_null("/root/Music") as MusicPlayer
+					if music != null:
+						music.threat()
 				"arrived":
 					take_tool("")
 					# Kept here, so nothing is lost whatever happens in the battle.
