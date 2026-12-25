@@ -4,7 +4,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 // a border are painted on it; COLOR is the dye the model was made with, "dye" the colour of an army.
 #include "air.gdshaderinc"
 uniform vec3 dye = vec3(1.0);
-uniform float reach = 0.15;    // metres the loose end swings
+uniform float swing = 0.15;    // metres the loose end swings
 
 varying float fold;
 
@@ -15,7 +15,7 @@ void vertex() {
 	float t = TIME * (2.2 + gust) + root.x * 0.7 + root.z * 0.4;
 	float free = UV.y * (0.35 + 0.65 * UV.y);
 	fold = sin(t - UV.y * 5.5 + UV.x * 1.7) + 0.45 * sin(t * 1.7 - UV.y * 9.0 - UV.x * 3.0);
-	VERTEX += NORMAL * reach * free * (fold * 0.8 + gust * 0.7);
+	VERTEX += NORMAL * swing * free * (fold * 0.8 + gust * 0.7);
 	COLOR.rgb *= under_clouds(root.xz);
 }
 
