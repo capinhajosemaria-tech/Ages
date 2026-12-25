@@ -85,11 +85,15 @@ func _point(s: Dictionary) -> Variant:
 	## Lights the first thing on the list that is still to be done, so he is led by one light at a time.
 	## Returns the middle of what can't be seen now (Vector2), null when there is no such thing.
 	var rects: Array[Rect2] = []
+	var beside: Array[Rect2] = []
 	var gone: Array[Vector2] = []
 	for what: String in s.get("glow", []):
 		var c := _spot(what)
 		if c != null and c.is_visible_in_tree():
 			rects.append(c.get_global_rect())
+			for other in c.get_parent().get_children():
+				if other != c and other is Control and (other as Control).is_visible_in_tree():
+					beside.append((other as Control).get_global_rect())
 			break
 		var unseen: Variant = _nearest_unseen(what) if c == null else null
 		if unseen != null and gone.is_empty():
@@ -114,7 +118,7 @@ func _point(s: Dictionary) -> Variant:
 	for p in gone:
 		far.append(_out_of_sight(p))
 		middle += p / gone.size()
-	_beacon.light(rects, far)
+	_beacon.light(rects, far, beside)
 	return null if gone.is_empty() else middle
 
 
