@@ -157,6 +157,7 @@ func test_cards_and_panels() -> void:
 			if k == 1.0:
 				await fits("card " + String(s["id"]))
 			await apart("card %s at %.1f" % [s["id"], k], _panels(b))
+			await arrow_free("card %s at %.1f" % [s["id"], k], b._teacher._beacon)
 	GameSettings.ui_size = 1.0
 	GameSettings.apply_graphics(tree.root)
 

@@ -1,79 +1,100 @@
 class_name DeploySheet
-extends PanelContainer
-## Before the fight: where the troops may stand, Start battle, and (in the simulator) keeping the set-up.
+extends VBoxContainer
+## Before the fight, over the order bar: a line of words, Start battle and, in the simulator, keeping the
+## set-up. The player is placing his men on the ground behind it, so it is no bigger than its buttons, and a
+## click beside them reaches the ground.
 
 signal start
 signal save(title: String)
-
 signal skip
 
 var start_button: Button
-var _title: Label
 var _text: Label
-var _save_row: HBoxContainer
 var _skip: Button
+var _keep: Button
+var _save_row: HBoxContainer
+var _name: LineEdit
 
 
 func _init() -> void:
-	add_theme_stylebox_override("panel", HudArt.sheet(2))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	add_child(box)
-	_title = HudArt.title(Label.new(), 26)
-	_title.text = "Deployment"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_title)
-	_text = HudArt.ink(Label.new(), 18)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override("separation", 6)
+	_save_row = _row()
+	_name = LineEdit.new()
+	_name.placeholder_text = "Name this battle…"
+	_name.custom_minimum_size = Vector2(230, 40)
+	_name.max_length = 40
+	_name.text_submitted.connect(func(_t: String) -> void: _save())
+	_save_row.add_child(_name)
+	_save_row.add_child(_small("Save", "", _save))
+	_save_row.visible = false
+	_text = HudArt.on_stone(Label.new(), 19)
 	_text.text = "Form up south of the blue line. You can also pick and place the enemy, north of the red line."
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_text)
-	var go := HudTheme.primary(Button.new(), 24)
-	go.text = "Start battle"
-	go.tooltip_text = "[Enter]"
-	go.focus_mode = Control.FOCUS_NONE
-	go.custom_minimum_size = Vector2(330, 60)
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	go.pressed.connect(func() -> void: start.emit())
-	box.add_child(go)
-	start_button = go
-	_skip = Button.new()
-	_skip.text = "Skip the battle"
-	_skip.tooltip_text = "You know how to lead men: on with the story."
-	_skip.focus_mode = Control.FOCUS_NONE
-	_skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_skip.pressed.connect(func() -> void: skip.emit())
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_text)
+	var row := _row()
+	start_button = HudTheme.primary(Button.new(), 24)
+	start_button.text = "Start battle"
+	start_button.tooltip_text = "[Enter]"
+	start_button.focus_mode = Control.FOCUS_NONE
+	start_button.custom_minimum_size = Vector2(300, 56)
+	start_button.pressed.connect(func() -> void: start.emit())
+	row.add_child(start_button)
+	_skip = _small("Skip the battle", "You know how to lead men: on with the story.", func() -> void: skip.emit())
 	_skip.visible = false
-	box.add_child(_skip)
-	# Sandbox: keep this set-up (both armies as placed) as a scenario of your own.
-	_save_row = HBoxContainer.new()
-	_save_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_save_row.add_theme_constant_override("separation", 8)
-	box.add_child(_save_row)
-	var name := LineEdit.new()
-	name.placeholder_text = "Name this battle…"
-	name.custom_minimum_size = Vector2(230, 36)
-	name.max_length = 40
-	_save_row.add_child(name)
-	var keep := Button.new()
-	keep.text = "Save battle"
-	keep.custom_minimum_size = Vector2(130, 36)
-	keep.focus_mode = Control.FOCUS_NONE
-	keep.tooltip_text = "Keep both armies as they stand now, with this map and enemy behaviour.\nIt appears under Scenarios > Your battles."
-	var do_save := func() -> void:
-		if name.text.strip_edges() != "":
-			save.emit(name.text.strip_edges())
-			name.release_focus()
-	keep.pressed.connect(do_save)
-	name.text_submitted.connect(func(_t: String) -> void: do_save.call())
-	_save_row.add_child(keep)
+	row.add_child(_skip)
+	_keep = _small("Save battle", "Keep both armies as they stand now, with this map and enemy behaviour.\nIt appears under Scenarios > Your battles.", func() -> void: _naming(not _save_row.visible))
+	row.add_child(_keep)
 
 
 func dress(kind: String) -> void:
 	## The kinds of battle: see BattleHud.set_encounter ("" for the simulator).
-	_save_row.visible = kind == ""
+	_keep.visible = kind == ""
 	_skip.visible = kind == "story"
 	if kind == "story":
-		_title.text = "Hold the ford"
-		_text.text = "Nobody gets across until the three rafts are away."
+		_text.text = "Hold the ford: nobody gets across until the three rafts are away."
 	elif kind != "":
 		_text.text = "Form up south of the blue line. " + ("The bandits wait in the north." if kind == "camp" else "The raiders come from the north.")
+	_naming(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# A click on the ground: the keys are for the troops again.
+	if event is InputEventMouseButton and event.pressed and _name.has_focus():
+		_name.release_focus()
+
+
+func _naming(on: bool) -> void:
+	_save_row.visible = on
+	if on:
+		_name.grab_focus()
+	else:
+		_name.release_focus()
+	reset_size()
+
+
+func _save() -> void:
+	var title := _name.text.strip_edges()
+	if title != "":
+		save.emit(title)
+		_naming(false)
+
+
+func _row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 10)
+	add_child(row)
+	return row
+
+
+func _small(words: String, tip: String, done: Callable) -> Button:
+	var b := Button.new()
+	b.text = words
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(done)
+	return b

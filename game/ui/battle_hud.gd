@@ -178,7 +178,7 @@ func _ready() -> void:
 	_minimap.clicked.connect(func(w: Vector2) -> void: minimap_clicked.emit(w))
 	root.add_child(_minimap)
 
-	# Deployment: Start battle.
+	# Deployment: Start battle, over the order bar.
 	_deploy = DeploySheet.new()
 	_deploy.start.connect(func() -> void: start_pressed.emit())
 	_deploy.skip.connect(func() -> void: home_pressed.emit())
@@ -597,7 +597,7 @@ func _process(_delta: float) -> void:
 	_bar.scale = Vector2(fit, fit)
 	var bar := _bar.size * fit
 	_bar.position = Vector2(minf((view.x - bar.x) * 0.5, room + 10.0 - bar.x), view.y - bar.y - 10)
-	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, view.y - _deploy.size.y - 14 - (_bar.size.y + 12 if _bar.visible else 0.0))
+	_deploy.position = Vector2((view.x - _deploy.size.x) * 0.5, (_bar.position.y - 8 if _bar.visible else view.y - 16) - _deploy.size.y)
 	# The simulator needs the whole width it was drawn for: with a large interface it stays as it is.
 	var k := minf(1.0, minf(view.x / 1880.0, view.y / 1060.0))
 	_setup.scale = Vector2(k, k)

@@ -9,7 +9,7 @@ const TEAM_COLORS := [Color(0.22, 0.4, 0.85), Color(0.78, 0.2, 0.14)]
 const CHIEF := "chieftain"
 
 var sim: BattleSim
-## Soldier -> the nodes that draw him; group -> its banner, range circle and destination ring.
+## Soldier -> the nodes that draw him; group -> its banner and range circle.
 var soldiers: Dictionary = {}
 var groups: Dictionary = {}
 ## The men whose troop has its own model (the others are nodes, TroopModels), and the rings of the chosen.
@@ -113,31 +113,11 @@ func add_group(g: BattleGroup) -> void:
 		soldiers[s] = {"motion": ManMotion.new(kind, s.facing), "root": root, "pivot": pivot, "body": m["body"], "parts": m["parts"], "weapon": w,
 			"rest_z": w.position.z, "shield": shield, "shield_rest": m["shield_rest"],
 			"shield_wall": m["shield_wall"], "dead": false}
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.92
-	torus.outer_radius = 1.0
-	torus.rings = 24
-	torus.ring_segments = 4
-	ring.mesh = torus
-	ring.material_override = _scenery.mat_of("ring", Color(1.0, 0.9, 0.3), true)
-	ring.visible = false
-	add_child(ring)
 	var banner := MeshInstance3D.new()
 	banner.mesh = _standard(g.team)
 	banner.rotation.y = 0.35
 	banner.scale = Vector3.ONE * 0.88
 	add_child(banner)
-	var dest := MeshInstance3D.new()
-	var dest_mesh := TorusMesh.new()
-	dest_mesh.inner_radius = 0.5
-	dest_mesh.outer_radius = 0.65
-	dest_mesh.rings = 16
-	dest_mesh.ring_segments = 4
-	dest.mesh = dest_mesh
-	dest.material_override = _scenery.mat_of("dest", Color(0.5, 1.0, 0.5), true)
-	dest.visible = false
-	add_child(dest)
 	var range_ring := MeshInstance3D.new()
 	var range_mesh := TorusMesh.new()
 	range_mesh.inner_radius = 0.985
@@ -148,7 +128,7 @@ func add_group(g: BattleGroup) -> void:
 	range_ring.material_override = _scenery.mat_of("range", Color(1.0, 0.95, 0.6, 0.6), true, 0.6)
 	range_ring.visible = false
 	add_child(range_ring)
-	groups[g] = {"ring": ring, "banner": banner, "dest": dest, "range": range_ring}
+	groups[g] = {"banner": banner, "range": range_ring}
 
 
 static func _standard(team: int) -> Mesh:
@@ -166,7 +146,7 @@ static func _standard(team: int) -> Mesh:
 	return _standards[team]
 
 
-func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, shown: Array[BattleGroup], both: bool) -> void:
+func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, shown: Array[BattleGroup]) -> void:
 	## between: how far (0..1) the clock is from the last rules step to the next.
 	_puffs.go_on(sim_dt)
 	var dead_mat := _scenery.mat_of("dead", Color(0.3, 0.27, 0.25))
@@ -188,17 +168,12 @@ func refresh(delta: float, sim_dt: float, between: float, chosen: Dictionary, sh
 		banner.visible = g.on_field()
 		banner.position = pos3(c - g.facing * 1.6)
 		var is_shown := g in shown and g.on_field()
-		(gv["ring"] as MeshInstance3D).visible = false
 		var range_ring: MeshInstance3D = gv["range"]
 		range_ring.visible = is_shown and g.is_ranged()
 		if range_ring.visible:
 			var r := float(g.unit.get("range", 20))
 			range_ring.position = pos3(c, 0.3)
 			range_ring.scale = Vector3(r, 1, r)
-		var dest: MeshInstance3D = gv["dest"]
-		dest.visible = g.on_field() and (g.team == BattleSim.PLAYER or both) and (g.order == "form" or (not g.waypoints.is_empty() and g.order in ["move", "retreat"]))
-		if dest.visible:
-			dest.position = pos3(g.anchor if g.order == "form" else g.waypoints[-1], 0.15)
 	_engines.refresh(sim_dt)
 	for p in _missiles.fly(sim_dt):
 		var down: Vector3 = p["to"]

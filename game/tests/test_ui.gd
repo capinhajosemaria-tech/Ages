@@ -72,3 +72,27 @@ func test_a_screen_never_shown_leaves_nothing_behind() -> void:
 		var before := Node.get_orphan_node_ids().size()
 		(load(path) as PackedScene).instantiate().free()
 		check_eq(Node.get_orphan_node_ids().size(), before, path)
+
+
+func test_the_arrow_of_the_light_leaves_the_neighbours_free() -> void:
+	## In 0.2.5.9 it lay on the S of "Skip the battle", beside Start battle.
+	var view := Vector2(1600, 900)
+	var start := Rect2(610, 700, 245, 45)
+	var skip := Rect2(867, 706, 123, 34)
+	var other := Rect2(470, 706, 123, 34)
+	check_eq(Beacon.side(start, view, []), Vector2.LEFT, "at the end of a long button, pointing back at it")
+	check_eq(Beacon.side(start, view, [skip]), Vector2.RIGHT, "at the other end where a button stands there")
+	check_eq(Beacon.side(start, view, [skip, other]), Vector2.DOWN, "above it where both ends are taken")
+	check_eq(Beacon.side(Rect2(12, 200, 260, 90), view, []), Vector2.LEFT, "never over the edge of the screen")
+	check_eq(Beacon.side(Rect2(780, 780, 50, 50), view, []), Vector2.DOWN, "over a round button of the order bar")
+
+
+func test_the_rings_of_the_orders_hide_nobody() -> void:
+	## From 0.1.20 to 0.2.6 they were filled with pale paper, and lay over the men of the group attacked.
+	var over := BattleOverlay.new()
+	for kind: String in BattleOverlay.RINGS:
+		var pic := Image.new()
+		pic.load(ProjectSettings.globalize_path("res://assets/ui/hud2/%s.png" % kind))
+		check(pic.get_pixel(pic.get_width() / 2, pic.get_height() / 2).a < 0.25, kind + " has a clear middle")
+		check(not over._ring_look(kind).no_depth_test, kind + " lies under the men")
+	over.free()

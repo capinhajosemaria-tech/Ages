@@ -15,6 +15,12 @@ Fixed:
 - A site that only waits for the two builders said "Nobody free to build it" in red while hands were idle. Now it waits calmly for its turn.
 - In a wide window the Shaman's card lay over the bar at the top when a War Camp was picked.
 
+What lay in the way in a battle (José: "menu tapa coisas importantes"):
+
+- Start battle was a big sheet over the ground where the men are to be placed. Now it is the button with one line of words over it, in every battle, and a click right beside it places the men there. In the simulator "Save battle" opens the field for the name only when it is wanted.
+- Since 0.1.20 the ring on a group you attack was filled with pale paper and lay over the men in it. Now it is only the ring, on the ground and under them. The same for the ring where a group is headed; groups that are not chosen show it faintly, in place of a plain green circle.
+- The arrow of the Shaman's light covered part of the button next to Start battle. It looks for a free side now, and the tests look at it for every card.
+
 ## Alpha 0.2.7 — 2026-12-25
 The economy (José's answers of this night). Village saves from before don't open.
 
