@@ -16,13 +16,22 @@ const KINDS := {
 }
 ## Numbers for one man: 12 of his place, 4 of what he is doing.
 const EACH := 16
+const NONE: PackedFloat32Array = []
 
 static var _meshes: Dictionary = {}
-## "kind army far" -> {"mm": MultiMesh, "buffer": numbers, "n": men so far}
+## kind -> army -> [near, far]
 var _sets: Dictionary = {}
+var _all: Array[Crowd] = []
 var _eye := Vector3.INF
 ## Beyond this distance (m) from the camera a man is drawn with the plainer model.
 var _reach := 30.0
+
+
+## The men of one kind, army and distance.
+class Crowd:
+	var mm: MultiMesh
+	var buffer := PackedFloat32Array()
+	var n := 0
 
 
 static func has(kind: String) -> bool:
@@ -50,8 +59,8 @@ static func mesh(kind: String, army: Color, far: bool) -> Mesh:
 
 
 func begin() -> void:
-	for key: Array in _sets:
-		_sets[key]["n"] = 0
+	for c in _all:
+		c.n = 0
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	_eye = cam.global_position if cam != null else Vector3.INF
 	_reach = float(Graphics.of("men_near"))
@@ -59,12 +68,16 @@ func begin() -> void:
 
 func place(kind: String, army: Color, at: Vector3, turn: float, big: float, how: Color) -> void:
 	## how: what he is doing (see doing()).
-	var key := [kind, army, _eye == Vector3.INF or _eye.distance_squared_to(at) > _reach * _reach]
-	if not _sets.has(key):
-		_sets[key] = _new_set(kind, army, key[2])
-	var s: Dictionary = _sets[key]
-	var i: int = s["n"] * EACH
-	var b: PackedFloat32Array = s["buffer"]
+	var of_kind: Dictionary = _sets.get_or_add(kind, {})
+	if not of_kind.has(army):
+		of_kind[army] = [_new_crowd(kind, army, false), _new_crowd(kind, army, true)]
+	var far := _eye == Vector3.INF or _eye.distance_squared_to(at) > _reach * _reach
+	var crowd: Crowd = of_kind[army][1 if far else 0]
+	var i := crowd.n * EACH
+	crowd.n += 1
+	# Taken out while it is written: an array held in two places is copied whole at the first change.
+	var b := crowd.buffer
+	crowd.buffer = NONE
 	if i >= b.size():
 		b.resize(maxi(b.size() * 2, EACH * 32))
 	var c := cos(turn) * big
@@ -85,29 +98,29 @@ func place(kind: String, army: Color, at: Vector3, turn: float, big: float, how:
 	b[i + 13] = how.g
 	b[i + 14] = how.b
 	b[i + 15] = how.a
-	s["buffer"] = b
-	s["n"] += 1
+	crowd.buffer = b
 
 
-static func doing(step: float, walk: float, wall: float, blow: float, fallen: float, ready: float, struck: bool) -> Color:
-	## Everything 0..1. The shader takes the four numbers apart again.
-	return Color(fposmod(step, 1.0), clampf(walk, 0.0, 0.99) + 2.0 * roundf(wall * 8.0), -fallen if fallen > 0.0 else blow, clampf(ready, 0.0, 0.99) + (2.0 if struck else 0.0))
+static func doing(step: float, walk: float, wall: float, arm: float, fallen: float, ready: float, kind := 0, run := 0.0, struck := 0.0) -> Color:
+	## Everything 0..1, but for arm (0..1 since his blow landed, 1..2 drawing back for the next, 2..3 cheering),
+	## kind (which blow, or which fall: 0, 1, 2) and struck (below 0: from behind). The shader takes the
+	## four numbers apart again.
+	return Color(minf(fposmod(step, 1.0), 0.999) + kind,
+		clampf(walk, 0.0, 0.99) + 2.0 * roundf(clampf(wall, 0.0, 1.0) * 8.0) + 32.0 * roundf(clampf(run, 0.0, 1.0) * 8.0),
+		-fallen if fallen > 0.0 else arm, clampf(ready, 0.0, 0.99) + 2.0 * roundf(8.0 + 8.0 * clampf(struck, -1.0, 1.0)))
 
 
 func show_all() -> void:
-	for key: Array in _sets:
-		var s: Dictionary = _sets[key]
-		var mm: MultiMesh = s["mm"]
-		var b: PackedFloat32Array = s["buffer"]
-		var room := int(b.size() / float(EACH))
-		if mm.instance_count != room:
-			mm.instance_count = room
-		mm.visible_instance_count = s["n"]
-		if s["n"] > 0:
-			mm.buffer = b
+	for c in _all:
+		var room := int(c.buffer.size() / float(EACH))
+		if c.mm.instance_count != room:
+			c.mm.instance_count = room
+		c.mm.visible_instance_count = c.n
+		if c.n > 0:
+			c.mm.buffer = c.buffer
 
 
-func _new_set(kind: String, army: Color, far: bool) -> Dictionary:
+func _new_crowd(kind: String, army: Color, far: bool) -> Crowd:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -117,4 +130,7 @@ func _new_set(kind: String, army: Color, far: bool) -> Dictionary:
 	# The men wander over the whole map: never left out because of where they once stood.
 	mi.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 80, 400))
 	add_child(mi)
-	return {"mm": mm, "buffer": PackedFloat32Array(), "n": 0}
+	var c := Crowd.new()
+	c.mm = mm
+	_all.append(c)
+	return c

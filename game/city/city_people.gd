@@ -50,7 +50,7 @@ func refresh() -> void:
 	for v in folk:
 		_live(v, dt)
 		if not v["inside"]:
-			_men.place(v["look"], ARMY, _on_ground(v["at"]), v["turn"], v["big"], Men.doing(v["step"], v["walk"], 0.0, v["bend"], 0.0, 0.0, false))
+			_men.place(v["look"], ARMY, _on_ground(v["at"]), v["turn"], v["big"], Men.doing(v["step"], v["walk"], 0.0, v["bend"], 0.0, 0.0))
 	_warriors(dt)
 	_scout(dt)
 	_men.show_all()
@@ -216,7 +216,7 @@ func _warriors(_dt: float) -> void:
 		for k in int(sim.groups[i]["size"]):
 			var spot := camp.at + Vector2((i - 1) * 3.0 + (k % 2) * 1.0 - 0.5, -camp.size().y * 0.5 + 2.2 + int(k / 2.0) * 1.1).rotated(camp.angle)
 			_men.place(look if Men.has(look) else "spear_warrior", ARMY, _on_ground(spot), -camp.angle + 0.25 * sin(i * 3.1 + k * 1.7), 0.96 + 0.017 * ((i * 5 + k * 3) % 7),
-				Men.doing(sim.time * 0.12 + k * 0.23, 0.0, 0.0, 0.0, 0.0, 0.0, false))
+				Men.doing(sim.time * 0.12 + k * 0.23, 0.0, 0.0, 0.0, 0.0, 0.0))
 
 
 func _scout(dt: float) -> void:
@@ -229,4 +229,4 @@ func _scout(dt: float) -> void:
 	if dt > 0.0:
 		v["walk"] = move_toward(v["walk"], 1.0 if on else 0.0, dt * 4.0)
 	v["step"] = fposmod(float(v["step"]) + dt * (sim.scout.speed / 3.2 if on else 0.12), 1.0)
-	_men.place("hunter", SCOUT, _on_ground(sim.scout.at), v["turn"], 1.031, Men.doing(v["step"], v["walk"], 0.0, 0.0, 0.0, 0.0, false))
+	_men.place("hunter", SCOUT, _on_ground(sim.scout.at), v["turn"], 1.031, Men.doing(v["step"], v["walk"], 0.0, 0.0, 0.0, 0.0))
