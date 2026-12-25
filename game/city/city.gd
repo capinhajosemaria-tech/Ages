@@ -59,6 +59,7 @@ func _ready() -> void:
 	_hud.load_pressed.connect(func() -> void: reopen(CitySave.newest()))
 	_hud.new_pressed.connect(func() -> void: reopen(""))
 	_hud.leave_pressed.connect(_leave)
+	_hud.camp_pressed.connect(_attack)
 	_hud.place_pressed.connect(func(at: Vector2) -> void: _camera.go_to(at))
 	_open()
 
@@ -103,6 +104,11 @@ func _open() -> void:
 		CitySave.write(sim, CitySave.AUTO)
 	elif sim.raid == "arrived":
 		_hud.show_raid(sim)
+	elif sim.attacking != "":
+		# The game was closed in the middle of the battle at the camp: they are home, nothing decided.
+		# (Without this they counted as out for ever.)
+		sim.attacking = ""
+		_hud.say("Your warriors are back from the camp. The bandits are still there.")
 	elif sim.time == 0.0:
 		_hud.show_welcome()
 	var music := get_node_or_null("/root/Music") as MusicPlayer
@@ -159,9 +165,9 @@ func _on_event(e: Dictionary) -> void:
 			_hud.say("The food has run out! Build a Gatherers' Camp among trees", true)
 		"found":
 			if String(e["kind"]) == "ruins":
-				_hud.say("Your scout found %s: %s" % [e["name"], _goods(e["loot"])])
+				_hud.say("Your scout found %s: %s" % [String(e["name"]).to_lower(), CityHud.goods(e["loot"])], false, sim.scout.at)
 			else:
-				_hud.say("Your scout found a %s guarding a stone deposit. Click it to send your warriors." % e["name"], true)
+				_hud.say("Your scout found a %s guarding a stone deposit. Click the camp to send your warriors." % String(e["name"]).to_lower(), true, sim.scout.at)
 		"raid":
 			match String(e["stage"]):
 				"rumour":
@@ -227,7 +233,7 @@ func _show_tool() -> void:
 				_view.way(null)
 				note = "Pull down: half the wood comes back" if b != null else ""
 		elif tool == "scout":
-			_view.way(sim.scout.at, p, true)
+			_view.way(null if p == null else sim.scout.at, p, true)
 			note = "Click where the scout goes" if p != null else ""
 		elif p == null:
 			_view.ghost(tool)
@@ -257,9 +263,12 @@ func click(p: Vector2, keep := false) -> void:
 			if picked == null:
 				var camp := sim.camp_at(p)
 				if not camp.is_empty():
-					_attack(camp)
+					_hud.show_camp(sim, camp)
 		"scout":
-			_tell(sim.scout_to(p), "The scout is on his way")
+			var why := sim.scout_to(p)
+			_tell(why, "The scout is on his way")
+			if why == "" and not keep:
+				take_tool("")
 		"road":
 			var at := snap(p)
 			if _road_from == null:
@@ -303,6 +312,11 @@ func set_speed(s: int) -> void:
 	if speed > 0:
 		_before_pause = speed
 	speed = s
+
+
+func _input(event: InputEvent) -> void:
+	if Flow.escape(self, event):
+		_unhandled_input(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -368,24 +382,12 @@ func _attack(camp: Dictionary) -> void:
 	BattleScene.encounter["hour"] = _day.hour
 	CitySave.write(sim, CitySave.AUTO)
 	open_save = CitySave.AUTO
-	get_tree().change_scene_to_file(BATTLE)
+	Flow.go(self, BATTLE, String(camp["name"]))
 
 
 func _camp_came_home(r: Dictionary) -> void:
-	if r.is_empty():
-		return
-	var text := "The camp is cleared. %s" % _goods(r["goods"]) if bool(r["won"]) else "Your warriors were beaten back at the camp."
-	if int(r["dead"]) > 0:
-		text += " %d fell." % int(r["dead"])
-	_hud.say(text, not bool(r["won"]))
-
-
-static func _goods(loot: Dictionary) -> String:
-	var parts: Array = []
-	for g: String in loot:
-		if int(loot[g]) != 0:
-			parts.append("%+d %s" % [int(loot[g]), g])
-	return ", ".join(parts) if not parts.is_empty() else "nothing"
+	if not r.is_empty():
+		_hud.show_camp_report(r)
 
 
 func _to_battle() -> void:

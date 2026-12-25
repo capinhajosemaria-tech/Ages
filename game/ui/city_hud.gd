@@ -11,6 +11,8 @@ signal pull_pressed
 ## The building's panel was closed.
 signal unpicked
 signal battle_pressed
+## The warriors are to march on this bandit camp.
+signal camp_pressed(camp: Dictionary)
 signal save_pressed
 signal load_pressed
 signal new_pressed
@@ -62,7 +64,7 @@ func _ready() -> void:
 	_panel.closed.connect(func() -> void: unpicked.emit())
 	_root.add_child(_panel)
 	_messages = CityMessages.new()
-	_messages.position = Vector2(24, 130)
+	_messages.position = Vector2(24, 146)
 	_messages.place_pressed.connect(place_pressed.emit)
 	_root.add_child(_messages)
 	_note = PanelContainer.new()
@@ -163,6 +165,7 @@ func setup(sim: CitySim) -> void:
 		var k: Dictionary = sim.kinds[id]
 		if k.has("key"):
 			list.append([id, "b_" + id, k["key"], k["name"], "%s  [%s]\n%s\n%s" % [k["name"], k["key"], _cost(k["cost"]), k["text"]]])
+	list.append(["scout", "scout", "B", "Scout", "Send the scout  [B]\nClick where he goes. He finds what lies in the unknown land."])
 	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of the wood comes back."])
 	for t: Array in list:
 		var b := _round(t[1], t[2], t[4], 84, t[3])
@@ -170,7 +173,7 @@ func setup(sim: CitySim) -> void:
 			# What it costs, always in sight (all of it is wood in this age).
 			b.set_price("city/wood", str(int(sim.kinds[t[0]]["cost"].get("wood", 0))))
 		else:
-			b.set_price("", "Free" if t[0] == "road" else "Half back")
+			b.set_price("", {"road": "Free", "pull": "Half back"}.get(t[0], "Waiting"))
 		b.pressed.connect(func() -> void: tool_pressed.emit(t[0]))
 		row.add_child(b)
 		_tools[t[0]] = b
@@ -202,12 +205,19 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 	_values["people"][1].text = "%d idle" % sim.idle() if sim.idle() > 0 else "all at work"
 	_values["people"][2].tooltip_text = "%d people, homes for %d.\nFamilies come while a home is free and there is food to spare." % [sim.people, sim.homes()]
 	_values["warriors"][0].text = str(sim.warriors())
-	_values["warriors"][1].text = "none yet" if sim.warriors() == 0 else ("in training" if sim.groups.is_empty() else "%d group%s" % [sim.groups.size(), "" if sim.groups.size() == 1 else "s"])
+	# Those in training eat like the others but can't fight yet: say how many they are.
+	var ready := 0
+	for g in sim.groups:
+		ready += int(g["size"])
+	var learning := sim.warriors() - ready
+	_values["warriors"][1].text = "none yet" if sim.warriors() == 0 else ("%d in training" % learning if learning > 0 else "%d group%s" % [sim.groups.size(), "" if sim.groups.size() == 1 else "s"])
 	_values["warriors"][2].tooltip_text = "Spear Warriors\nA War Camp trains them, %d at a time; the tribe can keep %d groups." % [int(sim.rules["group_size"]), int(sim.rules["max_groups"])]
 	for i in _speeds.size():
 		_light(_speeds[i], i == speed, false)
 	for id: String in _tools:
 		var short := sim.kinds.has(id) and sim.missing(sim.kinds[id]["cost"]) != ""
+		if id == "scout":
+			(_tools[id] as RoundButton).set_price("", "On his way" if sim.scout.moving else "Waiting")
 		_light(_tools[id], id == tool, short)
 		(_tools[id] as RoundButton).set_short(short)
 	_top.reset_size()
@@ -229,6 +239,9 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 		_raid_plate.position = Vector2((size.x - _raid_plate.size.x) * 0.5, _top.position.y + _top.size.y + 6)
 	_panel.refresh(sim, picked)
 	_panel.position = Vector2(size.x - _panel.size.x - 16, size.y - _panel.size.y - 16)
+	if _panel.position.x < _bottom.position.x + _bottom.size.x + 8:
+		# A narrow window or a large interface: over the build bar instead of beside it.
+		_panel.position.y = _bottom.position.y - _panel.size.y - 8
 	# Beside the mouse, and on its other side near the right edge.
 	_note.reset_size()
 	var at := _root.get_local_mouse_position() + Vector2(26, 10)
@@ -274,31 +287,41 @@ func _refresh_marks(sim: CitySim, camera: Camera3D, view: CityView) -> void:
 			text = "Training  %d s" % int(ceil(b.training))
 		elif sim.hint(b) != "":
 			text = sim.hint(b)
-		var at := view.pos3(b.at, 6.5)
-		if text == "" or camera.is_position_behind(at):
-			continue
-		# Not half hidden behind one of the bars.
-		var spot := camera.unproject_position(at)
-		if _top.get_rect().grow(4).has_point(spot) or _bottom.get_rect().grow(4).has_point(spot):
-			continue
-		used[b.id] = true
-		if not _mark_of.has(b.id):
-			var p := PanelContainer.new()
-			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			p.add_child(HudArt.on_stone(Label.new(), 15))
-			_marks.add_child(p)
-			_mark_of[b.id] = p
-		var plate: PanelContainer = _mark_of[b.id]
-		if plate.get_meta("kind", "") != kind:
-			plate.set_meta("kind", kind)
-			plate.add_theme_stylebox_override("panel", HudArt.plate(kind))
-		(plate.get_child(0) as Label).text = text
-		plate.reset_size()
-		plate.position = camera.unproject_position(at) - Vector2(plate.size.x * 0.5, plate.size.y)
-	for id: int in _mark_of.keys():
+		if text != "":
+			_tag(str(b.id), text, kind, view.pos3(b.at, 6.5), camera, used)
+	# The bandit camps the scout has found, which a click attacks.
+	for site: Dictionary in sim.sites.list:
+		if site["kind"] == "camp" and site["found"] and not site["done"]:
+			_tag(String(site["id"]), String(site["name"]), "red", view.pos3(site["at"], 9.0), camera, used)
+	for id: Variant in _mark_of.keys():
 		if not used.has(id):
 			_mark_of[id].queue_free()
 			_mark_of.erase(id)
+
+
+func _tag(id: String, text: String, kind: String, at: Vector3, camera: Camera3D, used: Dictionary) -> void:
+	if camera.is_position_behind(at):
+		return
+	# Not half hidden behind one of the bars.
+	var spot := camera.unproject_position(at)
+	var room := Rect2(spot - Vector2(50, 26), Vector2(100, 26))
+	if _top.get_rect().intersects(room) or _bottom.get_rect().intersects(room):
+		return
+	used[id] = true
+	if not _mark_of.has(id):
+		var p := PanelContainer.new()
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(HudArt.ink(Label.new(), 17))
+		_marks.add_child(p)
+		_mark_of[id] = p
+	var plate: PanelContainer = _mark_of[id]
+	if plate.get_meta("kind", "") != kind:
+		plate.set_meta("kind", kind)
+		plate.add_theme_stylebox_override("panel", HudArt.plate(kind))
+		(plate.get_child(0) as Label).add_theme_color_override("font_color", HudArt.INK_RED if kind == "red" else HudArt.INK)
+	(plate.get_child(0) as Label).text = text
+	plate.reset_size()
+	plate.position = (spot - Vector2(plate.size.x * 0.5, plate.size.y)).round()
 
 
 func note(text: String, bad := false) -> void:
@@ -374,7 +397,7 @@ func show_menu() -> void:
 	s.button("Save", "[F5]", func() -> void: save_pressed.emit())
 	if CitySave.newest() != "":
 		s.button("Load the last save", "What you did since then is lost", func() -> void: load_pressed.emit())
-	s.button("Settings", "Sound, picture, camera and controls", show_settings)
+	s.button("Settings", "Sound, picture, camera and the list of keys", show_settings)
 	s.button("New village", "Start again on the empty shore", _ask_new)
 	s.button("Main menu", "The village is saved by itself", func() -> void: leave_pressed.emit())
 	_show(s)
@@ -419,18 +442,62 @@ func show_raid(sim: CitySim) -> void:
 	_show(s)
 
 
-func show_report(r: Dictionary) -> void:
+func show_camp(sim: CitySim, camp: Dictionary) -> void:
+	## Before the march: who waits there, who would go, and what there is to win.
+	var foes := 0
+	for g: Dictionary in camp["groups"]:
+		foes += int(g["size"])
+	var men := 0
+	for g in sim.groups:
+		men += int(g["size"])
+	var why := sim.attack_problem(camp)
+	var s := CitySheet.make(camp["name"], "They guard a deposit of stone. The village waits while your warriors are away.")
+	s.figures([[str(men), "Your warriors", BLUE if men > 0 else RED], [str(foes), "Bandits", RED]])
+	s.words("In the camp: %s." % goods(camp["loot"]), 19, HudArt.INK_SOFT)
+	if why != "":
+		s.words(why + ".", 20, RED)
+		s.button("Not now", "", func() -> void: pass)
+	else:
+		s.button("March on the camp", "To the battle", func() -> void: camp_pressed.emit(camp))
+		s.button("Not now", "", func() -> void: pass)
+	_show(s)
+
+
+func show_camp_report(r: Dictionary) -> void:
 	var won := bool(r["won"])
-	var fought := int(r["dead"]) + int(r["survivors"]) > 0
-	var s := CitySheet.make("The village stands!" if won else "Plundered", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
+	var s := CitySheet.make("The camp is cleared" if won else "Beaten back", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
+	s.figures(_figures(r))
+	s.words("The stone is yours for the days to come." if won else "The bandits keep their camp. Train more warriors and try again.", 19, HudArt.INK_SOFT)
+	s.button("Back to work", "", func() -> void: pass)
+	_show(s)
+
+
+static func goods(loot: Dictionary) -> String:
+	## "120 wood and 60 food", or "nothing".
+	var parts: Array = []
+	for g: String in loot:
+		if int(loot[g]) != 0:
+			parts.append("%d %s" % [absi(int(loot[g])), g])
+	return " and ".join(parts) if not parts.is_empty() else "nothing"
+
+
+static func _figures(r: Dictionary) -> Array:
+	## The numbers of a battle's report: men first, then goods won or lost.
 	var list: Array = []
-	if fought:
+	if int(r["dead"]) + int(r["survivors"]) > 0:
 		list.append([str(int(r["survivors"])), "Came home", HudArt.INK])
 		list.append([str(int(r["dead"])), "Fell", RED if int(r["dead"]) > 0 else HudArt.INK])
 	for g: String in r["goods"]:
 		var n := int(r["goods"][g])
 		if n != 0:
 			list.append(["%+d" % n, g.capitalize(), GREEN if n > 0 else RED])
+	return list
+
+
+func show_report(r: Dictionary) -> void:
+	var won := bool(r["won"])
+	var s := CitySheet.make("The village stands!" if won else "Plundered", "", "hud2/banner_victory" if won else "hud2/banner_defeat")
+	var list := _figures(r)
 	if not list.is_empty():
 		s.figures(list)
 	if r["burned"] != "":

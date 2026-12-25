@@ -26,6 +26,15 @@ static func go(from: Node, path: String, title := "") -> void:
 		flow._travel(path, title)
 
 
+static func escape(node: Node, event: InputEvent) -> bool:
+	## True for an Esc the screen should answer at once. The engine spends the first Esc on putting away the
+	## tooltip under the mouse, so a sheet seemed deaf to it; a field being typed in still gets its own.
+	if not event.is_action_pressed("ui_cancel") or node.get_viewport().gui_get_focus_owner() is LineEdit:
+		return false
+	node.get_viewport().set_input_as_handled()
+	return true
+
+
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS

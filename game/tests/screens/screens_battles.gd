@@ -151,6 +151,80 @@ func test_battle_interface() -> void:
 	check(b.sim.result == "", "the battle still goes on")
 
 
+func test_large_interface() -> void:
+	## Every size of the interface, in the simulator and with eight groups on the field.
+	var b := await _open()
+	var s := b._hud._setup
+	for k: float in [0.9, 1.2]:
+		GameSettings.ui_size = k
+		GameSettings.apply_graphics(tree.root)
+		s.set_mode("scenarios")
+		await wait(0.8)
+		await fits("simulator at %.1f" % k)
+		s.set_mode("sandbox")
+		await wait(0.5)
+		await fits("sandbox at %.1f" % k)
+		b._hud._open_unit_stats()
+		await wait(0.4)
+		await fits("stats at %.1f" % k)
+		b._hud._close_unit_stats()
+	s.apply(SetupScreen.PRESETS["Big battle"])
+	s._go()
+	if await _field(b):
+		await wait(1.5)
+		for g in b._player_groups():
+			b._select_group(g, true)
+		await wait(0.4)
+		await fits("deployment at 1.2")
+		await apart("deployment at 1.2", _panels(b))
+		await key(KEY_ENTER)
+		await wait(0.4)
+		await fits("battle at 1.2")
+		await apart("battle at 1.2", _panels(b))
+	GameSettings.ui_size = 1.0
+	GameSettings.apply_graphics(tree.root)
+
+
+func test_the_same_number_twice_goes_to_the_group() -> void:
+	var b := await _open()
+	b._hud._setup._go()
+	if not await _field(b):
+		return
+	await wait(2.0)
+	var g := b._player_groups()[2]
+	b._camera.position += Vector3(25, 0, 20)
+	await key(KEY_3)
+	check(g in b.selected_groups(), "once chooses it")
+	await key(KEY_3)
+	await wait(0.9)
+	check(Vector2(b._camera.position.x, b._camera.position.z).distance_to(g.centroid()) < 2.0, "twice goes there")
+	check(g in b.selected_groups(), "and it stays chosen")
+
+
+func test_tags_do_not_cover_one_another() -> void:
+	var b := await _open()
+	b._hud._setup.pick_scenario(3)
+	b._hud._setup._go()
+	if not await _field(b):
+		return
+	b._camera.distance = 90.0
+	await wait(2.2)
+	b._camera.distance = 60.0
+	await frames(3)
+	# A picked group opens its name; its bar is still a share of the whole width.
+	var first := b._player_groups()[0]
+	b._select_group(first, false)
+	await frames(3)
+	var bar: Control = b._hud.markers._markers[first]["bar"]
+	check(absf(bar.size.x / (bar.get_parent() as Control).size.x - first.morale / first.max_morale) < 0.02, "the bar shows the morale, name open or not")
+	var tags: Array = b._hud.markers._markers.values().map(func(r: Dictionary) -> Control: return r["root"]).filter(func(c: Control) -> bool: return c.visible)
+	check(tags.size() > 6, "many groups in sight")
+	for i in tags.size():
+		for k in range(i + 1, tags.size()):
+			var both := (tags[i] as Control).get_rect().intersection((tags[k] as Control).get_rect())
+			check(both.size.x < 3.0 or both.size.y < 3.0, "two tags apart (%s)" % both.size)
+
+
 func test_split_and_joined_groups_have_a_marker() -> void:
 	## Splitting or joining in battle left the new group without its tag over the field (0.1.28 to 0.2.5.1).
 	var b := await _open()

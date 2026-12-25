@@ -17,7 +17,7 @@ const LISTS := [
 		["Right click", "Put down what is in hand"],
 		["R", "Road"],
 		["1  2  3  4", "Hut, Gatherers' Camp, Woodcutter, War Camp"],
-		["X", "Pull down"],
+		["B   X", "Send the scout, pull down"],
 		["F1  F2  F3", "Speed"],
 		["F5", "Save"],
 	]],

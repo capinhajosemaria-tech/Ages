@@ -54,7 +54,7 @@ func _init() -> void:
 	_save_row.add_child(keep)
 
 
-func for_village(on: bool) -> void:
+func for_village(on: bool, attacking := false) -> void:
 	_save_row.visible = not on
 	if on:
-		_text.text = "Form up south of the blue line. The raiders come from the north."
+		_text.text = "Form up south of the blue line. " + ("The bandits wait in the north." if attacking else "The raiders come from the north.")

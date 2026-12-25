@@ -24,7 +24,7 @@ const ICONS := {
 	"split": "hud2/icons/split", "join": "hud2/icons/join", "rank": "hud2/icons/rank", "stats": "hud2/icons/stats",
 	"armies": "hud2/icons/armies", "advance_all": "hud2/icons/advance_all", "fast": "hud2/icons/fast",
 	"music_on": "hud2/icons/music_on", "music_off": "hud2/icons/music_off",
-	"fastest": "hud2/icons/fastest", "road": "hud2/icons/road", "pull_down": "hud2/icons/pull_down", "people": "hud2/icons/people",
+	"fastest": "hud2/icons/fastest", "road": "hud2/icons/road", "pull_down": "hud2/icons/pull_down", "people": "hud2/icons/people", "scout": "hud2/icons/scout",
 	"settings": "hud2/icons/settings", "menu": "hud2/icons/menu",
 	"gate_open": "hud2/icons/gate_open", "gate_shut": "hud2/icons/gate_shut",
 	"b_hut": "city/hut", "b_gatherers": "city/gatherers", "b_woodcutter": "city/woodcutter", "b_war_camp": "city/war_camp",

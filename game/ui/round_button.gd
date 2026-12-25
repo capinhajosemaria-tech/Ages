@@ -67,6 +67,8 @@ func set_label(text: String) -> void:
 
 
 func set_price(icon_name: String, text: String) -> void:
+	if price == text and price_icon == icon_name:
+		return
 	price_icon = icon_name
 	price = text
 	_fit_size()
@@ -84,6 +86,8 @@ func _fit_size() -> void:
 	if label != "":
 		var font := HudArt.font()
 		w = maxf(w, font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x + (BADGE + 4.0 if key != "" else 0.0) + 2.0)
+	if price != "":
+		w = maxf(w, HudArt.font().get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x + (24.0 if price_icon != "" else 0.0) + 2.0)
 	custom_minimum_size = Vector2(w, diameter + (LABEL_ROW if label != "" or key != "" else 4.0) + (PRICE_ROW if price != "" else 0.0))
 
 

@@ -4,9 +4,13 @@ extends VBoxContainer
 ## it is doing; a red line says when it fights badly. A click picks the group.
 
 signal pressed(group: BattleGroup, add: bool)
+## A double click on a card: take the camera to the group.
+signal sought(group: BattleGroup)
 
 ## With more groups than this the cards leave out the line on what each is doing (its marker says it too).
 const ROOMY := 6
+## Seconds a card shows that its men were struck.
+const STRUCK := 1.5
 
 var _cards: Dictionary = {}
 
@@ -30,11 +34,15 @@ func rebuild(sim: BattleSim) -> void:
 		card.add_theme_stylebox_override("panel", _card_style(false))
 		card.custom_minimum_size = Vector2(326, 0)
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.tooltip_text = "Double click to go there"
 		var grp := g
 		card.gui_input.connect(func(e: InputEvent) -> void:
 			var mb := e as InputEventMouseButton
 			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				pressed.emit(grp, mb.shift_pressed)
+				if mb.double_click:
+					sought.emit(grp)
+				else:
+					pressed.emit(grp, mb.shift_pressed)
 				card.accept_event())
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 2)
@@ -113,6 +121,12 @@ func refresh(sim: BattleSim, selected: Array[BattleGroup]) -> void:
 		(r["state"] as Label).text = st if g.rank == "recruit" else "%s · %s" % [String(g.rank).capitalize(), st]
 		(r["state"] as Label).visible = _cards.size() <= ROOMY
 		var card: PanelContainer = r["card"]
+		# A card whose men are being struck glows red, and jumps when it starts.
+		var struck := sim.time - g.last_hit < STRUCK
+		if struck and not card.get_meta("struck", false):
+			Motion.beat(card, 1.05)
+		card.set_meta("struck", struck)
+		card.self_modulate = Color(1.0, 0.72, 0.66) if struck else Color.WHITE
 		var lit := g in selected
 		if card.get_meta("lit", false) != lit:
 			card.set_meta("lit", lit)
