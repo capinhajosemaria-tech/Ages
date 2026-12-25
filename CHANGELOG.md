@@ -12,7 +12,7 @@ Village:
 Battle:
 - A bar at the top compares the men of the two sides, and says when it is paused or slow.
 - A group's card glows red when it is hit. Double click a card, or press its number twice, to go to the group.
-- Tags over groups no longer cover one another.
+- Tags over groups make room for one another when groups stand close together.
 
 Settings: Interface size (90 to 120%), Camera speed, Move at the window's edge, Frames per second, and a list of all the controls.
 
