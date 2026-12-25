@@ -7,10 +7,13 @@ var kind: Dictionary = {}
 var at := Vector2.ZERO
 ## The way its door faces (radians; 0 looks north, turning east).
 var angle := 0.0
-## Seconds of building work done; it stands when this reaches the kind's "build".
+## Seconds of a full crew's work done; it stands when this reaches the kind's "build".
 var built := 0.0
 ## False when the player has stopped the work here.
 var open := true
+## The player wants hands here before the others.
+var first := false
+## Who works here now: builders while it goes up, then those at its posts.
 var workers := 0
 ## Work done on the next good to come out, and wood cut from the tree being felled.
 var felled := 0.0
@@ -18,6 +21,8 @@ var felled := 0.0
 var linked := false
 ## Share (0..1) of the trees it wants that stand around it.
 var woods := 1.0
+## The trees within its reach, standing or not (their numbers in CityMap); filled by CityWork.
+var grove := PackedInt32Array()
 ## Seconds left on the group of warriors in training; 0 = none.
 var training := 0.0
 
@@ -33,6 +38,21 @@ func front() -> Vector2:
 
 func door() -> Vector2:
 	return at + front() * size().y * 0.5
+
+
+func crew() -> int:
+	## How many builders it takes to go up at full pace.
+	return maxi(1, int(kind.get("crew", 2)))
+
+
+func to_road(a: Vector2, b: Vector2) -> float:
+	## Metres from its nearest wall to a stretch of road.
+	var c := corners()
+	var d := INF
+	for i in 4:
+		var two := Geometry2D.get_closest_points_between_segments(c[i], c[(i + 1) % 4], a, b)
+		d = minf(d, two[0].distance_to(two[1]))
+	return d
 
 
 func done() -> bool:

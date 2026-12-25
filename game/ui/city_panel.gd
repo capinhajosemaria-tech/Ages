@@ -5,6 +5,8 @@ extends PanelContainer
 signal train
 signal work
 signal pull
+signal first
+signal turn
 signal closed
 
 const WIDE := 380.0
@@ -21,6 +23,8 @@ var _cost: HBoxContainer
 var _train: Button
 var _work: Button
 var _pull: Button
+var _first: Button
+var _turn: Button
 var _shown: CityBuilding
 var _asked := -1.0
 
@@ -87,7 +91,14 @@ func _ready() -> void:
 		l.custom_minimum_size.x = 40
 		_cost.add_child(l)
 	_train = _button(box, train.emit)
-	_work = _button(box, work.emit)
+	_first = _button(box, first.emit)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 8)
+	box.add_child(pair)
+	_work = _button(pair, work.emit)
+	_turn = _button(pair, turn.emit)
+	_turn.text = "Turn it"
+	_turn.tooltip_text = "An eighth of a turn  [T]"
 	_pull = _button(box, _ask_pull)
 
 
@@ -95,6 +106,7 @@ func _button(box: Control, what: Callable) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size.y = 46
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void: what.call())
 	box.add_child(b)
 	return b
@@ -131,7 +143,8 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 	var s: Array = []
 	var share := -1.0
 	if not b.done():
-		s.append("Going up: %d s" % int(ceil(float(b.kind["build"]) - b.built)))
+		var speed := float(b.workers) / b.crew() * sim.pace(b)
+		s.append("Going up: %d s" % int(ceil((float(b.kind["build"]) - b.built) / speed)) if speed > 0.0 else "Nobody free to build it")
 		share = b.built / float(b.kind["build"])
 	elif trouble != "":
 		s.append(trouble)
@@ -142,6 +155,8 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 			var made := sim.makes(b)
 			for g: String in made:
 				s.append("+%d %s a minute" % [roundi(made[g]), g])
+			if not b.linked:
+				s.append("No road: half the work")
 			if b.woods < 1.0:
 				s.append("Woods at %d%% of a full yield" % int(b.woods * 100.0))
 		if b.training > 0.0:
@@ -167,15 +182,19 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 	_work.visible = b.kind.has("posts") and b.done()
 	_work.text = "Stop the work" if b.open else "Start the work again"
 	_work.tooltip_text = "The people here look for other work" if b.open else ""
+	_first.visible = b.kind.has("posts") or not b.done()
+	_first.text = "First in line for hands" if b.first else ("Build this first" if not b.done() else "Work here first")
+	_first.tooltip_text = "Press again to let it wait its turn" if b.first else "Free people go here before anywhere else"
+	_turn.visible = b.kind["id"] != "chief_hut"
 	_pull.visible = b.kind["id"] != "chief_hut"
 	var sure := _asked >= 0.0 and Time.get_ticks_msec() / 1000.0 - _asked < SURE
 	_pull.text = "Press again to pull it down" if sure else "Pull down"
-	_pull.tooltip_text = "Half of the wood comes back"
+	_pull.tooltip_text = "Half of what it cost comes back"
 	reset_size()
 
 
 func _show_posts(b: CityBuilding) -> void:
-	var n := int(b.kind.get("posts", 0)) if b.done() else 0
+	var n := int(b.kind.get("posts", 0)) if b.done() else b.crew()
 	_posts.visible = n > 0
 	while _posts.get_child_count() < n:
 		_posts.add_child(HudArt.icon_rect(HudArt.tex("hud2/icons/person"), 28))

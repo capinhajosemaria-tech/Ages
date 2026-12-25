@@ -13,7 +13,7 @@ const BANKS := [7.0, 10.5, 13.5, 16.5]
 
 var map: CityMap
 var flora: CityFlora
-var _laid := ""
+var _laid := Vector2i(-1, -1)
 var _n := 0
 var _worn: WornMap
 ## What the player has seen: a small picture of CityFog, read by the land, the grass and the trees.
@@ -222,7 +222,7 @@ static func stand(m: CityMap, b: CityBuilding) -> float:
 func refresh_roads(sim: CitySim) -> void:
 	## Painted again when a road or a building came or went.
 	var roads := sim.roads
-	var now := str(roads.points, roads.links, sim.buildings.map(func(b: CityBuilding) -> int: return b.id), sim.fog.version)
+	var now := Vector2i(sim.layout, sim.fog.version)
 	if now == _laid:
 		return
 	_laid = now

@@ -46,7 +46,7 @@ func _drill(dt: float) -> bool:
 	var changed := false
 	for b in buildings:
 		if b.training > 0.0:
-			b.training = maxf(0.0, b.training - dt)
+			b.training = maxf(0.0, b.training - dt * pace(b))
 			if b.training == 0.0:
 				_trained(b)
 				changed = true
@@ -141,6 +141,7 @@ func raid_over(won: bool, survivors: int) -> Dictionary:
 			if buildings[i].kind["id"] == "hut":
 				raid_report["burned"] = "Hut"
 				buildings.remove_at(i)
+				layout += 1
 				break
 	raid = "over"
 	refresh()

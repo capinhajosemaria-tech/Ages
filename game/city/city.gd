@@ -21,6 +21,11 @@ var _ground: CityGround
 var _view: CityView
 var _hud: CityHud
 var _road_from: Variant = null
+## The way of a road being drawn with the button held down; empty when it is not.
+var _drawn := PackedVector2Array()
+var _held := false
+## Eighths of a turn the player gave the building in hand (T).
+var turned := 0
 var _before_pause := 1
 var _acc := 0.0
 var _since_save := 0.0
@@ -53,6 +58,8 @@ func _ready() -> void:
 	_hud.speed_pressed.connect(set_speed)
 	_hud.train_pressed.connect(func() -> void: _tell(sim.train(picked)))
 	_hud.work_pressed.connect(func() -> void: sim.toggle_work(picked))
+	_hud.first_pressed.connect(func() -> void: sim.toggle_first(picked))
+	_hud.turn_pressed.connect(func() -> void: _tell(sim.turn(picked)))
 	_hud.pull_pressed.connect(func() -> void: _pull_down(picked))
 	_hud.unpicked.connect(func() -> void: picked = null)
 	_hud.battle_pressed.connect(_to_battle)
@@ -190,6 +197,7 @@ func take_tool(id: String) -> void:
 	## Takes a tool in hand, or puts it down when it was in hand already.
 	tool = "" if id == tool else id
 	_road_from = null
+	_drop_road()
 	if tool != "":
 		picked = null
 	_view.ghost("")
@@ -213,9 +221,17 @@ func _show_tool() -> void:
 		var p: Variant = _mouse()
 		if tool == "road":
 			var at: Variant = snap(p) if p != null else null
-			if _road_from == null:
+			if _held and p != null:
+				_draw_on(p)
+			if _drawn.size() > 1:
+				var way := _road_drawn()
+				var why := sim.path_problem(way)
+				_view.path(way, why == "")
+				bad = why != ""
+				note = why if bad else "Let go to lay the road"
+			elif _road_from == null:
 				_view.way(at)
-				note = "Click where the road starts" if p != null else ""
+				note = "Click from point to point, or hold and draw" if p != null else ""
 			elif at == null:
 				_view.way(_road_from)
 			else:
@@ -234,7 +250,7 @@ func _show_tool() -> void:
 				note = "Remove this road"
 			else:
 				_view.way(null)
-				note = "Pull down: half the wood comes back" if b != null else ""
+				note = "Pull down: half of its cost comes back" if b != null else ""
 		elif tool == "scout":
 			_view.way(null if p == null else sim.scout.at, p, true)
 			note = "Click where the scout goes" if p != null else ""
@@ -242,7 +258,7 @@ func _show_tool() -> void:
 			_view.ghost(tool)
 			_view.ring(null)
 		else:
-			var lot := sim.lot_at(tool, p)
+			var lot := sim.lot_at(tool, p, turned)
 			_view.ghost(tool, lot)
 			var kind: Dictionary = sim.kinds[tool]
 			_view.ring(null, float(kind.get("reach", 0)), lot["at"])
@@ -251,6 +267,10 @@ func _show_tool() -> void:
 			if note == "" and kind.has("trees"):
 				var woods := minf(1.0, sim.map.trees_near(lot["at"], float(kind["reach"])) / float(kind["trees"]))
 				note = "Trees around: %d%% of a full yield" % int(woods * 100.0)
+			if not bad and not lot["road"]:
+				note += ("\n" if note != "" else "") + ("No road here: half the work" if kind.has("posts") or kind.has("trains") else "No road here")
+			if not bad:
+				note += ("\n" if note != "" else "") + "[T] turns it"
 	_hud.note(note, bad)
 
 
@@ -299,10 +319,51 @@ func click(p: Vector2, keep := false) -> void:
 				if not near.is_empty() and near["d"] < 2.0:
 					sim.remove_road(near["link"])
 		_:
-			var why := sim.place(tool, p)
+			var why := sim.place(tool, p, turned)
 			_tell(why)
 			if why == "" and not keep:
 				take_tool("")
+
+
+func turn_it(by: int) -> void:
+	## T: the building in hand an eighth of a turn, or the one picked.
+	if sim.kinds.has(tool):
+		turned = posmod(turned + by, 8)
+	elif tool == "" and picked != null:
+		_tell(sim.turn(picked, by))
+
+
+func _draw_on(p: Vector2) -> void:
+	## A road drawn with the button held: a new point every other metre of the way.
+	if _drawn.is_empty() or _drawn[-1].distance_to(p) >= (6.0 if _drawn.size() == 1 else 2.0):
+		_drawn.append(p)
+
+
+func _road_drawn() -> PackedVector2Array:
+	## What was drawn, smooth, from road to road where its ends touch one.
+	var way := _drawn.duplicate()
+	way[0] = snap(way[0])
+	way[-1] = snap(way[-1])
+	return CityBuild.eased(way)
+
+
+func _drop_road() -> void:
+	_held = false
+	_drawn.clear()
+
+
+func _let_go(p: Variant) -> void:
+	## The button is up: a drawn road is laid, a plain click sets one point.
+	if not _held:
+		return
+	var way := _road_drawn() if _drawn.size() > 1 else PackedVector2Array()
+	var from := _drawn[0] if not _drawn.is_empty() else Vector2.INF
+	_drop_road()
+	if not way.is_empty():
+		_road_from = null
+		_tell(sim.build_path(way))
+	elif from != Vector2.INF or p != null:
+		click(from if from != Vector2.INF else p)
 
 
 func _pull_down(b: CityBuilding) -> void:
@@ -348,6 +409,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				take_tool("pull")
 			KEY_B:
 				take_tool("scout")
+			KEY_T:
+				turn_it(-1 if (event as InputEventKey).shift_pressed else 1)
 			KEY_N:
 				_hud.toggle_music()
 			KEY_F1, KEY_F2, KEY_F3:
@@ -355,8 +418,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F5:
 				_tell(CitySave.write(sim), "Village saved")
 			KEY_ESCAPE:
-				if _road_from != null:
+				if _road_from != null or _held:
 					_road_from = null
+					_drop_road()
 				elif tool != "":
 					take_tool("")
 				elif picked != null:
@@ -367,13 +431,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				for id: String in sim.kinds:
 					if OS.get_keycode_string(event.keycode) == String(sim.kinds[id].get("key", "")):
 						take_tool(id)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if tool == "road":
+			_let_go(_camera.ground_point(event.position, _ground.height))
 	elif event is InputEventMouseButton and event.pressed and not _hud.sheet_open():
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			var p: Variant = _camera.ground_point(event.position, _ground.height)
-			if p != null:
+			if p != null and tool == "road":
+				_held = true
+				_drawn = PackedVector2Array([p])
+			elif p != null:
 				click(p, event.shift_pressed)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			if _road_from != null:
+			if _held:
+				_drop_road()
+			elif _road_from != null:
 				_road_from = null
 			elif tool != "":
 				take_tool("")

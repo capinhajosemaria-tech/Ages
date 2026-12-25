@@ -12,7 +12,7 @@ const AUTO := "user://villages/autosave.json"
 static func to_dict(c: CitySim) -> Dictionary:
 	var b: Array = []
 	for x in c.buildings:
-		b.append({"id": x.id, "kind": x.kind["id"], "x": x.at.x, "z": x.at.y, "angle": x.angle, "built": x.built, "open": x.open,
+		b.append({"id": x.id, "kind": x.kind["id"], "x": x.at.x, "z": x.at.y, "angle": x.angle, "built": x.built, "open": x.open, "first": x.first,
 			"felled": x.felled, "training": x.training})
 	# Trees not standing: index -> when it is back (-1: never, something was built there).
 	var trees := {}
@@ -56,6 +56,7 @@ static func from_dict(d: Dictionary) -> CitySim:
 		b.angle = float(x["angle"])
 		b.built = float(x["built"])
 		b.open = bool(x["open"])
+		b.first = bool(x.get("first", false))
 		b.felled = float(x["felled"])
 		b.training = float(x["training"])
 		c.buildings.append(b)
@@ -82,6 +83,7 @@ static func from_dict(d: Dictionary) -> CitySim:
 	if d.has("fog"):
 		c.fog.load_text(String(d["fog"]))
 	c.trees_changed = true
+	c.layout += 1
 	c.refresh()
 	return c
 

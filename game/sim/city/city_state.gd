@@ -35,6 +35,8 @@ var raid_report := {}
 var events: Array[Dictionary] = []
 ## Trees felled or grown, or roads and houses changed, since the scene last looked.
 var trees_changed := false
+## Goes up when a road or a house comes, goes, turns or is finished: whoever draws them looks again.
+var layout := 0
 var _next_id := 1
 var _grow := 0.0
 var _hunger := 0.0

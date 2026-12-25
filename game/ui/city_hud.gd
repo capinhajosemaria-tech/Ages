@@ -7,6 +7,9 @@ signal tool_pressed(id: String)
 signal speed_pressed(s: int)
 signal train_pressed
 signal work_pressed
+## Hands are wanted at the picked building before the others.
+signal first_pressed
+signal turn_pressed
 signal pull_pressed
 ## The building's panel was closed.
 signal unpicked
@@ -57,6 +60,8 @@ func _ready() -> void:
 	_panel = CityPanel.new()
 	_panel.train.connect(func() -> void: train_pressed.emit())
 	_panel.work.connect(func() -> void: work_pressed.emit())
+	_panel.first.connect(func() -> void: first_pressed.emit())
+	_panel.turn.connect(func() -> void: turn_pressed.emit())
 	_panel.pull.connect(func() -> void: pull_pressed.emit())
 	_panel.closed.connect(func() -> void: unpicked.emit())
 	_root.add_child(_panel)
@@ -157,13 +162,13 @@ func setup(sim: CitySim) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	_bottom.add_child(row)
-	var list: Array = [["road", "road", "R", "Road", "Dirt road, free  [R]\nClick where it starts, then on from point to point. Right click ends it. It joins the roads it touches."]]
+	var list: Array = [["road", "road", "R", "Road", "Dirt road, free  [R]\nHold and draw it, or click from point to point. Right click ends it. It joins the roads it touches."]]
 	for id: String in sim.kinds:
 		var k: Dictionary = sim.kinds[id]
 		if k.has("key"):
 			list.append([id, "b_" + id, k["key"], k["name"], "%s  [%s]\n%s\n%s" % [k["name"], k["key"], _cost(k["cost"]), k["text"]]])
 	list.append(["scout", "scout", "B", "Scout", "Send the scout  [B]\nClick where he goes. He finds what lies in the unknown land."])
-	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of the wood comes back."])
+	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of what it cost comes back."])
 	for t: Array in list:
 		var b := _round(t[1], t[2], t[4], 84, t[3])
 		if sim.kinds.has(t[0]):

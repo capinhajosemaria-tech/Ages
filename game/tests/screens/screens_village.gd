@@ -204,6 +204,46 @@ func test_every_tool_and_key() -> void:
 	await press_all(func() -> Node: return c._hud._top, ["Menu"], Callable(), "the top bar")
 
 
+func test_roads_by_hand_and_turning_houses() -> void:
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	c.sim.stock = {"food": 900.0, "wood": 2000.0}
+	var n := c.sim.roads.links.size()
+	await key(KEY_R)
+	await click(Vector2(1000, 640))
+	check(c.road_from() != null, "a click sets where it starts")
+	await click(Vector2(1000, 640), MOUSE_BUTTON_RIGHT)
+	check(c.road_from() == null and c.tool == "road", "a right click takes it back")
+	# A headless mouse does not move, so the way between is given to the village itself.
+	var start: Vector2 = c.sim.roads.points[2]
+	c._held = true
+	for i in 12:
+		c._draw_on(start + Vector2(i * 3.0, -3.0 * sin(i * 0.3)))
+	c._let_go(null)
+	await frames(2)
+	check(c.sim.roads.links.size() > n and c.road_from() == null, "a road drawn with the button held is laid")
+	await key(KEY_ESCAPE)
+	await key(KEY_1)
+	var a := c.sim.lot_at("hut", Vector2(30, -40), c.turned)
+	await key(KEY_T)
+	check_eq(c.turned, 1, "T turns what is in hand")
+	check(absf(angle_difference(a["angle"], c.sim.lot_at("hut", Vector2(30, -40), c.turned)["angle"])) > 0.5, "an eighth of a turn")
+	c.click(Vector2(30, -40))
+	var hut := c.sim.buildings[-1]
+	check_eq(hut.kind["id"], "hut", "and it goes down like that")
+	c.picked = hut
+	await frames(3)
+	var was := hut.angle
+	await press(c._hud._panel, "Turn it")
+	check(hut.angle != was, "one that stands turns too")
+	await key(KEY_T)
+	await frames(2)
+	check(absf(angle_difference((c._view._shown[hut.id]["node"] as Node3D).rotation.y, -hut.angle)) < 0.01, "and is drawn as it stands")
+	await press(c._hud._panel, "Build this first")
+	check(hut.first, "hands come here first")
+	await fits("a house going up")
+
+
 func test_menu_settings_and_quality() -> void:
 	var c := await _open()
 	await key(KEY_ESCAPE)

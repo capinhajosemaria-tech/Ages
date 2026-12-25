@@ -33,7 +33,7 @@ var picked: CityBuilding
 var from: Variant = null
 var did: Dictionary = {}
 
-var _roads := ""
+var _roads := -1
 var _joined: Dictionary = {}
 var _lots: Dictionary = {}
 
@@ -155,9 +155,8 @@ func best_lot(id: String) -> Dictionary:
 
 func _look_again() -> void:
 	## The roads are followed and the lots weighed only when something has been built or pulled down.
-	var now := "%s %d" % [sim.roads.links, sim.buildings.size()]
-	if now == _roads:
+	if sim.layout == _roads:
 		return
-	_roads = now
+	_roads = sim.layout
 	_lots.clear()
 	_joined = sim.roads.reached_from(sim.buildings[0].door(), float(sim.rules["road_reach"]))

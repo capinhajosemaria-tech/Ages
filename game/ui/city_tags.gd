@@ -20,7 +20,8 @@ func refresh(sim: CitySim, camera: Camera3D, view: CityView, bars: Array[Rect2])
 		var text := ""
 		var kind := "blue"
 		if not b.done():
-			text = "Building %d%%" % int(b.built / float(b.kind["build"]) * 100.0)
+			text = "Building %d%%" % int(b.built / float(b.kind["build"]) * 100.0) if b.workers > 0 else sim.problem(b)
+			kind = "blue" if b.workers > 0 else "red"
 		elif sim.problem(b) != "":
 			text = sim.problem(b)
 			kind = "red"

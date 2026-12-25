@@ -56,6 +56,10 @@ func refresh() -> void:
 		if not _shown.has(b.id):
 			_shown[b.id] = _raise(b)
 		var v: Dictionary = _shown[b.id]
+		if v["angle"] != b.angle:
+			v["angle"] = b.angle
+			(v["node"] as Node3D).rotation.y = -b.angle
+			(v["node"] as Node3D).position.y = CityGround.stand(sim.map, b)
 		if v["poles"] != null:
 			# Posts first, then walls and roof, from the ground up (nature/rising.gdshader).
 			var model: MeshInstance3D = (v["body"] as Node3D).get_node("Model")
@@ -89,7 +93,7 @@ func _raise(b: CityBuilding) -> Dictionary:
 		model.set_instance_shader_parameter("top", model.mesh.get_aabb().end.y)
 	else:
 		Hearth.light_up(body, CityModels.model(b.kind["id"], b.id))
-	return {"node": node, "body": body, "poles": poles}
+	return {"node": node, "body": body, "poles": poles, "angle": b.angle}
 
 
 # --- Ghosts -------------------------------------------------------------------
@@ -128,6 +132,19 @@ func way(a: Variant, b: Variant = null, good := true) -> void:
 		CityGround.strip(st, sim.map, a, b, w, col, 0.2)
 		CityGround.disc(st, sim.map, b, w * 0.6, col, 0.24)
 	CityGround.disc(st, sim.map, a, w * 0.6, col, 0.24)
+	_way.mesh = st.commit()
+
+
+func path(points: PackedVector2Array, good := true) -> void:
+	## A road drawn by hand, before it is laid.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := float(sim.rules["road_width"])
+	var col := GOOD if good else BAD
+	for i in points.size():
+		if i > 0 and points[i].distance_to(points[i - 1]) > 0.2:
+			CityGround.strip(st, sim.map, points[i - 1], points[i], w, col, 0.2)
+		CityGround.disc(st, sim.map, points[i], w * 0.5, col, 0.24)
 	_way.mesh = st.commit()
 
 
