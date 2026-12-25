@@ -415,7 +415,7 @@ Rumo depois do M2 (a planear em conversa): M3 acaba o Tribal (raiders a marchar 
   - Combate: loop contínuo pela ordem 01 → 03 → 02, com passagens cruzadas ao compasso (aprovadas a 2026-12-23). O Gemini não dá a bateria em separado, por isso a preparação toca a música abafada e o início da batalha abre-a.
   - Mudança de ecrã nunca corta a seco: espera o fim do compasso e toca uma transição curta. A música da aldeia retoma onde ficou; espreitar o outro ecrã por poucos segundos não muda a música.
   - Momentos curtos: entrar em combate, voltar à aldeia, vitória, derrota, nova era.
-  - Efeitos sonoros: o Claude trata deles, a partir de bibliotecas livres (o Gemini só faz música, testado a 2026-12-23).
+  - Efeitos sonoros (0.2.10, 2026-12-25): gravações reais do jogo livre 0 A.D. (CC BY-SA 3.0, com nome nos Credits) e da Kenney (CC0); nada sintetizado. Batalha: arcos, fundas, lanças, escudos, quedas, aríete, trompas. Aldeia: pássaros, vento, ondas, chuva, fogo e o trabalho das pessoas. Mais longe da câmara, mais baixo; a música fica um pouco acima dos golpes. À espera do ouvido do José.
 - **Nome:** STRATA (decidido a 2026-12-09).
 
 ## Cidade e economia

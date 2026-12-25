@@ -161,7 +161,7 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 			if b.woods < 1.0:
 				s.append("Woods at %d%% of a full yield" % int(b.woods * 100.0))
 		if b.training > 0.0:
-			s.append("Training %s: %d s" % [troop(b.trainee), int(ceil(b.training / sim.pace(b)))])
+			s.append("%s: %d s" % [troop(b.trainee), int(ceil(b.training / sim.pace(b)))])
 			share = 1.0 - b.training / float(sim.rules["train_time"])
 	_bar.visible = share >= 0.0
 	if _bar.visible:
@@ -172,6 +172,9 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 		_show_drills(sim, b)
 		if trouble == "" and b.training == 0.0 and sim.trainable().is_empty():
 			s.append("The elders must learn Spears first")
+		elif trouble == "" and b.training == 0.0 and train_button() == null:
+			# Every button is grey: say why, he should not have to look for it under the mouse.
+			s.append(sim.train_problem(b, sim.trainable()[0]))
 	_lore.visible = b.kind.has("lore") and b.done()
 	if _lore.visible:
 		s.append("Thinking about %s: %d%%" % [sim.techs[sim.studying]["name"], int(sim.studied_share(sim.studying) * 100.0)] if sim.studying != "" else "They wait for a question")

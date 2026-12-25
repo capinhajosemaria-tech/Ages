@@ -19,7 +19,7 @@ func _ready() -> void:
 	box.add_child(t)
 	box.add_child(HudTheme.rule(0, HudArt.INK_RED))
 	var l := HudArt.ink(Label.new(), 21)
-	l.text = "The first piece of the city: roads, huts, food and wood, warriors, and one raid."
+	l.text = "Raise a village on the new shore: feed it, learn from the elders, and stand against the raiders until the red shields are beaten."
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 520
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -28,6 +28,13 @@ func _ready() -> void:
 	if save != "":
 		var d := CitySave.read(save)
 		_button(box, "Continue", "%d people, saved %s" % [int(d["people"]), d["saved"]], func() -> void: chosen.emit(save))
+	if not CitySave.read(CitySave.AUTO).is_empty():
+		var warn := HudArt.ink(Label.new(), 18, HudArt.INK_SOFT)
+		warn.text = "A new village takes the place of the one that saved itself. A village you saved with F5 stays."
+		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warn.custom_minimum_size.x = 520
+		warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(warn)
 	_button(box, "New village", "", func() -> void: chosen.emit(""))
 	_button(box, "Back", "", func() -> void: closed.emit())
 

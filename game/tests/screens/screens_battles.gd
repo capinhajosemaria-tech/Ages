@@ -351,3 +351,5 @@ func test_play_again_and_again() -> void:
 			nodes = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	var more := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) - nodes
 	check(more < 30, "no nodes pile up from battle to battle (%d more)" % more)
+	check(b.find_children("*", "BattleSteps", true, false).size() == 1, "only the steps of this battle are heard")
+	check(b.find_children("*", "BattleSounds", true, false).size() == 1, "and only its blows")

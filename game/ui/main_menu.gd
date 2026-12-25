@@ -46,19 +46,21 @@ func _ready() -> void:
 	_column.alignment = BoxContainer.ALIGNMENT_CENTER
 	_column.add_theme_constant_override("separation", 4)
 	add_child(_column)
-	var logo := HudArt.title(Label.new(), 138, HudArt.CREAM)
-	logo.text = "STRATA"
-	logo.add_theme_constant_override("outline_size", 14)
-	logo.add_theme_color_override("font_outline_color", Color(0.16, 0.05, 0.03, 0.9))
-	logo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
-	logo.add_theme_constant_override("shadow_offset_x", 4)
-	logo.add_theme_constant_override("shadow_offset_y", 7)
+	# The logo zé chose on 2026-12-11: pale stone, a rim of bronze and the amber gem.
+	var logo := TextureRect.new()
+	logo.name = "Logo"
+	logo.texture = load("res://assets/ui/strata_logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(620, 184)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_column.add_child(logo)
 	var under := HudArt.on_stone(Label.new(), 26)
 	under.text = "A city through seven ages"
 	under.add_theme_color_override("font_color", HudArt.GOLD.lightened(0.2))
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_left", 8)
+	pad.add_theme_constant_override("margin_top", 10)
 	pad.add_theme_constant_override("margin_bottom", 34)
 	pad.add_child(under)
 	_column.add_child(pad)

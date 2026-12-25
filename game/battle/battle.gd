@@ -110,10 +110,6 @@ func _exit_tree() -> void:
 		_thread.wait_to_finish()
 
 
-func _sfx() -> SfxPlayer:
-	return get_node("/root/Sfx") as SfxPlayer
-
-
 func _music() -> MusicPlayer:
 	return get_node_or_null("/root/Music") as MusicPlayer
 
@@ -272,9 +268,14 @@ func _raise(setup: Dictionary, battle: BattleSim, ground: Dictionary) -> void:
 	_world.add_child(_views)
 
 	_views.setup(sim, _scenery)
-	_steps = BattleSteps.new()
-	add_child(_steps)
-	_steps.setup(sim, _views)
+	# Both belong to this battle: on the scene itself they went on into the next one, played again.
+	var steps := BattleSteps.new()
+	steps.setup(sim, _views)
+	_world.add_child(steps)
+	_sounds = BattleSounds.new()
+	_sounds.setup(sim, _views)
+	_world.add_child(_sounds)
+	_views.landed.connect(_sounds.landed)
 	_overlay = BattleOverlay.new()
 	_world.add_child(_overlay)
 	_overlay.setup(self, _scenery)
@@ -497,6 +498,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_event(e: Dictionary) -> void:
 	if _teacher != null:
 		_teacher.heard(e)
+	_sounds.hear(e)
 	if e["type"] == "wave":
 		for g: BattleGroup in e["groups"]:
 			_views.add_group(g)
@@ -516,20 +518,14 @@ func _on_event(e: Dictionary) -> void:
 			_hud.markers.rebuild(old)
 		return
 	match String(e["type"]):
-		"hit":
+		"hit", "block", "death":
 			_views.hit(e)
-			_sfx().play("hit")
-		"block", "death":
-			_views.hit(e)
-			_sfx().play(String(e["type"]))
 		"shot":
 			_views.shoot(e)
 		"gate_hit":
 			_views.siege_event(e)
-			_sfx().play("gate_ram" if e["ram"] else "gate_hit")
 		"gate_broken":
 			_views.siege_event(e)
-			_sfx().play("gate_broken")
 			_hud.flash("The gate is broken!")
 		"gate":
 			if holds_fort():

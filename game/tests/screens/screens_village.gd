@@ -706,3 +706,42 @@ func test_raid_without_warriors() -> void:
 	await frames(3)
 	check(c._hud.sheet_open(), "the report comes at once")
 	await fits("the report without a battle")
+
+
+func test_the_war_camp_says_why_it_waits() -> void:
+	## Three grey buttons and no reason was all there was.
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	await _build(c)
+	c.sim.stock["food"] = 0.0
+	for b in c.sim.buildings:
+		if b.kind["id"] == "war_camp":
+			c.picked = b
+	await frames(4)
+	check(c._hud._panel.train_button() == null, "nobody can be trained")
+	check(c._hud._panel._state.text.contains(c.sim.train_problem(c.picked, c.sim.trainable()[0])), "and the panel says why: " + c._hud._panel._state.text)
+
+
+func test_the_threat_ends_with_the_raid() -> void:
+	## The music of the threat went on after raiders nobody met, and was missing in a village opened during the warning.
+	var c := await _open()
+	await key(KEY_ESCAPE)
+	var music := tree.root.get_node("Music") as MusicPlayer
+	c.sim.raid = "warning"
+	c._play_music()
+	check(music.mode == "threat", "the threat while they come")
+	c.sim.raid = "arrived"
+	c._hud.show_raid(c.sim)
+	await press(c._hud._sheet, "Let them pass")
+	await frames(3)
+	check(music.mode == "village", "and calm again when they have gone")
+
+
+func test_the_card_is_never_as_tall_as_the_window() -> void:
+	## For its first frames it was, before the words knew how wide they are.
+	var c := await _open("", true)
+	for i in 12:
+		await frames(1)
+		for card: Node in c.find_children("*", "AdvisorCard", true, false):
+			if (card as Control).is_visible_in_tree():
+				check((card as Control).size.y < 420.0, "frame %d: a small card (%d)" % [i, int((card as Control).size.y)])

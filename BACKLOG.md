@@ -111,7 +111,7 @@ Priority order. A round takes 3–6 items from the top. New wishes during a roun
 - [x] New music (zé approved the theme and the transitions, 2026-12-23): files in project files `musica/`. `menu_theme.ogg` (80 bpm) on the main menu; combat as one loop `combat_01_shields` (124 bpm) → `combat_03_last_stand` (124) → `combat_02_hunt` (126) → 01. Transition points on bar lines, in seconds: 01 enters 0.015, leaves 168.41; 03 enters 0.015, leaves 174.21; 02 enters 7.60 (skips its quiet intro), leaves 169.51. The next track starts at the leave point while the old one fades out (2 bars 01 → 03, 1 bar the others). The fixed `BPM` in `music_player.gd` becomes one per track; combat music plays muffled in deployment and opens when the battle starts
 - [x] Short cues (zé accepted the cuts for now and judges them again in the game), same folder. `sting_to_battle` (5.4 s): on battle start, over the muffled music as it fades; the hit is at 2.05 s and the open combat track enters about 1 s after it. `sting_victory` (13.3 s), `sting_defeat` (8.7 s) and `sting_to_village` (8.2 s): start on a bar line while the combat track fades in about 1 s (1.6 s for the village). Defeat is in another key: if it clashes, silence the combat track first
 - [ ] Village playlist when city mode exists: `village_01_morning` ready (-16 LUFS, no loop), 02–05 to come
-- [ ] (later, zé 2026-12-23) Sound effects: the first synthesised battle sounds were rejected; start again from real recordings, not synthesis
+- [x] Sound effects from real recordings (0.2.10: 0 A.D. and Kenney). Waiting for José's ear; still missing: many men shouting together, thunder
 - [x] Bug: AI soldiers end up on steep valley walls (AI placement must use the same slope filter as pathing)
 - [x] (audit) Defending AI on open ground forms a line as wide as the attacker's
 - [x] (audit) The AI does not charge into a line on Hold; the Charge text says a braced line punishes it
@@ -136,7 +136,8 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.4.1 Quality of battles (zé, 2026-12-24): simulation lighter, bug hunt with random battles, balance report per map (AI against AI; no number changed)
 - [x] 0.2.4.2 Menus, transitions and animations made over (zé, 2026-12-24): living main menu, full-screen simulator with pictures of the maps, strata transition, battle interface that slides in, result with running numbers
   - [x] The village's own screens (top bar, build bar, building panel, raid and report sheets) in the same way, once 0.2.5 is in (0.2.5.8, 2026-12-25)
-  - [ ] Sounds for buttons and transitions, from real recordings (with the sound effects round)
+  - [x] Sound for buttons (0.2.10, heard in the .exe for the first time)
+  - [ ] A sound for the change between screens
 - [ ] José plays Siege and Hold the Fort: is the gate too strong or too weak, do the walls feel worth holding?
 - [x] The enemy storms the fort all together instead of in waves (zé, 2026-12-24)
 - [ ] After José has played a siege: defenders behind the gate step out of the way of missiles; more attackers in Hold the Fort if it is too easy
@@ -151,14 +152,14 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
 - [x] 0.2.5.8 DONE 2026-12-25. Interface polished and every screen checked: village bars, news and sheets, scout button, camp sheet, balance bar, Settings with interface size and controls (José to judge)
 - [x] 0.2.5.9 DONE 2026-12-25. The story's first part and the lessons (was 0.2.10): Story Mode and Continue in the menu, six paintings with the Shaman telling, the battle at the ford with 17 small cards, first steps of the village with 10 cards, tips after that, Skip and Tips in Settings. New trees (José to judge both)
   - [ ] José decides the names: the tribe, its lost home and the rival people (now "our people" and "the Red Shields", in data/common/story/*.json and data/common/maps/the_ford.json)
-- [ ] Rain has no sound yet: needs a real recording (no synthesised ones)
+- [x] Sound of the rain (0.2.10)
   - [ ] zé says which quality his PC started with and the FPS of each (village by night, War)
 - [x] 0.2.6 DONE 2026-12-25. Roads and building: roads drawn by hand, houses that turn (T), builders, first in line, half pace without a road (José, 2026-12-25); code of the village in layers
 - [x] 0.2.7 DONE 2026-12-25. Economy: food, wood, stone, hides; limits, spoiling, morale, ledger of the stores, a small raid at 15 min and the great one at 30, later ones that grow; tried by four bots (tools/village_probe.gd)
 - [x] 0.2.8 DONE 2026-12-25. Research and troops: the tree of nine at the Elders' Fire [F], Provision Shelter, Well, Palisade, Watch Tower, three troops with bands [V], the raiders' hunting camp, first steps through the tree (the Shaman's cards are the objective card)
 - [x] 0.2.9 DONE 2026-12-25. The end of the Tribal age: the Chieftain in battle with War Cry or his Charge, three orders at his fire [C], fires and the well, the Village of the red shields and the painting that closes the age. (The models and villagers once meant for 0.2.9 came with 0.2.5.5 and 0.2.5.7.)
 - [ ] Tribal, left for M3: the wandering merchant, raiders that march over the village's map and can be met on the way, outposts and carts, bands posted by the gate, houses that help each other when they stand near
-- [x] 0.2.10 Tutorial battle and story: done in 0.2.5.9
+- [x] 0.2.10 DONE 2026-12-25. The whole game looked over before José plays: sounds heard in the .exe, his logo everywhere, flames, small faults (CHANGELOG). The tutorial battle and story that had this number were done in 0.2.5.9
 - [ ] 0.2.11 City tutorial and raid: the guided tutorial goes on after the first steps of 0.2.5.9 (~30 min, goals from the tree: stone, quarry, 15 people), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Load Game in the menu once there is more than one save. Closes M2
 - Art: advisor = shaman woman (design/conselheiro/ESCOLHIDO-conselheira-xama.jpg), Chieftain portrait = design/conselheiro/ESCOLHIDO-chieftain.jpg (José, 2026-12-11)
 

@@ -1,78 +1,72 @@
 {
-  "_note": "Sound effects from Kenney's CC0 packs (assets/audio/sfx/CREDITS.md). An event plays one kind, chosen by what happened; the kind picks one file at random, with a little random pitch. A kind plays at most max_at_once times at once. db is its level before the Sound effects volume setting. Metal kinds (clash, draw) are for units that carry metal (later ages), not the Tribal ones. Footsteps are per group (battle_steps.gd): kind step, 15 files of grass and RPG footsteps.",
+  "_note": "Sound effects (assets/audio/sfx/CREDITS.md says where each folder comes from). An event plays one sound of each kind it names; a kind picks one file at random, with a little random pitch, and plays at most max_at_once times at once. db: its level before the Sound effects volume. The 0 A.D. folders are all cut to the same loudness (-14 dB in the loudest twentieth of a second), Kenney's are not. held: sounds that go on, asked for with a level of 0..1. Metal kinds (clash, draw) are for later ages.",
   "kinds": {
-    "hit_body": {
-      "folder": "hit_body",
-      "db": -10,
-      "max_at_once": 8
-    },
-    "shield": {
-      "folder": "shield",
-      "db": -12,
-      "max_at_once": 6
-    },
-    "wood": {
-      "folder": "wood",
-      "db": -14,
-      "max_at_once": 4
-    },
-    "gate": {
-      "folder": "gate",
-      "db": -8,
-      "max_at_once": 2
-    },
-    "stone": {
-      "folder": "stone",
-      "db": -14,
-      "max_at_once": 3
-    },
-    "ui": {
-      "folder": "ui",
-      "db": -20,
-      "max_at_once": 2
-    },
-    "clash": {
-      "folder": "clash",
-      "db": -12,
-      "max_at_once": 6
-    },
-    "draw": {
-      "folder": "draw",
-      "db": -16,
-      "max_at_once": 2
-    },
-    "step": {
-      "folder": "step",
-      "db": -20,
-      "max_at_once": 6
-    }
+    "hit_body": {"folder": "hit_body", "db": -8, "max_at_once": 5},
+    "stab": {"folder": "stab", "db": -3, "max_at_once": 4},
+    "spear": {"folder": "spear", "db": -10, "max_at_once": 4},
+    "shield": {"folder": "shield", "db": -4, "max_at_once": 3},
+    "wood_shield": {"folder": "wood_shield", "db": -2, "max_at_once": 5},
+    "bow": {"folder": "bow", "db": -6, "max_at_once": 5},
+    "sling": {"folder": "sling", "db": -5, "max_at_once": 4},
+    "arrow_ground": {"folder": "arrow_ground", "db": -8, "max_at_once": 4},
+    "arrow_shield": {"folder": "arrow_shield", "db": -4, "max_at_once": 4},
+    "stone_hit": {"folder": "stone_hit", "db": -6, "max_at_once": 4},
+    "fall_cry": {"folder": "fall_cry", "db": -4, "max_at_once": 3, "rest": 0.25, "pitch": [0.88, 1.06]},
+    "gate": {"folder": "gate", "db": -5, "max_at_once": 2},
+    "ram": {"folder": "ram", "db": -4, "max_at_once": 2},
+    "collapse": {"folder": "collapse", "db": -3, "max_at_once": 1},
+    "wood": {"folder": "wood", "db": -11, "max_at_once": 4},
+    "stone": {"folder": "stone", "db": -16, "max_at_once": 3},
+    "war_horn": {"folder": "war_horn", "db": -4, "max_at_once": 1, "rest": 15, "pitch": [0.98, 1.02]},
+    "horn": {"folder": "horn", "db": -5, "max_at_once": 1, "pitch": [1.0, 1.0]},
+    "ui": {"folder": "ui", "db": 0, "max_at_once": 2},
+    "clash": {"folder": "clash", "db": -12, "max_at_once": 6},
+    "draw": {"folder": "draw", "db": 0, "max_at_once": 2},
+    "step": {"folder": "step", "db": -14, "max_at_once": 6},
+    "hammer": {"folder": "hammer", "db": -13, "max_at_once": 3},
+    "chop": {"folder": "chop", "db": -13, "max_at_once": 2},
+    "mine": {"folder": "mine", "db": -14, "max_at_once": 2},
+    "built": {"folder": "built", "db": -9, "max_at_once": 1, "pitch": [1.0, 1.0]},
+    "trained": {"folder": "trained", "db": -9, "max_at_once": 1, "pitch": [1.0, 1.0]},
+    "learned": {"folder": "learned", "db": -10, "max_at_once": 1, "pitch": [1.0, 1.0]}
+  },
+  "held": {
+    "rain": {"file": "rain.ogg", "db": -9},
+    "birds": {"file": "birds.ogg", "db": -9},
+    "wind": {"file": "wind.ogg", "db": -10},
+    "shore": {"file": "shore.ogg", "db": -8},
+    "river": {"file": "river.ogg", "db": -9},
+    "fire": {"file": "fire.ogg", "db": -4},
+    "hearth": {"file": "hearth.ogg", "db": -12}
   },
   "events": {
-    "hit": [
-      "hit_body"
-    ],
-    "death": [
-      "hit_body"
-    ],
-    "block": [
-      "shield"
-    ],
-    "gate_hit": [
-      "gate",
-      "wood"
-    ],
-    "gate_ram": [
-      "gate"
-    ],
-    "gate_broken": [
-      "gate"
-    ],
-    "click": [
-      "ui"
-    ]
+    "hit": ["hit_body", "spear"],
+    "pierced": ["stab"],
+    "struck": ["stone_hit"],
+    "death": ["stab", "fall_cry"],
+    "block": ["shield", "wood_shield"],
+    "arrow_blocked": ["arrow_shield"],
+    "bow_shot": ["bow"],
+    "sling_shot": ["sling"],
+    "arrow_down": ["arrow_ground"],
+    "stone_down": ["stone"],
+    "charge": ["war_horn"],
+    "war_cry": ["horn"],
+    "gate_hit": ["gate", "wood"],
+    "gate_ram": ["ram"],
+    "gate_broken": ["ram", "collapse"],
+    "click": ["ui"],
+    "raid": ["horn"],
+    "built": ["built"],
+    "trained": ["trained"],
+    "learned": ["learned"],
+    "placed": ["hammer"],
+    "road": ["stone"],
+    "fell": ["collapse"],
+    "fire": ["war_horn"],
+    "hammer": ["hammer"],
+    "chop": ["chop"],
+    "mine": ["mine"]
   },
-  "pitch": [
-    0.92,
-    1.08
-  ]
+  "pitch": [0.92, 1.08]
 }

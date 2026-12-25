@@ -15,6 +15,7 @@ var _kind := ""
 var _lit := true
 
 static var _smoke_mat: StandardMaterial3D
+static var _tongue: ShaderMaterial
 static var _soft: GradientTexture2D
 static var _spots: Dictionary = {}
 ## 0 by day .. 1 in the dark (set by DayCycle).
@@ -166,13 +167,19 @@ static func flames(at: Vector3, room: Vector3, amount: int) -> CPUParticles3D:
 	shape.add_point(Vector2(0.25, 1.0))
 	shape.add_point(Vector2(1, 0.12))
 	s.scale_amount_curve = shape
+	# Each tongue is its own: the shader draws and moves its edge by this number.
+	s.anim_offset_min = 0.0
+	s.anim_offset_max = 1.0
 	var fade := Gradient.new()
-	fade.colors = PackedColorArray([Color(2.4, 1.3, 0.3, 0.0), Color(2.3, 0.95, 0.16, 0.95), Color(1.7, 0.36, 0.05, 0.85), Color(0.3, 0.06, 0.03, 0.0)])
-	fade.offsets = PackedFloat32Array([0.0, 0.15, 0.55, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.12, 0.6, 1.0])
 	s.color_ramp = fade
 	var tongue := QuadMesh.new()
-	tongue.size = Vector2(0.9, 1.5)
-	tongue.material = _puff_material()
+	tongue.size = Vector2(1.5, 2.5)
+	if _tongue == null:
+		_tongue = ShaderMaterial.new()
+		_tongue.shader = preload("res://nature/tongue.gdshader")
+	tongue.material = _tongue
 	s.mesh = tongue
 	return s
 

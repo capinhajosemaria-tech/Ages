@@ -51,3 +51,10 @@ func say(title: String, sub := "", delay := 0.0, hold := 1.6) -> void:
 	_run.parallel().tween_property(_line, "offset_transform_scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_run.tween_interval(hold)
 	_run.tween_property(self, "modulate:a", 0.0, 0.6)
+
+
+func hush() -> void:
+	## Something more important takes the middle of the screen.
+	if _run != null and _run.is_valid():
+		_run.kill()
+	Motion.fade(self, 0.0, 0.15)

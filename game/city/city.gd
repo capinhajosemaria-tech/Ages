@@ -35,6 +35,7 @@ var _hours: Dictionary
 var _teacher: CityTeacher
 var _weather: Weather
 var _showers := Weather.rules()
+var _sounds: CitySounds
 
 
 func _ready() -> void:
@@ -77,6 +78,8 @@ func _ready() -> void:
 	_hud.leave_pressed.connect(_leave)
 	_hud.camp_pressed.connect(_attack)
 	_hud.place_pressed.connect(func(at: Vector2) -> void: _camera.go_to(at))
+	_sounds = CitySounds.of(self)
+	add_child(_sounds)
 	_open()
 
 
@@ -129,9 +132,28 @@ func _open() -> void:
 		_hud.say("Your warriors are back from the camp. The bandits are still there.")
 	elif sim.time == 0.0 and not _teacher.teaches():
 		_hud.show_welcome()
+	_play_music(2.0)
+
+
+func _play_music(after := 0.0) -> void:
+	## The village's own, or the threat while raiders are on the water (also in a village just opened).
 	var music := get_node_or_null("/root/Music") as MusicPlayer
-	if music != null:
-		music.village(2.0)
+	if music == null:
+		return
+	if sim.raid == "warning":
+		music.threat()
+	else:
+		music.village(after)
+
+
+func rain() -> float:
+	## How hard it rains now, 0..1.
+	return Weather.rain_at(sim.time, _showers) if GameSettings.day_cycle else 0.0
+
+
+func hud_waits() -> bool:
+	## A sheet is open and time stands still.
+	return _hud.sheet_open()
 
 
 func _process(delta: float) -> void:
@@ -156,7 +178,7 @@ func _process(delta: float) -> void:
 	_ground.refresh_roads(sim)
 	if picked != null and not sim.buildings.has(picked):
 		picked = null
-	_weather.show_rain(Weather.rain_at(sim.time, _showers) if GameSettings.day_cycle else 0.0, _camera.position, _camera.distance, _day)
+	_weather.show_rain(rain(), _camera.position, _camera.distance, _day)
 	_day.set_hour(DayCycle.village_hour(sim.time, _hours))
 	_dial.visible = GameSettings.day_cycle
 	_dial.hour = _day.hour
@@ -169,6 +191,7 @@ func _process(delta: float) -> void:
 
 
 func _on_event(e: Dictionary) -> void:
+	_sounds.hear(e)
 	match String(e["type"]):
 		"built":
 			var b := e["building"] as CityBuilding
@@ -191,7 +214,7 @@ func _on_event(e: Dictionary) -> void:
 		"burned":
 			_hud.say("%s has burned down" % e["name"], true)
 		"arrived":
-			_hud.say("%d people joined the village" % e["people"], false, sim.map.centre)
+			_hud.say("Somebody joined the village" if int(e["people"]) == 1 else "%d people joined the village" % e["people"], false, sim.map.centre)
 		"left":
 			_hud.say("Someone left. %s" % e["why"], true, sim.map.centre)
 		"hunger":
@@ -209,9 +232,7 @@ func _on_event(e: Dictionary) -> void:
 			match String(e["stage"]):
 				"rumour", "warning":
 					_hud.say(e["words"], true)
-					var music := get_node_or_null("/root/Music") as MusicPlayer
-					if music != null and e["stage"] == "warning":
-						music.threat()
+					_play_music()
 				"arrived":
 					take_tool("")
 					# Kept here, so nothing is lost whatever happens in the battle.
@@ -243,6 +264,7 @@ func _show_tool() -> void:
 	## Ghosts under the mouse for the tool in hand, and why it can't go there.
 	var note := ""
 	var bad := false
+	var poor := false
 	if tool == "":
 		_view.ring(picked, float(picked.kind.get("reach", 0)) if picked != null else 0.0)
 	else:
@@ -295,11 +317,13 @@ func _show_tool() -> void:
 			if note == "" and kind.has("trees"):
 				var woods := minf(1.0, sim.map.trees_near(lot["at"], float(kind["reach"])) / float(kind["trees"]))
 				note = "Trees around: %d%% of a full yield" % int(woods * 100.0)
+				# It may stand there, but the player should see that it is a poor place.
+				poor = woods < 0.3
 			if not bad and not lot["road"]:
 				note += ("\n" if note != "" else "") + ("No road here: half the work" if kind.has("posts") or kind.has("trains") else "No road here")
 			if not bad:
 				note += ("\n" if note != "" else "") + "[T] turns it"
-	_hud.note(note, bad)
+	_hud.note(note, bad or poor)
 
 
 func road_from() -> Variant:
@@ -337,6 +361,7 @@ func click(p: Vector2, keep := false) -> void:
 				var why := sim.build_road(_road_from, at)
 				_tell(why)
 				if why == "":
+					_sounds.made("road")
 					_road_from = at  # and on from there
 		"pull":
 			var b := sim.at_point(p)
@@ -349,6 +374,8 @@ func click(p: Vector2, keep := false) -> void:
 		_:
 			var why := sim.place(tool, p, turned)
 			_tell(why)
+			if why == "":
+				_sounds.made("placed")
 			if why == "" and not keep:
 				take_tool("")
 
@@ -389,13 +416,19 @@ func _let_go(p: Variant) -> void:
 	_drop_road()
 	if not way.is_empty():
 		_road_from = null
-		_tell(sim.build_path(way))
+		var why := sim.build_path(way)
+		_tell(why)
+		if why == "":
+			_sounds.made("road")
 	elif from != Vector2.INF or p != null:
 		click(from if from != Vector2.INF else p)
 
 
 func _pull_down(b: CityBuilding) -> void:
-	_tell(sim.demolish(b))
+	var why := sim.demolish(b)
+	_tell(why)
+	if why == "":
+		_sounds.made("fell")
 
 
 func _tell(why: String, fine := "") -> void:
@@ -517,6 +550,7 @@ func _to_battle() -> void:
 		# Nobody to stand in their way: no battle, only the plunder.
 		_hud.show_report(sim.raid_over(false, 0))
 		CitySave.write(sim, CitySave.AUTO)
+		_play_music()
 		return
 	CitySave.write(sim, CitySave.AUTO)
 	open_save = CitySave.AUTO
