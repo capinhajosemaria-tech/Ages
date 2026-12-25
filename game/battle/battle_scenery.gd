@@ -134,12 +134,19 @@ static func sand(t: BattleTerrain, p: Vector2) -> float:
 
 
 static func cliff(t: BattleTerrain, p: Vector2) -> float:
-	if maxf(absf(p.x), absf(p.y)) > t.half():
-		return 0.0
+	## 1 on bare rock. Past the edge of the map nobody walks, so there the steepness alone tells.
+	var from_edge := maxf(absf(p.x), absf(p.y)) - t.half()
+	var bare := 0.0
+	if from_edge > -1.5:
+		var gx := land_height(t, p + Vector2(1, 0)) - land_height(t, p - Vector2(1, 0))
+		var gz := land_height(t, p + Vector2(0, 1)) - land_height(t, p - Vector2(0, 1))
+		bare = smoothstep(0.75, 1.15, Vector2(gx, gz).length() * 0.5)
+		if from_edge > 0.0:
+			return bare
 	var sum := 0.0
 	for q: Vector2 in [Vector2.ZERO, Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(0.5, -0.5), Vector2(-0.5, -0.5)]:
 		sum += 0.2 if t.is_cliff(p + q) else 0.0
-	return sum
+	return maxf(sum, bare)
 
 
 static func meadow(t: BattleTerrain, p: Vector2) -> float:

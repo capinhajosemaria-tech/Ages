@@ -132,7 +132,7 @@ static func _dress(part: String, path: String, plant: bool) -> Material:
 		key += " tower" if path.contains("tower") else ""
 		if not _mats.has(key):
 			m.shader = preload("res://nature/banner.gdshader")
-			m.set_shader_parameter("reach", 0.42 if path.contains("tower") else 0.15)
+			m.set_shader_parameter("swing", 0.42 if path.contains("tower") else 0.15)
 			_mats[key] = m
 		return _mats[key]
 	var p: Array = PARTS[part]

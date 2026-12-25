@@ -151,3 +151,23 @@ func test_showers_come_and_go() -> void:
 	check(most < 0.1, "rain never starts all at once (%.2f)" % most)
 	check(wet > 36000 * 0.05 and wet < 36000 * 0.3, "a shower now and then (%d s in ten hours)" % wet)
 	check_eq(Weather.rain_at(200.0, r), 0.0, "a new village starts dry")
+
+
+func test_what_is_set_for_all_plants_leaves_the_banners_alone() -> void:
+	## The reach of the grass once stretched every banner across the village when the quality changed.
+	var code := (preload("res://nature/banner.gdshader") as Shader).code + FileAccess.get_file_as_string("res://nature/painted.gdshaderinc")
+	check(code.contains("float swing"), "the banner has a swing of its own")
+	for shared: String in ["reach", "ground_color", "ground_size"]:
+		check(RegEx.create_from_string("uniform[^;]*\\b%s\\b" % shared).search(code) == null, "only the grass has a setting called " + shared)
+
+
+func test_a_cliff_goes_on_past_the_edge_of_the_map() -> void:
+	## The rock of the valley once turned into smooth stretched earth where the battlefield ends.
+	var t := BattleTerrain.from_dict(GameData.read_json("res://data/common/maps/vale_defense.json")["map"], GameData.read_json("res://data/common/battle_rules.json"))
+	var rock := 0.0
+	var edge := t.half() + 1.0
+	for i in range(-int(t.half()), int(t.half())):
+		for p: Vector2 in [Vector2(i, edge), Vector2(i, -edge), Vector2(edge, i), Vector2(-edge, i)]:
+			rock = maxf(rock, BattleScenery.cliff(t, p))
+	check(rock > 0.9, "bare rock past the edge (%.2f)" % rock)
+	check(BattleScenery.cliff(t, Vector2(0, t.half() + 90.0)) < 0.1, "and none on the flat land far away")

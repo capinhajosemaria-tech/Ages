@@ -70,7 +70,7 @@ void fragment() {
 	vec3 g = spread(grass, p, 5.2, swap) / vec3(0.198, 0.199, 0.05);
 	g.b = g.g;
 	vec3 c = land * mix(vec3(1.0), g, 0.66);
-	c *= mix(vec3(0.66, 0.84, 0.80), vec3(1.26, 1.05, 0.84), smoothstep(0.28, 0.72, big.r * 0.65 + mid.b * 0.35));
+	c *= mix(vec3(0.66, 0.84, 0.80), vec3(1.14, 0.98, 0.82), smoothstep(0.28, 0.72, big.r * 0.65 + mid.b * 0.35));
 	c *= 0.80 + 0.40 * mid.r;
 	// Whole stretches of land lie lighter or darker than the next.
 	c *= 0.84 + 0.36 * smoothstep(0.3, 0.7, texture(noise, p / 211.0 + 0.23).g);
