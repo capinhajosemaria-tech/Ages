@@ -98,7 +98,7 @@ func _add_card(t: Dictionary) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = t["name"]
 	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(state, _look(known, open, state != "normal"))
+		b.add_theme_stylebox_override(state, card_look(known, open, state != "normal"))
 	b.pressed.connect(func() -> void: pick(id))
 	_tree.add_child(b)
 	_cards[id] = b
@@ -136,7 +136,7 @@ func _count(id: String) -> Array:
 	return [list.filter(func(a: Array) -> bool: return a[1]).size(), list.size()]
 
 
-static func _look(known: bool, open: bool, lit: bool) -> StyleBoxFlat:
+static func card_look(known: bool, open: bool, lit: bool) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(0.87, 0.8, 0.55) if known else (Color(1.0, 0.95, 0.82) if open else Color(0.87, 0.77, 0.62))
 	if lit:

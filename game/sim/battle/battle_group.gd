@@ -50,6 +50,10 @@ var last_hit := -100.0
 ## Charge ability running: the group runs at its target in tight order until every man has struck.
 var charging := false
 var charge_until := 0.0
+## Which charge: the troop's own or the Chieftain's.
+var charge_as := "charge"
+## Heartened by the Chieftain's war cry until this time.
+var cry_until := -1.0
 ## Shield Wall ability on.
 var shield_wall := false
 ## It lasts until this time (zé 0.1.28: 8 s, then 4 s before it can go up again).

@@ -1,5 +1,17 @@
 # Changelog
 
+## Alpha 0.2.9 — 2026-12-25
+The Chieftain, his orders, fire, and the last battle of the Tribal age. Village saves from before don't open.
+
+- The Chieftain walks at the head of the first band, in his own armour, the hardest man on the field. You choose what he does there [V]: a War Cry that heartens every band near him, or a Charge from afar. He can stay at home. If he falls he is gone, and the village grieves.
+- His fire [C]: three orders, one at a time, four minutes each. The Great Hunt brings more food and hides, Call to Arms trains warriors in half the time for half the goods, Raise the Beams builds almost twice as fast. Each has its price.
+- Fire: in a village of seven houses or more a hut can catch fire, and it leaps to what stands too near. A well close by puts it out; without one, call everybody to it and the work stops meanwhile. It never comes right after a raid.
+- The last battle: with Copper Lore learned, the Village of the red shields is found on your own shore, behind its stakes. Beating it ends the age with a painting, and the village lives on.
+- Before a camp is attacked you see a painting of it, your warriors and theirs.
+- The Shaman has a word on fire and on the orders.
+
+Tried by letting the computer play: four ways of running a village for 36 minutes, and the last battle 48 times. 12 warriors lose it, 16 make it a close fight, 20 or more nearly always win.
+
 ## Alpha 0.2.8 — 2026-12-25
 The elders learn, and three kinds of warriors. Village saves from before don't open.
 

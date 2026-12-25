@@ -1,0 +1,11 @@
+{
+ "_note": "What the Chieftain can order (José, 2026-12-25: three edicts, one at a time, each with a cost: more food, more warriors, faster works). How long it holds and how long he rests are in data/common/city/rules.json. The numbers are how many times as much there is of: gathers (what Gatherers' Camps bring), works (what other camps bring), builds (how fast houses go up), drills (how fast warriors are trained), arms (what training costs), bear_arms (the most of the people who may be warriors). morale: points while it holds.",
+ "edicts": {
+  "great_hunt": {"name": "The Great Hunt", "icon": "food", "cost": {"wood": 40, "hides": 10}, "gathers": 1.4,
+   "text": "Everybody who gathers hunts too: the camps bring 40% more food and hides."},
+  "call_to_arms": {"name": "Call to Arms", "icon": "war_camp", "cost": {"food": 60}, "drills": 2.0, "arms": 0.5, "bear_arms": 1.25, "morale": -8,
+   "text": "Warriors are trained in half the time for half the goods, and more of the people may bear arms. It weighs on their mood."},
+  "all_hands": {"name": "Raise the Beams", "icon": "wood", "cost": {"food": 60}, "builds": 1.8, "works": 1.25,
+   "text": "Houses go up almost twice as fast, and wood and stone come in a quarter faster."}
+ }
+}

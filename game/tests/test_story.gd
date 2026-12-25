@@ -217,7 +217,7 @@ func test_every_word_of_the_lessons_is_known() -> void:
 			for l: String in lights:
 				var kind := l.get_slice(":", 0)
 				if village:
-					check(kind in ["tool", "speed", "train", "way", "lot", "house", "mist"], "%s: nothing lights \"%s\"" % [where, l])
+					check(kind in ["tool", "speed", "train", "fire", "way", "lot", "house", "mist"], "%s: nothing lights \"%s\"" % [where, l])
 					for place: String in l.split(":").slice(1) if kind in ["way", "mist"] else []:
 						check(d["places"].has(place), "%s: no place \"%s\"" % [where, place])
 				else:

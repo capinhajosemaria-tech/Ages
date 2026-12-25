@@ -3,7 +3,7 @@ extends RefCounted
 ## The village as JSON and back. The map, the rules and the kinds of building come from the game's
 ## data, so a save holds only what the player did. Another format is not read (FORMAT goes up when it changes).
 
-const FORMAT := 4
+const FORMAT := 5
 const DIR := "user://villages"
 const MANUAL := "user://villages/village.json"
 const AUTO := "user://villages/autosave.json"
@@ -12,7 +12,7 @@ const AUTO := "user://villages/autosave.json"
 static func to_dict(c: CitySim) -> Dictionary:
 	var b: Array = []
 	for x in c.buildings:
-		b.append({"id": x.id, "kind": x.kind["id"], "x": x.at.x, "z": x.at.y, "angle": x.angle, "built": x.built, "open": x.open, "first": x.first,
+		b.append({"id": x.id, "kind": x.kind["id"], "x": x.at.x, "z": x.at.y, "angle": x.angle, "built": x.built, "open": x.open, "first": x.first, "fire": x.fire,
 			"felled": x.felled, "training": x.training, "trainee": x.trainee})
 	# Trees not standing: index -> when it is back (-1: never, something was built there).
 	var trees := {}
@@ -27,7 +27,7 @@ static func to_dict(c: CitySim) -> Dictionary:
 		"points": c.roads.points.map(func(p: Vector2) -> Array: return [p.x, p.y]),
 		"links": c.roads.links.map(func(l: Vector2i) -> Array: return [l.x, l.y]),
 		"scout": {"at": [c.scout.at.x, c.scout.at.y], "to": [c.scout.to.x, c.scout.to.y], "moving": c.scout.moving},
-		"sites": c.sites.to_dict(), "attacking": c.attacking, "known": c.known.duplicate(), "studying": c.studying, "studied": c.studied.duplicate(), "fog": c.fog.to_text()}
+		"sites": c.sites.to_dict(), "attacking": c.attacking, "chief": c.chief.duplicate(), "edict": c.edict, "edict_left": c.edict_left, "edict_rest": c.edict_rest, "all_hands": c.all_hands, "fire_due": c.fire_due, "known": c.known.duplicate(), "studying": c.studying, "studied": c.studied.duplicate(), "fog": c.fog.to_text()}
 
 
 static func from_dict(d: Dictionary) -> CitySim:
@@ -63,6 +63,7 @@ static func from_dict(d: Dictionary) -> CitySim:
 		b.built = float(x["built"])
 		b.open = bool(x["open"])
 		b.first = bool(x.get("first", false))
+		b.fire = float(x["fire"])
 		b.felled = float(x["felled"])
 		b.training = float(x["training"])
 		b.trainee = String(x["trainee"])
@@ -78,6 +79,12 @@ static func from_dict(d: Dictionary) -> CitySim:
 		c.roads.links.append(Vector2i(int(l[0]), int(l[1])))
 	c._next_id = int(d["next_id"])
 	c.known.assign(d["known"])
+	c.chief = d["chief"]
+	c.edict = String(d["edict"])
+	c.edict_left = float(d["edict_left"])
+	c.edict_rest = float(d["edict_rest"])
+	c.all_hands = bool(d["all_hands"])
+	c.fire_due = float(d["fire_due"])
 	c.studying = String(d["studying"])
 	c.studied = d["studied"]
 	# Saves before the scout (0.2.5.4) have none of this: he starts at the village, and nothing is found yet.

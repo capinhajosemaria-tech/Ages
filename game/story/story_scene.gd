@@ -202,6 +202,10 @@ func leave() -> void:
 		BattleScene.encounter = FORD.duplicate()
 		BattleScene.outcome = {}
 		Flow.go(self, BATTLE, "The Ford")
+	elif chapter == "age_end":
+		# Back to the village that won it.
+		CityScene.open_save = CitySave.AUTO
+		Flow.go(self, VILLAGE, "The Village")
 	else:
 		CityScene.open_save = ""
 		Flow.go(self, VILLAGE, "A new shore")

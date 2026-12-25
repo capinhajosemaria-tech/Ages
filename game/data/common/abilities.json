@@ -86,6 +86,34 @@
       "text": "In a forest only: the enemy cannot target the group until it shoots or 12 s pass."
     },
     {
+      "id": "war_cry",
+      "name": "War Cry",
+      "label": "War Cry",
+      "icon": "rally",
+      "cooldown": 45,
+      "duration": 10,
+      "reach": 25,
+      "morale": 25,
+      "damage_mult": 1.25,
+      "text": "The Chieftain roars: every band within 25 m takes heart, and for 10 s it hits a quarter harder."
+    },
+    {
+      "id": "chiefs_charge",
+      "name": "Chieftain's Charge",
+      "label": "His Charge",
+      "icon": "charge",
+      "targeted": true,
+      "range": 40,
+      "cooldown": 30,
+      "run_mult": 2.2,
+      "spacing": 0.8,
+      "damage_mult": 2.6,
+      "morale_shock": 8,
+      "fallback": 2.0,
+      "max_time": 16,
+      "text": "He runs ahead and his band follows, at an enemy within 40 m. The first blow hits more than twice as hard and shakes them badly. Never into the front of a line on Hold or in a Shield Wall."
+    },
+    {
       "id": "fury",
       "name": "Fury",
       "icon": "fury",

@@ -1,0 +1,167 @@
+{
+ "_note": "The village of the red shields on the new shore (0.2.9), the last battle of the Tribal age: huts in the north behind stakes, with a wide way in and a gap at each side. The player comes from the south.",
+ "seed": 33,
+ "era": "tribal",
+ "enemy_posture": "attack",
+ "deploy_line": 6.0,
+ "midline": 0.0,
+ "spawn": {
+  "player": {
+   "x": 0,
+   "z": 26,
+   "width": 30
+  },
+  "enemy": {
+   "x": 0,
+   "z": -34,
+   "width": 30
+  }
+ },
+ "map": {
+  "size": 100,
+  "max_slope": 1.1,
+  "noise": {
+   "amp": 0.9,
+   "scale": 18,
+   "octaves": 4,
+   "warp": 8,
+   "ridged": 0.2,
+   "seed": 33
+  },
+  "hills": [
+   {
+    "x": -34,
+    "z": 8,
+    "r": 14,
+    "h": 4
+   },
+   {
+    "x": 33,
+    "z": -2,
+    "r": 13,
+    "h": 4
+   }
+  ],
+  "forests": [
+   {
+    "x": -28,
+    "z": 26,
+    "r": 9
+   },
+   {
+    "x": 30,
+    "z": 24,
+    "r": 9
+   },
+   {
+    "x": -42,
+    "z": -10,
+    "r": 8
+   },
+   {
+    "x": 43,
+    "z": -14,
+    "r": 7
+   }
+  ],
+  "obstacles": [
+   {
+    "type": "hut",
+    "x": -18,
+    "z": -41,
+    "w": 5,
+    "d": 4,
+    "angle": 12
+   },
+   {
+    "type": "hut",
+    "x": -6,
+    "z": -45,
+    "w": 4.5,
+    "d": 4,
+    "angle": 0
+   },
+   {
+    "type": "hut",
+    "x": 7,
+    "z": -44,
+    "w": 5.5,
+    "d": 4.5,
+    "angle": -6
+   },
+   {
+    "type": "hut",
+    "x": 20,
+    "z": -40,
+    "w": 4.5,
+    "d": 3.8,
+    "angle": -20
+   },
+   {
+    "type": "hut",
+    "x": 30,
+    "z": -34,
+    "w": 4.5,
+    "d": 3.8,
+    "angle": -50
+   },
+   {
+    "type": "hut",
+    "x": -30,
+    "z": -35,
+    "w": 4.5,
+    "d": 3.8,
+    "angle": 45
+   },
+   {
+    "type": "rock",
+    "x": -9,
+    "z": 4,
+    "r": 1.7
+   },
+   {
+    "type": "rock",
+    "x": 13,
+    "z": 8,
+    "r": 1.5
+   },
+   {
+    "type": "palisade",
+    "points": [
+     [
+      -5,
+      -14
+     ],
+     [
+      -13,
+      -14.5
+     ],
+     [
+      -22,
+      -17
+     ]
+    ],
+    "thick": 0.7
+   },
+   {
+    "type": "palisade",
+    "points": [
+     [
+      5,
+      -14
+     ],
+     [
+      13,
+      -14.5
+     ],
+     [
+      22,
+      -17
+     ]
+    ],
+    "thick": 0.7
+   }
+  ]
+ },
+ "teams": []
+}

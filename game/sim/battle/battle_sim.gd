@@ -56,7 +56,7 @@ func muster(team: int, unit: Dictionary, g: Dictionary, size: int) -> BattleGrou
 	## Sets a group down as a map, a scenario or a wave describes it.
 	var at := Vector2(g["x"], g["z"])
 	at = terrain.out_of_deep(terrain.clamp_to_map(at, 4.0), at)
-	var grp := add_group(team, unit, at, int(g.get("size", size)))
+	var grp := add_group(team, unit, at, int(g.get("size", size)) + (1 if g.has("chief") else 0))
 	grp.hold_until = float(g.get("hold_until", 0))
 	grp.formation = String(g.get("formation", "line"))
 	grp.era = String(g.get("era", ""))
@@ -74,9 +74,19 @@ func muster(team: int, unit: Dictionary, g: Dictionary, size: int) -> BattleGrou
 		for s in grp.soldiers:
 			s.pos = terrain.reachable_toward(grp.slots[s], grp.anchor)
 			s.facing = grp.facing
+	if g.has("chief"):
+		_bring_chief(grp, String(g["chief"]))
 	if String(g.get("stance", "")) == "defensive":
 		order_defend(grp)
 	return grp
+
+
+func _bring_chief(g: BattleGroup, ability: String) -> void:
+	## The Chieftain walks in the front rank, one man more than the band has, and is harder to kill.
+	chief = g.soldiers[0]
+	chief_ability = ability
+	chief.max_hp *= _r("chief_hp", 3.0)
+	chief.hp = chief.max_hp
 
 
 func add_group(team: int, unit: Dictionary, at: Vector2, count: int) -> BattleGroup:
@@ -181,6 +191,8 @@ func _update_group(g: BattleGroup, dt: float) -> void:
 	g.morale = maxf(g.morale, 0.0)
 	if time - g.last_hit > 3.0:
 		g.morale = minf(g.max_morale, g.morale + _r("morale_regen", 2) * dt)
+	if chief != null and chief.on_field() and chief.team == g.team and chief.pos.distance_to(g.center) < _r("chief_reach", 18):
+		g.morale = minf(g.max_morale, g.morale + _r("chief_morale", 1.5) * dt)
 	# Attacked from the side or behind: morale drains every second; worst when surrounded.
 	if is_surrounded(g):
 		g.morale -= _r("surrounded_morale", 4.0) * dt

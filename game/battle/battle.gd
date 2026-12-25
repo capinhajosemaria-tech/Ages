@@ -78,12 +78,20 @@ func _go_home() -> void:
 	var men := 0
 	for g: Dictionary in encounter["teams"][0]:
 		men += int(g["size"])
+	# The Chieftain is one more in his band, but not one of the warriors who are counted.
+	var chief := sim.chief if sim != null else null
 	outcome = {"won": sim != null and sim.result == "victory", "survivors": men - (sim.losses[BattleSim.PLAYER] if sim != null else 0)}
 	if sim != null:
 		var lived := {}
 		for g in sim.groups_of(BattleSim.PLAYER):
 			var kind := String(g.unit["id"])
 			lived[kind] = int(lived.get(kind, 0)) + g.alive_count()
+		if chief != null:
+			outcome["chief_fell"] = not chief.alive
+			if not chief.alive:
+				outcome["survivors"] += 1
+			else:
+				lived[String(chief.group.unit["id"])] -= 1
 		outcome["lived"] = lived
 	encounter = {}
 	Flow.go(self, VILLAGE_SCENE, "The Village")
@@ -526,6 +534,11 @@ func _on_event(e: Dictionary) -> void:
 		"gate":
 			if holds_fort():
 				_hud.flash("The gate opens: the enemy can come in too" if e["open"] else "The gate is shut")
+		"chief_fell":
+			_hud.flash("The Chieftain has fallen!")
+		"ability":
+			if e["id"] in ["war_cry", "chiefs_charge"]:
+				_hud.flash("The Chieftain roars, and every band near him takes heart!" if e["id"] == "war_cry" else "The Chieftain charges!")
 		"flanked":
 			var g: BattleGroup = e["group"]
 			if g.team == BattleSim.PLAYER or control == "both":

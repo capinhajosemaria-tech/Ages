@@ -222,5 +222,10 @@
   "wall_cover": 0.5,
   "ai_siege_wait": 33.0,
   "ai_ram_wait": 45, "ai_ram_patience": 25.0,
-  "ai_gate_safe": 24.0
+  "ai_gate_safe": 24.0,
+  "chief_hp": 3.0,
+  "chief_damage": 1.5,
+  "chief_reach": 18,
+  "chief_morale": 1.5,
+  "chief_fell_morale": 25
 }

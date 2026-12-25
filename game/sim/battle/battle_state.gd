@@ -57,6 +57,9 @@ var _engaged_last: Dictionary = {}
 var _crowd_r2 := 1.21
 ## How hard each side hits, 1 = as the data says. Difficulty (0.1.26, zé: the AI's troops a little
 ## weaker than yours): the enemy's blows and shots are scaled by battle_rules ai_strength_<level>.
+## The Chieftain, if he came along, and the ability he brings to the group he stands in.
+var chief: BattleSoldier
+var chief_ability := ""
 var team_strength: Array[float] = [1.0, 1.0]
 var _steps := 0
 ## The rules asked for thousands of times a step, read once at the start of each (see _read_rules).
@@ -274,7 +277,7 @@ func pace(g: BattleGroup) -> float:
 	## Walking speed in m/s; running while charging; slow in a shield wall.
 	var p := float(g.unit.get("speed", 3)) * _r("walk_mult", 0.6)
 	if g.charging:
-		p *= float(_ability("charge").get("run_mult", 2.0))
+		p *= float(_ability(g.charge_as).get("run_mult", 2.0))
 	if g.shield_wall:
 		p *= float(_ability("shield_wall").get("speed", 0.35))
 	if time < g.run_until:
@@ -319,7 +322,23 @@ func abilities_of(g: BattleGroup) -> Array[Dictionary]:
 			var rec: Dictionary = abilities[a["id"]].duplicate()
 			rec["key"] = String(a.get("key", "F"))
 			out.append(rec)
+	return _with_chief(g, out)
+
+
+func _with_chief(g: BattleGroup, list: Array[Dictionary]) -> Array[Dictionary]:
+	## Where the Chieftain stands his own ability takes the place of the group's third one, on V.
+	if not chief_leads(g):
+		return list
+	var out: Array[Dictionary] = list.filter(func(a: Dictionary) -> bool: return a["key"] != "V")
+	var rec := _ability(chief_ability).duplicate()
+	rec["key"] = "V"
+	rec["rank"] = "recruit"
+	out.append(rec)
 	return out
+
+
+func chief_leads(g: BattleGroup) -> bool:
+	return chief != null and chief.on_field() and chief.gid == g.id and abilities.has(chief_ability)
 
 
 func abilities_all(g: BattleGroup) -> Array[Dictionary]:
@@ -331,7 +350,7 @@ func abilities_all(g: BattleGroup) -> Array[Dictionary]:
 			rec["key"] = String(a.get("key", "F"))
 			rec["rank"] = String(a.get("rank", "recruit"))
 			out.append(rec)
-	return out
+	return _with_chief(g, out)
 
 
 func cooldown_left(g: BattleGroup, id: String) -> float:

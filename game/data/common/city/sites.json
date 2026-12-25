@@ -17,7 +17,7 @@
 			"loot": {"wood": 40, "food": 40, "stone": 60}, "deposit": "stone"
 		},
 		{
-			"id": "hunting_camp", "name": "Raiders' hunting camp", "x": 255, "z": -95, "mission": true,
+			"id": "hunting_camp", "picture": "hunting_camp", "name": "Raiders' hunting camp", "x": 255, "z": -95, "mission": true,
 			"map": "common/maps/outskirts.json", "ai_style": "cautious", "difficulty": "easier",
 			"words": "The raiders who burned your home hunt from here. Beat them, and what they know of the woods is yours.",
 			"after": "Their hunters are gone, and some of them left more than spears behind. The elders can now learn Tracking.",
@@ -26,6 +26,20 @@
 				{"unit": "hunter", "size": 4, "x": 5, "z": -40}
 			],
 			"loot": {"food": 80, "hides": 50}
+		},
+		{
+			"id": "red_village", "picture": "red_village", "name": "Village of the red shields", "x": 262, "z": 128, "mission": true, "needs": "copper_lore", "ends_age": true,
+			"map": "common/maps/red_village.json", "ai_style": "balanced", "difficulty": "easier",
+			"foes": "Red shields",
+			"after": "Their stakes are down and their boats are ours. Nobody will burn our homes again.",
+			"words": "They burned your home, and followed you over the water. This is their village on your shore. Break it, and the shore is yours alone.",
+			"groups": [
+				{"unit": "spear_warrior", "size": 7, "x": -9, "z": -22},
+				{"unit": "spear_warrior", "size": 7, "x": 9, "z": -22},
+				{"unit": "slinger", "size": 4, "x": -3, "z": -29},
+				{"unit": "hunter", "size": 4, "x": 6, "z": -31}
+			],
+			"loot": {"food": 200, "wood": 200, "stone": 150, "hides": 80}
 		}
 	]
 }

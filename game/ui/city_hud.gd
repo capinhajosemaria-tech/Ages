@@ -10,6 +10,9 @@ signal stores_pressed
 signal train_pressed(unit: String)
 ## The elders are to turn to this.
 signal study_pressed(id: String)
+signal chief_pressed
+## Everybody to the fire, or back to work.
+signal hands_pressed
 signal lore_pressed
 signal bands_pressed
 signal disband_pressed(id: int)
@@ -40,6 +43,7 @@ var _top: CityTop
 var _bottom: PanelContainer
 var _tools: Dictionary = {}
 var _music_btn: RoundButton
+var _fire: FirePlate
 ## The room and the number of tools the build bar was last fitted to.
 var _bar_fits := Vector2.ZERO
 var _raid_label: Label
@@ -137,6 +141,9 @@ func _build_top() -> void:
 	words.add_child(bar)
 	_raid_time = bar.get_child(0) as Control
 	_root.add_child(_raid_plate)
+	_fire = FirePlate.new()
+	_fire.called.connect(func() -> void: hands_pressed.emit())
+	_root.add_child(_fire)
 
 
 func setup(sim: CitySim) -> void:
@@ -151,6 +158,7 @@ func setup(sim: CitySim) -> void:
 		var k: Dictionary = sim.kinds[id]
 		list.append([id, "b_" + id, k["key"], k["name"], "%s  [%s]\n%s\n%s" % [k["name"], k["key"], _cost(k["cost"]), k["text"]]])
 	list.append(["lore", "research", "F", "Elders", "What the elders know, and what they could learn  [F]"])
+	list.append(["chief", "chief", "C", "Chieftain", "The Chieftain: his orders to the village, and what he does in a battle  [C]"])
 	list.append(["scout", "scout", "B", "Scout", "Send the scout  [B]\nClick where he goes. He finds what lies in the unknown land."])
 	list.append(["pull", "pull_down", "X", "Pull down", "Pull down a building or a road  [X]\nHalf of what it cost comes back."])
 	for t: Array in list:
@@ -159,10 +167,12 @@ func setup(sim: CitySim) -> void:
 			# What it costs, always in sight.
 			b.set_price(prices(sim.kinds[t[0]]["cost"]))
 		else:
-			b.set_price([["", {"road": "Free", "pull": "Half back", "lore": ""}.get(t[0], "Waiting")]])
+			b.set_price([["", {"road": "Free", "pull": "Half back", "lore": "", "chief": ""}.get(t[0], "Waiting")]])
 		b.pressed.connect(func() -> void:
 			if t[0] == "lore":
 				lore_pressed.emit()
+			elif t[0] == "chief":
+				chief_pressed.emit()
 			else:
 				tool_pressed.emit(t[0]))
 		row.add_child(b)
@@ -207,6 +217,9 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 		if id == "lore":
 			(_tools[id] as RoundButton).set_price([["", _elders(sim)]])
 			(_tools[id] as RoundButton).accent = CityTop.SOFT
+		elif id == "chief":
+			(_tools[id] as RoundButton).set_price([["", ChiefSheet.state(sim)]])
+			(_tools[id] as RoundButton).accent = CityTop.SOFT
 		elif id == "scout":
 			(_tools[id] as RoundButton).set_price([["", "On his way" if sim.scout.moving else "Waiting"]])
 		CityTop.light(_tools[id], id == tool, short)
@@ -229,6 +242,9 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 		_raid_beat = left
 		_raid_plate.reset_size()
 		_raid_plate.position = Vector2((size.x - _raid_plate.size.x) * 0.5, _top.position.y + _top.size.y + 6)
+	_fire.refresh(sim)
+	if _fire.visible:
+		_fire.position = Vector2((size.x - _fire.size.x) * 0.5, _top.position.y + _top.size.y + 6)
 	_panel.refresh(sim, picked)
 	_panel.position = Vector2(size.x - _panel.size.x - 16, size.y - _panel.size.y - 16)
 	if _panel.position.x < _bottom.position.x + _bottom.size.x + 8:
@@ -280,7 +296,7 @@ func add_beside(c: Control) -> void:
 
 
 func spot(what: String) -> Control:
-	## Something to press, by name: "tool:road", "tool:hut", "speed:2", "train".
+	## Something to press, by name: "tool:road", "tool:hut", "speed:2", "train", "fire".
 	var id := what.get_slice(":", 1)
 	match what.get_slice(":", 0):
 		"tool":
@@ -289,6 +305,8 @@ func spot(what: String) -> Control:
 			return _top.speeds[int(id)]
 		"train":
 			return _panel.train_button()
+		"fire":
+			return _fire.call_button() if _fire.visible else null
 	return null
 
 
@@ -302,7 +320,7 @@ func panel_rect() -> Rect2:
 
 
 func lies_over(r: Rect2) -> bool:
-	for c: Control in [_top, _bottom, _panel, _raid_plate]:
+	for c: Control in [_top, _bottom, _panel, _raid_plate, _fire]:
 		if c.is_visible_in_tree() and c.get_global_rect().intersects(r):
 			return true
 	return false
@@ -398,6 +416,13 @@ func show_lore(sim: CitySim) -> void:
 	_show(CitySheet.holding(tree))
 
 
+func show_chief(sim: CitySim) -> void:
+	var s := ChiefSheet.new()
+	s.setup(sim)
+	s.closed.connect(_drop)
+	_show(CitySheet.holding(s))
+
+
 func show_bands(sim: CitySim) -> void:
 	_show(CitySheets.bands(sim, disband_pressed.emit))
 
@@ -415,8 +440,8 @@ func show_camp(sim: CitySim, camp: Dictionary) -> void:
 	_show(CitySheets.camp(sim, camp, camp_pressed.emit.bind(camp)))
 
 
-func show_camp_report(r: Dictionary) -> void:
-	_show(CitySheets.camp_report(r))
+func show_camp_report(r: Dictionary, then := Callable()) -> void:
+	_show(CitySheets.camp_report(r, then))
 
 
 func show_report(r: Dictionary) -> void:

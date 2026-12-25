@@ -243,6 +243,8 @@ func _show_drills(sim: CitySim, b: CityBuilding) -> void:
 		press.tooltip_text = why if why != "" else "They leave their work for good, but still eat"
 		for l: Node in row.get_node("Cost").get_children():
 			if l is Label:
+				if l.name != &"people":
+					(l as Label).text = str(int(sim.train_cost(unit)[String(l.name)]))
 				var have := float(sim.people - sim.warriors()) if l.name == &"people" else float(sim.stock[String(l.name)])
 				(l as Label).add_theme_color_override("font_color", HudArt.INK if have >= float((l as Label).text) else CityHud.RED)
 

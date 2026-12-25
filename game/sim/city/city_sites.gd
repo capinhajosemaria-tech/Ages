@@ -35,7 +35,7 @@ func newly_found(pos: Vector2, reach: float) -> Array[Dictionary]:
 	## The sites the scout has just come upon.
 	var out: Array[Dictionary] = []
 	for s in list:
-		if not s["found"] and pos.distance_to(s["at"]) <= reach:
+		if not s["found"] and not s.has("needs") and pos.distance_to(s["at"]) <= reach:
 			s["found"] = true
 			out.append(s)
 	return out

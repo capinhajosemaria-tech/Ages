@@ -19,7 +19,7 @@ const LISTS := [
 		["T", "Turn the building in hand, or the one picked"],
 		["0 to 9", "The buildings, as on the bar"],
 		["B   X", "Send the scout, pull down"],
-		["F   G   V", "Elders, stores, warriors"],
+		["C   F   G   V", "Chieftain, elders, stores, warriors"],
 		["F1  F2  F3", "Speed"],
 		["F5", "Save"],
 	]],

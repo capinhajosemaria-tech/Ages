@@ -71,15 +71,15 @@ static func _foes(groups_there: Array) -> Array:
 	return out
 
 
-func raid_over(won: bool, survivors: int, lived := {}) -> Dictionary:
+func raid_over(won: bool, survivors: int, lived := {}, chief_fell := false) -> Dictionary:
 	## The outcome comes home: the dead are gone from the people, the survivors close ranks, and the
 	## stores gain the raiders' loot or lose what they carried off. Returns the report.
 	if raid != "arrived":
 		return raid_report
 	var r := plan()
-	var fell := _close_ranks(survivors, lived)
-	raid_report = {"id": r["id"], "won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": ""}
-	cheer = float(rules["morale"]["victory" if won else "defeat"])
+	var fell := _close_ranks(survivors, lived, chief_fell)
+	raid_report = {"id": r["id"], "won": won, "dead": fell["dead"], "survivors": fell["survivors"], "goods": {}, "burned": "", "chief_fell": chief_fell}
+	cheer = float(rules["morale"]["victory" if won else "defeat"]) + (float(rules["morale"]["chief_fell"]) if chief_fell else 0.0)
 	if won:
 		var had := stock.duplicate()
 		gain(r["loot"])

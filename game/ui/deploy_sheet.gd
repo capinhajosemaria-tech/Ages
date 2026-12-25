@@ -55,7 +55,7 @@ func dress(kind: String) -> void:
 	if kind == "story":
 		_text.text = "Hold the ford: nobody gets across until the three rafts are away."
 	elif kind != "":
-		_text.text = "Form up south of the blue line. " + ("The bandits wait in the north." if kind == "camp" else "The raiders come from the north.")
+		_text.text = "Form up south of the blue line. " + ("They wait in the north." if kind == "camp" else "The raiders come from the north.")
 	_naming(false)
 
 
