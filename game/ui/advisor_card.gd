@@ -166,6 +166,8 @@ func _write(s: Dictionary) -> void:
 	_boxes.clear()
 	var tasks: Array = s.get("tasks", [])
 	_tasks.visible = not tasks.is_empty()
+	# There is something to skip only where something is asked.
+	_pass.text = "Close" if tasks.is_empty() else "Skip"
 	for t: Dictionary in tasks:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 9)
