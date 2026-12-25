@@ -281,6 +281,8 @@ func test_the_best_lots_are_good_ones() -> void:
 	w.sim.known.assign(w.sim.techs.keys())
 	for id: String in ["gatherers", "woodcutter", "hut", "war_camp"]:
 		var lot := w.best_lot(id)
+		for off: Vector2 in [Vector2(0.4, 0), Vector2(0, -0.4), Vector2(-0.4, 0.4)]:
+			check_eq(w.sim.lot_at(id, (lot["at"] as Vector2) + off)["why"], "", "%s: a click a little beside the ring builds it too" % id)
 		check(not lot.is_empty() and w.sim.place(id, lot["at"]) == "", "%s: a click in the ring builds it" % id)
 		check(float(lot["yield"]) >= 0.95, "%s: at its best there (%s)" % [id, lot])
 		at[id] = lot["at"]

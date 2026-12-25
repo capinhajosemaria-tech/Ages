@@ -158,7 +158,7 @@ func best_lot(id: String) -> Dictionary:
 			for i in 16:
 				var p := (s["at"] as Vector2) + Vector2.from_angle(i * TAU / 16.0) * 14.0
 				var why := String(sim.lot_at(id, p)["why"])
-				if why in ["", sim.missing(kind["cost"])] and -p.distance_to(sim.map.centre) > best:
+				if why in ["", sim.missing(kind["cost"])] and _roomy(id, p) and -p.distance_to(sim.map.centre) > best:
 					best = -p.distance_to(sim.map.centre)
 					out = {"at": p, "yield": 1.0}
 		return out
@@ -181,7 +181,7 @@ func best_lot(id: String) -> Dictionary:
 					for x in sim.buildings:
 						if x.kind.has("trees"):
 							score -= SHARED * maxf(0.0, 1.0 - at.distance_to(x.at) / (float(kind["reach"]) + float(x.kind["reach"])))
-				if score > best:
+				if score > best and _roomy(id, at):
 					best = score
 					out = {"at": at, "yield": yields}
 	_lots[id] = out
@@ -195,3 +195,12 @@ func _look_again() -> void:
 	_roads = sim.layout
 	_lots.clear()
 	_joined = sim.roads.reached_from(sim.buildings[0].door(), float(sim.rules["road_reach"]))
+
+
+func _roomy(id: String, at: Vector2) -> bool:
+	## There is room for it a step to every side too: a click never falls exactly on the ring.
+	for off: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var why := String(sim.lot_at(id, at + off)["why"])
+		if why != "" and why != sim.missing(sim.kinds[id]["cost"]):
+			return false
+	return true

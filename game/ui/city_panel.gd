@@ -145,7 +145,7 @@ func refresh(sim: CitySim, b: CityBuilding) -> void:
 	var share := -1.0
 	if not b.done():
 		var speed := float(b.workers) / b.crew() * sim.pace(b)
-		s.append("Going up: %d s" % int(ceil((float(b.kind["build"]) - b.built) / speed)) if speed > 0.0 else "Nobody free to build it")
+		s.append("Going up: %d s" % int(ceil((float(b.kind["build"]) - b.built) / speed)) if speed > 0.0 else trouble + sim.hint(b))
 		share = b.built / float(b.kind["build"])
 	elif trouble != "":
 		s.append(trouble)

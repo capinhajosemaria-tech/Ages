@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func welcome() -> CitySheet:
-	var s := CitySheet.make("A new shore", "Your people have landed. Draw a road from the Chieftain's Hut to the woods, then build a Gatherers' Camp and a Woodcutter among the trees. Huts bring more people, and a War Camp turns some of them into warriors. Your scout looks for stone.")
+	var s := CitySheet.make("A new shore", "Your people have landed. Draw a road from the Chieftain's Hut to the woods, then build a Gatherers' Camp and a Woodcutter among the trees. Huts bring more people. The elders think at a fire of their own: first how to break stone, then how to make spears.")
 	s.words("You may not be alone here.", 20, HudArt.INK_SOFT)
 	s.button("Begin", "", func() -> void: pass)
 	return s

@@ -130,16 +130,18 @@ func _add_card(t: Dictionary) -> void:
 
 
 func _count(id: String) -> Array:
+	if _sim.techs[id].get("key", false):
+		return [_sim.known.size(), _sim.techs.size() - 1]
 	var list := _sim.asks(id)
 	return [list.filter(func(a: Array) -> bool: return a[1]).size(), list.size()]
 
 
 static func _look(known: bool, open: bool, lit: bool) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.87, 0.8, 0.55) if known else (Color(1.0, 0.95, 0.82) if open else Color(0.8, 0.7, 0.55, 0.6))
+	s.bg_color = Color(0.87, 0.8, 0.55) if known else (Color(1.0, 0.95, 0.82) if open else Color(0.87, 0.77, 0.62))
 	if lit:
 		s.bg_color = s.bg_color.lightened(0.25)
-	s.border_color = Color(0.45, 0.42, 0.14) if known else (Color(0.62, 0.36, 0.06) if open else Color(0.45, 0.32, 0.2, 0.6))
+	s.border_color = Color(0.45, 0.42, 0.14) if known else (Color(0.62, 0.36, 0.06) if open else Color(0.65, 0.52, 0.38))
 	s.set_border_width_all(3 if known or open else 2)
 	s.set_corner_radius_all(8)
 	return s

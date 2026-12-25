@@ -155,7 +155,7 @@ Before M2: Alpha 0.1.28 (combat polish) and 0.1.29 (cleanup) close M1. M2 rounds
   - [ ] zé says which quality his PC started with and the FPS of each (village by night, War)
 - [x] 0.2.6 DONE 2026-12-25. Roads and building: roads drawn by hand, houses that turn (T), builders, first in line, half pace without a road (José, 2026-12-25); code of the village in layers
 - [x] 0.2.7 DONE 2026-12-25. Economy: food, wood, stone, hides; limits, spoiling, morale, ledger of the stores, a small raid at 15 min and the great one at 30, later ones that grow; tried by four bots (tools/village_probe.gd)
-- [ ] 0.2.8 Research and troops: Tribal tree (8 nodes) at the Elders' Fire (simple screen first); quarry, storage pits, well, palisade, watch tower; the 3 troops; objective card
+- [x] 0.2.8 DONE 2026-12-25. Research and troops: the tree of nine at the Elders' Fire [F], Provision Shelter, Well, Palisade, Watch Tower, three troops with bands [V], the raiders' hunting camp, first steps through the tree (the Shaman's cards are the objective card)
 - [ ] 0.2.9 Models and life: the troops as Blender models (they now look plain beside the maps), Git LFS if the repository grows too big, decorative villagers and carts (MultiMesh), the remaining Tribal buildings as their rounds bring them (the first five, smoke and outlines were done in 0.2.2)
 - [x] 0.2.10 Tutorial battle and story: done in 0.2.5.9
 - [ ] 0.2.11 City tutorial and raid: the guided tutorial goes on after the first steps of 0.2.5.9 (~30 min, goals from the tree: stone, quarry, 15 people), rumour pop-ups (~10/20/27 min), raider camp in the fog, the big raid. Load Game in the menu once there is more than one save. Closes M2

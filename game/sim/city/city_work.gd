@@ -142,7 +142,7 @@ func lost(good: String) -> float:
 func problem(b: CityBuilding) -> String:
 	## Why it is not working as it should, "" when all is well.
 	if not b.done():
-		return "" if b.workers > 0 else "Nobody free to build it"
+		return "" if b.workers > 0 or idle() > 0 else "Nobody free to build it"
 	if not b.open:
 		return "Work stopped"
 	if b.kind.has("lore") and studying == "":
@@ -156,7 +156,9 @@ func problem(b: CityBuilding) -> String:
 
 
 func hint(b: CityBuilding) -> String:
-	## A smaller trouble: it works, but not at its best.
+	## A smaller trouble: it works, but not at its best, or its turn has not come.
+	if not b.done():
+		return "Waits for the builders" if b.workers == 0 and idle() > 0 else ""
 	if problem(b) == "" and b.done() and (b.kind.has("posts") or b.kind.has("trains")) and not b.linked:
 		return "No road: half the work"
 	if problem(b) == "" and b.done() and b.kind.has("lore"):

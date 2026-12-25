@@ -1,5 +1,20 @@
 # Changelog
 
+## Alpha 0.2.8 — 2026-12-25
+The elders learn, and three kinds of warriors. Village saves from before don't open.
+
+- The Elders' Fire: two elders sit down and think. The tree of the Tribal age [F] has nine things to learn: Stone Working, Storage Pits, Wells, Spears, Palisade, Slings, Tracking, Lookouts, and Copper Lore, which ends the age. Learning costs only time; each thing asks something of the village first (stone found, a quarry at work, 15 people...). What was begun is not lost when they turn to another.
+- The build bar only shows what the village knows how to build, and gives up names and prices when it has no room.
+- New buildings: Provision Shelter (more room in the stores), Well (morale), Watch Tower (sees far, and raiders are known two minutes earlier), Palisade (the battle for the village is fought behind stakes with one gap).
+- The War Camp trains Spear Warriors, Slingers and Hunters, each for its own goods. [V] shows the bands; a band can lay down its weapons.
+- A hunting camp of the raiders lies in the south-east. Beating it opens Tracking.
+- The Shaman's first steps now lead through the fire, the grey rock, the quarry and the spears.
+
+Fixed:
+- The ring of the Shaman's light could stand where a click a hair beside it built nothing.
+- A site that only waits for the two builders said "Nobody free to build it" in red while hands were idle. Now it waits calmly for its turn.
+- In a wide window the Shaman's card lay over the bar at the top when a War Camp was picked.
+
 ## Alpha 0.2.7 — 2026-12-25
 The economy (José's answers of this night). Village saves from before don't open.
 

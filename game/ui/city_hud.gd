@@ -40,6 +40,8 @@ var _top: CityTop
 var _bottom: PanelContainer
 var _tools: Dictionary = {}
 var _music_btn: RoundButton
+## The room and the number of tools the build bar was last fitted to.
+var _bar_fits := Vector2.ZERO
 var _raid_label: Label
 var _raid_plate: PanelContainer
 var _raid_time: Control
@@ -209,6 +211,7 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 			(_tools[id] as RoundButton).set_price([["", "On his way" if sim.scout.moving else "Waiting"]])
 		CityTop.light(_tools[id], id == tool, short)
 		(_tools[id] as RoundButton).set_short(short)
+	_fit_bar(size.x - 16.0)
 	_top.reset_size()
 	_top.position = Vector2((size.x - _top.size.x) * 0.5, 8)
 	_bottom.reset_size()
@@ -239,6 +242,22 @@ func refresh(sim: CitySim, picked: CityBuilding, tool: String, speed: int, camer
 	_note.position = Vector2(at.x, minf(at.y, size.y - _note.size.y - 8.0))
 	_tags.refresh(sim, camera, view, [_top.get_rect(), _bottom.get_rect()])
 	_messages.refresh()
+
+
+func _fit_bar(room: float) -> void:
+	## The bar grows with what the village learns: first the names go, then the prices, until it has room.
+	# (The names and prices are in the words beside the mouse too.)
+	var shown := _tools.values().filter(func(b: RoundButton) -> bool: return b.visible)
+	var fits := Vector2(room, shown.size())
+	if fits == _bar_fits:
+		return
+	_bar_fits = fits
+	for level in 3:
+		for b: RoundButton in _tools.values():
+			b.set_spare(level)
+		(_bottom.get_child(0) as HBoxContainer).add_theme_constant_override("separation", 12 if level == 0 else 6)
+		if _bottom.get_combined_minimum_size().x <= room:
+			return
 
 
 func note(text: String, bad := false) -> void:

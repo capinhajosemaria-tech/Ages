@@ -36,6 +36,8 @@ var locked := false
 ## What it costs, in a line of its own under the name: [[icon, words], ...], "" for no icon (red when
 ## there is not enough of it).
 var prices: Array = []
+## How much stands under the tile, for a bar that is too long: 0 name and price, 1 no name, 2 only the key.
+var spare := 0
 var _short := false
 var _hover := false
 var _down := false
@@ -82,13 +84,21 @@ func set_short(on: bool) -> void:
 		queue_redraw()
 
 
+func set_spare(level: int) -> void:
+	if level != spare:
+		spare = level
+		_fit_size()
+		queue_redraw()
+
+
 func _fit_size() -> void:
 	var w := diameter
-	if label != "":
+	if label != "" and spare == 0:
 		var font := HudArt.font()
 		w = maxf(w, font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x + (BADGE + 4.0 if key != "" else 0.0) + 2.0)
-	w = maxf(w, _price_width() + 2.0)
-	custom_minimum_size = Vector2(w, diameter + (LABEL_ROW if label != "" or key != "" else 4.0) + (PRICE_ROW if not prices.is_empty() else 0.0))
+	if spare < 2:
+		w = maxf(w, _price_width() + 2.0)
+	custom_minimum_size = Vector2(w, diameter + (LABEL_ROW if label != "" or key != "" else 4.0) + (PRICE_ROW if not prices.is_empty() and spare < 2 else 0.0))
 
 
 func _price_width() -> float:
@@ -185,7 +195,7 @@ func _draw() -> void:
 	var font := HudArt.font()
 	var ty := d + lift + 3.0
 	var lw := 0.0
-	if label != "":
+	if label != "" and spare == 0:
 		lw = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
 	var kfs := 13 if key.length() == 1 else 10
 	var kw := 0.0
@@ -199,8 +209,10 @@ func _draw() -> void:
 		var ks := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs)
 		draw_string(font, Vector2(badge.position.x + (kw - ks.x) * 0.5, ty + 14.0 if kfs == 13 else ty + 13.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs, HudArt.CREAM if not faded else Color(0.65, 0.6, 0.55))
 		x += kw + 4.0
-	if label != "":
+	if label != "" and spare == 0:
 		draw_string(font, Vector2(x, ty + 15.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, HudArt.INK if not faded else Color(0.45, 0.38, 0.32))
+	if spare == 2:
+		return
 	var px := (size.x - _price_width()) * 0.5
 	for p: Array in prices:
 		if p[0] != "":

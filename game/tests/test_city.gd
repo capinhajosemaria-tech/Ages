@@ -527,6 +527,7 @@ func test_builders_raise_houses() -> void:
 	var a := _place(c, "war_camp")
 	var b := _place(c, "hut")
 	check_eq([a.workers, b.workers], [2, 0], "two may build when so few live here; the older site first")
+	check(c.idle() > 0 and c.problem(b) == "" and c.hint(b) == "Waits for the builders", "the next only waits for its turn")
 	c.toggle_first(b)
 	check_eq([a.workers, b.workers], [0, 2], "or the one the player wants")
 	c.people = 30
