@@ -1,7 +1,7 @@
 # Changelog
 
-## Alpha 0.2.5.3 — 2026-12-25
-Everything there is to see, made over (José: "melhorar os gráficos em tudo. TUDO"), and a scout who walks the unknown land.
+## Alpha 0.2.5.5 — 2026-12-25
+Everything there is to see, made over (José: "melhorar os gráficos em tudo. TUDO").
 
 To look at (no rule of the game changed):
 - Woods: groves of gold and rust among the green, tall pines with bare trunks, golden and red bushes, big mossy boulders. Leaves fall and lie under the trees that have turned.
@@ -14,11 +14,13 @@ To look at (no rule of the game changed):
 - Showers now and then in the village: grey light, rain, puddles on the roads (data/common/day.json, "weather"; off with Day and night off).
 - The unknown land lies under soft billows, and no tree sticks out of it.
 - All that is heavy follows Low, Medium and High (data/common/graphics.json).
+- The scout runs like a man, ruins are a ring of old stones, and a bandit camp has tents behind stakes; its fire goes out once it is cleared.
 
-The scout:
+## Alpha 0.2.5.4 — 2026-12-25
+A scout walks the unknown land and finds what is there.
 - Scout (key B, then click where he goes): one hunter who shows the fog as he walks. He can't go on the water, and he needs dry land all the way.
-- Ruins (a ring of old stones): when the scout reaches them, their treasure comes home at once (wood and food).
-- Bandit camps (tents behind stakes; the fire goes out once it is cleared): the scout finds a camp that guards a stone deposit. Click it to send the warriors you have: a battle at the camp, then the camp is cleared and its loot comes home. Stone is not a good yet: the deposit is only marked as cleared.
+- Ruins: when the scout reaches them, their treasure comes home at once (wood and food).
+- Bandit camps: the scout finds a camp that guards a stone deposit. Click it to send the warriors you have: a battle at the camp, then the camp is cleared and its loot comes home. Stone is not a good yet: the deposit is only marked as cleared.
 - Saves: the village keeps its format (2). Old saves open, with the scout at the village and no sites found.
 - Not yet: more sites, sectors of the far land, Stone as a good.
 

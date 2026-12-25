@@ -69,7 +69,7 @@ static func from_dict(d: Dictionary) -> CitySim:
 	for l: Array in d["links"]:
 		c.roads.links.append(Vector2i(int(l[0]), int(l[1])))
 	c._next_id = int(d["next_id"])
-	# Saves before the scout (0.2.5.3) have none of this: he starts at the village, and nothing is found yet.
+	# Saves before the scout (0.2.5.4) have none of this: he starts at the village, and nothing is found yet.
 	var sc: Dictionary = d.get("scout", {})
 	if not sc.is_empty():
 		c.scout.at = Vector2(float(sc["at"][0]), float(sc["at"][1]))

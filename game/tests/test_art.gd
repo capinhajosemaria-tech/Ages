@@ -98,7 +98,7 @@ func test_a_turned_map_keeps_its_hour() -> void:
 	check(BattleSetup.turned(siege).get("hour") == siege["hour"], "the fort turned round keeps its hour")
 
 
-# --- The graphics round (0.2.5.3) ---------------------------------------------
+# --- The graphics round (0.2.5.5) ---------------------------------------------
 
 func test_groves_turn_with_the_season() -> void:
 	var early := 0
