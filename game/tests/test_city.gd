@@ -463,7 +463,7 @@ func test_a_road_drawn_by_hand() -> void:
 	for i in 41:
 		drawn.append(Vector2(62.0 + i, -48.5 - sin(i / 40.0 * PI) * 9.0 + (0.3 if i % 2 == 1 and i < 40 else 0.0)))
 	var way := CityBuild.eased(drawn)
-	check(way.size() >= 4 and way.size() <= 12, "a bend in few points (%d)" % way.size())
+	check(way.size() >= 4 and way.size() <= 14, "a bend in few points (%d)" % way.size())
 	for p in drawn:
 		var d := INF
 		for i in range(1, way.size()):

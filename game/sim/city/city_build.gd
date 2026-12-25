@@ -29,11 +29,11 @@ func build_road(a: Vector2, b: Vector2) -> String:
 
 
 static func eased(drawn: PackedVector2Array) -> PackedVector2Array:
-	## A way drawn by hand without its trembling: as few points as follow it within a metre.
+	## A way drawn by hand without its trembling: as few points as follow it within half a metre.
 	if drawn.size() < 3:
 		return drawn
 	var far := 0
-	var most := 1.0
+	var most := 0.5
 	for i in range(1, drawn.size() - 1):
 		var d := drawn[i].distance_to(Geometry2D.get_closest_point_to_segment(drawn[i], drawn[0], drawn[-1]))
 		if d > most:
