@@ -134,3 +134,20 @@ func test_puffs_and_arrows_never_run_out() -> void:
 	check_eq(p._puffs.visible_instance_count, BattlePuffs.MOST, "the oldest puffs make way")
 	check_eq(p._arrows.visible_instance_count, BattlePuffs.ARROWS, "the oldest arrows make way")
 	p.free()
+
+
+func test_showers_come_and_go() -> void:
+	var r := Weather.rules()
+	var wet := 0
+	var most := 0.0
+	var before := 0.0
+	for i in 36000:
+		var now := Weather.rain_at(i, r)
+		if now < 0.0 or now > 1.0:
+			check(false, "between dry and pouring")
+		most = maxf(most, absf(now - before))
+		before = now
+		wet += int(now > 0.05)
+	check(most < 0.1, "rain never starts all at once (%.2f)" % most)
+	check(wet > 36000 * 0.05 and wet < 36000 * 0.3, "a shower now and then (%d s in ten hours)" % wet)
+	check_eq(Weather.rain_at(200.0, r), 0.0, "a new village starts dry")

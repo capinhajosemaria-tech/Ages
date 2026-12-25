@@ -16,6 +16,7 @@ var _ghost_kind := ""
 var _ghost_mat: StandardMaterial3D
 var _way: MeshInstance3D
 var _ring: MeshInstance3D
+var _sites: CitySitesView
 
 
 func setup(city: CitySim, ground: CityGround) -> void:
@@ -24,6 +25,9 @@ func setup(city: CitySim, ground: CityGround) -> void:
 	people = CityPeople.new()
 	people.setup(sim, ground)
 	add_child(people)
+	_sites = CitySitesView.new()
+	_sites.setup(sim, ground)
+	add_child(_sites)
 	_ghost_mat = StandardMaterial3D.new()
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -66,6 +70,7 @@ func refresh() -> void:
 			(_shown[id]["node"] as Node3D).queue_free()
 			_shown.erase(id)
 	people.refresh()
+	_sites.refresh()
 
 
 func _raise(b: CityBuilding) -> Dictionary:

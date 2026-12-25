@@ -7,6 +7,7 @@ extends Node3D
 const PACE := 1.45
 ## More than this many are not drawn, however big the village grows.
 const MOST := 70
+const SCOUT := Color(0.85, 0.6, 0.2)
 const ARMY := Color(0.22, 0.4, 0.85)
 const LOOKS := ["villager_man", "villager_woman"]
 ## How dark (0..1, Hearth.lamp) it is when people go home.
@@ -21,6 +22,7 @@ var _ways_key := ""
 var _stands: Dictionary = {}
 var _doors: Dictionary = {}
 var _last := 0.0
+var _scouting := {"turn": 0.0, "walk": 0.0, "step": 0.0}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -50,6 +52,7 @@ func refresh() -> void:
 		if not v["inside"]:
 			_men.place(v["look"], ARMY, _on_ground(v["at"]), v["turn"], v["big"], Men.doing(v["step"], v["walk"], 0.0, v["bend"], 0.0, 0.0, false))
 	_warriors(dt)
+	_scout(dt)
 	_men.show_all()
 
 
@@ -214,3 +217,16 @@ func _warriors(_dt: float) -> void:
 			var spot := camp.at + Vector2((i - 1) * 3.0 + (k % 2) * 1.0 - 0.5, -camp.size().y * 0.5 + 2.2 + int(k / 2.0) * 1.1).rotated(camp.angle)
 			_men.place(look if Men.has(look) else "spear_warrior", ARMY, _on_ground(spot), -camp.angle + 0.25 * sin(i * 3.1 + k * 1.7), 0.96 + 0.017 * ((i * 5 + k * 3) % 7),
 				Men.doing(sim.time * 0.12 + k * 0.23, 0.0, 0.0, 0.0, 0.0, 0.0, false))
+
+
+func _scout(dt: float) -> void:
+	## The player's scout, a hunter in a yellow cloak who runs where he is sent.
+	var v := _scouting
+	var on := sim.scout.moving and dt > 0.0
+	if on:
+		var d := sim.scout.to - sim.scout.at
+		v["turn"] = lerp_angle(v["turn"], atan2(-d.x, -d.y), clampf(dt * 8.0, 0.0, 1.0))
+	if dt > 0.0:
+		v["walk"] = move_toward(v["walk"], 1.0 if on else 0.0, dt * 4.0)
+	v["step"] = fposmod(float(v["step"]) + dt * (sim.scout.speed / 3.2 if on else 0.12), 1.0)
+	_men.place("hunter", SCOUT, _on_ground(sim.scout.at), v["turn"], 1.031, Men.doing(v["step"], v["walk"], 0.0, 0.0, 0.0, 0.0, false))

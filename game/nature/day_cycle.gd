@@ -31,6 +31,9 @@ var hour := -1.0
 var asked := AFTERNOON
 ## How much brighter the night is than it looks best: a battle must be easy to read.
 var night_help := 0.0
+## 0 a fair day .. 1 pouring (Weather): the sun behind clouds, all colours greyer.
+var overcast := 0.0
+var _overcast := 0.0
 ## "battle" or "village": how far the shadows reach differs.
 var _place := ""
 var _sky: ShaderMaterial
@@ -172,27 +175,33 @@ func set_hour(h: float) -> void:
 	asked = h
 	if not GameSettings.day_cycle:
 		h = AFTERNOON
-	if absf(h - hour) < 0.0005:
+	if absf(h - hour) < 0.0005 and absf(overcast - _overcast) < 0.005:
 		return
 	hour = h
+	_overcast = overcast
 	var l := look(h)
+	for k in [5, 6, 7]:
+		var c: Color = l[k]
+		var grey := c.get_luminance()
+		l[k] = c.lerp(Color(grey * 0.80, grey * 0.86, grey * 0.94), 0.75 * overcast)
 	var at := sun_at(h)
 	var low := Vector3(at.x, maxf(at.y, LOWEST), at.z).normalized()
 	sun.basis = Basis.looking_at(-low, Vector3.UP)
 	sun.light_color = l[1]
-	sun.light_energy = float(l[2]) * (1.0 + night_help * float(l[10]))
+	sun.light_energy = (1.0 - 0.72 * overcast) * float(l[2]) * (1.0 + night_help * float(l[10]))
 	sun.visible = float(l[2]) > 0.01
 	env.ambient_light_color = l[3]
-	env.ambient_light_energy = float(l[4]) * (1.0 + night_help * float(l[10]))
+	env.ambient_light_energy = (1.0 + 0.25 * overcast) * float(l[4]) * (1.0 + night_help * float(l[10]))
 	env.fog_light_color = l[7]
 	env.volumetric_fog_density = thickness(h)
 	env.volumetric_fog_albedo = (l[7] as Color).lerp(Color.WHITE, 0.5)
 	env.tonemap_exposure = l[8]
-	env.adjustment_saturation = l[9]
+	env.adjustment_saturation = float(l[9]) - 0.10 * overcast
 	var lamp: float = l[10]
 	var stars: float = l[11]
 	var day := is_day(h)
 	var warm: Color = l[1]
+	_sky.set_shader_parameter("cover", 0.5 + 0.7 * overcast)
 	_sky.set_shader_parameter("top", l[5])
 	_sky.set_shader_parameter("horizon", l[6])
 	_sky.set_shader_parameter("cloud_lit", (l[6] as Color).lerp(Color.WHITE, 0.75 * (1.0 - lamp)).lerp(warm, 0.2 if day else 0.0))
@@ -207,6 +216,6 @@ func set_hour(h: float) -> void:
 	var high_sky := (l[5] as Color).srgb_to_linear()
 	RenderingServer.global_shader_parameter_set("sky_low", Vector3(low_sky.r, low_sky.g, low_sky.b))
 	RenderingServer.global_shader_parameter_set("sky_high", Vector3(high_sky.r, high_sky.g, high_sky.b))
-	RenderingServer.global_shader_parameter_set("cloud_shade", 0.34 * (1.0 - lamp))
+	RenderingServer.global_shader_parameter_set("cloud_shade", 0.34 * (1.0 - lamp) * (1.0 - overcast))
 	# Smoke is not lit by lamps or sun: it takes the light of the hour as its colour.
 	Hearth.smoke_material().albedo_color = (l[3] as Color).lerp(warm, 0.55) * lerpf(1.0, 0.4, lamp)

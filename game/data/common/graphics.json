@@ -6,7 +6,7 @@
     "ssao": false, "ssao_quality": 0, "glow": false, "bounce": false, "sun_rays": false,
     "window_lights": false, "light_far": 55, "smoke_far": 80,
     "mist_banks": 1, "ground_detail": 0,
-    "grass": 0.4, "grass_far": 0.65, "trees_near": 0.38, "small_far": 0.6, "men_near": 12, "woods_beyond": 0.5, "dust": 0.3, "falling_leaves": false
+    "grass": 0.4, "grass_far": 0.65, "trees_near": 0.38, "small_far": 0.6, "men_near": 12, "woods_beyond": 0.5, "dust": 0.3, "falling_leaves": false, "rain": 0.35
   },
   "medium": {
     "render_scale": 1.0, "msaa": 2, "fxaa": false, "anisotropic": 4,
@@ -14,7 +14,7 @@
     "ssao": true, "ssao_quality": 0, "glow": true, "bounce": false, "sun_rays": false,
     "window_lights": true, "light_far": 80, "smoke_far": 120,
     "mist_banks": 2, "ground_detail": 1,
-    "grass": 0.7, "grass_far": 0.85, "trees_near": 0.65, "small_far": 0.8, "men_near": 20, "woods_beyond": 0.75, "dust": 0.7, "falling_leaves": true
+    "grass": 0.7, "grass_far": 0.85, "trees_near": 0.65, "small_far": 0.8, "men_near": 20, "woods_beyond": 0.75, "dust": 0.7, "falling_leaves": true, "rain": 0.7
   },
   "high": {
     "render_scale": 1.0, "msaa": 4, "fxaa": false, "anisotropic": 4,
@@ -22,6 +22,6 @@
     "ssao": true, "ssao_quality": 2, "glow": true, "bounce": true, "sun_rays": true,
     "window_lights": true, "light_far": 110, "smoke_far": 170,
     "mist_banks": 4, "ground_detail": 1,
-    "grass": 1.0, "grass_far": 1.0, "trees_near": 1.0, "small_far": 1.0, "men_near": 30, "woods_beyond": 1.0, "dust": 1.0, "falling_leaves": true
+    "grass": 1.0, "grass_far": 1.0, "trees_near": 1.0, "small_far": 1.0, "men_near": 30, "woods_beyond": 1.0, "dust": 1.0, "falling_leaves": true, "rain": 1.0
   }
 }

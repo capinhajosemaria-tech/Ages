@@ -1,5 +1,13 @@
 # Changelog
 
+## Alpha 0.2.5.3 — 2026-12-25
+A scout walks the unknown land and finds what is there.
+- Scout (key B, then click where he goes): one hunter who shows the fog as he walks. He can't go on the water, and he needs dry land all the way.
+- Ruins: when the scout reaches them, their treasure comes home at once (wood and food).
+- Bandit camps: the scout finds a camp that guards a stone deposit. Click it to send the warriors you have: a battle at the camp, then the camp is cleared and its loot comes home. Stone is not a good yet: the deposit is only marked as cleared.
+- Saves: the village keeps its format (2). Old saves open, with the scout at the village and no sites found.
+- Not yet: more sites, sectors of the far land, Stone as a good.
+
 ## Alpha 0.2.5.2 — 2026-12-25
 A round for José's PC: how much is drawn can be chosen, and every screen is tested by itself.
 - Settings: Graphics has three qualities, Low, Medium and High, in place of the switch Performance graphics. High is the look of 0.2.5.1. Medium looks nearly the same for clearly less work. Low is for a slow PC: the land is drawn at three quarters of the size and sharpened (menus and letters stay sharp), simpler shadows, no lit windows, less grass, one bank of mist.

@@ -16,6 +16,9 @@ uniform float water_level = 0.0;
 // Battle maps: COLOR.a is 0 on cliffs, where nobody walks; only those show bare rock. Steep but
 // walkable ground shows earth, and thin lines run along every metre of height.
 uniform bool battle = false;
+global uniform vec3 sky_low;
+global uniform vec3 sky_high;
+global uniform float rain;            // wet ground is darker, and puddles stand on trodden earth
 global uniform float ground_detail;   // 0 leaves out the finest strokes, for a slow graphics card
 
 varying vec3 at;
@@ -175,6 +178,13 @@ void fragment() {
 		}
 	}
 
+	if (rain > 0.0) {
+		c *= 1.0 - 0.30 * rain * (0.5 + 0.5 * max(trod, sand));
+		float puddle = smoothstep(0.60, 0.68, mid.b * 0.7 + fine.r * 0.3 + rut * 0.12) * trod * rain * (1.0 - smoothstep(0.02, 0.08, slope));
+		float ring = sin(length(fract(p * 0.9 + vec2(hash(floor(p * 0.9)), 0.0)) - 0.5) * 38.0 - TIME * 9.0) * 0.5 + 0.5;
+		c = mix(c, mix(sky_low, sky_high, 0.3) * (0.42 + 0.12 * ring), puddle * 0.8);
+	}
+
 	// Bumps from the brightness of the picture, only near by.
 	float lum = dot(c, vec3(0.4, 0.5, 0.1));
 	float near = 1.0 - smoothstep(20.0, 60.0, length(VERTEX));
@@ -186,6 +196,8 @@ void fragment() {
 	if (ground_detail > 0.5 && near > 0.0 && abs(det) > 1e-9) NORMAL = normalize(abs(det) * NORMAL - grad * 0.16 * near);
 	if (dot(lift, lift) > 0.0) NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(lift, 0.0)).xyz);
 
-	ALBEDO = mix(mist_colour(), clamp(c * under_clouds(p), 0.0, 1.0), known(p));
+	// Under the mist: the same soft billows, for whoever looks in from low down.
+	vec3 veil = mist_colour() * mix(vec3(0.80, 0.90, 1.04), vec3(1.40, 1.36, 1.30), smoothstep(0.36, 0.62, textureLod(cloud_map, (p + TIME * vec2(1.1, 0.5)) / 210.0, 3.5).r));
+	ALBEDO = mix(veil, clamp(c * under_clouds(p), 0.0, 1.0), known(p));
 	ROUGHNESS = 0.95;
 }
